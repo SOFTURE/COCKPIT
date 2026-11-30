@@ -522,6 +522,22 @@ export const en = {
         example: "How does example-org/billing stand?",
         projectInput: "The watched repository as owner/name, for example example-org/billing.",
       },
+      listRoadmaps: {
+        title: "Roadmaps",
+        description:
+          "Every watched project's active and queued roadmaps as short cards (status, start condition, done/total, open, in progress, blocked and waiting-for-owner counts, the next open items, the roadmap page's link), from the last scan only: one fast call to choose where to spend the next run. Fully done queued roadmaps are left out unless includeDone. Read one with get_roadmap.",
+        example: "Which roadmaps wait in my projects, and how big are they?",
+        projectInput: "Only this watched repository, as owner/name; every project when left out.",
+        includeDoneInput: "Also list queued roadmaps whose every item is done. False by default.",
+      },
+      getRoadmap: {
+        title: "Roadmap",
+        description:
+          "One roadmap in full, as its page in COCKPIT reads it from the project's file: goal, run-wide orders, every item with its status, stage, size, prerequisites and owner step, the size tally of open items, the owner's checks, open promotions and whether it can be promoted. Pass the project and the slug as list_roadmaps returned them.",
+        example: "Show me the whole payments-v2 roadmap of example-org/billing.",
+        projectInput: "The watched repository as owner/name, as list_roadmaps lists it.",
+        slugInput: "The roadmap's slug, as list_roadmaps lists it (for example payments-v2).",
+      },
       answerEntry: {
         title: "Answer an entry",
         description:
@@ -539,6 +555,7 @@ export const en = {
     errors: {
       projectInvalid: "Name the project as owner/name, as get_overview lists it.",
       projectUnknown: "No watched project has that name. get_overview lists the watched projects.",
+      roadmapUnknown: "The project has no roadmap with that slug. list_roadmaps lists its roadmaps.",
     },
   },
   cli: {

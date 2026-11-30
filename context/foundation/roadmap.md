@@ -4,7 +4,7 @@ roadmap: cockpit-mcp-broadcast
 version: 2
 status: ready
 prd_version: 3
-updated: 2026-11-27
+updated: 2026-11-30
 ---
 
 # Roadmap cockpit-mcp-broadcast: the owner orders broadcasts and roadmap work through an assistant
@@ -28,7 +28,7 @@ updated: 2026-11-27
 | **CT-41** | `mcp-send-broadcast` | an assistant with write access sends a broadcast over MCP through `sendBroadcast`, marked `mcp` on the list | CT-40 | autonomous | ready |
 | **CT-42** | `mcp-read-broadcasts` | an assistant reads the broadcasts (`list_broadcasts`) and one broadcast's per-project state (`get_broadcast`) over MCP | CT-40 | autonomous | ready |
 | **CT-43** | `mcp-retry-broadcast-send` | an assistant retries a failed project's send over MCP, as the panel's Retry does | CT-41, CT-42 | autonomous | ready |
-| **CT-44** | `mcp-read-roadmaps` | an assistant lists every watched project's active and queued roadmaps with a short context (goal, open items, status, size) and reads one roadmap in full, to decide where to spend the next run | — | autonomous | ready |
+| **CT-44** | `mcp-read-roadmaps` | an assistant lists every watched project's active and queued roadmaps with a short context (goal, open items, status, size) and reads one roadmap in full, to decide where to spend the next run | — | autonomous | done_code (2026-11-30; waiting: release) |
 | **CT-45** | `mcp-promote-roadmap` | an assistant with write access promotes a queued roadmap, or one of its open items, to work over MCP through the panel's own promote rule: one cockpit issue, the same routine fires | CT-44 | autonomous | ready |
 
 ## Order
@@ -219,7 +219,7 @@ after it.
 
 ### CT-44: MCP tools `list_roadmaps` and `get_roadmap`
 - **Change ID:** `mcp-read-roadmaps`
-- **Status:** ready
+- **Status:** done_code (waiting: release)
 - **Outcome:** the owner asks the assistant which roadmaps wait across the projects and gets, in one call, a short
   card per roadmap that is enough to choose where to spend tokens; for the chosen one, a second call gives the whole
   roadmap. Read access (every token).
@@ -325,3 +325,4 @@ after it.
 ## Owner decisions and checks
 
 ## Done
+- **CT-44** `mcp-read-roadmaps`: an assistant lists every watched project's roadmaps from the scan and reads one in full over MCP; archived in `archive/2026-11-27-mcp-read-roadmaps/`

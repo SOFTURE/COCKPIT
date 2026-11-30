@@ -1,11 +1,12 @@
 ---
 change_id: mcp-read-roadmaps
 title: "MCP tools `list_roadmaps` and `get_roadmap`"
-status: new
+status: archived
 roadmap_item: CT-44
-branch: null
+branch: claude/project-thread-80597h
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-11-30
+archived_at: 2026-11-30
 ---
 
 ## Intent
@@ -90,3 +91,8 @@ Findings gathered while recording it (2026-11-27):
 - A problem found in a SOFTURE package goes to SOFTURE/AI as an issue, never a local workaround.
 
 ## Notes
+- `frame` skipped: the item is a thin read over existing rules (scan state, `loadRoadmapView`), the owner asked for exactly this outcome on 2026-11-27, and research found no cheaper path.
+- Archived 2026-11-30: `list_roadmaps` and `get_roadmap` read every watched project's roadmaps over MCP; code in 0b9a9f0, waits for the next release.
+
+## Done
+- Feature in 0b9a9f0; gates green, unit 1005/1005, e2e 130/130 locally (mcp.spec 5/5); evidence in project files `cockpit/evidence/mcp-read-roadmaps/`.

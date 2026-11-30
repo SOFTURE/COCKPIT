@@ -41,6 +41,7 @@ function buildView(items: readonly RoadmapViewItem[]): RoadmapView {
     orders: [],
     items,
     checks: [],
+    goal: null,
     fallback: null,
   };
 }

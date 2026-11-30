@@ -48,6 +48,8 @@ export interface RoadmapCheck {
 export interface ParsedRoadmap {
   readonly frontmatter: Readonly<Record<string, string | null>>;
   readonly title: string | null;
+  /** The roadmap's `Goal` paragraphs (`**Goal (…).** text`, or the text under `## Goal`), joined; null when none. */
+  readonly goal: string | null;
   readonly orders: readonly RoadmapOrder[];
   readonly rows: readonly RoadmapRow[];
   readonly items: readonly RoadmapItemBlock[];
@@ -63,6 +65,7 @@ const SUB_ITEM_RE = /^\s+[-*] (.+)$/;
 const CHECKBOX_RE = /^\s*- \[([ xX])\] (.+)$/;
 const ORDER_LINE_RE = /^>\s*-\s*(.+)$/;
 const LABEL_NOTE_RE = /^(.+?)\s*\((.+)\)$/;
+const GOAL_LABEL_RE = /^\*\*Goal\b[^*]*\*\*\s*/;
 
 /**
  * A roadmap's own text without its HTML comments (`<!-- language: pl -->` markers and notes for agents): they are
@@ -248,6 +251,35 @@ export function parseOrder(line: string): RoadmapOrder | null {
     : { label: (withNote[1] ?? rawLabel).trim(), note: (withNote[2] ?? "").trim(), text };
 }
 
+/** The paragraph that starts at `start`: its lines up to a blank line, a heading or a list. */
+function readParagraph(lines: readonly string[], start: number): string {
+  const parts: string[] = [];
+  for (let index = start; index < lines.length; index += 1) {
+    const line = (lines[index] ?? "").trim();
+    if (line === "" || (index > start && /^(#|- |\* |>|\|)/.test(line))) {
+      break;
+    }
+    parts.push(line);
+  }
+  return parts.join(" ");
+}
+
+function parseGoal(lines: readonly string[]): string | null {
+  const goals: string[] = [];
+  lines.forEach((line, index) => {
+    if (GOAL_LABEL_RE.test(line)) {
+      goals.push(readParagraph(lines, index).replace(GOAL_LABEL_RE, ""));
+    } else if (/^##\s+Goal\s*$/.test(line)) {
+      const first = lines.findIndex((candidate, at) => at > index && candidate.trim() !== "");
+      if (first !== -1 && !(lines[first] ?? "").startsWith("#")) {
+        goals.push(readParagraph(lines, first));
+      }
+    }
+  });
+  const text = goals.map(stripComments).filter((goal) => goal !== "");
+  return text.length === 0 ? null : text.join("\n\n");
+}
+
 export function parseRoadmap(markdown: string): ParsedRoadmap {
   const text = markdown.replaceAll("\r\n", "\n");
   const lines = text.split("\n");
@@ -259,6 +291,7 @@ export function parseRoadmap(markdown: string): ParsedRoadmap {
   return {
     frontmatter: parseFrontmatter(text),
     title: titleLine === undefined ? null : titleLine.slice(2).trim(),
+    goal: parseGoal(lines),
     orders,
     rows: parseRows(lines),
     items: parseItemBlocks(lines),

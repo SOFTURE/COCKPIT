@@ -12,10 +12,11 @@ import { answerAsAccount } from "../../src/mcp/answer-as-account.ts";
 import { parseAnswerMarker } from "../../src/inbox/answer-marker.ts";
 import { createCockpitServerFactory, untrustedText } from "../../src/mcp/cockpit-server.ts";
 import { MCP_TOOL_NAMES } from "../../src/mcp/tool-catalog.ts";
+import { en } from "../../messages/en.ts";
 import { TEST_FORGE_API } from "../support/fake-forge-routes.ts";
 import { createMemoryForge, type MemoryForge } from "../support/memory-forge.ts";
 import { createTestContext, TEST_START, type TestContext } from "../support/test-context.ts";
-import { FIXTURE_READER, FIXTURE_STATES, HOSTILE_TEXT } from "./cockpit-fixture.ts";
+import { FIXTURE_FORGE_READS, FIXTURE_READER, FIXTURE_STATES, HOSTILE_OUTCOME, HOSTILE_ROADMAP_TITLE, HOSTILE_TEXT } from "./cockpit-fixture.ts";
 
 const ALPHA = "example-org/alpha-app";
 
@@ -98,13 +99,13 @@ describe("the MCP server", () => {
   it("lists the same tools as the token page's catalog, the answer tool for write access only", async () => {
     await expectToolCatalogMatchesServer(config, createServer);
     const lists = await measureServedToolLists(createServer);
-    expect({ read: lists.read.toolCount, write: lists.write.toolCount }).toEqual({ read: 3, write: 4 });
+    expect({ read: lists.read.toolCount, write: lists.write.toolCount }).toEqual({ read: 5, write: 6 });
   });
 
-  it("lists only the three read tools to a read token", async () => {
+  it("lists only the read tools to a read token", async () => {
     const result = await readResult(await endpoint(ctx, rpc(token, "tools/list")));
     const tools = result.tools as { name: string; annotations?: { readOnlyHint?: boolean } }[];
-    expect(tools.map((tool) => tool.name).sort()).toEqual(["get_inbox", "get_overview", "get_project"]);
+    expect(tools.map((tool) => tool.name).sort()).toEqual(["get_inbox", "get_overview", "get_project", "get_roadmap", "list_roadmaps"]);
     expect(tools.every((tool) => tool.annotations?.readOnlyHint === true)).toBe(true);
   });
 
@@ -152,6 +153,59 @@ describe("the MCP server", () => {
     expect(await revoked.text()).not.toContain("oq-1a2b3c");
   });
 
+  describe("reading roadmaps", () => {
+    function call(name: string, args: Record<string, unknown>) {
+      return endpoint(ctx, rpc(token, "tools/call", { name, arguments: args }));
+    }
+
+    beforeEach(() => {
+      FIXTURE_FORGE_READS.length = 0;
+    });
+
+    it("lists every project's roadmaps from the stored scan, with no forge read", async () => {
+      const list = readAnswer(await readResult(await call(MCP_TOOL_NAMES.listRoadmaps, {}))) as { projects: { project: string; roadmaps: { slug: string }[] }[] };
+      expect(list.projects.map((project) => [project.project, project.roadmaps.map((card) => card.slug)])).toEqual([
+        ["example-org/alpha-app", ["alpha-v1"]],
+        ["example-org/beta-app", ["alpha-v1", "beta-later"]],
+      ]);
+      expect(FIXTURE_FORGE_READS).toEqual([]);
+    });
+
+    it("reads one roadmap through the page's loader, one file read", async () => {
+      const roadmap = readAnswer(await readResult(await call(MCP_TOOL_NAMES.getRoadmap, { project: "example-org/alpha-app", slug: "alpha-v1" }))) as {
+        goal: string;
+        sizeTally: Record<string, number>;
+        items: { id: string }[];
+      };
+      expect(roadmap).toMatchObject({ goal: "The owner signs in and keeps notes.", sizeTally: { M: 1, unsized: 1 }, items: [{ id: "AL-1" }, { id: "AL-2" }, { id: "AL-3" }] });
+      expect(FIXTURE_FORGE_READS).toEqual(["example-org/alpha-app:context/foundation/roadmap.md"]);
+    });
+
+    it("refuses an unknown project and an unknown slug with their copy", async () => {
+      const project = await readResult(await call(MCP_TOOL_NAMES.getRoadmap, { project: "example-org/omega-app", slug: "alpha-v1" }));
+      expect(project).toMatchObject({ isError: true, content: [{ text: en.mcp.errors.projectUnknown }] });
+      const slug = await readResult(await call(MCP_TOOL_NAMES.getRoadmap, { project: "example-org/alpha-app", slug: "omega-v9" }));
+      expect(slug).toMatchObject({ isError: true, content: [{ text: en.mcp.errors.roadmapUnknown }] });
+      const list = await readResult(await call(MCP_TOOL_NAMES.listRoadmaps, { project: "example-org/omega-app" }));
+      expect(list).toMatchObject({ isError: true, content: [{ text: en.mcp.errors.projectUnknown }] });
+      expect(FIXTURE_FORGE_READS).toEqual([]);
+    });
+
+    it("keeps an injected instruction in a roadmap title and an item outcome inside the markers", async () => {
+      const listResult = await readResult(await call(MCP_TOOL_NAMES.listRoadmaps, { project: "example-org/beta-app" }));
+      const [listContent] = listResult.content as { text: string }[];
+      expect(listContent?.text.split(untrustedText.close)).toHaveLength(2);
+      const list = readAnswer(listResult) as { projects: { roadmaps: { title: string }[] }[] };
+      expect(list.projects[0]?.roadmaps[1]?.title.replace(/\u200d/g, "")).toBe(HOSTILE_ROADMAP_TITLE);
+
+      const roadmapResult = await readResult(await call(MCP_TOOL_NAMES.getRoadmap, { project: "example-org/alpha-app", slug: "alpha-v1" }));
+      const [roadmapContent] = roadmapResult.content as { text: string }[];
+      expect(roadmapContent?.text.split(untrustedText.close)).toHaveLength(2);
+      const roadmap = readAnswer(roadmapResult) as { items: { outcome: string }[] };
+      expect(roadmap.items[1]?.outcome.replace(/\u200d/g, "")).toBe(HOSTILE_OUTCOME);
+    });
+  });
+
   describe("answering an entry", () => {
     let forge: MemoryForge;
     let writeToken: string;
@@ -191,7 +245,7 @@ describe("the MCP server", () => {
     it("lists the answer tool to a write token, marked as a write", async () => {
       const result = await readResult(await endpoint(ctx, rpc(writeToken, "tools/list")));
       const tools = result.tools as { name: string; annotations?: { readOnlyHint?: boolean } }[];
-      expect(tools.map((tool) => tool.name).sort()).toEqual(["answer_entry", "get_inbox", "get_overview", "get_project"]);
+      expect(tools.map((tool) => tool.name).sort()).toEqual(["answer_entry", "get_inbox", "get_overview", "get_project", "get_roadmap", "list_roadmaps"]);
       expect(tools.find((tool) => tool.name === "answer_entry")?.annotations?.readOnlyHint).toBe(false);
     });
 

@@ -741,6 +741,97 @@ const ROW_FACTS_REPOSITORY: FakeRepository = {
   rawFiles: nodeFiles("row-facts-app", { "@softure-ai/ui": "0.3.11", "@softure-ai/auth": "0.2.23" }),
 };
 
+/** CT-44: a project whose active and queued roadmaps an assistant reads over MCP. */
+const LEDGER_ROADMAP = `---
+roadmap: ledger-v1
+version: 1
+status: ready
+updated: 2026-11-20
+---
+
+# Roadmap ledger-v1: entries you can trust
+
+**Goal (owner, 2026-11-18).** Every entry is recorded once and reconciled every night.
+
+## At a glance
+
+| ID | Change | Outcome | Depends on | Mode | Status |
+| --- | --- | --- | --- | --- | --- |
+| **LG-1** | \`ledger-entries\` | entries are recorded | — | autonomous | done |
+| **LG-2** | \`ledger-reconcile\` | entries are reconciled nightly | LG-1 | autonomous | in_progress (implement 1/2, since 2026-11-20) |
+| **LG-3** | \`ledger-export\` | entries are exported | LG-1 | autonomous | ready |
+
+## Items
+
+### LG-2: Nightly reconcile
+- **Size:** M
+
+### LG-3: Export
+- **Size:** S
+`;
+
+const LEDGER_V2_ROADMAP = `---
+roadmap: ledger-v2
+status: queued
+---
+
+# Roadmap ledger-v2: shared ledgers
+
+## At a glance
+
+| ID | Change | Outcome | Depends on | Mode | Status |
+| --- | --- | --- | --- | --- | --- |
+| **LV-1** | \`ledger-share\` | a ledger is shared with a teammate | — | autonomous | ready |
+| **LV-2** | \`ledger-audit\` | every change to a shared ledger is audited | LV-1 | autonomous | proposed |
+`;
+
+function ledgerItem(id: string, outcome: string, status: string, stage: string | null = null) {
+  return { id, change_id: null, outcome, status, stage, since: null, detail: null, prerequisites: [], mode: "autonomous" };
+}
+
+const MCP_ROADMAP_REPOSITORIES: readonly FakeRepository[] = [
+  {
+    fullName: "example-org/ledger-app",
+    hasState: true,
+    refused: {},
+    files: { "context/foundation/roadmap.md": LEDGER_ROADMAP, "context/foundation/roadmaps/ledger-v2.md": LEDGER_V2_ROADMAP },
+    state: createStateFixture({
+      project: "ledger-app",
+      owner_queue: [],
+      open_changes: [],
+      active_roadmap: {
+        slug: "ledger-v1",
+        title: "Ledger v1",
+        status: "ready",
+        version: "1",
+        path: "context/foundation/roadmap.md",
+        done: 1,
+        total: 3,
+        items: [
+          ledgerItem("LG-1", "entries are recorded", "done"),
+          ledgerItem("LG-2", "entries are reconciled nightly", "in_progress", "implement 1/2"),
+          ledgerItem("LG-3", "entries are exported", "ready"),
+        ],
+      },
+      queued: [
+        {
+          slug: "ledger-v2",
+          title: "Ledger v2",
+          status: "queued",
+          path: "context/foundation/roadmaps/ledger-v2.md",
+          start_condition: "after ledger-v1 is released",
+          done: 0,
+          total: 2,
+          items: [
+            { id: "LV-1", change_id: null, outcome: "a ledger is shared with a teammate", status: "ready" },
+            { id: "LV-2", change_id: null, outcome: "every change to a shared ledger is audited", status: "proposed" },
+          ],
+        },
+      ],
+    }),
+  },
+];
+
 const HISTORY_REPOSITORIES: readonly FakeRepository[] = [
   {
     fullName: "example-org/history-full-app",
@@ -951,6 +1042,7 @@ const FAKE_REPOSITORIES: readonly FakeRepository[] = [
   ...PROJECT_PAGE_REPOSITORIES,
   ...PROMOTE_REPOSITORIES,
   ...HISTORY_REPOSITORIES,
+  ...MCP_ROADMAP_REPOSITORIES,
   ...HEALTH_REPOSITORIES,
   ...DEPLOY_REPOSITORIES,
   ...HARBOR_REPOSITORIES,
