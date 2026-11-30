@@ -1,7 +1,7 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
-import { FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
+import { FAKE_FORGE_PORT, MCP_BROADCAST, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 
@@ -147,6 +147,33 @@ test("the MCP endpoint refuses a request without a token, and assistants find th
   const server = await request.get("/.well-known/oauth-authorization-server");
   expect(server.status()).toBe(200);
   expect(await server.json()).toMatchObject({ code_challenge_methods_supported: ["S256"] });
+});
+
+test("an assistant with a read token reads the broadcasts and one broadcast as the broadcast pages build them", async ({ page, request }) => {
+  await signIn(page, "/account/mcp");
+  const token = await issueToken(page, "Broadcast reader", false);
+  expect(token).toBeDefined();
+  if (token === undefined) return;
+
+  // Other specs send broadcasts meanwhile: look only at the seeded one.
+  const list = (await callTool(request, token, "list_broadcasts", { limit: 100 })) as {
+    total: number;
+    broadcasts: { id: string; title: string; origin: string; originClient: string | null; sentBy: string | null }[];
+  };
+  expect(list.total).toBeGreaterThanOrEqual(1);
+  expect(list.broadcasts.find((broadcast) => broadcast.id === MCP_BROADCAST.id)).toMatchObject({
+    title: MCP_BROADCAST.title,
+    origin: "mcp",
+    originClient: MCP_BROADCAST.client,
+    sentBy: OWNER_EMAIL,
+  });
+
+  const detail = (await callTool(request, token, "get_broadcast", { id: MCP_BROADCAST.id })) as { title: string; body: string; sends: unknown[] };
+  expect(detail).toMatchObject({ title: MCP_BROADCAST.title, body: MCP_BROADCAST.body, sends: [] });
+
+  const unknown = await callRaw(request, token, "get_broadcast", { id: "00000000-0000-4000-8000-0000000000ff" });
+  expect(unknown.result?.isError).toBe(true);
+  expect(unknown.result?.content[0]?.text).toContain("list_broadcasts");
 });
 
 test("a revoked token stops working only after the owner confirms the revoke", async ({ page, request }) => {

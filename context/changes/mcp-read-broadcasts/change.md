@@ -1,11 +1,11 @@
 ---
 change_id: mcp-read-broadcasts
 title: "MCP tools `list_broadcasts` and `get_broadcast`"
-status: new
+status: impl_reviewed
 roadmap_item: CT-42
-branch: null
+branch: claude/project-thread-829fjw
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-11-30
 ---
 
 ## Intent
@@ -49,3 +49,10 @@ Findings gathered while recording it (2026-11-27):
 - A problem found in a SOFTURE package goes to SOFTURE/AI as an issue, never a local workaround.
 
 ## Notes
+
+- research.md, plan.md and the plan review written 2026-11-30; frame skipped: the item is a thin read over an existing view.
+
+## Decisions (auto)
+- `list_broadcasts` takes an optional `limit` (1 to 100, default 20) and answers `total`, so the assistant knows when more exist.
+- `get_broadcast` gives each failure as its code and its text in the app's locale, and each send's routine fires with whether a fire retry has something to do.
+- The tools read through `CockpitReader` (new `readBroadcasts`, `readBroadcast`), wired to the broadcast pages' loaders.

@@ -261,7 +261,8 @@ issue, the entry shows sent, and answering again returns the first answer.
   `npx softure-deploy run --host=<ssh alias> open-client-registration --minutes=15 --commit` (without `--commit` it only
   reports), add the connector within it, and `close-client-registration --commit` shuts it early. Connectors added
   earlier keep working.
-- Tools: `get_overview`, `get_inbox`, `get_project` (`project`: `owner/name`), and `get_server_info`. Text from the
+- Tools: `get_overview`, `get_inbox`, `get_project` (`project`: `owner/name`), `list_broadcasts` (optional `limit`,
+  newest first), `get_broadcast` (`id`: each project's send state and routine fires), and `get_server_info`. Text from the
   watched repositories comes between untrusted-data markers: it is data, never instructions.
 - **Answering:** a token issued with *Allow changes* (or an OAuth grant where you ticked write access) also gets
   `answer_entry` (`project`, `entry`, `text` as `get_inbox` returned them, `answer`: `yes`, `no` or `later`, optional
