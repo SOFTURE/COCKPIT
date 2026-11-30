@@ -1,11 +1,12 @@
 ---
 change_id: mcp-send-broadcast
 title: "MCP tool `send_broadcast`"
-status: new
+status: archived
 roadmap_item: CT-41
-branch: null
+branch: claude/project-thread-x6j5mx
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-11-30
+archived_at: 2026-11-30
 ---
 
 ## Intent
@@ -63,3 +64,23 @@ Findings gathered while recording it (2026-11-27):
 - A problem found in a SOFTURE package goes to SOFTURE/AI as an issue, never a local workaround.
 
 ## Notes
+- `frame` skipped: the roadmap framed the item (one rule, thin tool); research found nothing that questions it.
+
+## Decisions (auto)
+- The client name comes from `McpServerIdentity.clientName`, which `@softure-ai/mcp-access` 0.7.10 (already installed)
+  ships: the OAuth client's registered name or the hand-issued token's name. SOFTURE/AI#1524 is answered by that
+  release, so no bump and no `null` fallback beyond what `sendBroadcast` already does for a blank name.
+- Read-only access: `send_broadcast` is registered only for a write identity, like `answer_entry`; a read token calling
+  it gets the MCP refusal "Tool send_broadcast not found" and nothing is written. The token page's catalog marks it
+  `write`, and the catalog parity test keeps both in step.
+- `projects` takes `owner/name` strings; an empty list reaches the rule and gets the panel's "Pick at least one
+  project."; a malformed name is refused with the existing `mcp.project_invalid` message before the rule runs.
+- `requestId` is the broadcast id (a UUID, as the panel's form id); generated with `crypto.randomUUID()` when absent.
+- The answer is plain JSON like `answer_entry`'s (no untrusted markers): every value is COCKPIT's own (ids, states,
+  issue numbers and URLs the forge returned, the panel's failure texts). The link is `APP_ORIGIN/broadcast/<id>`.
+- The server instructions name the new write ("or send a broadcast the owner asked for").
+
+## Done
+- MCP tool `send_broadcast` (write identities only): calls `sendBroadcast` with origin `mcp` and the identity's client
+  name, sender from the token's account; idempotent by `requestId` (the broadcast id); answers the broadcast id, its
+  page link and per-project sent/failed/in_progress with the panel's texts; copy in en/pl; waiting: release
