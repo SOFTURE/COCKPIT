@@ -131,7 +131,9 @@ export function createTokenRouter(
         remember(owner, name, index);
         return answer;
       }
-      if (!MOVE_ON.has(answer.kind)) {
+      // The token that already read this repository sees it, so its 404 is about the file or release asked for
+      // (no state.json, no release yet): asking the other tokens and dropping the pick would only cost calls.
+      if (!MOVE_ON.has(answer.kind) || (answer.kind === "not_found" && picks.get(repositoryKey(owner, name)) === index)) {
         return answer;
       }
       forget(owner, name, index);

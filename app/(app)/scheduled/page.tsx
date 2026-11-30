@@ -3,6 +3,7 @@
 // rows or the theme's empty state. "New task" in the header and Edit in a row's menu open the task dialog (CT-38), whose
 // project picker lists the watched projects in the owner's groups. A repeating task (CT-39) says how it repeats on its
 // muted line and shows its next run; each of its runs lands in Done on its own.
+import { requireUser } from "@softure-ai/auth/next";
 import { List } from "@softure-ai/theme-notion";
 import { CalendarCheck, CalendarClock } from "lucide-react";
 import { connection } from "next/server";
@@ -39,6 +40,7 @@ const PATH = "/scheduled";
 export default async function ScheduledPage({ searchParams }: {
   readonly searchParams: Promise<Readonly<Record<string, string | string[] | undefined>>>;
 }) {
+  await requireUser();
   // Request-time data: never read while the build prerenders.
   await connection();
   const messages = getMessages(config.locale);

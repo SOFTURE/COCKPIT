@@ -1,5 +1,5 @@
-// Log out on the Settings screen: auth's logout action behind the theme's button, so it matches the buttons beside it
-// (auth's LogoutButton draws @softure-ai/ui's taller button and cannot be sized: SOFTURE/AI#1439). Works without JavaScript.
+// Log out on the Settings screen: auth's logout action behind theme-notion's button, so it matches the buttons beside it
+// (auth's LogoutButton draws @softure-ai/ui's button, another look than the theme's). Works without JavaScript.
 import { logoutAction } from "@softure-ai/auth/next";
 import { Button } from "@softure-ai/theme-notion";
 

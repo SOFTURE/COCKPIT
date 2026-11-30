@@ -1,5 +1,6 @@
 // Deploys (CT-2, FR-17): what waits for each app's next deploy, so a deploy that would stop at the secret check shows
 // before anyone runs it, in the owner's project groups (CT-35). Apps without a deploy workflow are not listed.
+import { requireUser } from "@softure-ai/auth/next";
 import { Rocket } from "lucide-react";
 import { getMessages } from "../../../messages/index.ts";
 import config from "../../../softure.config.ts";
@@ -12,6 +13,7 @@ import { EmptyState } from "../../../src/shell/empty-page.tsx";
 import { PageLayout } from "../../../src/shell/page-layout.tsx";
 
 export default async function DeploysPage() {
+  await requireUser();
   const messages = getMessages(config.locale);
   const copy = messages.deploys;
   const [rows, groups] = await Promise.all([loadDeploys(), loadProjectGroups()]);

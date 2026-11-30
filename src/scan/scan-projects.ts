@@ -230,6 +230,12 @@ export async function scanProjects(options: ScanProjectsOptions): Promise<Result
   return outcome;
 }
 
+/** Whether a repository left the watched list since the scan read it; a failed lookup answers no. */
+async function isNoLongerWatched(db: Queryable, key: string): Promise<boolean> {
+  const repositories = await findRepositories(db);
+  return repositories.ok && !repositories.value.some((repository) => repository.key === key);
+}
+
 async function scanAll(options: ScanProjectsOptions): Promise<Result<ScanOutcome>> {
   const repositories = await findRepositories(options.db);
   if (!repositories.ok) {
@@ -237,6 +243,7 @@ async function scanAll(options: ScanProjectsOptions): Promise<Result<ScanOutcome
   }
   let read = 0;
   let failed = 0;
+  let skipped = 0;
   const total = repositories.value.length;
   await options.onProgress?.(0, total);
   for (const repository of repositories.value) {
@@ -246,6 +253,13 @@ async function scanAll(options: ScanProjectsOptions): Promise<Result<ScanOutcome
     }
     const outcome = await scanProject(options, repository);
     if (!outcome.ok) {
+      if (await isNoLongerWatched(options.db, repository.key)) {
+        // Removed while the scan ran: its rows hang off the repository, so the write failed; the rest go on.
+        (options.logger ?? defaultLogger).info("project removed during the scan, skipped", { repository: repository.fullName });
+        skipped += 1;
+        await options.onProgress?.(read + failed + skipped, total);
+        continue;
+      }
       return outcome;
     }
     if (outcome.value.kind === "rate_limited") {
@@ -256,7 +270,7 @@ async function scanAll(options: ScanProjectsOptions): Promise<Result<ScanOutcome
     } else {
       failed += 1;
     }
-    await options.onProgress?.(read + failed, total);
+    await options.onProgress?.(read + failed + skipped, total);
   }
   return ok({ kind: "done", summary: { read, failed } });
 }

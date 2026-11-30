@@ -13,6 +13,8 @@ import { scanProgressViewSchema, type ScanProgressView } from "../scan/scan-prog
 
 /** The jobs package writes a scan's progress at most once a second, so asking more often shows nothing new. */
 const POLL_MS = 1_000;
+/** Lost polls in a row after which the control stops and reloads the page (a session gone, the server down). */
+const MAX_LOST_POLLS = 10;
 const PROGRESS_URL = "/api/scan-progress";
 
 export interface RefreshControlProps {
@@ -50,8 +52,12 @@ export function RefreshControl({ copy, initial, action }: RefreshControlProps) {
   const router = useRouter();
   const [progress, setProgress] = useState<ScanProgressView>(initial);
   const [hasFailed, setHasFailed] = useState(false);
+  // Lost polls in a row: each one runs the effect again for the next poll, the shown progress stays.
+  const [lostPolls, setLostPolls] = useState(0);
   const [isStarting, startTransition] = useTransition();
-  const isBusy = isStarting || progress.kind !== "idle";
+  const hasGivenUp = lostPolls >= MAX_LOST_POLLS;
+  // After too many lost polls the control gives up: it says so and Refresh can be pressed again.
+  const isBusy = isStarting || (progress.kind !== "idle" && !hasGivenUp);
 
   // A fresh render of the page (after a scan, or a navigation) brings the server's newest answer.
   const initialKey = JSON.stringify(initial);
@@ -59,18 +65,28 @@ export function RefreshControl({ copy, initial, action }: RefreshControlProps) {
   if (shownKey !== initialKey) {
     setShownKey(initialKey);
     setProgress(initial);
+    setLostPolls(0);
   }
 
   useEffect(() => {
-    if (progress.kind === "idle") {
+    if (progress.kind === "idle" || hasGivenUp) {
       return undefined;
     }
     let isCurrent = true;
     const timer = window.setTimeout(() => {
       void fetchProgress().then((next) => {
-        if (!isCurrent || next === null) {
+        if (!isCurrent) {
           return;
         }
+        if (next === null) {
+          setLostPolls((count) => count + 1);
+          if (lostPolls + 1 >= MAX_LOST_POLLS) {
+            // The page's own render brings the server's answer, or the login page when the session is gone.
+            router.refresh();
+          }
+          return;
+        }
+        setLostPolls(0);
         setProgress(next);
         if (next.kind === "idle") {
           router.refresh();
@@ -81,10 +97,11 @@ export function RefreshControl({ copy, initial, action }: RefreshControlProps) {
       isCurrent = false;
       window.clearTimeout(timer);
     };
-  }, [progress, router]);
+  }, [progress, lostPolls, hasGivenUp, router]);
 
   function refresh() {
     setHasFailed(false);
+    setLostPolls(0);
     startTransition(async () => {
       const state = await action("idle");
       if (state === "queued") {
@@ -99,7 +116,7 @@ export function RefreshControl({ copy, initial, action }: RefreshControlProps) {
   return (
     <div role="group" aria-label={copy.groupLabel} className="flex min-w-0 items-center gap-2">
       <p aria-live="polite" aria-atomic="true" className="flex min-w-0 items-center gap-2 text-small text-muted-foreground">
-        <span className="truncate">{hasFailed ? copy.failed : describeProgress(copy, progress)}</span>
+        <span className="truncate">{hasFailed || hasGivenUp ? copy.failed : describeProgress(copy, progress)}</span>
         {percent === null ? null : <MiniProgress value={percent} label="" aria-label={copy.progressLabel} className="hidden w-16 shrink-0 sm:block" />}
       </p>
       <Button type="button" variant="outline" size="touch" className="shrink-0 md:h-7 md:px-2.5" onClick={refresh} disabled={isBusy}>

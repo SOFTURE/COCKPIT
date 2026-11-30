@@ -20,8 +20,9 @@ import { TEST_FIRE_TEXT } from "./fire-text.ts";
 import type { FireFailureReason, RoutineProviders } from "./providers/contract.ts";
 import { getTokenLast4, type TokenBox } from "./token-box.ts";
 import { FIRE_LIMITS } from "./wake-issue.ts";
+import { MAX_NAME_LENGTH } from "./routine-limits.ts";
+export { MAX_NAME_LENGTH };
 
-export const MAX_NAME_LENGTH = 80;
 export const MAX_TOKEN_LENGTH = 4096;
 
 export type RoutineErrorCode =
