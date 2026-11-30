@@ -372,7 +372,10 @@ async function checkWeeklyTask(page: Page, size: (typeof WIDTHS)[number]) {
   const created = row(scheduledList(page), title);
   await expect(created).toContainText("2 projects · weekly · Check the code quality every week.");
   // The date and time, without the "in 17 hours" that moves while the test runs.
-  const planned = (await created.locator("[data-planned-time]").innerText()).split(" · ")[0] ?? "";
+  // The badge is a flex box, so innerText puts its time and its relative part on separate lines: split on the dot.
+  const planned = (await created.locator("[data-planned-time]").innerText()).split(/\s*·\s*/)[0] ?? "";
+  expect(planned).toMatch(/8:00/);
+  expect(planned).not.toMatch(/\bin \d/);
   await expect(created.locator("[data-planned-time]")).toContainText("8:00");
 
   const doneLink = page.getByRole("link", { name: /^Done\s*\d+$/ });
