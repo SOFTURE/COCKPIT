@@ -6,6 +6,7 @@ import { addRoutine } from "./add-routine.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
 import { FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { holdScanRefresh } from "./hold-scan-refresh.ts";
+import { readBoxesTogether } from "./read-boxes-together.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { submitRepository } from "./submit-repository.ts";
 
@@ -95,8 +96,12 @@ test("one press, after a confirmation, asks the broken project to fix itself onc
   await expect(button).toBeVisible();
   // The card's one primary action: at the top right of the card on a wide screen.
   const title = card.getByRole("heading", { name: "Broken", level: 2 });
-  const [buttonBox, titleBox] = [await button.boundingBox(), await title.boundingBox()];
-  expect(buttonBox !== null && titleBox !== null && buttonBox.x > titleBox.x + titleBox.width && buttonBox.y < titleBox.y + titleBox.height).toBe(true);
+  await expect
+    .poll(async () => {
+      const [buttonBox, titleBox] = await readBoxesTogether([button, title]);
+      return buttonBox !== undefined && titleBox !== undefined && buttonBox.x > titleBox.x + titleBox.width && buttonBox.y < titleBox.y + titleBox.height;
+    })
+    .toBe(true);
   await captureEvidence(page, { name: "02-repair-button", target: (current) => current.getByRole("region", { name: "Broken" }) });
 
   await button.click();
@@ -145,13 +150,13 @@ test.describe("on a 390 px phone", () => {
     const card = page.getByRole("region", { name: "Broken" });
     const link = card.getByRole("link", { name: "Repair already asked · issue #1" });
     await expectTouchTarget(link);
-    const [linkBox, titleBox, descriptionBox] = [
-      await link.boundingBox(),
-      await card.getByRole("heading", { name: "Broken", level: 2 }).boundingBox(),
-      await card.getByText("Why COCKPIT marks this project broken, with the evidence for each reason.").boundingBox(),
-    ];
-    expect(linkBox !== null && titleBox !== null && descriptionBox !== null).toBe(true);
-    if (linkBox === null || titleBox === null || descriptionBox === null) return;
+    const [linkBox, titleBox, descriptionBox] = await readBoxesTogether([
+      link,
+      card.getByRole("heading", { name: "Broken", level: 2 }),
+      card.getByText("Why COCKPIT marks this project broken, with the evidence for each reason."),
+    ]);
+    expect(linkBox !== undefined && titleBox !== undefined && descriptionBox !== undefined).toBe(true);
+    if (linkBox === undefined || titleBox === undefined || descriptionBox === undefined) return;
     // The title has its own row above its line, and the control comes under both, as wide as the card's text.
     expect(descriptionBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height - 1);
     expect(linkBox.y).toBeGreaterThanOrEqual(descriptionBox.y + descriptionBox.height);
