@@ -9,7 +9,7 @@ const NOW = new Date("2026-11-10T12:00:00Z");
 const READ_AT = new Date("2026-11-10T11:30:00Z");
 
 function read(key: string, state: unknown, status: ProjectRead["status"] = "ok"): ProjectRead {
-  return { key, status, issuesStatus: "ok", state, issues: [], readAt: READ_AT, lastGoodAt: state === null ? null : READ_AT };
+  return { key, status, issuesStatus: "ok", state, issues: [], readAt: READ_AT, lastGoodAt: state === null ? null : READ_AT, failureDetail: null };
 }
 
 function facts(key: string, overrides: Partial<StoredForgeFacts> = {}): StoredForgeFacts {

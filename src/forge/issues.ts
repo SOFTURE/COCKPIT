@@ -2,6 +2,7 @@
 // becomes in each chosen project (CV-1), the one that promotes a queued roadmap or one of its items to work, and the one that asks a broken project to repair itself (RP-2). Each is prose a person reads, plus the marker the project's coordinator and
 // COCKPIT read. It names who answered (FR-16) by display name or the part of the email before
 // `@`, never a full address: the issue lives in the project's repository, which may be public.
+import type { ReadFailureDetail } from "../../modules/projects/reads.ts";
 import { formatBroadcastMarker } from "../broadcast/broadcast-marker.ts";
 import type { ErrorReason } from "../project-page/error-reasons.ts";
 import { formatRepairMarker } from "../project-page/repair-marker.ts";
@@ -284,6 +285,17 @@ function toLink(url: string): string | null {
   return /^https?:\/\//.test(plain) ? `<${plain}>` : null;
 }
 
+/** What exactly failed in the read (RP-3), as sub-lines; the mismatches come from the project's file, so each is a code span. */
+function describeReadDetail(detail: ReadFailureDetail | null): string[] {
+  if (detail === null) {
+    return [];
+  }
+  if (detail.kind === "forge") {
+    return [`   - Forge answer: ${detail.status === null ? "no HTTP status" : `HTTP ${String(detail.status)}`} (\`${detail.code}\`)`];
+  }
+  return ["   - Does not match the contract:", ...detail.mismatches.map((mismatch) => `     - ${toCode(mismatch)}`)];
+}
+
 function describeRepairReason(entry: ErrorReason): string[] {
   const word = `**${REPAIR_WORDS[entry.reason]}**`;
   switch (entry.reason) {
@@ -293,6 +305,7 @@ function describeRepairReason(entry: ErrorReason): string[] {
       }
       return [
         `${word}: \`context/state.json\` could not be read (\`${entry.failure.status}\`) at ${entry.failure.readAt.toISOString()}; ${entry.failure.lastGoodAt === null ? "it was never read well" : `last read well at ${entry.failure.lastGoodAt.toISOString()}`}.`,
+        ...describeReadDetail(entry.failure.detail),
       ];
     case "ci_failed": {
       const link = toLink(entry.run.url);

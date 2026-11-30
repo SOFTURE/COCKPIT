@@ -98,7 +98,7 @@ const FIXTURE_FILES: Readonly<Record<string, Readonly<Record<string, string>>>> 
 export const FIXTURE_FORGE_READS: string[] = [];
 
 function read(key: string, state: unknown): ProjectRead {
-  return { key, status: "ok", issuesStatus: "ok", state, issues: [], readAt: READ_AT, lastGoodAt: READ_AT };
+  return { key, status: "ok", issuesStatus: "ok", state, issues: [], readAt: READ_AT, lastGoodAt: READ_AT, failureDetail: null };
 }
 
 function facts(key: string): StoredForgeFacts {

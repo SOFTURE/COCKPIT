@@ -1,7 +1,7 @@
 // A project's page (FR-10): its active roadmap items with their stages in roadmap order, its queued roadmaps with
 // their start condition, its open changes, the owner's entries for this project and links into the repository, from
 // the scan's last good read. A failed read keeps the last good data and names the failure with its time.
-import type { ProjectRead, ReadStatus } from "../../modules/projects/reads.ts";
+import type { ProjectRead, ReadFailureDetail, ReadStatus } from "../../modules/projects/reads.ts";
 import { findContextDrift, type ContextDrift } from "../drift/find-context-drift.ts";
 import { createRepositoryLinks, type RepositoryLinks } from "../forge/web-url.ts";
 import type { InboxRow } from "../inbox/build-inbox.ts";
@@ -79,6 +79,8 @@ export interface ProjectPageFailure {
   readonly readAt: Date;
   /** When the state was last read well; null when it never was. */
   readonly lastGoodAt: Date | null;
+  /** What exactly failed (RP-3); null when the read names nothing more than its status. */
+  readonly detail: ReadFailureDetail | null;
 }
 
 export interface ProjectPage {
@@ -111,7 +113,7 @@ function toFailure(read: ProjectRead | undefined): ProjectPageFailure | null {
   if (read === undefined || read.status === "ok") {
     return null;
   }
-  return { status: read.status, readAt: read.readAt, lastGoodAt: read.lastGoodAt };
+  return { status: read.status, readAt: read.readAt, lastGoodAt: read.lastGoodAt, detail: read.failureDetail };
 }
 
 /** The in-app address of a roadmap of the project. */

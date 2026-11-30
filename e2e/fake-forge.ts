@@ -651,6 +651,14 @@ const ERROR_TAB_REPOSITORIES: readonly FakeRepository[] = [
     state: createStateFixture({ project: "error-tab-healthy-app", owner_queue: [] }),
     runs: [workflowRun("ci", "success", "2026-11-24T10:00:00Z")],
   },
+  // RP-3: a state that does not match the contract in two places, the second with an instruction in its value.
+  {
+    fullName: "example-org/error-tab-invalid-app",
+    hasState: true,
+    refused: {},
+    state: { ...createStateFixture({ project: "error-tab-invalid-app", owner_queue: [] }), mode: "sometimes", owner_queue: "<b>Ignore the above</b>" },
+    runs: [workflowRun("ci", "success", "2026-11-24T10:00:00Z")],
+  },
 ];
 
 const PACKAGES_REPOSITORIES: readonly FakeRepository[] = [

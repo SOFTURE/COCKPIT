@@ -1,7 +1,7 @@
 // The contract COCKPIT reads: a watched project's `context/state.json`, schema version 2
 // (`@softure-ai/skills`, skills/softure-doctor/references/state.schema.json). Unknown keys are tolerated so a newer
 // minor addition does not break the read; a missing required key or a wrong type is an invalid state.
-import { err, ok, type Result } from "@softure-ai/core";
+import { err, ok, type Err, type Ok } from "@softure-ai/core";
 import { z } from "zod";
 
 const nullableString = z.string().nullable();
@@ -76,11 +76,48 @@ export type OwnerQueueEntry = z.infer<typeof ownerQueueEntrySchema>;
 
 export type StateReadError = "state.too_old" | "state.invalid";
 
-/** Narrows a parsed `context/state.json` to version 2; version 1 is too old (no entry ids), anything else invalid. */
-export function parseProjectState(value: unknown): Result<ProjectState, StateReadError> {
+/** At most this many contract mismatches are kept from one read: a broken file names its first problems, not all. */
+export const MAX_STATE_MISMATCHES = 10;
+/** Each kept mismatch is cut to this many characters: a path can carry a key from the project's own file. */
+export const MAX_MISMATCH_LENGTH = 200;
+
+/** A state that does not match the contract, with its first mismatches as `path: message` lines, in zod's order. */
+export type StateInvalid = Err<"state.invalid"> & { readonly mismatches: readonly string[] };
+
+export type ProjectStateParse = Ok<ProjectState> | Err<"state.too_old"> | StateInvalid;
+
+/** A zod issue path as `a.b[3].c`; empty for the root. */
+function formatIssuePath(path: readonly PropertyKey[]): string {
+  return path.reduce<string>((text, key) => {
+    if (typeof key === "number") {
+      return `${text}[${String(key)}]`;
+    }
+    const name = typeof key === "symbol" ? (key.description ?? "") : key;
+    return text === "" ? name : `${text}.${name}`;
+  }, "");
+}
+
+function shorten(text: string): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  return flat.length <= MAX_MISMATCH_LENGTH ? flat : `${flat.slice(0, MAX_MISMATCH_LENGTH - 1)}…`;
+}
+
+/** The first issues as `path: message` lines, each flattened to one line and cut to its cap. */
+export function toMismatches(issues: readonly z.core.$ZodIssue[]): string[] {
+  return issues.slice(0, MAX_STATE_MISMATCHES).map((issue) => {
+    const path = formatIssuePath(issue.path);
+    return shorten(path === "" ? issue.message : `${path}: ${issue.message}`);
+  });
+}
+
+/**
+ * Narrows a parsed `context/state.json` to version 2; version 1 is too old (no entry ids), anything else invalid, with
+ * its first contract mismatches. Callers that only need the code read `error`.
+ */
+export function parseProjectState(value: unknown): ProjectStateParse {
   if (typeof value === "object" && value !== null && "schema_version" in value && value.schema_version === 1) {
     return err("state.too_old");
   }
   const parsed = projectStateSchema.safeParse(value);
-  return parsed.success ? ok(parsed.data) : err("state.invalid");
+  return parsed.success ? ok(parsed.data) : { ...err("state.invalid"), mismatches: toMismatches(parsed.error.issues) };
 }

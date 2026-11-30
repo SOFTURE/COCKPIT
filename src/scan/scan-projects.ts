@@ -10,7 +10,7 @@ import { recordAdapterRead, type StoredAdapterResult } from "../../modules/adapt
 import { findAnswersAwaitingClosure, recordAnswerIssueClosed } from "../../modules/projects/answers.ts";
 import { findRepositories, type WatchedRepository } from "../../modules/projects/queries.ts";
 import { recordForgeFacts } from "../../modules/overview/facts.ts";
-import { recordRead, type IssuesStatus, type ReadStatus } from "../../modules/projects/reads.ts";
+import { recordRead, type IssuesStatus, type ReadFailureDetail, type ReadStatus } from "../../modules/projects/reads.ts";
 import type { ProjectAdapter } from "../adapters/contract.ts";
 import type { ForgeClient, ForgeIssue, ForgeRead } from "../forge/client.ts";
 import { readIssueState } from "../forge/issue-state.ts";
@@ -74,6 +74,23 @@ function toReadStatus(failure: Exclude<ForgeRead<unknown>, { ok: true }>): ReadS
     return "state_invalid";
   }
   return "unavailable";
+}
+
+/** What the forge said when it did not hand the state over (RP-3); a missing file says nothing more than `no_state`. */
+function toForgeDetail(failure: Exclude<ForgeRead<unknown>, { ok: true }>): ReadFailureDetail | null {
+  switch (failure.kind) {
+    case "refused":
+      return { kind: "forge", status: failure.status, code: "refused" };
+    case "unauthorized":
+      return { kind: "forge", status: 401, code: "unauthorized" };
+    case "invalid_answer":
+      return { kind: "forge", status: null, code: "invalid_answer" };
+    case "unavailable":
+      return { kind: "forge", status: null, code: "unavailable" };
+    case "not_found":
+    case "rate_limited":
+      return null;
+  }
 }
 
 function toIssuesStatus(answer: ForgeRead<ForgeIssue[]>): IssuesStatus {
@@ -162,12 +179,17 @@ async function scanProject(options: ScanProjectsOptions, repository: WatchedRepo
 
   let status: ReadStatus;
   let state: unknown;
+  let failureDetail: ReadFailureDetail | null = null;
   if (file.ok) {
     const parsed = parseProjectState(file.value);
     status = parsed.ok ? "ok" : parsed.error === "state.too_old" ? "state_too_old" : "state_invalid";
     state = parsed.ok ? parsed.value : undefined;
+    if (!parsed.ok && parsed.error === "state.invalid") {
+      failureDetail = { kind: "contract", mismatches: [...parsed.mismatches] };
+    }
   } else {
     status = toReadStatus(file);
+    failureDetail = toForgeDetail(file);
   }
 
   const recorded = await recordRead(options.db, {
@@ -177,6 +199,7 @@ async function scanProject(options: ScanProjectsOptions, repository: WatchedRepo
     state,
     issues: issues.ok ? issues.value : undefined,
     readAt: options.clock.now(),
+    failureDetail,
   });
   if (!recorded.ok) {
     return recorded;

@@ -16,7 +16,7 @@ function item(id: string, overrides: Partial<Item> = {}): Item {
 }
 
 function read(state: unknown, overrides: Partial<ProjectRead> = {}): ProjectRead {
-  return { key: KEY, status: "ok", issuesStatus: "ok", state, issues: [], readAt: READ_AT, lastGoodAt: READ_AT, ...overrides };
+  return { key: KEY, status: "ok", issuesStatus: "ok", state, issues: [], readAt: READ_AT, lastGoodAt: READ_AT, failureDetail: null, ...overrides };
 }
 
 function row(projectKey: string, id: string): InboxRow {
@@ -178,8 +178,9 @@ describe("buildProjectPage", () => {
   });
 
   it("keeps the last good data with the failure and its time when the last read failed", () => {
-    const page = buildProjectPage(input({ read: read(createStateFixture({ active_roadmap: ROADMAP }), { status: "unavailable", lastGoodAt: GOOD_AT }) }));
-    expect(page.failure).toEqual({ status: "unavailable", readAt: READ_AT, lastGoodAt: GOOD_AT });
+    const detail = { kind: "forge", status: null, code: "unavailable" } as const;
+    const page = buildProjectPage(input({ read: read(createStateFixture({ active_roadmap: ROADMAP }), { status: "unavailable", lastGoodAt: GOOD_AT, failureDetail: detail }) }));
+    expect(page.failure).toEqual({ status: "unavailable", readAt: READ_AT, lastGoodAt: GOOD_AT, detail });
     expect(page.state?.activeRoadmap?.items).toHaveLength(5);
     expect(page.state?.updatedAt).toBe("2026-11-01T10:00:00Z");
   });
