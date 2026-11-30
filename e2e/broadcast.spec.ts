@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
 import { expectFieldHelp } from "./field-help.ts";
-import { E2E_ROUTINE_TOKEN, FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
+import { E2E_ROUTINE_TOKEN, FAKE_FORGE_PORT, MCP_BROADCAST, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { openFromSidebar } from "./open-from-sidebar.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectSendRowLayout } from "./expect-send-row.ts";
@@ -205,6 +205,7 @@ test("the broadcast lists its projects as entry rows and the Sent tab counts it"
   expect(detailPath).toMatch(/^\/broadcast\/[0-9a-f-]{36}$/);
   await signIn(page, detailPath);
   await expectListEntryRows(page, page.getByRole("list", { name: "Projects this broadcast went to" }), "15-broadcast-detail");
+  await expect(page.locator("[data-broadcast-origin]")).toHaveCount(0);
   // "New" and "Sent" are tabs; the Sent tab counts the broadcasts and keeps itself in the address.
   await openFromSidebar(page, { link: "Broadcast", path: "/broadcast", heading: "Broadcast" });
   const tabs = page.getByRole("navigation", { name: "Broadcast sections" });
@@ -214,12 +215,35 @@ test("the broadcast lists its projects as entry rows and the Sent tab counts it"
   await expect(page.getByRole("list", { name: "Sent broadcasts, newest first" }).getByRole("listitem").filter({ hasText: TITLE })).toContainText(
     "2 sent · 0 done · 1 failed",
   );
+  // A broadcast sent from the panel shows no origin badge; only an MCP one does (CT-40).
+  await expect(
+    page.getByRole("list", { name: "Sent broadcasts, newest first" }).getByRole("listitem").filter({ hasText: TITLE }).locator("[data-broadcast-origin]"),
+  ).toHaveCount(0);
   // The row is one box: its title's link is stretched over the whole list item, which lights on hover (CT-18).
   const sent = page.getByRole("list", { name: "Sent broadcasts, newest first" }).getByRole("listitem").filter({ hasText: TITLE });
   await expectListEntryRows(page, page.getByRole("list", { name: "Sent broadcasts, newest first" }), "14-broadcast-sent");
   await expect(sent.getByRole("link", { name: TITLE })).toHaveAttribute("data-slot", "list-entry-title");
   await sent.hover();
   await expect(sent.locator("[data-slot=list-entry]")).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+});
+
+test("a broadcast ordered over MCP shows its client next to the sender, on the list and on its page (CT-40)", async ({ page }) => {
+  await signIn(page, "/broadcast?tab=sent");
+  const row = page.getByRole("list", { name: "Sent broadcasts, newest first" }).getByRole("listitem").filter({ hasText: MCP_BROADCAST.title });
+  const badge = row.locator("[data-broadcast-origin=mcp]");
+  await expect(badge).toHaveText(`MCP · ${MCP_BROADCAST.client}`);
+  await expect(badge).toHaveAttribute("title", "Ordered by an assistant over MCP");
+  // The badge stands in the row's identity, on the line of its time, inside the row's box.
+  const details = row.locator("[data-slot=list-entry]").getByText(/^Sent /).first();
+  await expect(details).toContainText(`MCP · ${MCP_BROADCAST.client}`);
+  await captureEvidence(page, { name: "01-list-mcp", target: () => row });
+
+  await row.getByRole("link", { name: MCP_BROADCAST.title }).click();
+  await expect(page.getByRole("heading", { level: 1, name: MCP_BROADCAST.title })).toBeVisible();
+  const header = page.locator("[data-broadcast-origin=mcp]");
+  await expect(header).toHaveText(`MCP · ${MCP_BROADCAST.client}`);
+  await expect(page.getByText(`by ${OWNER_EMAIL}`)).toContainText(`MCP · ${MCP_BROADCAST.client}`);
+  await captureEvidence(page, { name: "02-detail-mcp", target: (current) => current.locator("main") });
 });
 
 test("sending the same form twice creates no second issue", async ({ page, request }) => {

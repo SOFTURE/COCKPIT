@@ -8,6 +8,7 @@ import { fillMessage, getMessages } from "../../../messages/index.ts";
 import config from "../../../softure.config.ts";
 import { PageLayout } from "../../../src/shell/page-layout.tsx";
 import { BroadcastForm } from "../../../src/broadcast/broadcast-form.tsx";
+import { BroadcastOriginBadge } from "../../../src/broadcast/broadcast-origin-badge.tsx";
 import { DeleteBroadcastButton } from "../../../src/broadcast/delete-broadcast-button.tsx";
 import { loadBroadcasts } from "../../../src/broadcast/load-broadcasts.ts";
 import { createTimeFormatter } from "../../../src/projects/format-time.ts";
@@ -81,6 +82,8 @@ export default async function BroadcastPage({ searchParams }: {
                           })}
                           {" · "}
                           {fillMessage(copy.sentAt, { time: formatTime(broadcast.createdAt) })}
+                          {broadcast.origin === "panel" ? null : " "}
+                          <BroadcastOriginBadge copy={copy.origin} origin={broadcast.origin} client={broadcast.originClient} />
                         </span>
                       }
                       actions={<DeleteBroadcastButton copy={copy} broadcastId={broadcast.id} title={broadcast.title} action={deleteBroadcastAction} />}

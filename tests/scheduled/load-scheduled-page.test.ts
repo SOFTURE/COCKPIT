@@ -37,7 +37,7 @@ describe("loadScheduledPage", () => {
     if (broadcastId === null || broadcastId === undefined) {
       throw new Error("the task was not claimed");
     }
-    await saveBroadcast(context.db, { id: broadcastId, title: "t", body: "b", sentBy: "user-1", sentByName: null, createdAt: at });
+    await saveBroadcast(context.db, { id: broadcastId, title: "t", body: "b", sentBy: "user-1", sentByName: null, origin: "panel", originClient: null, createdAt: at });
     for (const [index, key] of KEYS.entries()) {
       const claim = await claimSend(context.db, { broadcastId, repositoryKey: key, fullName: key, at });
       if (!claim.ok || claim.value.kind !== "claimed") {

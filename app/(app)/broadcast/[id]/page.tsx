@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { fillMessage, getMessages } from "../../../../messages/index.ts";
 import config from "../../../../softure.config.ts";
 import { PageLayout } from "../../../../src/shell/page-layout.tsx";
+import { BroadcastOriginBadge } from "../../../../src/broadcast/broadcast-origin-badge.tsx";
 import { loadBroadcast } from "../../../../src/broadcast/load-broadcasts.ts";
 import { retryIssueWakeAction } from "../../routines/actions.ts";
 import { SendRow } from "../../../../src/broadcast/send-row.tsx";
@@ -29,7 +30,13 @@ export default async function BroadcastDetailPage({ params }: { readonly params:
       title={broadcast.title}
       crumbsLabel={copy.crumbsLabel}
       crumbs={[{ label: copy.back, href: "/broadcast" }, { label: broadcast.title }]}
-      description={broadcast.sentByName === null ? fillMessage(copy.sentAt, { time }) : fillMessage(copy.sentAtBy, { time, name: broadcast.sentByName })}
+      description={
+        <>
+          {broadcast.sentByName === null ? fillMessage(copy.sentAt, { time }) : fillMessage(copy.sentAtBy, { time, name: broadcast.sentByName })}
+          {broadcast.origin === "panel" ? null : " "}
+          <BroadcastOriginBadge copy={copy.origin} origin={broadcast.origin} client={broadcast.originClient} />
+        </>
+      }
     >
       <SectionCard id="broadcast-message-heading" title={copy.bodyLabel}>
         <p className="whitespace-pre-wrap break-words text-ui">{broadcast.body}</p>

@@ -13,6 +13,7 @@ import {
   markSendSent,
   saveBroadcast,
   takeOverSend,
+  type BroadcastOrigin,
   type StoredBroadcast,
   type StoredSend,
 } from "../../modules/projects/broadcasts.ts";
@@ -58,6 +59,10 @@ export interface SendBroadcastInput {
   readonly sentBy: string;
   /** The sender as people read it (display name or email), named in each issue (FR-16). */
   readonly sentByName: string;
+  /** How the broadcast was ordered (CT-40): every caller names it. */
+  readonly origin: BroadcastOrigin;
+  /** The MCP client's name; null for the panel and for a client COCKPIT cannot name. An empty name is stored as null. */
+  readonly originClient: string | null;
   /** Fires each project's routines once its issue exists (CT-10); null or left out fires nothing. */
   readonly wake?: WakeDependencies | null;
 }
@@ -248,6 +253,12 @@ async function findProjects(db: Queryable, keys: readonly string[]): Promise<Res
   return ok(projects);
 }
 
+/** The client's name as stored: only an MCP broadcast names one, and a blank name means none. */
+function getOriginClient(input: Pick<SendBroadcastInput, "origin" | "originClient">): string | null {
+  const client = input.originClient?.trim() ?? "";
+  return input.origin === "mcp" && client !== "" ? client : null;
+}
+
 /** Sends the broadcast to every chosen project, SEND_CONCURRENCY at a time; a project's failure is kept on its send. */
 export async function sendBroadcast(input: SendBroadcastInput): Promise<Result<{ id: string }, BroadcastErrorCode>> {
   const { db, client, clock } = input;
@@ -274,6 +285,8 @@ export async function sendBroadcast(input: SendBroadcastInput): Promise<Result<{
     body,
     sentBy: input.sentBy,
     sentByName: input.sentByName === "" ? null : input.sentByName,
+    origin: input.origin,
+    originClient: getOriginClient(input),
     createdAt: clock.now(),
   });
   if (!saved.ok) {

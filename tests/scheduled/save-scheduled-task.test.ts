@@ -135,7 +135,7 @@ describe("saving a scheduled task", () => {
     await createScheduledTask(scheduled, input);
     const claimed = await claimScheduledTaskNow(context.db, TASK_ID, TEST_START);
     const broadcastId = claimed.ok && claimed.value !== null && claimed.value.broadcastId !== null ? claimed.value.broadcastId : "";
-    await saveBroadcast(context.db, { id: broadcastId, title: "Check code quality", body: "Run the quality review.", sentBy: "user-1", sentByName: "Ada Example", createdAt: TEST_START });
+    await saveBroadcast(context.db, { id: broadcastId, title: "Check code quality", body: "Run the quality review.", sentBy: "user-1", sentByName: "Ada Example", origin: "panel", originClient: null, createdAt: TEST_START });
     await markScheduledTaskSent(context.db, { id: TASK_ID, claimedAt: TEST_START, skippedKeys: [], at: TEST_START });
 
     expect(await removeScheduledTask(context.db, TASK_ID)).toEqual({ ok: true, value: true });

@@ -2,7 +2,7 @@
 // the scan's stored cockpit issues) or failed (its reason), with the routine fires of each project's issue (CT-10).
 // No forge call: "done" follows the scan.
 import { z } from "zod";
-import type { StoredBroadcast, StoredSend } from "../../modules/projects/broadcasts.ts";
+import type { BroadcastOrigin, StoredBroadcast, StoredSend } from "../../modules/projects/broadcasts.ts";
 import type { StoredFire } from "../../modules/projects/routines.ts";
 import { getIssueWake, type IssueWake } from "../routines/wake-view.ts";
 import type { SendFailure } from "./send-broadcast.ts";
@@ -29,6 +29,9 @@ export interface BroadcastView {
   readonly title: string;
   readonly body: string;
   readonly sentByName: string | null;
+  /** How it was ordered (CT-40), shown next to the sender. */
+  readonly origin: BroadcastOrigin;
+  readonly originClient: string | null;
   readonly createdAt: Date;
   readonly sends: readonly SendView[];
   readonly counts: Readonly<Record<SendState, number>>;
@@ -103,6 +106,8 @@ export function buildBroadcastView(
     title: broadcast.title,
     body: broadcast.body,
     sentByName: broadcast.sentByName,
+    origin: broadcast.origin,
+    originClient: broadcast.originClient,
     createdAt: broadcast.createdAt,
     sends: views,
     counts,
