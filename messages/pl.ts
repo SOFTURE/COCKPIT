@@ -428,6 +428,11 @@ export const pl: AppMessages = {
     summary: "wysłane: {sent} · zrobione: {done} · nieudane: {failed}",
     sentAt: "Wysłano {time}",
     sentAtBy: "Wysłano {time}, wysłał(a) {name}",
+    origin: {
+      mcp: "MCP",
+      mcpClient: "MCP · {client}",
+      hint: "Zlecone przez asystenta przez MCP",
+    },
     delete: "Usuń",
     deleteLabel: "Usuń {title}",
     deleteQuestion: "Usunąć to ogłoszenie z COCKPIT?",
