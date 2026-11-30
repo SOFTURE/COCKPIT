@@ -1,5 +1,5 @@
 // The production MCP server: the screens' own loaders (broadcasts included), the inbox's answer rule, the panel's
-// broadcast rule and the build info of ops.
+// broadcast and retry rules and the build info of ops.
 import "server-only";
 import { systemClock } from "@softure-ai/core";
 import { readBuildInfo } from "@softure-ai/ops/server";
@@ -15,6 +15,7 @@ import { getForgeClient } from "../projects/forge-access.ts";
 import { loadWatchedRepositories } from "../projects/load-repositories.ts";
 import { loadRoadmapView } from "../roadmap/load-roadmap-view.ts";
 import type { ProjectState } from "../state/state-schema.ts";
+import { retryBroadcastSend } from "../broadcast/send-broadcast.ts";
 import { getWakeDependencies } from "../routines/wake-access.ts";
 import { answerAsAccount } from "./answer-as-account.ts";
 import { sendBroadcastAsAccount } from "./broadcast-as-account.ts";
@@ -45,6 +46,10 @@ export const createServer = createCockpitServerFactory({
   send: async (request) => {
     const { db } = await getDatabase();
     return sendBroadcastAsAccount({ db, client: getForgeClient(), clock: systemClock, request, wake: await getWakeDependencies() });
+  },
+  retry: async (request) => {
+    const { db } = await getDatabase();
+    return retryBroadcastSend({ db, client: getForgeClient(), clock: systemClock, ...request, wake: await getWakeDependencies() });
   },
   buildInfo: () => readBuildInfo(),
   messages: getMessages(config.locale),

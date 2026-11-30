@@ -2,10 +2,13 @@ import { getAuthOptions } from "@softure-ai/auth/server";
 import { createTestAccount } from "@softure-ai/auth/testing";
 import { createMcpEndpoint, issueAccessToken } from "@softure-ai/mcp-access/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { findBroadcasts, findSends } from "../../modules/projects/broadcasts.ts";
+import { findBroadcast, findBroadcasts, findSends } from "../../modules/projects/broadcasts.ts";
 import { insertRepository } from "../../modules/projects/queries.ts";
+import { findReads } from "../../modules/projects/reads.ts";
 import config from "../../softure.config.ts";
 import { parseBroadcastMarker } from "../../src/broadcast/broadcast-marker.ts";
+import { buildBroadcastView, type BroadcastView } from "../../src/broadcast/build-broadcast-view.ts";
+import { retryBroadcastSend } from "../../src/broadcast/send-broadcast.ts";
 import { createForgeClient } from "../../src/forge/client.ts";
 import { sendBroadcastAsAccount } from "../../src/mcp/broadcast-as-account.ts";
 import { createCockpitServerFactory } from "../../src/mcp/cockpit-server.ts";
@@ -23,14 +26,29 @@ const APP_ORIGIN = "https://cockpit.example.test";
 /** The test the tool writes through: its database and its memory forges. */
 let target: { ctx: TestContext; forges: MemoryForges } | null = null;
 
+function getTarget(): { ctx: TestContext; forges: MemoryForges; client: ReturnType<typeof createForgeClient> } {
+  if (target === null) throw new Error("no test target");
+  return { ...target, client: createForgeClient({ token: "test-token", baseUrl: TEST_FORGE_API, fetch: target.forges.fetch }) };
+}
+
+/** The broadcast as the detail page's loader builds it, from the test database (no routine fires recorded here). */
+async function readStoredBroadcast(id: string): Promise<BroadcastView | null> {
+  const { ctx } = getTarget();
+  const [broadcast, sends, reads] = await Promise.all([findBroadcast(ctx.db, id), findSends(ctx.db, id), findReads(ctx.db)]);
+  if (!broadcast.ok || !sends.ok || !reads.ok) throw new Error("readStoredBroadcast failed");
+  return broadcast.value === null ? null : buildBroadcastView(broadcast.value, sends.value, reads.value);
+}
+
 const createServer = createCockpitServerFactory({
-  reader: FIXTURE_READER,
+  reader: { ...FIXTURE_READER, readBroadcast: readStoredBroadcast },
   answer: () => Promise.reject(new Error("answer: not used here")),
   send: (request) => {
-    if (target === null) throw new Error("send: no test target");
-    const { ctx, forges } = target;
-    const client = createForgeClient({ token: "test-token", baseUrl: TEST_FORGE_API, fetch: forges.fetch });
+    const { ctx, client } = getTarget();
     return sendBroadcastAsAccount({ db: ctx.db, client, clock: ctx.clock, request });
+  },
+  retry: (request) => {
+    const { ctx, client } = getTarget();
+    return retryBroadcastSend({ db: ctx.db, client, clock: ctx.clock, ...request });
   },
   appOrigin: APP_ORIGIN,
   buildInfo: () => ({ release: "v0.0.0-test", commit: null, builtAt: null, startedAt: TEST_START.toISOString() }),
@@ -206,5 +224,135 @@ describe("the send_broadcast MCP tool", () => {
     const info = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) as { tools?: { name: string; inputSchema?: { properties?: object } }[] };
     const tool = info.tools?.find((candidate) => candidate.name === MCP_TOOL_NAMES.sendBroadcast);
     expect(Object.keys(tool?.inputSchema?.properties ?? {}).sort()).toEqual(["body", "projects", "requestId", "title"]);
+  });
+});
+
+describe("the retry_broadcast_send MCP tool", () => {
+  let ctx: TestContext;
+  let forges: MemoryForges;
+  let readToken: string;
+  let writeToken: string;
+
+  beforeEach(async () => {
+    ctx = await createTestContext();
+    forges = createMemoryForges(PROJECTS, () => ctx.clock.now());
+    target = { ctx, forges };
+    for (const fullName of PROJECTS) {
+      await insertRepository(ctx.db, { key: fullName, fullName, defaultBranch: "main", hasState: true, missingPermissions: [], checkedAt: TEST_START });
+    }
+    const account = await createTestAccount(ctx.database.db, {
+      email: "owner@example.com",
+      createdAt: new Date(ctx.clock.now().getTime() - 60_000),
+      password: "correct horse battery staple",
+      scrypt: getAuthOptions(config).password.scrypt,
+    });
+    const read = await issueAccessToken(ctx, { userId: account.id, name: "Reading assistant", canWrite: false });
+    const write = await issueAccessToken(ctx, { userId: account.id, name: "Example Assistant", canWrite: true });
+    if (!read.ok || !write.ok) throw new Error("issueAccessToken failed");
+    readToken = read.value.token;
+    writeToken = write.value.token;
+  });
+
+  afterEach(async () => {
+    target = null;
+    await ctx.database.close();
+  });
+
+  function call(token: string, name: string, args: Record<string, unknown>) {
+    return endpoint(ctx, rpc(token, "tools/call", { name, arguments: args }));
+  }
+
+  function retry(token: string, args: Record<string, unknown>) {
+    return call(token, MCP_TOOL_NAMES.retryBroadcastSend, args);
+  }
+
+  /** A broadcast to both projects in which BETA failed for a missing label. */
+  async function sendWithFailedBeta(): Promise<void> {
+    forges.get(BETA).labels.delete("cockpit");
+    const sent = await readResult(await call(writeToken, MCP_TOOL_NAMES.sendBroadcast, { title: "Bump the skills package", body: "Bump it.", projects: [ALPHA, BETA], requestId: REQUEST_ID }));
+    expect(JSON.parse(readText(sent))).toMatchObject({ projects: [{ state: "sent" }, { state: "failed" }] });
+    forges.get(BETA).labels.add("cockpit");
+  }
+
+  /** The answer's JSON from between the untrusted-data markers. */
+  function readWrapped(result: Record<string, unknown>): unknown {
+    const text = readText(result);
+    return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+  }
+
+  async function storedStates() {
+    const sends = await findSends(ctx.db, REQUEST_ID);
+    if (!sends.ok) throw new Error("findSends failed");
+    return Object.fromEntries(sends.value.map((send) => [send.repositoryKey, send.status]));
+  }
+
+  it("retries a failed project's send once and answers its send as get_broadcast shows it", async () => {
+    await sendWithFailedBeta();
+
+    const result = await readResult(await retry(writeToken, { broadcastId: REQUEST_ID, project: BETA }));
+    expect(result.isError ?? false).toBe(false);
+    expect(readText(result).startsWith("<<<cockpit:untrusted-data>>>")).toBe(true);
+    expect(readWrapped(result)).toEqual({
+      broadcastId: REQUEST_ID,
+      project: BETA,
+      state: "sent",
+      issue: { number: 1, url: forges.get(BETA).issueUrl(1) },
+      failure: null,
+      failedAt: null,
+      routineFires: [],
+      canRetryFire: false,
+    });
+    expect(forges.get(BETA).issues).toHaveLength(1);
+    expect(parseBroadcastMarker(forges.get(BETA).issues[0]?.body ?? "")?.id).toBe(REQUEST_ID);
+    expect(forges.get(ALPHA).issues).toHaveLength(1);
+    expect(await storedStates()).toEqual({ [ALPHA]: "sent", [BETA]: "sent" });
+
+    // The same retry again is refused in the panel's words and creates no second issue.
+    const again = await readResult(await retry(writeToken, { broadcastId: REQUEST_ID, project: BETA }));
+    expect(again).toMatchObject({ isError: true, content: [{ text: "This project already has its issue, so there is nothing to retry." }] });
+    expect(forges.get(BETA).issues).toHaveLength(1);
+  });
+
+  it("answers a project that fails again as failed, with the panel's reason", async () => {
+    await sendWithFailedBeta();
+    forges.get(BETA).labels.delete("cockpit");
+    const result = await readResult(await retry(writeToken, { broadcastId: REQUEST_ID, project: BETA }));
+    expect(result.isError ?? false).toBe(false);
+    expect(readWrapped(result)).toMatchObject({
+      project: BETA,
+      state: "failed",
+      issue: null,
+      failure: { code: "label_missing", text: "The project has no cockpit label. Add the cockpit label in the repository, then retry." },
+    });
+    expect(forges.get(BETA).issues).toHaveLength(0);
+  });
+
+  it.each([
+    ["a project already sent", { project: ALPHA }, "This project already has its issue, so there is nothing to retry."],
+    ["a project the broadcast did not go to", { project: "example-org/omega-app" }, "This broadcast did not go to that project."],
+    ["an unknown broadcast", { broadcastId: "0b1c2d3e-4f50-4617-8899-aabbccddeeff" }, "This broadcast does not exist."],
+    ["a malformed project name", { project: "not a name" }, "Name the project as owner/name, as get_overview lists it."],
+  ])("refuses %s in the panel's words and creates no issue", async (_case, change, message) => {
+    await sendWithFailedBeta();
+    const before = forges.calls.filter((entry) => entry.method !== "GET").length;
+    const result = await readResult(await retry(writeToken, { broadcastId: REQUEST_ID, project: BETA, ...change }));
+    expect(result).toMatchObject({ isError: true, content: [{ text: message }] });
+    expect(forges.calls.filter((entry) => entry.method !== "GET")).toHaveLength(before);
+    expect(await storedStates()).toEqual({ [ALPHA]: "sent", [BETA]: "failed" });
+  });
+
+  it("refuses a broadcast id that is not a UUID before the rule runs", async () => {
+    const result = await readResult(await retry(writeToken, { broadcastId: "not-a-uuid", project: BETA }));
+    expect(result.isError).toBe(true);
+    expect(forges.calls).toEqual([]);
+  });
+
+  it("refuses a read token and writes nothing", async () => {
+    await sendWithFailedBeta();
+    const before = forges.calls.filter((entry) => entry.method !== "GET").length;
+    const response = await retry(readToken, { broadcastId: REQUEST_ID, project: BETA });
+    expect(await response.text()).toContain("Tool retry_broadcast_send not found");
+    expect(forges.calls.filter((entry) => entry.method !== "GET")).toHaveLength(before);
+    expect(await storedStates()).toEqual({ [ALPHA]: "sent", [BETA]: "failed" });
   });
 });

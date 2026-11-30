@@ -1,11 +1,11 @@
-// The broadcast write tool's own part (CT-41): its input, the step from the assistant's call to the panel's rule, and
+// The broadcast write tools' own part (CT-41, CT-43): their input, the step from the assistant's call to the panel's rule, and
 // its answer. The rule itself is `sendBroadcast` (src/broadcast/send-broadcast.ts), never a copy.
 import { err, ok, type Result } from "@softure-ai/core";
 import { z } from "zod";
 import { fillMessage, type AppMessages } from "../../messages/index.ts";
 import type { StoredSend } from "../../modules/projects/broadcasts.ts";
 import { MAX_BODY_LENGTH, MAX_TITLE_LENGTH } from "../broadcast/broadcast-limits.ts";
-import type { BroadcastErrorCode, SendFailure } from "../broadcast/send-broadcast.ts";
+import type { BroadcastErrorCode, SendFailure, SendOutcome } from "../broadcast/send-broadcast.ts";
 import { parseRepositoryName } from "../forge/repository-name.ts";
 
 type BroadcastToolCopy = AppMessages["mcp"]["tools"]["sendBroadcast"];
@@ -58,6 +58,33 @@ export function toBroadcastRequest(options: {
   return ok({ id: input.requestId ?? createId(), title: input.title, body: input.body, repositoryKeys, userId, clientName });
 }
 
+type RetryToolCopy = AppMessages["mcp"]["tools"]["retryBroadcastSend"];
+
+/** The retry tool's input (CT-43): the broadcast and the one project whose send failed. */
+export function createRetryBroadcastSendInput(copy: RetryToolCopy) {
+  return z.object({
+    // A broadcast id is a UUID column: anything else is refused before the database is asked.
+    broadcastId: z.uuid().describe(copy.broadcastIdInput),
+    project: z.string().min(1).max(200).describe(copy.projectInput),
+  });
+}
+
+export type RetryBroadcastSendToolInput = z.infer<ReturnType<typeof createRetryBroadcastSendInput>>;
+
+/** What the panel's retry rule needs besides the database, the forge, the clock and the wake. */
+export interface RetryRequest {
+  readonly broadcastId: string;
+  readonly repositoryKey: string;
+}
+
+export type BroadcastRetrier = (request: RetryRequest) => Promise<Result<SendOutcome, BroadcastErrorCode>>;
+
+/** The request for the retry rule; a malformed project name is refused before the rule runs. */
+export function toRetryRequest(input: RetryBroadcastSendToolInput): Result<RetryRequest, "mcp.project_invalid"> {
+  const name = parseRepositoryName(input.project);
+  return name.ok ? ok({ broadcastId: input.broadcastId, repositoryKey: name.value.key }) : err("mcp.project_invalid");
+}
+
 /** The panel's own wording for every refusal of the rule, so both paths say the same. */
 export function getBroadcastErrorHints(errors: AppMessages["broadcast"]["errors"]): Readonly<Record<BroadcastErrorCode, string>> {
   return {
@@ -71,6 +98,7 @@ export function getBroadcastErrorHints(errors: AppMessages["broadcast"]["errors"
     "broadcast.project_not_watched": errors.project_not_watched,
     "broadcast.not_found": errors.not_found,
     "broadcast.send_not_found": errors.send_not_found,
+    "broadcast.send_already_sent": errors.send_already_sent,
   };
 }
 

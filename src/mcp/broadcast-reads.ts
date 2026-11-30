@@ -58,6 +58,16 @@ export function toBroadcastAnswer(view: BroadcastView, failures: FailureCopy) {
   return { ...toBroadcastSummary(view), body: view.body, sends: view.sends.map((send) => toSendAnswer(send, failures)) };
 }
 
+/** One project's send as `get_broadcast` answers it, with its broadcast's id (CT-43); unknown when either is gone. */
+export function findSendAnswer(
+  view: BroadcastView | null,
+  repositoryKey: string,
+  failures: FailureCopy,
+): Result<{ broadcastId: string } & ReturnType<typeof toSendAnswer>, BroadcastLookupError> {
+  const send = view?.sends.find((candidate) => candidate.key === repositoryKey);
+  return view === null || send === undefined ? err("mcp.broadcast_unknown") : ok({ broadcastId: view.id, ...toSendAnswer(send, failures) });
+}
+
 /** The broadcast's answer, or `mcp.broadcast_unknown` when no broadcast has that id. */
 export function findBroadcastAnswer(
   view: BroadcastView | null,

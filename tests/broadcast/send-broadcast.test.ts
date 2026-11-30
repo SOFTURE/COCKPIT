@@ -206,8 +206,11 @@ describe("sendBroadcast", () => {
     });
     expect(markedIssues(BETA)).toHaveLength(1);
     expect((await sendsByProject())[BETA]).toMatchObject({ status: "sent", failure: null, issueNumber: 1 });
-    // A second retry of a sent project creates nothing.
-    await retryBroadcastSend({ db: context.db, client: input.client, clock: context.clock, broadcastId: BROADCAST_ID, repositoryKey: BETA });
+    // A second retry of a sent project is refused and creates nothing.
+    expect(await retryBroadcastSend({ db: context.db, client: input.client, clock: context.clock, broadcastId: BROADCAST_ID, repositoryKey: BETA })).toEqual({
+      ok: false,
+      error: "broadcast.send_already_sent",
+    });
     expect(forges.get(BETA).issues).toHaveLength(1);
   });
 

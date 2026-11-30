@@ -14,6 +14,7 @@ export const MCP_TOOL_NAMES = {
   sendBroadcast: "send_broadcast",
   listBroadcasts: "list_broadcasts",
   getBroadcast: "get_broadcast",
+  retryBroadcastSend: "retry_broadcast_send",
   listRoadmaps: "list_roadmaps",
   getRoadmap: "get_roadmap",
 } as const;
@@ -27,7 +28,7 @@ function localize(tool: ToolCopyName, text: ToolText): { en: string; pl: string 
   return { en: en.mcp.tools[tool][text], pl: pl.mcp.tools[tool][text] };
 }
 
-/** The read tools for every token; answering an entry (FR-14) and sending a broadcast (CT-41) need write access. */
+/** The read tools for every token; answering an entry (FR-14), sending a broadcast (CT-41) and retrying its failed send (CT-43) need write access. */
 export const MCP_TOOL_CATALOG: readonly McpToolDefinitionInput[] = [
   {
     name: MCP_TOOL_NAMES.overview,
@@ -91,5 +92,12 @@ export const MCP_TOOL_CATALOG: readonly McpToolDefinitionInput[] = [
     title: localize("getBroadcast", "title"),
     description: localize("getBroadcast", "description"),
     example: localize("getBroadcast", "example"),
+  },
+  {
+    name: MCP_TOOL_NAMES.retryBroadcastSend,
+    access: "write",
+    title: localize("retryBroadcastSend", "title"),
+    description: localize("retryBroadcastSend", "description"),
+    example: localize("retryBroadcastSend", "example"),
   },
 ];

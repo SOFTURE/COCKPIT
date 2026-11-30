@@ -16,7 +16,7 @@ import { createTestContext, type TestContext } from "../support/test-context.ts"
 const refuseAnswer = (): never => {
   throw new Error("the CLI tests never answer an entry");
 };
-const endpoint = createMcpEndpoint({ createServer: createCockpitServerFactory({ reader: FIXTURE_READER, answer: refuseAnswer, send: refuseAnswer }) });
+const endpoint = createMcpEndpoint({ createServer: createCockpitServerFactory({ reader: FIXTURE_READER, answer: refuseAnswer, send: refuseAnswer, retry: refuseAnswer }) });
 const URL_VALUE = "http://cockpit.example.test";
 const formatTime = (date: Date) => date.toISOString();
 
@@ -109,7 +109,7 @@ describe("the cockpit CLI", () => {
         return { ...overview, groups: [{ status: "broken", rows: [{ ...beta, status: "broken", brokenReasons: ["unhealthy"] }] }, ...others] };
       },
     };
-    const unhealthyEndpoint = createMcpEndpoint({ createServer: createCockpitServerFactory({ reader: unhealthyReader, answer: refuseAnswer, send: refuseAnswer }) });
+    const unhealthyEndpoint = createMcpEndpoint({ createServer: createCockpitServerFactory({ reader: unhealthyReader, answer: refuseAnswer, send: refuseAnswer, retry: refuseAnswer }) });
 
     const result = await run(["overview"], { fetch: routeTo(unhealthyEndpoint, ctx) });
 
@@ -161,7 +161,7 @@ describe("the cockpit CLI", () => {
       if (first === undefined) throw new Error("fixture has no entry");
       return { ...inbox, rows: [{ ...first, entry: { ...first.entry, text } }, ...rest] };
     } });
-    const escaping = createMcpEndpoint({ createServer: createCockpitServerFactory({ answer: refuseAnswer, send: refuseAnswer, reader: hostile(`Clear \u001b[2J screen\u0007 ${HOSTILE_TEXT}`) }) });
+    const escaping = createMcpEndpoint({ createServer: createCockpitServerFactory({ answer: refuseAnswer, send: refuseAnswer, retry: refuseAnswer, reader: hostile(`Clear \u001b[2J screen\u0007 ${HOSTILE_TEXT}`) }) });
     const result = await run(["inbox"], {
       fetch: routeTo(escaping, ctx),
     });
