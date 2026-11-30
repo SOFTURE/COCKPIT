@@ -272,6 +272,9 @@ issue, the entry shows sent, and answering again returns the first answer.
   `note`), `send_broadcast` (`title`, `body`, `projects`, optional `requestId`) and `retry_broadcast_send`
   (`broadcastId`, `project`: one failed project's send again, as the panel's Retry; a project that already has its
   issue is refused). A read token never sees them. `MCP_ALLOW_WRITES=0` makes every token read only.
+- **Promoting:** the same write access also gets `promote_roadmap` (`project`, `slug` as `list_roadmaps` returned them,
+  optional `item`): it promotes a queued roadmap, or one open item, exactly as the roadmap page's Promote button does
+  (one cockpit issue naming you, the project's routines fired); a repeat returns the open issue.
 - The worker prunes expired tokens and grants daily. `MCP_DIAGNOSTICS=1` logs one line per request (no token, body
   or arguments) when a client misbehaves.
 

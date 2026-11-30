@@ -42,6 +42,7 @@ async function readStoredBroadcast(id: string): Promise<BroadcastView | null> {
 const createServer = createCockpitServerFactory({
   reader: { ...FIXTURE_READER, readBroadcast: readStoredBroadcast },
   answer: () => Promise.reject(new Error("answer: not used here")),
+  promote: () => Promise.reject(new Error("promote: not used here")),
   send: (request) => {
     const { ctx, client } = getTarget();
     return sendBroadcastAsAccount({ db: ctx.db, client, clock: ctx.clock, request });

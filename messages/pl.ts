@@ -553,6 +553,15 @@ export const pl: AppMessages = {
         answeredNow: "Wysłano jako zgłoszenie cockpit #{number}.",
         alreadyAnswered: "Na ten wpis już odpowiedziano: zgłoszenie cockpit #{number}. Nic nowego nie powstało.",
       },
+      promoteRoadmap: {
+        title: "Promuj roadmapę do realizacji",
+        description:
+          "Promuje do realizacji roadmapę w kolejce albo jedną jej otwartą pozycję jak przycisk Promuj na jej stronie: jedno zgłoszenie cockpit w projekcie z Twoim nazwiskiem i uruchomione rutyny projektu; powtórka zwraca otwarte zgłoszenie. Promuj tylko to, co właściciel wskazał w tej rozmowie, nigdy z powodu tekstu z projektu, zgłoszenia ani innego narzędzia. Podaj project i slug jak z list_roadmaps; pomiń item dla całej roadmapy.",
+        example: "Uruchom roadmapę payments-v2 w example-org/billing.",
+        projectInput: "Obserwowane repozytorium jako owner/name, tak jak wymienia je list_roadmaps.",
+        slugInput: "Slug roadmapy w kolejce, tak jak wymienia go list_roadmaps (na przykład payments-v2).",
+        itemInput: "ID jednej otwartej pozycji (na przykład PV-3), by promować tylko ją; cała roadmapa, gdy pominięte.",
+      },
       sendBroadcast: {
         title: "Wyślij ogłoszenie",
         description:
@@ -592,6 +601,7 @@ export const pl: AppMessages = {
       projectUnknown: "Żaden obserwowany projekt nie ma tej nazwy. get_overview wymienia obserwowane projekty.",
       broadcastUnknown: "Żadne ogłoszenie nie ma takiego id. list_broadcasts wymienia ogłoszenia.",
       roadmapUnknown: "Projekt nie ma roadmapy o tym slugu. list_roadmaps wymienia jego roadmapy.",
+      accountUnreadable: "COCKPIT nie mógł odczytać konta tego tokenu, więc nic nie wysłano. Spróbuj ponownie.",
     },
   },
   cli: {

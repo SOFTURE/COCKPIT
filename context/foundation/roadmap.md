@@ -29,7 +29,7 @@ updated: 2026-11-30
 | **CT-42** | `mcp-read-broadcasts` | an assistant reads the broadcasts (`list_broadcasts`) and one broadcast's per-project state (`get_broadcast`) over MCP | CT-40 | autonomous | done_code (2026-11-30; waiting: release) |
 | **CT-43** | `mcp-retry-broadcast-send` | an assistant retries a failed project's send over MCP, as the panel's Retry does | CT-41, CT-42 | autonomous | done_code (2026-11-30; waiting: release) |
 | **CT-44** | `mcp-read-roadmaps` | an assistant lists every watched project's active and queued roadmaps with a short context (goal, open items, status, size) and reads one roadmap in full, to decide where to spend the next run | — | autonomous | done_code (2026-11-30; waiting: release) |
-| **CT-45** | `mcp-promote-roadmap` | an assistant with write access promotes a queued roadmap, or one of its open items, to work over MCP through the panel's own promote rule: one cockpit issue, the same routine fires | CT-44 | autonomous | ready |
+| **CT-45** | `mcp-promote-roadmap` | an assistant with write access promotes a queued roadmap, or one of its open items, to work over MCP through the panel's own promote rule: one cockpit issue, the same routine fires | CT-44 | autonomous | done_code (2026-11-30; waiting: release) |
 
 ## Order
 
@@ -277,7 +277,7 @@ after it.
 
 ### CT-45: MCP tool `promote_roadmap`
 - **Change ID:** `mcp-promote-roadmap`
-- **Status:** ready
+- **Status:** done_code (waiting: release)
 - **Outcome:** the owner says "start this roadmap" (or "start CT-12 of it") to the assistant, the assistant calls one
   tool, and the project gets exactly what the roadmap page's Promote button would have created: one labelled cockpit
   issue naming the owner, and the project's routines fired (CT-10).
@@ -326,3 +326,5 @@ after it.
 
 ## Done
 - **CT-44** `mcp-read-roadmaps`: an assistant lists every watched project's roadmaps from the scan and reads one in full over MCP; archived in `archive/2026-11-27-mcp-read-roadmaps/`
+- **CT-45** `mcp-promote-roadmap`: an assistant with write access promotes a queued roadmap or one open item over MCP through the page's own promotion; archived in `archive/2026-11-27-mcp-promote-roadmap/`
+- **CT-43** `mcp-retry-broadcast-send`: an assistant with write access retries one project's failed broadcast send over MCP through the panel's own Retry rule; a project that already has its issue is refused; archived in `archive/2026-11-27-mcp-retry-broadcast-send/`

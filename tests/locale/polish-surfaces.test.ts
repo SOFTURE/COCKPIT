@@ -85,7 +85,7 @@ describe("the MCP server in Polish", () => {
       });
       const issued = await issueAccessToken(ctx, { userId: account.id, name: "Assistant", canWrite: true });
       if (!issued.ok) throw new Error(issued.error);
-      const server = createCockpitServerFactory({ reader: FIXTURE_READER, answer: () => Promise.reject(new Error("never answers")), send: () => Promise.reject(new Error("never sends")), retry: () => Promise.reject(new Error("never retries")), messages: pl });
+      const server = createCockpitServerFactory({ reader: FIXTURE_READER, answer: () => Promise.reject(new Error("never answers")), send: () => Promise.reject(new Error("never sends")), retry: () => Promise.reject(new Error("never retries")), promote: () => Promise.reject(new Error("never promotes")), messages: pl });
       const endpoint = createMcpEndpoint({ createServer: server });
       const request = new Request("http://localhost:3000/api/mcp", {
         method: "POST",
@@ -104,6 +104,7 @@ describe("the MCP server in Polish", () => {
       expect(tools.find((tool) => tool.name === "get_overview")?.title).toBe(pl.mcp.tools.getOverview.title);
       expect(tools.find((tool) => tool.name === "answer_entry")?.description).toBe(pl.mcp.tools.answerEntry.description);
       expect(tools.find((tool) => tool.name === "send_broadcast")?.description).toBe(pl.mcp.tools.sendBroadcast.description);
+      expect(tools.find((tool) => tool.name === "promote_roadmap")?.description).toBe(pl.mcp.tools.promoteRoadmap.description);
     } finally {
       await ctx.database.close();
     }
