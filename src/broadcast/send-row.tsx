@@ -1,17 +1,19 @@
 // One project of a broadcast (CT-18, CT-23): the send state and its fires on top of the right column; under them at
 // most one inline control (Retry send when the send failed or is stuck, otherwise the Issue link) and the row menu with
 // the rest (`pickSendControls`). The inline control is a plain link or form, so it works before the page's script runs.
-// A dispatch's row (WD-1) says on which ref and when it ran, with its run when the forge named it; a failed one names
-// the HTTP status next to the token.
+// A dispatch's row (WD-1) says on which ref and when it ran, with a link to its run once known; its run's state (WD-3)
+// sits beside the send state, as the project history shows runs. A failed one names the HTTP status next to the token.
 import { Button, ListEntry, ListItem } from "@softure-ai/theme-notion";
 import { ExternalLink, RotateCw } from "lucide-react";
 import type { ReactNode } from "react";
 import { fillMessage, type AppMessages } from "../../messages/index.ts";
 import { getRetryWakeFields, IssueFireBadges, RetryWakeForm } from "../routines/wake-chip.tsx";
 import type { BroadcastKind } from "../../modules/projects/broadcasts.ts";
-import type { SendView } from "./build-broadcast-view.ts";
 import { pickSendControls, type SendControl } from "./send-controls.ts";
 import { SendRowMenu, type SendMenuItem } from "./send-row-menu.tsx";
+import { RunResultBadge } from "../shell/run-result-badge.tsx";
+import type { RunResult } from "../forge/runs.ts";
+import type { DispatchRunState, SendView } from "./build-broadcast-view.ts";
 import { SendStatus } from "./send-status.tsx";
 
 // 44 px on a phone, the theme's 28 px control from md up (as on Settings).
@@ -39,6 +41,17 @@ function getFailureText(copy: AppMessages["broadcast"], send: SendView, kind: Br
   }
   return kind === "workflow" && send.failure === "forge_refused" ? copy.dispatchRefused : copy.failures[send.failure];
 }
+
+/** The run look of a dispatch's run: still on its way reads as running, a run not found as failed. */
+const RUN_STATE_RESULTS: Readonly<Record<DispatchRunState, RunResult>> = {
+  looking: "running",
+  queued: "running",
+  running: "running",
+  passed: "passed",
+  failed: "failed",
+  cancelled: "cancelled",
+  missing: "failed",
+};
 
 function getRetrySendFields(broadcastId: string, send: SendView): Readonly<Record<string, string>> {
   return { broadcastId, repository: send.key };
@@ -104,10 +117,10 @@ export function SendRow({ broadcastId, send, kind, messages, actions, formatTime
             {send.dispatch === null ? null : (
               <p className="text-small text-muted-foreground" data-send-dispatch>
                 {fillMessage(copy.dispatchedOn, { ref: send.dispatch.ref, time: formatTime(send.dispatch.at) })}
-                {send.dispatch.runUrl === null ? null : (
+                {send.dispatch.run.url === null ? null : (
                   <>
                     {" · "}
-                    <a href={send.dispatch.runUrl} rel="noreferrer" target="_blank" className="underline underline-offset-2">
+                    <a href={send.dispatch.run.url} rel="noreferrer" target="_blank" className="underline underline-offset-2">
                       {copy.openRun}
                     </a>
                   </>
@@ -128,6 +141,11 @@ export function SendRow({ broadcastId, send, kind, messages, actions, formatTime
         status={
           <span className="contents" data-send-line>
             <SendStatus state={send.state} copy={copy} />
+            {send.dispatch === null ? null : (
+              <RunResultBadge result={RUN_STATE_RESULTS[send.dispatch.run.state]} data-dispatch-run={send.dispatch.run.state}>
+                {copy.runStates[send.dispatch.run.state]}
+              </RunResultBadge>
+            )}
             {send.wake === null ? null : <IssueFireBadges wake={send.wake} copy={messages.wake} formatTime={formatTime} />}
           </span>
         }

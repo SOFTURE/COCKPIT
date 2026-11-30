@@ -1,5 +1,6 @@
 // WD-1: a broadcast of the kind "Run workflow" dispatches the picked workflow once in every picked project, through the
-// forge, with no issue; a project that turns the dispatch down shows the HTTP status with a Retry.
+// forge, with no issue; a project that turns the dispatch down shows the HTTP status with a Retry. WD-3: each dispatch
+// shows the run it started, refreshed by the scan: running, then its conclusion once the run finished.
 import type { APIRequestContext, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
@@ -8,6 +9,7 @@ import { expectResultBadge } from "./expect-result-badge.ts";
 import { expectSendRowLayout } from "./expect-send-row.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
 import { FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
+import { pressScanNow } from "./press-scan-now.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
 
@@ -34,6 +36,19 @@ async function createdIssues(request: APIRequestContext, fullName: string) {
 
 function projectRow(page: Page, fullName: string) {
   return page.getByRole("list", { name: "Projects this broadcast went to" }).getByRole("listitem").filter({ hasText: fullName });
+}
+
+/** Presses Scan now until the broadcast's page shows what `check` expects; other specs' scans may run meanwhile. */
+async function scanUntil(page: Page, path: string, check: () => Promise<void>) {
+  test.info().setTimeout(test.info().timeout + 60_000);
+  await expect(async () => {
+    await page.goto("/scan-status");
+    await pressScanNow(page);
+    await expect(async () => {
+      await page.goto(path);
+      await check();
+    }).toPass({ intervals: [1_000], timeout: 15_000 });
+  }).toPass({ intervals: [1_000], timeout: 60_000 });
 }
 
 /** Clears every pick and picks only this spec's projects; other specs may watch more repositories meanwhile. */
@@ -99,6 +114,8 @@ test("a workflow broadcast dispatches the workflow once per project, with no iss
     await expectResultBadge(page, row, { attribute: ["data-send-state", "dispatched"], tone: "muted", word: "Dispatched" });
     await expect(row.locator("[data-send-dispatch]")).toContainText("Dispatched on main");
     await expect(row.getByRole("link", { name: "Open the run" })).toHaveAttribute("href", `http://127.0.0.1:${String(FAKE_FORGE_PORT)}/${name}/actions/runs/7000`);
+    // The dispatch's answer named the run; until a scan reads it, it is queued.
+    await expectResultBadge(page, row, { attribute: ["data-dispatch-run", "queued"], tone: "muted", word: "Queued" });
     expect(await dispatches(request, name)).toEqual([{ workflow: "quality.yml", ref: "main", inputs: { scope: "all", query: "a=b" }, runId: 7000 }]);
     expect(await createdIssues(request, name)).toEqual([]);
   }
@@ -113,6 +130,32 @@ test("a workflow broadcast dispatches the workflow once per project, with no iss
   await rejected.getByRole("button", { name: "Retry example-org/relay-docs" }).click();
   await expect(rejected).toContainText("HTTP 422");
   expect(await dispatches(request, "example-org/relay-app")).toHaveLength(1);
+  await expect(rejected.locator("[data-dispatch-run]")).toHaveCount(0);
+});
+
+test("the scan shows each dispatch's run: running, then its conclusion once the run finished", async ({ page, request }) => {
+  expect(detailPath).toMatch(/^\/broadcast\/[0-9a-f-]{36}$/);
+  await signIn(page, "/scan-status");
+  await scanUntil(page, detailPath, async () => {
+    for (const name of ["example-org/relay-app", "example-org/relay-web"]) {
+      await expect(projectRow(page, name).locator("[data-dispatch-run]")).toHaveAttribute("data-dispatch-run", "running");
+    }
+  });
+  for (const name of ["example-org/relay-app", "example-org/relay-web"]) {
+    await expectResultBadge(page, projectRow(page, name), { attribute: ["data-dispatch-run", "running"], tone: "muted", word: "Running" });
+  }
+  await expect(page.locator("main")).toContainText("0 passed · 2 running · 1 failed.");
+
+  const finish = await request.post(`http://127.0.0.1:${String(FAKE_FORGE_PORT)}/__runs/example-org/relay-app/7000`, { data: { conclusion: "failure" } });
+  expect(finish.ok()).toBe(true);
+  await scanUntil(page, detailPath, async () => {
+    await expect(projectRow(page, "example-org/relay-app").locator("[data-dispatch-run]")).toHaveAttribute("data-dispatch-run", "failed");
+  });
+  const failedRun = projectRow(page, "example-org/relay-app");
+  await expectResultBadge(page, failedRun, { attribute: ["data-dispatch-run", "failed"], tone: "danger", word: "Failed" });
+  await expect(failedRun.getByRole("link", { name: "Open the run" })).toHaveAttribute("href", `http://127.0.0.1:${String(FAKE_FORGE_PORT)}/example-org/relay-app/actions/runs/7000`);
+  await expectResultBadge(page, projectRow(page, "example-org/relay-web"), { attribute: ["data-dispatch-run", "running"], tone: "muted", word: "Running" });
+  await captureEvidence(page, { name: "04-runs", target: (current) => current.locator("main") });
 });
 
 test("the Sent tab shows the workflow broadcast's kind beside its counts", async ({ page }) => {
@@ -120,7 +163,8 @@ test("the Sent tab shows the workflow broadcast's kind beside its counts", async
   await signIn(page, "/broadcast?tab=sent");
   const row = page.getByRole("list", { name: "Sent broadcasts, newest first" }).getByRole("listitem").filter({ hasText: TITLE });
   await expect(row.locator("[data-broadcast-kind=workflow]")).toHaveText("Run workflow · quality.yml");
-  await expect(row).toContainText("2 sent · 0 done · 1 failed");
+  // A workflow broadcast counts its runs: one failed run and one failed dispatch, one run still running.
+  await expect(row).toContainText("0 passed · 1 running · 2 failed");
   await captureEvidence(page, { name: "03-list", target: () => row });
 });
 

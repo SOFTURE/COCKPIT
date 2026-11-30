@@ -1,6 +1,7 @@
 import { fakeFetch } from "@softure-ai/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { claimAnswer, findAnswers, markAnswerSent, type NewAnswer } from "../../modules/projects/answers.ts";
+import { claimSend, findSends, markSendDispatched, saveBroadcast } from "../../modules/projects/broadcasts.ts";
 import { deleteRepository, insertRepository } from "../../modules/projects/queries.ts";
 import { findAdapterReads } from "../../modules/adapters/reads.ts";
 import { findForgeFacts } from "../../modules/overview/facts.ts";
@@ -577,5 +578,40 @@ describe("scanProjects", () => {
     });
     expect(await findReads(context.db)).toEqual({ ok: true, value: [] });
     expect(await findAdapterReads(context.db)).toEqual({ ok: true, value: [] });
+  });
+  it("reads the run each open workflow dispatch started in a project, and keeps its state on the send (WD-3)", async () => {
+    const broadcastId = "4e8a6f5b-7a9d-4ebf-8b3c-5d6e7f8091a2";
+    await saveBroadcast(context.db, {
+      id: broadcastId,
+      title: "Weekly quality review",
+      kind: "workflow",
+      workflow: { path: ".github/workflows/quality.yml", inputs: {} },
+      sentBy: "user-1",
+      sentByName: null,
+      origin: "panel",
+      originClient: null,
+      createdAt: TEST_START,
+    });
+    const claim = await claimSend(context.db, { broadcastId, repositoryKey: "example-org/alpha-app", fullName: "example-org/alpha-app", at: TEST_START });
+    if (!claim.ok || claim.value.kind !== "claimed") throw new Error("the send was not claimed");
+    await markSendDispatched(context.db, claim.value.id, { ref: "main", runId: 900, runUrl: null, at: TEST_START });
+    const runUrl = "https://forge.example.test/example-org/alpha-app/actions/runs/900";
+    const forge = fakeFetch([
+      ...scanRoutes("example-org/alpha-app", { state: { json: createStateFixture() }, issues: { json: [] }, ...NO_FACTS }),
+      ...scanRoutes("example-org/beta-app", { state: { json: createStateFixture({ project: "beta-app" }) }, issues: { json: [] }, ...NO_FACTS }),
+      ...scanRoutes("example-org/gamma-app", { state: { json: createStateFixture({ project: "gamma-app" }) }, issues: { json: [] }, ...NO_FACTS }),
+      {
+        method: "GET",
+        url: `${TEST_FORGE_API}/repos/example-org/alpha-app/actions/runs/900`,
+        json: { id: 900, name: "Quality review", path: ".github/workflows/quality.yml", event: "workflow_dispatch", status: "completed", conclusion: "failure", html_url: runUrl, created_at: "2026-11-02T09:00:05Z", updated_at: "2026-11-02T09:05:00Z" },
+      },
+    ]);
+    const client = createForgeClient({ token: "test-token", baseUrl: TEST_FORGE_API, fetch: forge.fetch });
+
+    expect(await scanProjects({ db: context.db, client, clock: context.clock })).toMatchObject({ ok: true, value: { kind: "done" } });
+
+    const sends = await findSends(context.db, broadcastId);
+    expect(sends.ok && sends.value).toMatchObject([{ runId: 900, runUrl, runStatus: "completed", runConclusion: "failure" }]);
+    expect(forge.calls.filter((call) => call.url.includes("/actions/runs/900"))).toHaveLength(1);
   });
 });

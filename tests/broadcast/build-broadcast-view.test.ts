@@ -31,6 +31,9 @@ function send(repositoryKey: string, values: Partial<StoredSend>): StoredSend {
     failureStatus: null,
     runId: null,
     runUrl: null,
+    dispatchedAt: null,
+    runStatus: null,
+    runConclusion: null,
     ...values,
   };
 }
@@ -96,7 +99,7 @@ describe("buildBroadcastView", () => {
     const view = buildBroadcastView(
       { id: "b-1", title: "Weekly quality review", kind: "workflow", workflow, sentBy: "user-1", sentByName: null, origin: "panel", originClient: null, createdAt: BROADCAST.createdAt },
       [
-        send("example-org/alpha-app", { status: "dispatched", issueNumber: null, issueUrl: null, dispatchRef: "main", runUrl: "https://forge.example.test/runs/900", updatedAt: dispatchedAt }),
+        send("example-org/alpha-app", { status: "dispatched", issueNumber: null, issueUrl: null, dispatchRef: "main", runId: 900, runUrl: "https://forge.example.test/runs/900", updatedAt: dispatchedAt }),
         send("example-org/beta-app", { status: "failed", failure: "workflow_rejected", failureStatus: 422, issueNumber: null, issueUrl: null }),
         send("example-org/gamma-app", { status: "failed", failure: "dispatch_unknown", issueNumber: null, issueUrl: null }),
       ],
@@ -105,11 +108,52 @@ describe("buildBroadcastView", () => {
 
     expect(view).toMatchObject({ kind: "workflow", body: null, workflow });
     expect(view.sends.map((row) => [row.key, row.state, row.failure, row.failureStatus, row.dispatch])).toEqual([
-      ["example-org/alpha-app", "dispatched", null, null, { ref: "main", at: dispatchedAt, runUrl: "https://forge.example.test/runs/900" }],
+      ["example-org/alpha-app", "dispatched", null, null, { ref: "main", at: dispatchedAt, run: { state: "queued", url: "https://forge.example.test/runs/900" } }],
       ["example-org/beta-app", "failed", "workflow_rejected", 422, null],
       ["example-org/gamma-app", "failed", "dispatch_unknown", null, null],
     ]);
     expect(view.counts).toEqual({ sending: 0, sent: 0, dispatched: 1, done: 0, failed: 2 });
+  });
+
+  it("gives each dispatch the run state the scan read, dated by its dispatch, and counts the runs (WD-3)", () => {
+    const workflow = { path: ".github/workflows/quality.yml", inputs: {} };
+    const dispatchedAt = new Date("2026-11-02T09:01:00Z");
+    const dispatched = (key: string, values: Partial<StoredSend>) =>
+      send(key, { status: "dispatched", issueNumber: null, issueUrl: null, dispatchRef: "main", dispatchedAt, updatedAt: new Date("2026-11-02T10:00:00Z"), ...values });
+    const runUrl = "https://forge.example.test/runs/900";
+    const view = buildBroadcastView(
+      { id: "b-1", title: "Weekly quality review", kind: "workflow", workflow, sentBy: "user-1", sentByName: null, origin: "panel", originClient: null, createdAt: BROADCAST.createdAt },
+      [
+        dispatched("a-looking", {}),
+        dispatched("b-queued", { runId: 900, runUrl, runStatus: "queued" }),
+        dispatched("c-running", { runId: 900, runUrl, runStatus: "running" }),
+        dispatched("d-passed", { runId: 900, runUrl, runStatus: "completed", runConclusion: "success" }),
+        dispatched("e-failed", { runId: 900, runUrl, runStatus: "completed", runConclusion: "failure" }),
+        dispatched("f-cancelled", { runId: 900, runUrl, runStatus: "completed", runConclusion: "cancelled" }),
+        dispatched("g-missing", { runStatus: "missing" }),
+        send("h-failed-dispatch", { status: "failed", failure: "workflow_rejected", issueNumber: null, issueUrl: null }),
+        send("i-sending", { status: "creating", issueNumber: null, issueUrl: null }),
+      ],
+      [],
+    );
+
+    expect(view.sends.map((row) => [row.key, row.dispatch?.run ?? null])).toEqual([
+      ["a-looking", { state: "looking", url: null }],
+      ["b-queued", { state: "queued", url: runUrl }],
+      ["c-running", { state: "running", url: runUrl }],
+      ["d-passed", { state: "passed", url: runUrl }],
+      ["e-failed", { state: "failed", url: runUrl }],
+      ["f-cancelled", { state: "cancelled", url: runUrl }],
+      ["g-missing", { state: "missing", url: null }],
+      ["h-failed-dispatch", null],
+      ["i-sending", null],
+    ]);
+    expect(view.sends[0]?.dispatch?.at).toEqual(dispatchedAt);
+    expect(view.runCounts).toEqual({ passed: 1, running: 4, failed: 3, cancelled: 1 });
+  });
+
+  it("counts no runs for an issue broadcast", () => {
+    expect(buildBroadcastView(BROADCAST, [], []).runCounts).toBeNull();
   });
 
   it("gives an issue broadcast its body and no workflow", () => {

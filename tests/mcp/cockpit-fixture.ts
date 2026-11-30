@@ -181,6 +181,9 @@ function send(broadcastId: string, repositoryKey: string, values: Partial<Stored
     failureStatus: null,
     runId: null,
     runUrl: null,
+    dispatchedAt: null,
+    runStatus: null,
+    runConclusion: null,
     ...values,
   };
 }

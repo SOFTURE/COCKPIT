@@ -26,7 +26,7 @@ updated: 2026-11-30
 | --- | --- | --- | --- | --- | --- |
 | **WD-1** | `workflow-broadcast-dispatch` | a broadcast of the kind "Run workflow" dispatches one chosen workflow with its inputs in every chosen project through the forge API, once per project, with the HTTP status and Retry on a failed dispatch | — | autonomous | done_code (2026-11-30; waiting: release) |
 | **WD-2** | `workflow-dispatch-inputs` | the form offers only the workflows that accept `workflow_dispatch` in the chosen projects and shows one typed field per declared input (text, boolean, choice, required, default) | WD-1 | autonomous | ready |
-| **WD-3** | `workflow-broadcast-run-status` | each project's dispatch shows the run it started (link, status, conclusion), found by the scan and refreshed by it | WD-1 | autonomous | ready |
+| **WD-3** | `workflow-broadcast-run-status` | each project's dispatch shows the run it started (link, status, conclusion), found by the scan and refreshed by it | WD-1 | autonomous | done_code (2026-11-30; waiting: release) |
 
 ## Order
 
@@ -192,7 +192,7 @@ project pointing at the pull request the run produced, which stays an issue broa
 
 ### WD-3: Each dispatch shows the run it started
 - **Change ID:** `workflow-broadcast-run-status`
-- **Status:** ready
+- **Status:** done_code (2026-11-30; waiting: release)
 - **Outcome:** each `dispatched` send shows the run it started: a link to the run, its status (queued, running,
   completed) and conclusion (passed, failed, cancelled, as the overview names CI results). The run is the one WD-1
   stored (`workflow_run_id`) or else the first run of that workflow path with `event = workflow_dispatch` on the
@@ -219,7 +219,7 @@ project pointing at the pull request the run produced, which stays an issue broa
   id (when available) and the earliest-after rule per send in dispatch order guard it.
 - **Baseline:** after WD-1 the owner opens each project's Actions tab; after: the outcome on the broadcast page.
 - **PRD refs:** FR-5, FR-11, NFR-2 (#180)
-- **Input:** context/changes/workflow-broadcast-run-status/change.md
+- **Input:** context/archive/2026-11-30-workflow-broadcast-run-status/change.md
 
 ## Owner decisions and checks
 
@@ -229,6 +229,7 @@ project pointing at the pull request the run produced, which stays an issue broa
 
 ## Done
 - **WD-1** `workflow-broadcast-dispatch`: a "Run workflow" broadcast dispatches the picked workflow with its inputs once in every picked project, with the HTTP status and Retry on a failed dispatch; archived in `archive/2026-11-30-workflow-broadcast-dispatch/`
+- **WD-3** `workflow-broadcast-run-status`: each dispatched send shows the run it started (link, queued/running, conclusion or "No run found"), refreshed by the scan, and a workflow broadcast counts its runs; archived in `archive/2026-11-30-workflow-broadcast-run-status/`
 
 ## Decisions (auto)
 - Queue or revise the active roadmap → queue as `roadmap-workflow-dispatch` (cockpit-mcp-broadcast is being realised

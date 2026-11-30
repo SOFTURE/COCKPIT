@@ -94,6 +94,14 @@ export const broadcastSends = projectsSchema.table("broadcast_sends", {
   /** The run a dispatch started, when the forge answered with it. */
   runId: bigint("run_id", { mode: "number" }),
   runUrl: text("run_url"),
+  /** When the dispatch ran (WD-3); set on every dispatched send. */
+  dispatchedAt: timestamp("dispatched_at", { withTimezone: true }),
+  /** The run's state as the scan last read it: queued, running, completed or missing (WD-3). */
+  runStatus: text("run_status"),
+  /** The forge's conclusion of a completed run. */
+  runConclusion: text("run_conclusion"),
+  /** When the scan last read the run, or looked for it. */
+  runCheckedAt: timestamp("run_checked_at", { withTimezone: true }),
 });
 
 export const routines = projectsSchema.table("routines", {
