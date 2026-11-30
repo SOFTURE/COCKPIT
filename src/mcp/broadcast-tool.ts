@@ -5,7 +5,7 @@ import { z } from "zod";
 import { fillMessage, type AppMessages } from "../../messages/index.ts";
 import type { StoredSend } from "../../modules/projects/broadcasts.ts";
 import { MAX_BODY_LENGTH, MAX_TITLE_LENGTH } from "../broadcast/broadcast-limits.ts";
-import type { BroadcastErrorCode, SendFailure, SendOutcome } from "../broadcast/send-broadcast.ts";
+import { SEND_FAILURES, type BroadcastErrorCode, type SendFailure, type SendOutcome } from "../broadcast/send-broadcast.ts";
 import { parseRepositoryName } from "../forge/repository-name.ts";
 
 type BroadcastToolCopy = AppMessages["mcp"]["tools"]["sendBroadcast"];
@@ -99,10 +99,11 @@ export function getBroadcastErrorHints(errors: AppMessages["broadcast"]["errors"
     "broadcast.not_found": errors.not_found,
     "broadcast.send_not_found": errors.send_not_found,
     "broadcast.send_already_sent": errors.send_already_sent,
+    "broadcast.workflow_invalid": errors.workflow_invalid,
+    "broadcast.inputs_invalid": errors.inputs_invalid,
+    "broadcast.inputs_too_many": errors.inputs_too_many,
   };
 }
-
-const SEND_FAILURES: readonly SendFailure[] = ["label_missing", "forge_refused", "forge_unauthorized", "forge_rate_limited", "forge_unavailable"];
 
 function isSendFailure(value: string | null): value is SendFailure {
   return SEND_FAILURES.some((failure) => failure === value);

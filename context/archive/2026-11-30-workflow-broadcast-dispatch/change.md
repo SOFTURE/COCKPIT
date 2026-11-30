@@ -1,9 +1,10 @@
 ---
 change_id: workflow-broadcast-dispatch
 title: "A broadcast dispatches a workflow in every chosen project"
-status: new
+status: archived
+archived_at: 2026-11-30
 roadmap_item: WD-1
-branch: null
+branch: claude/project-thread-i04qx4
 created: 2026-11-30
 updated: 2026-11-30
 ---
@@ -65,7 +66,7 @@ The roadmap item (workflow-dispatch), verbatim:
 - **Baseline:** today N cockpit issues and N command threads (three of them stopped on one run); after: N dispatches
   from one press.
 - **PRD refs:** FR-5, NFR-5, NFR-7 (PRD v4; #180)
-- **Input:** context/changes/workflow-broadcast-dispatch/change.md
+- **Input:** context/archive/2026-11-30-workflow-broadcast-dispatch/change.md
 
 Findings gathered while recording the roadmap (2026-11-30, master 23d2ee2):
 - Issue #180 (opened by the owner, 2026-11-30): a broadcast kind "Run workflow" that dispatches a picked workflow with
@@ -99,3 +100,24 @@ Findings gathered while recording the roadmap (2026-11-30, master 23d2ee2):
 - Toward watched repositories COCKPIT writes only cockpit issues and workflow dispatches the owner ordered (AGENTS.md,
   PRD v4 NFR-7).
 - WD-1 only: the access change is exactly one write, the workflow dispatch of a workflow the owner picked; no rerun, cancel or file write.
+
+## Decisions (auto)
+- The kind lives as columns on `broadcasts` (`kind`, `workflow_path`, `workflow_inputs jsonb`, `body` nullable) with a
+  CHECK per kind; `broadcast_sends.status` gains `dispatched`.
+- The ref is stored per send (`dispatch_ref`: each project's default branch at dispatch time), not as one
+  `workflow_ref` on the broadcast, because the picked projects can have different default branches.
+- A lost answer or a stale `creating` workflow send becomes `failed` with `dispatch_unknown`; a resubmitted form
+  leaves it alone and only Retry dispatches again. The dispatch asks for `return_run_details: true` and stores the
+  run id and link when the forge returns them; a bare `204` still counts as dispatched.
+- A 422 is `workflow_rejected` with its HTTP status on the row; every other refusal keeps the issue failures and the
+  token label.
+- The workflow listing is read only when the owner switches the form to "Run workflow".
+
+## Notes
+- `frame` skipped: the roadmap item is the owner's issue #180 with its scope settled in the roadmap; nothing to
+  challenge before planning.
+- Owner step (from the roadmap item, not done yet): add `Actions: read and write` to `FORGE_TOKEN` and every token in
+  `FORGE_EXTRA_TOKENS`; until then a dispatch fails with `forge_refused` and names the token.
+- Evidence: `cockpit/evidence/workflow-broadcast-dispatch/` in the project files (compose, detail, list at 1280 and
+  390 px, light and dark).
+- Archived 2026-11-30: a "Run workflow" broadcast dispatches the picked workflow once per picked project, no issue, with the HTTP status and Retry on a failure.

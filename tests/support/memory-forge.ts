@@ -1,5 +1,6 @@
 // A stateful fake forge for answer tests: one fictional repository's labels and issues, the calls it received, and
-// scripted failures of the issue creation. Only the calls COCKPIT's answer path makes are answered.
+// scripted failures of the issue creation; and its workflows and the dispatches it received (WD-1), with scripted
+// dispatch failures. Only the calls COCKPIT's answer and broadcast paths make are answered.
 import type { FakeFetchCall } from "@softure-ai/testing";
 import { TEST_FORGE_API } from "./fake-forge-routes.ts";
 
@@ -15,6 +16,17 @@ export interface MemoryIssue {
 /** How the next issue creations fail: refused, down, or created but the answer is lost (a 504 after the write). */
 export type CreateFailure = { readonly status: number; readonly created?: boolean };
 
+/** How the next dispatches fail: an HTTP status, or no answer at all (`status: null`, after the run started). */
+export type DispatchFailure = { readonly status: number | null };
+
+export interface MemoryDispatch {
+  readonly workflow: string;
+  readonly ref: string;
+  readonly inputs: Record<string, string>;
+  /** The run it started (its id). */
+  readonly runId: number;
+}
+
 export interface MemoryForge {
   readonly fetch: (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
   readonly calls: FakeFetchCall[];
@@ -24,6 +36,14 @@ export interface MemoryForge {
   readonly createFailures: CreateFailure[];
   /** What `created_at` the next issue gets. */
   now: () => Date;
+  /** The repository's workflows as the forge lists them. */
+  workflows: { path: string; name: string; state: string }[];
+  /** Every dispatch that started a run. */
+  readonly dispatches: MemoryDispatch[];
+  /** Consumed one per dispatch. */
+  readonly dispatchFailures: DispatchFailure[];
+  /** Whether a dispatch answers 200 with its run (`return_run_details`) or a bare 204. */
+  dispatchAnswer: "run" | "empty";
   close(number: number): void;
   issueUrl(number: number): string;
 }
@@ -40,6 +60,10 @@ export function createMemoryForge(fullName: string, now: () => Date = () => new 
     labels: new Set(["cockpit"]),
     createFailures: [],
     now,
+    workflows: [{ path: ".github/workflows/quality.yml", name: "Quality review", state: "active" }],
+    dispatches: [],
+    dispatchFailures: [],
+    dispatchAnswer: "run",
     close(number) {
       const issue = forge.issues.find((candidate) => candidate.number === number);
       if (issue !== undefined) {
@@ -83,6 +107,30 @@ export function createMemoryForge(fullName: string, now: () => Date = () => new 
             closed_at: issue.state === "closed" ? issue.createdAt : null,
           }));
         return json(200, listed);
+      }
+      if (method === "GET" && url.startsWith(`${base}/actions/workflows?`)) {
+        return json(200, { total_count: forge.workflows.length, workflows: forge.workflows.map((workflow, index) => ({ id: index + 1, ...workflow })) });
+      }
+      const dispatchPrefix = `${base}/actions/workflows/`;
+      const isDispatch = url.startsWith(dispatchPrefix) && url.endsWith("/dispatches");
+      if (method === "POST" && isDispatch) {
+        const workflow = decodeURIComponent(url.slice(dispatchPrefix.length, -"/dispatches".length));
+        const failure = forge.dispatchFailures.shift();
+        if (failure !== undefined && failure.status !== null) {
+          return json(failure.status, { message: "Scripted failure" });
+        }
+        if (!forge.workflows.some((candidate) => candidate.path.endsWith(`/${workflow}`))) {
+          return json(404, { message: "Not Found" });
+        }
+        const request = parsed as { ref: string; inputs: Record<string, string> };
+        const runId = 900 + forge.dispatches.length;
+        forge.dispatches.push({ workflow, ref: request.ref, inputs: request.inputs, runId });
+        if (failure !== undefined) {
+          throw new TypeError("fetch failed: the connection closed before the answer");
+        }
+        return forge.dispatchAnswer === "run"
+          ? json(200, { workflow_run_id: runId, run_url: `${base}/actions/runs/${String(runId)}`, html_url: `https://forge.example.test/${fullName}/actions/runs/${String(runId)}` })
+          : new Response(null, { status: 204 });
       }
       if (method === "POST" && url === `${base}/issues`) {
         const failure = forge.createFailures.shift();

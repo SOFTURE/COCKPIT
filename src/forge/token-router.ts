@@ -8,9 +8,11 @@
 // a refusal names its token by label.
 import type {
   CreatedForgeIssue,
+  DispatchedWorkflow,
   ForgeBudget,
   ForgeClient,
   ForgeRead,
+  ForgeWrite,
 } from "./client.ts";
 
 const REPOSITORY_PATH = /^\/repos\/([^/?#]+)\/([^/?#]+)(?:[/?#]|$)/;
@@ -63,7 +65,7 @@ function getDefaultLabel(index: number): string {
 }
 
 /** The failure with the label of the token that gave it, for the failures a token's permissions explain. */
-function labelFailure<T>(answer: ForgeRead<T>, label: string): ForgeRead<T> {
+function labelFailure<A extends ForgeRead<unknown>>(answer: A, label: string): A {
   if (answer.ok || (answer.kind !== "refused" && answer.kind !== "unauthorized")) {
     return answer;
   }
@@ -115,13 +117,13 @@ export function createTokenRouter(
     }
   }
 
-  async function onRepository<T>(
+  async function onRepository<A extends ForgeRead<unknown>>(
     owner: string,
     name: string,
-    call: (client: ForgeClient) => Promise<ForgeRead<T>>,
-  ): Promise<ForgeRead<T>> {
-    let firstFailure: ForgeRead<T> | null = null;
-    let firstRefusal: ForgeRead<T> | null = null;
+    call: (client: ForgeClient) => Promise<A>,
+  ): Promise<A> {
+    let firstFailure: A | null = null;
+    let firstRefusal: A | null = null;
     for (const index of getOrder(owner, name)) {
       const answer = labelFailure(
         await call(clients[index] as ForgeClient),
@@ -144,7 +146,8 @@ export function createTokenRouter(
     }
     // Every token was asked (`clients` is not empty, so there is a failure). A refusal says more than a 404: that
     // token sees the repository but lacks a permission, and the token that read the repository is asked first.
-    return firstRefusal ?? firstFailure ?? { ok: false, kind: "not_found" };
+    // The fallback is never reached (`clients` is not empty); it only gives the type checker an answer.
+    return firstRefusal ?? firstFailure ?? ({ ok: false, kind: "not_found" } as A);
   }
 
   async function onPath<T>(
@@ -191,6 +194,11 @@ export function createTokenRouter(
     createIssue: (owner, name, issue): Promise<ForgeRead<CreatedForgeIssue>> =>
       onRepository(owner, name, (client) =>
         client.createIssue(owner, name, issue),
+      ),
+    // Only the repository's owner's token may dispatch; a refusal (403, 404, 422) dispatched nothing and moves on.
+    dispatchWorkflow: (owner, name, dispatch): Promise<ForgeWrite<DispatchedWorkflow>> =>
+      onRepository(owner, name, (client) =>
+        client.dispatchWorkflow(owner, name, dispatch),
       ),
     getBudget: () => getLowestBudget(clients),
   };
