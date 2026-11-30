@@ -1,5 +1,5 @@
 // The production MCP server: the screens' own loaders (broadcasts included), the inbox's answer rule, the panel's
-// broadcast rule and the build info of ops.
+// broadcast rule, the roadmap page's promotion and the build info of ops.
 import "server-only";
 import { systemClock } from "@softure-ai/core";
 import { readBuildInfo } from "@softure-ai/ops/server";
@@ -18,6 +18,7 @@ import type { ProjectState } from "../state/state-schema.ts";
 import { getWakeDependencies } from "../routines/wake-access.ts";
 import { answerAsAccount } from "./answer-as-account.ts";
 import { sendBroadcastAsAccount } from "./broadcast-as-account.ts";
+import { promoteAsAccount } from "./roadmap-promote-tool.ts";
 import { createCockpitServerFactory } from "./cockpit-server.ts";
 
 /** Each watched project's stored state from the scan's reads: the database only. */
@@ -45,6 +46,10 @@ export const createServer = createCockpitServerFactory({
   send: async (request) => {
     const { db } = await getDatabase();
     return sendBroadcastAsAccount({ db, client: getForgeClient(), clock: systemClock, request, wake: await getWakeDependencies() });
+  },
+  promote: async (request) => {
+    const { db } = await getDatabase();
+    return promoteAsAccount({ db, deps: { client: getForgeClient(), readRoadmap, getWake: getWakeDependencies }, request });
   },
   buildInfo: () => readBuildInfo(),
   messages: getMessages(config.locale),

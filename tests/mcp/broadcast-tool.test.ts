@@ -26,6 +26,7 @@ let target: { ctx: TestContext; forges: MemoryForges } | null = null;
 const createServer = createCockpitServerFactory({
   reader: FIXTURE_READER,
   answer: () => Promise.reject(new Error("answer: not used here")),
+  promote: () => Promise.reject(new Error("promote: not used here")),
   send: (request) => {
     if (target === null) throw new Error("send: no test target");
     const { ctx, forges } = target;
