@@ -1,7 +1,8 @@
 ---
 change_id: workflow-broadcast-dispatch
 title: "A broadcast dispatches a workflow in every chosen project"
-status: impl_reviewed
+status: archived
+archived_at: 2026-11-30
 roadmap_item: WD-1
 branch: claude/project-thread-i04qx4
 created: 2026-11-30
@@ -65,7 +66,7 @@ The roadmap item (workflow-dispatch), verbatim:
 - **Baseline:** today N cockpit issues and N command threads (three of them stopped on one run); after: N dispatches
   from one press.
 - **PRD refs:** FR-5, NFR-5, NFR-7 (PRD v4; #180)
-- **Input:** context/changes/workflow-broadcast-dispatch/change.md
+- **Input:** context/archive/2026-11-30-workflow-broadcast-dispatch/change.md
 
 Findings gathered while recording the roadmap (2026-11-30, master 23d2ee2):
 - Issue #180 (opened by the owner, 2026-11-30): a broadcast kind "Run workflow" that dispatches a picked workflow with
@@ -119,3 +120,4 @@ Findings gathered while recording the roadmap (2026-11-30, master 23d2ee2):
   `FORGE_EXTRA_TOKENS`; until then a dispatch fails with `forge_refused` and names the token.
 - Evidence: `cockpit/evidence/workflow-broadcast-dispatch/` in the project files (compose, detail, list at 1280 and
   390 px, light and dark).
+- Archived 2026-11-30: a "Run workflow" broadcast dispatches the picked workflow once per picked project, no issue, with the HTTP status and Retry on a failure.

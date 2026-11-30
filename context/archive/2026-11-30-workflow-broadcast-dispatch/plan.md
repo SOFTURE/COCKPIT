@@ -48,12 +48,12 @@
 ### Phase 1: Dispatch broadcast
 
 #### Automated
-- [ ] 1.1 Migration and storage: kind columns, `dispatched` sends, old broadcasts read as `issue`
-- [ ] 1.2 `dispatchWorkflow` and `listWorkflows`: path, body, status mapping; NFR-7 allows exactly the two writes
-- [ ] 1.3 Inputs parser and the dispatch send rules (once per project, resubmit, retry, stale, no issue, no wake)
-- [ ] 1.4 Form kind switch, workflow select with missing projects, kind badge, dispatch rows
-- [ ] 1.5 E2e: dispatch to two projects, one 422 with Retry, 1280 and 390 px
-- [ ] 1.6 Gates green: typecheck, lint, unit, e2e
+- [x] 1.1 Migration and storage: kind columns, `dispatched` sends, old broadcasts read as `issue` — 94c924e
+- [x] 1.2 `dispatchWorkflow` and `listWorkflows`: path, body, status mapping; NFR-7 allows exactly the two writes — 94c924e
+- [x] 1.3 Inputs parser and the dispatch send rules (once per project, resubmit, retry, stale, no issue, no wake) — 94c924e
+- [x] 1.4 Form kind switch, workflow select with missing projects, kind badge, dispatch rows — 94c924e
+- [x] 1.5 E2e: dispatch to two projects, one 422 with Retry, 1280 and 390 px — 94c924e
+- [x] 1.6 Gates green: typecheck, lint, unit, e2e — 9c6d9de (verified by agent: typecheck, lint, 1139 unit, full e2e 139 passed)
 
 #### Manual
-- [ ] 1.7 Screenshots at 1280 and 390 px, light and dark, of the form and the detail page inspected (evidence store)
+- [x] 1.7 Screenshots at 1280 and 390 px, light and dark, of the form and the detail page inspected (evidence store) — 9c6d9de (verified by agent: cockpit/evidence/workflow-broadcast-dispatch/01-compose, 02-detail, 03-list at 1280/390 light/dark)
