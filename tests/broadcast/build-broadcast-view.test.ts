@@ -9,6 +9,8 @@ const BROADCAST: StoredBroadcast = {
   body: "Run the doctor.",
   sentBy: "user-1",
   sentByName: "Ada Example",
+  origin: "panel",
+  originClient: null,
   createdAt: new Date("2026-11-02T09:00:00Z"),
 };
 
@@ -72,6 +74,15 @@ describe("buildBroadcastView", () => {
       ["example-org/beta-app", null, triedAt],
       ["example-org/gamma-app", null, null],
     ]);
+  });
+
+  it("carries how the broadcast was ordered: the panel, or MCP with or without its client (CT-40)", () => {
+    expect(buildBroadcastView(BROADCAST, [], [])).toMatchObject({ origin: "panel", originClient: null });
+    expect(buildBroadcastView({ ...BROADCAST, origin: "mcp", originClient: "Example Assistant" }, [], [])).toMatchObject({
+      origin: "mcp",
+      originClient: "Example Assistant",
+    });
+    expect(buildBroadcastView({ ...BROADCAST, origin: "mcp", originClient: null }, [], [])).toMatchObject({ origin: "mcp", originClient: null });
   });
 
   it("reads an unknown failure reason as the forge not answering", () => {

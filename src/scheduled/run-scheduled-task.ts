@@ -95,6 +95,9 @@ export async function runClaimedTask(deps: ScheduledRunDependencies, task: Store
     repositoryKeys: keys,
     sentBy: task.createdBy,
     sentByName: task.createdByName ?? "",
+    // A scheduled task was set up in the panel, so its broadcasts are the panel's (CT-40).
+    origin: "panel",
+    originClient: null,
     wake: deps.wake,
   });
   if (sent.ok) {

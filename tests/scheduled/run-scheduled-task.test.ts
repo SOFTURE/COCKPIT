@@ -135,7 +135,7 @@ describe("firing scheduled tasks", () => {
     // A worker claims the task, stores the broadcast, creates ALPHA's issue and dies before recording it.
     const claimed = await claimDueScheduledTasks(context.db, { at: RUN_AT, staleBefore: new Date(0), limit: 1, getNextRunAt: () => null });
     const broadcastId = claimed.ok ? (claimed.value[0]?.broadcastId ?? "") : "";
-    await saveBroadcast(context.db, { id: broadcastId, title: "Check code quality", body: PROMPT, sentBy: "user-1", sentByName: "Ada Example", createdAt: RUN_AT });
+    await saveBroadcast(context.db, { id: broadcastId, title: "Check code quality", body: PROMPT, sentBy: "user-1", sentByName: "Ada Example", origin: "panel", originClient: null, createdAt: RUN_AT });
     await claimSend(context.db, { broadcastId, repositoryKey: ALPHA, fullName: ALPHA, at: RUN_AT });
     const issue = formatBroadcastIssue({ id: broadcastId, title: "Check code quality", body: PROMPT, sentBy: "Ada Example" });
     forges.get(ALPHA).issues.push({ number: 1, title: issue.title, body: issue.body, labels: ["cockpit"], state: "open", createdAt: RUN_AT.toISOString() });

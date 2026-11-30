@@ -3,27 +3,16 @@
   "project": "COCKPIT",
   "mode": "autonomous",
   "main_branch": "master",
-  "updated_at": "2026-11-27T13:40:45Z",
+  "updated_at": "2026-11-30T07:55:30Z",
   "active_roadmap": {
     "slug": "cockpit-mcp-broadcast",
     "title": "Roadmap cockpit-mcp-broadcast: the owner orders broadcasts and roadmap work through an assistant",
     "status": "ready",
     "version": "2",
     "path": "context/foundation/roadmap.md",
-    "done": 0,
+    "done": 1,
     "total": 6,
     "items": [
-      {
-        "id": "CT-40",
-        "change_id": "broadcast-origin-shown",
-        "outcome": "every stored broadcast records how it was ordered (panel or MCP and its client), and the broadcast list and detail page show it next to the sender",
-        "status": "ready",
-        "stage": null,
-        "since": null,
-        "detail": null,
-        "prerequisites": [],
-        "mode": "autonomous"
-      },
       {
         "id": "CT-41",
         "change_id": "mcp-send-broadcast",
@@ -103,14 +92,6 @@
     }
   ],
   "open_changes": [
-    {
-      "change_id": "broadcast-origin-shown",
-      "title": "Broadcast origin recorded and shown",
-      "status": "new",
-      "roadmap_item": "CT-40",
-      "updated": "2026-11-27",
-      "stage": "ready"
-    },
     {
       "change_id": "mcp-promote-roadmap",
       "title": "MCP tool `promote_roadmap`",
@@ -192,6 +173,14 @@
       "item": "CT-10",
       "since": "2026-11-26",
       "text": "**CT-10**: before the release that carries CT-10, set the secret `ROUTINE_TOKEN_SECRET` (`openssl rand -base64 32`; never change it afterwards, or every stored routine token has to be pasted again) in the `production` environment; then, per project, set up its COCKPIT command routine (`routines/cockpit-command.md` of `@softure-ai/skills` 0.40), paste the fire URL and token on the project's Routines tab and press Test (carried over from cockpit-v4)"
+    },
+    {
+      "id": "oq-8ae537e8c7",
+      "kind": "word",
+      "source": "context/foundation/roadmap.md#At a glance",
+      "item": null,
+      "since": "2026-11-30",
+      "text": "release: CT-40 merged and waiting for a release"
     }
   ],
   "last_release": {

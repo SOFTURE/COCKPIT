@@ -60,6 +60,10 @@ export const broadcasts = projectsSchema.table("broadcasts", {
   body: text("body").notNull(),
   sentBy: text("sent_by").notNull(),
   sentByName: text("sent_by_name"),
+  /** How it was ordered: `panel` or `mcp` (CT-40). */
+  origin: text("origin").notNull(),
+  /** The MCP client's name, when the broadcast came over MCP and the client is known. */
+  originClient: text("origin_client"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
 });
 

@@ -101,6 +101,17 @@ export interface ScheduledTaskFixture {
 }
 
 /** Soonest first: the first is run now, the second deleted, the third stays. */
+/**
+ * A broadcast an assistant ordered over MCP (CT-40), stored ahead of the start since no MCP tool sends one before
+ * CT-41. It went to no project, so it changes no project's issues.
+ */
+export const MCP_BROADCAST = {
+  id: "00000000-0000-4000-8000-00000000b0b1",
+  title: "Herald MCP check-in",
+  body: "Report where the roadmap stands.",
+  client: "Example Assistant",
+} as const;
+
 export const SCHEDULED_TASKS: readonly ScheduledTaskFixture[] = [
   { id: "00000000-0000-4000-8000-00000000a1a1", title: "Almanac doctor sweep", prompt: "Run the context doctor and fix what it names.\nReport back.", daysAhead: 2 },
   { id: "00000000-0000-4000-8000-00000000a1a2", title: "Almanac dependency review", prompt: "Review the dependency updates of the week.", daysAhead: 4 },
