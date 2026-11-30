@@ -1,11 +1,11 @@
 ---
 change_id: broadcast-origin-shown
 title: "Broadcast origin recorded and shown"
-status: new
+status: planned
 roadmap_item: CT-40
-branch: null
+branch: claude/project-thread-9asex1
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-11-30
 ---
 
 ## Intent
@@ -62,3 +62,15 @@ Findings gathered while recording it (2026-11-27):
 - A problem found in a SOFTURE package goes to SOFTURE/AI as an issue, never a local workaround.
 
 ## Notes
+- Migration number: master already has `0012_add_answer_issue_closed_at.sql`, so this change adds `0013`; PR #176
+  (open) also adds a `0013`, so whichever merges second renumbers its file to `0014`.
+- `research` and `frame` are kept short: the item names its files and the two unknowns are settled below.
+
+## Decisions (auto)
+- Scheduled tasks record `panel` (set up in the panel); the CHECK stays `panel`/`mcp` as the owner wrote it.
+- A panel broadcast shows no badge (most rows are panel ones; no row changes its content); MCP shows
+  "MCP · <client>", or "MCP" alone when the client is unknown.
+- `origin_client` may only be set on an `mcp` broadcast and never empty (CHECK); `sendBroadcast` trims it and stores a
+  blank name as null. CT-40 has no MCP writer: the e2e seeds one MCP broadcast in `e2e/prepare.ts`, as CT-37 seeded
+  scheduled tasks before their screen existed.
+
