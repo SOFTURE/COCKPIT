@@ -63,6 +63,8 @@ export interface RoadmapView {
   readonly title: string;
   /** The file's own heading, when it differs from the title. */
   readonly heading: string | null;
+  /** The file's `Goal` paragraphs; null when it has none or could not be read. */
+  readonly goal: string | null;
   readonly status: string | null;
   readonly version: string | null;
   readonly updated: string | null;
@@ -268,6 +270,7 @@ export function buildRoadmapView({ target, file }: BuildRoadmapViewInput): Roadm
       ...base,
       title: target.title ?? parsed?.title ?? target.slug,
       heading: null,
+      goal: null,
       status: target.status,
       version: null,
       updated: null,
@@ -285,6 +288,7 @@ export function buildRoadmapView({ target, file }: BuildRoadmapViewInput): Roadm
     ...base,
     title,
     heading: parsed.title !== null && parsed.title !== title ? parsed.title : null,
+    goal: parsed.goal,
     status: parsed.frontmatter.status ?? target.status,
     version: parsed.frontmatter.version ?? null,
     updated: parsed.frontmatter.updated ?? null,

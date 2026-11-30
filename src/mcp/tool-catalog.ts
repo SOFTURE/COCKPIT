@@ -13,6 +13,8 @@ export const MCP_TOOL_NAMES = {
   answerEntry: "answer_entry",
   listBroadcasts: "list_broadcasts",
   getBroadcast: "get_broadcast",
+  listRoadmaps: "list_roadmaps",
+  getRoadmap: "get_roadmap",
 } as const;
 
 
@@ -46,6 +48,20 @@ export const MCP_TOOL_CATALOG: readonly McpToolDefinitionInput[] = [
     title: localize("getProject", "title"),
     description: localize("getProject", "description"),
     example: localize("getProject", "example"),
+  },
+  {
+    name: MCP_TOOL_NAMES.listRoadmaps,
+    access: "read",
+    title: localize("listRoadmaps", "title"),
+    description: localize("listRoadmaps", "description"),
+    example: localize("listRoadmaps", "example"),
+  },
+  {
+    name: MCP_TOOL_NAMES.getRoadmap,
+    access: "read",
+    title: localize("getRoadmap", "title"),
+    description: localize("getRoadmap", "description"),
+    example: localize("getRoadmap", "example"),
   },
   {
     name: MCP_TOOL_NAMES.answerEntry,

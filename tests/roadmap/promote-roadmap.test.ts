@@ -33,6 +33,7 @@ function laterView(overrides: Partial<RoadmapView> = {}): RoadmapView {
       item("LT-4", "carried", "other", "Moved away"),
     ],
     checks: [],
+    goal: null,
     fallback: null,
     ...overrides,
   };
