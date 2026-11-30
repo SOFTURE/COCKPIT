@@ -279,3 +279,48 @@ test("an assistant lists a project's roadmaps as the project page counts them an
     await expect(page.getByRole("region", { name: "Overview" }).locator("[data-overview-progress]")).toContainText(`${String(card.done)} of ${String(card.total)} done`);
   }
 });
+
+test("an assistant with a write token promotes a queued roadmap as the Promote button does; a read token cannot", async ({ page, request }) => {
+  // The roadmap project is watched by the previous test of this serial file.
+  await signIn(page, `/projects/${ROADMAP_PROJECT}/roadmaps/ledger-v2`);
+  const readToken = await issueToken(page, "Promote reader", false);
+  const writeToken = await issueToken(page, "Promote writer", true);
+  expect(readToken).toBeDefined();
+  expect(writeToken).toBeDefined();
+  if (readToken === undefined || writeToken === undefined) return;
+  const tools = page.locator("section", { has: page.getByRole("heading", { name: "What an assistant can do" }) }).last();
+  await expect(tools.getByText("promote_roadmap", { exact: true })).toBeVisible();
+
+  const refused = await callRaw(request, readToken, "promote_roadmap", { project: ROADMAP_PROJECT, slug: "ledger-v2" });
+  expect(JSON.stringify(refused)).toContain("Tool promote_roadmap not found");
+
+  // The page is open before the assistant promotes: its button still offers the promotion.
+  const roadmapPath = `/projects/${ROADMAP_PROJECT}/roadmaps/ledger-v2`;
+  await page.goto(roadmapPath);
+  const wholeButton = page.getByRole("button", { name: "Promote the whole roadmap to work" });
+  await expect(wholeButton).toBeVisible();
+
+  const promoted = (await callTool(request, writeToken, "promote_roadmap", { project: ROADMAP_PROJECT, slug: "ledger-v2" })) as {
+    issueNumber: number;
+    alreadyPromoted: boolean;
+    roadmap: { kind: string; openPromotions: { item: string | null; issueNumber: number }[] };
+  };
+  expect(promoted.alreadyPromoted).toBe(false);
+  expect(promoted.roadmap.kind).toBe("queued");
+  expect(promoted.roadmap.openPromotions).toContainEqual(expect.objectContaining({ item: null, issueNumber: promoted.issueNumber }));
+  const number = String(promoted.issueNumber);
+
+  // Pressing Promote on the page now finds the assistant's issue: already sent, nothing new.
+  await wholeButton.click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("link", { name: `Already sent · issue #${number}` })).toBeVisible();
+
+  // After a reload the page shows the same open promotion, as after its own Promote.
+  await page.reload();
+  await expect(page.getByRole("link", { name: `Whole roadmap sent · issue #${number}` }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /Promote/ })).toHaveCount(0);
+
+  // A repeat over MCP returns the same issue.
+  const again = (await callTool(request, writeToken, "promote_roadmap", { project: ROADMAP_PROJECT, slug: "ledger-v2" })) as { issueNumber: number; alreadyPromoted: boolean };
+  expect(again).toMatchObject({ issueNumber: promoted.issueNumber, alreadyPromoted: true });
+});

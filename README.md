@@ -269,6 +269,9 @@ issue, the entry shows sent, and answering again returns the first answer.
 - **Answering:** a token issued with *Allow changes* (or an OAuth grant where you ticked write access) also gets
   `answer_entry` (`project`, `entry`, `text` as `get_inbox` returned them, `answer`: `yes`, `no` or `later`, optional
   `note`). A read token never sees it. `MCP_ALLOW_WRITES=0` makes every token read only.
+- **Promoting:** the same write access also gets `promote_roadmap` (`project`, `slug` as `list_roadmaps` returned them,
+  optional `item`): it promotes a queued roadmap, or one open item, exactly as the roadmap page's Promote button does
+  (one cockpit issue naming you, the project's routines fired); a repeat returns the open issue.
 - The worker prunes expired tokens and grants daily. `MCP_DIAGNOSTICS=1` logs one line per request (no token, body
   or arguments) when a client misbehaves.
 

@@ -1,5 +1,6 @@
 // COCKPIT's MCP server: read tools over the overview, the inbox and one project (FR-13), and for a write token or
-// grant one write tool that answers an entry through the inbox's rule (FR-14). Text from the watched repositories
+// grant the write tools: answering an entry through the inbox's rule (FR-14) and promoting a roadmap through the
+// roadmap page's rule (CT-45). Text from the watched repositories
 // reaches the assistant between untrusted-data markers.
 import type { McpServer } from "@modelcontextprotocol/server";
 import {
@@ -16,6 +17,7 @@ import type { AppMessages } from "../../messages/index.ts";
 import { createAnswerEntryInput, getAnswerErrorHints, toAnsweredValue, toEntryAnswerRequest, type EntryAnswerer } from "./answer-tool.ts";
 import { toInboxAnswer, toOverviewAnswer, toProjectDetailAnswer } from "./answers.ts";
 import type { CockpitReader } from "./cockpit-reader.ts";
+import { createPromoteRoadmapInput, getPromoteErrorHints, toPromotedAnswer, type RoadmapPromoter } from "./roadmap-promote-tool.ts";
 import { findProjectRow, toRoadmapAnswer, toRoadmapListAnswer } from "./roadmap-reads.ts";
 import { MCP_SERVER_NAME, MCP_TOOL_NAMES } from "./tool-catalog.ts";
 
@@ -23,6 +25,8 @@ export interface CockpitServerOptions {
   readonly reader: CockpitReader;
   /** The inbox's rule with the database, the forge and the clock wired; called only for a token that can write. */
   readonly answer: EntryAnswerer;
+  /** The roadmap page's promotion (`promoteAndWake`) with the forge, the loader and the routines wired; write tokens only. */
+  readonly promote: RoadmapPromoter;
   /** Adds `get_server_info` with the served tool contract; production passes the build info of ops. */
   readonly buildInfo?: () => McpBuildInfo | Promise<McpBuildInfo>;
   /** The app's copy in its locale; English by default. */
@@ -215,9 +219,35 @@ function registerAnswerTool(server: McpServer, options: { reader: CockpitReader;
   );
 }
 
+function registerPromoteTool(server: McpServer, options: { reader: CockpitReader; promote: RoadmapPromoter; userId: string; messages: AppMessages }): void {
+  const { reader, promote, userId, messages } = options;
+  const tool = messages.mcp.tools.promoteRoadmap;
+  server.registerTool(
+    MCP_TOOL_NAMES.promoteRoadmap,
+    { title: tool.title, description: tool.description, inputSchema: createPromoteRoadmapInput(tool), annotations: ANSWER_HINTS },
+    ({ project, slug, item }) =>
+      runLoggedTool(
+        MCP_TOOL_NAMES.promoteRoadmap,
+        userId,
+        async () => {
+          const row = findProjectRow(await reader.readOverview(await reader.readInbox()), project);
+          if (!row.ok) {
+            return row;
+          }
+          const itemId = item?.trim() ?? null;
+          const promoted = await promote({ userId, repository: { key: row.value.key, fullName: row.value.fullName }, slug: slug.trim(), itemId });
+          return promoted.ok
+            ? { ok: true as const, value: wrapAnswer(toPromotedAnswer({ project: row.value.fullName, itemId, result: promoted.value })) }
+            : promoted;
+        },
+        { label: MCP_TOOL_NAMES.promoteRoadmap, hints: { ...getProjectHints(messages.mcp), ...getPromoteErrorHints(messages) } },
+      ),
+  );
+}
+
 /** The factory the endpoint calls once per request: every token gets the read tools, a write token also the answer. */
 export function createCockpitServerFactory(options: CockpitServerOptions): VersionedMcpServerFactory {
-  const { reader, answer, buildInfo, messages = en, appOrigin = DEFAULT_APP_ORIGIN } = options;
+  const { reader, answer, promote, buildInfo, messages = en, appOrigin = DEFAULT_APP_ORIGIN } = options;
   const copy = messages.mcp;
   return createMcpServerFactory({
     name: MCP_SERVER_NAME,
@@ -230,6 +260,7 @@ export function createCockpitServerFactory(options: CockpitServerOptions): Versi
       registerRoadmapTools(server, { reader, userId, copy, appOrigin });
       if (canWrite) {
         registerAnswerTool(server, { reader, answer, userId, messages });
+        registerPromoteTool(server, { reader, promote, userId, messages });
       }
     },
   });

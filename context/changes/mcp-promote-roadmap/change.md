@@ -1,11 +1,11 @@
 ---
 change_id: mcp-promote-roadmap
 title: "MCP tool `promote_roadmap`"
-status: new
+status: impl_reviewed
 roadmap_item: CT-45
-branch: null
+branch: claude/project-thread-ionxlk
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-11-30
 ---
 
 ## Intent
@@ -78,3 +78,4 @@ Findings gathered while recording it (2026-11-27):
 - A problem found in a SOFTURE package goes to SOFTURE/AI as an issue, never a local workaround.
 
 ## Notes
+- `frame` skipped: the owner asked for exactly this outcome on 2026-11-27 and the item names the one rule to extract; research found no cheaper path.

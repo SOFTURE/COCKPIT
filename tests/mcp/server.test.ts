@@ -9,6 +9,7 @@ import { recordRead } from "../../modules/projects/reads.ts";
 import config from "../../softure.config.ts";
 import { createForgeClient } from "../../src/forge/client.ts";
 import { answerAsAccount } from "../../src/mcp/answer-as-account.ts";
+import { promoteAsAccount } from "../../src/mcp/roadmap-promote-tool.ts";
 import { parseAnswerMarker } from "../../src/inbox/answer-marker.ts";
 import { createCockpitServerFactory, untrustedText } from "../../src/mcp/cockpit-server.ts";
 import { MCP_TOOL_NAMES } from "../../src/mcp/tool-catalog.ts";
@@ -22,6 +23,8 @@ const ALPHA = "example-org/alpha-app";
 
 /** The test the answer tool writes through: its database and its memory forge. */
 let answerTarget: { ctx: TestContext; forge: MemoryForge } | null = null;
+/** The test the promote tool writes through: its database and the memory forge of the promoted project. */
+let promoteTarget: { ctx: TestContext; forge: MemoryForge } | null = null;
 
 const createServer = createCockpitServerFactory({
   reader: FIXTURE_READER,
@@ -30,6 +33,12 @@ const createServer = createCockpitServerFactory({
     const { ctx, forge } = answerTarget;
     const client = createForgeClient({ token: "test-token", baseUrl: TEST_FORGE_API, fetch: forge.fetch });
     return answerAsAccount({ db: ctx.db, client, clock: ctx.clock, request });
+  },
+  promote: (request) => {
+    if (promoteTarget === null) throw new Error("promote: no test target");
+    const { ctx, forge } = promoteTarget;
+    const client = createForgeClient({ token: "test-token", baseUrl: TEST_FORGE_API, fetch: forge.fetch });
+    return promoteAsAccount({ db: ctx.db, deps: { client, readRoadmap: FIXTURE_READER.readRoadmap, getWake: () => Promise.resolve(null) }, request });
   },
 });
 const endpoint = createMcpEndpoint({ createServer });
@@ -93,13 +102,14 @@ describe("the MCP server", () => {
 
   afterEach(async () => {
     answerTarget = null;
+    promoteTarget = null;
     await ctx.database.close();
   });
 
   it("lists the same tools as the token page's catalog, the answer tool for write access only", async () => {
     await expectToolCatalogMatchesServer(config, createServer);
     const lists = await measureServedToolLists(createServer);
-    expect({ read: lists.read.toolCount, write: lists.write.toolCount }).toEqual({ read: 5, write: 6 });
+    expect({ read: lists.read.toolCount, write: lists.write.toolCount }).toEqual({ read: 5, write: 7 });
   });
 
   it("lists only the read tools to a read token", async () => {
@@ -245,7 +255,7 @@ describe("the MCP server", () => {
     it("lists the answer tool to a write token, marked as a write", async () => {
       const result = await readResult(await endpoint(ctx, rpc(writeToken, "tools/list")));
       const tools = result.tools as { name: string; annotations?: { readOnlyHint?: boolean } }[];
-      expect(tools.map((tool) => tool.name).sort()).toEqual(["answer_entry", "get_inbox", "get_overview", "get_project", "get_roadmap", "list_roadmaps"]);
+      expect(tools.map((tool) => tool.name).sort()).toEqual(["answer_entry", "get_inbox", "get_overview", "get_project", "get_roadmap", "list_roadmaps", "promote_roadmap"]);
       expect(tools.find((tool) => tool.name === "answer_entry")?.annotations?.readOnlyHint).toBe(false);
     });
 
@@ -302,6 +312,100 @@ describe("the MCP server", () => {
       expect(unknown).toMatchObject({ isError: true, content: [{ text: "This project is no longer watched." }] });
       const invalid = await readResult(await answer(writeToken, { ...MAIL_KEY, project: "not a name" }));
       expect(invalid).toMatchObject({ isError: true, content: [{ text: "Name the project as owner/name, as get_overview lists it." }] });
+      expect(forge.issues).toEqual([]);
+    });
+  });
+
+  describe("promoting a roadmap", () => {
+    const BETA = "example-org/beta-app";
+    let forge: MemoryForge;
+    let writeToken: string;
+
+    beforeEach(async () => {
+      forge = createMemoryForge(BETA, () => ctx.clock.now());
+      promoteTarget = { ctx, forge };
+      const issued = await issueAccessToken(ctx, { userId, name: "Promoting assistant", canWrite: true });
+      if (!issued.ok) throw new Error(issued.error);
+      writeToken = issued.value.token;
+    });
+
+    function promote(tokenValue: string, args: Record<string, unknown>, context: TestContext = ctx) {
+      return endpoint(context, rpc(tokenValue, "tools/call", { name: MCP_TOOL_NAMES.promoteRoadmap, arguments: args }));
+    }
+
+    async function listTools(tokenValue: string, context: TestContext = ctx): Promise<string[]> {
+      const result = await readResult(await endpoint(context, rpc(tokenValue, "tools/list")));
+      return (result.tools as { name: string }[]).map((tool) => tool.name);
+    }
+
+    it("lists the promote tool to a write token only, marked as a write", async () => {
+      expect(await listTools(writeToken)).toContain("promote_roadmap");
+      expect(await listTools(token)).not.toContain("promote_roadmap");
+      const result = await readResult(await endpoint(ctx, rpc(writeToken, "tools/list")));
+      const tool = (result.tools as { name: string; annotations?: { readOnlyHint?: boolean } }[]).find((candidate) => candidate.name === "promote_roadmap");
+      expect(tool?.annotations?.readOnlyHint).toBe(false);
+    });
+
+    it("hides the promote tool from a write token when MCP_ALLOW_WRITES=0", async () => {
+      const readOnlyConfig = {
+        ...config,
+        modules: config.modules.map((module) => (module.id === "mcp-access" ? { ...module, options: { ...(module.options as object), allowWrites: false } } : module)),
+      };
+      expect(await listTools(writeToken, { ...ctx, config: readOnlyConfig })).not.toContain("promote_roadmap");
+    });
+
+    it("refuses a read token and creates nothing", async () => {
+      const response = await promote(token, { project: BETA, slug: "beta-later" });
+      expect(await response.text()).toContain("Tool promote_roadmap not found");
+      expect(forge.issues).toEqual([]);
+    });
+
+    it("promotes the whole queued roadmap as one cockpit issue named after the token's account, in the exact answer shape", async () => {
+      const result = await readResult(await promote(writeToken, { project: BETA, slug: "beta-later" }));
+      expect(result.isError ?? false).toBe(false);
+      expect(readAnswer(result)).toEqual({
+        project: BETA,
+        slug: "beta-later",
+        item: null,
+        issueNumber: 1,
+        issueUrl: forge.issueUrl(1),
+        alreadyPromoted: false,
+        wake: null,
+        roadmap: { kind: "queued", done: 0, total: 2, openPromotions: [{ item: null, issueNumber: 1, issueUrl: forge.issueUrl(1) }] },
+      });
+      const [content] = result.content as { text: string }[];
+      expect(content?.text).not.toContain("call answer_entry");
+      expect(forge.issues).toHaveLength(1);
+      expect(forge.issues[0]?.labels).toEqual(["cockpit"]);
+      expect(forge.issues[0]?.title).toBe("COCKPIT command: promote the whole roadmap beta-later to work");
+      expect(forge.issues[0]?.body).toContain("**owner**");
+      expect(forge.issues[0]?.body).not.toContain("owner@example.com");
+    });
+
+    it("promotes one open item as one cockpit issue, and a repeat returns it without a second one", async () => {
+      const first = readAnswer(await readResult(await promote(writeToken, { project: BETA, slug: "beta-later", item: "BL-1" })));
+      expect(first).toMatchObject({ item: "BL-1", issueNumber: 1, alreadyPromoted: false });
+      expect(forge.issues).toHaveLength(1);
+      expect(forge.issues[0]?.title).toContain("promote BL-1 to work");
+      expect(forge.issues[0]?.body).toContain("**owner**");
+
+      const again = readAnswer(await readResult(await promote(writeToken, { project: BETA, slug: "beta-later", item: "BL-1" })));
+      expect(again).toMatchObject({ item: "BL-1", issueNumber: 1, alreadyPromoted: true, wake: null });
+      expect(forge.issues).toHaveLength(1);
+    });
+
+    it("refuses an active roadmap, a closed item, a missing label and an unknown project in the roadmap page's words", async () => {
+      const active = await readResult(await promote(writeToken, { project: "example-org/alpha-app", slug: "alpha-v1" }));
+      expect(active).toMatchObject({ isError: true, content: [{ text: en.roadmapView.promote.errors.not_queued }] });
+      const unknownSlug = await readResult(await promote(writeToken, { project: BETA, slug: "omega-v9" }));
+      expect(unknownSlug).toMatchObject({ isError: true, content: [{ text: en.roadmapView.promote.errors.not_queued }] });
+      const closed = await readResult(await promote(writeToken, { project: BETA, slug: "beta-later", item: "BL-9" }));
+      expect(closed).toMatchObject({ isError: true, content: [{ text: en.roadmapView.promote.errors.item_not_open }] });
+      const unknownProject = await readResult(await promote(writeToken, { project: "example-org/omega-app", slug: "beta-later" }));
+      expect(unknownProject).toMatchObject({ isError: true, content: [{ text: en.mcp.errors.projectUnknown }] });
+      forge.labels.clear();
+      const unlabelled = await readResult(await promote(writeToken, { project: BETA, slug: "beta-later" }));
+      expect(unlabelled).toMatchObject({ isError: true, content: [{ text: en.roadmapView.promote.errors.label_missing }] });
       expect(forge.issues).toEqual([]);
     });
   });
