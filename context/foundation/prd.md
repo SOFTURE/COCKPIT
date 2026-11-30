@@ -1,14 +1,14 @@
 ---
 project: "COCKPIT"
-version: 3
+version: 4
 status: accepted
 context_type: greenfield
 created: 2026-11-20
-updated: 2026-11-20
+updated: 2026-11-30
 source: shape-notes.md (session 1)
 ---
 
-# PRD v3: one place to see every SOFTURE project and answer what waits for the owner
+# PRD v4: one place to see every SOFTURE project and answer what waits for the owner
 
 ## Summary
 - Problem: the owner of several autonomous SOFTURE projects (seven today) reviews every repository by hand,
@@ -291,10 +291,11 @@ Acceptance:
 - NFR-3: The inbox works on a 390 px wide phone screen: no horizontal scroll, touch targets at least 44 px.
 - NFR-4: Every screen meets WCAG 2.2 AA in light and dark mode.
 - NFR-5: COCKPIT's forge access is limited to the watched repositories and the permissions Metadata: read,
-  Contents: read, Issues: read and write, Pull requests: read, Actions: read; the documentation lists them and why.
+  Contents: read, Issues: read and write, Pull requests: read, Actions: read and write (write only to dispatch a
+  workflow the owner picked, v4); the documentation lists them and why.
 - NFR-6: Secrets (forge access, database, mail) never appear in logs, pages, issues or errors.
-- NFR-7: Toward watched repositories COCKPIT makes no write other than creating cockpit issues; a test fails
-  on any other writing request.
+- NFR-7: Toward watched repositories COCKPIT makes no write other than creating cockpit issues and dispatching a
+  workflow the owner picked in a broadcast (v4); a test fails on any other writing request.
 - NFR-8: Everything in the repository is generic: no real person, company, client or project; fixtures are
   fictional.
 
@@ -306,7 +307,7 @@ Acceptance:
 | Repositories opened just to find what waits | several times a day (brief) | none in a normal week | owner's self-report | four weeks after the first deployment |
 
 ### Guardrails
-- Writes to watched repositories other than cockpit issues: 0.
+- Writes to watched repositories other than cockpit issues and owner-picked workflow dispatches: 0.
 - Entries answered twice: 0.
 - Forge requests per hour: under 20% of the limit.
 - Projects shown with a wrong status against `portfolio --json`: 0 in the acceptance fixtures.
@@ -341,6 +342,8 @@ Acceptance:
   read from the forge (`@softure-ai/skills` 0.23.0).
 - v3 2026-11-20: entries are matched by their stable id and answers name it in the cockpit issue; the doctor's
   failure codes come from the forge; both from `@softure-ai/skills` 0.24.0 (SOFTURE/SKILLS#48 closed).
+- v4 2026-11-30: a broadcast can dispatch a workflow the owner picked (#180, ordered by the owner); NFR-5 adds
+  Actions: write and NFR-7 allows that one more write. Slices in `roadmaps/roadmap-workflow-dispatch.md`.
 
 ## Decisions (auto)
 - Input check 6/6 (problem with evidence, primary person, first flow, core rule, no-gos, success signal with a
