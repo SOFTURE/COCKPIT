@@ -29,6 +29,6 @@
 ### Phase 1: Broadcast read tools
 
 #### Automated
-- [ ] 1.1 Answer shapes: list newest first with counts and limit; detail per state with fires; unknown id refused
-- [ ] 1.2 Server: both tools listed to read and write tokens as read-only; catalog parity; markers keep hostile text inside
-- [ ] 1.3 Gates green: typecheck, lint, unit, e2e
+- [x] 1.1 Answer shapes: list newest first with counts and limit; detail per state with fires; unknown id refused — ee95725
+- [x] 1.2 Server: both tools listed to read and write tokens as read-only; catalog parity; markers keep hostile text inside — ee95725
+- [x] 1.3 Gates green: typecheck, lint, unit 1013/1013 (146 files), e2e mcp.spec + broadcast.spec 12/12 locally; full e2e in PR CI — ee95725

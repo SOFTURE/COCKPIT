@@ -26,7 +26,7 @@ updated: 2026-11-27
 | --- | --- | --- | --- | --- | --- |
 | **CT-40** | `broadcast-origin-shown` | every stored broadcast records how it was ordered (panel or MCP and its client), and the broadcast list and detail page show it next to the sender | — | autonomous | done_code (2026-11-30; waiting: release) |
 | **CT-41** | `mcp-send-broadcast` | an assistant with write access sends a broadcast over MCP through `sendBroadcast`, marked `mcp` on the list | CT-40 | autonomous | ready |
-| **CT-42** | `mcp-read-broadcasts` | an assistant reads the broadcasts (`list_broadcasts`) and one broadcast's per-project state (`get_broadcast`) over MCP | CT-40 | autonomous | ready |
+| **CT-42** | `mcp-read-broadcasts` | an assistant reads the broadcasts (`list_broadcasts`) and one broadcast's per-project state (`get_broadcast`) over MCP | CT-40 | autonomous | done_code (2026-11-30; waiting: release) |
 | **CT-43** | `mcp-retry-broadcast-send` | an assistant retries a failed project's send over MCP, as the panel's Retry does | CT-41, CT-42 | autonomous | ready |
 | **CT-44** | `mcp-read-roadmaps` | an assistant lists every watched project's active and queued roadmaps with a short context (goal, open items, status, size) and reads one roadmap in full, to decide where to spend the next run | — | autonomous | ready |
 | **CT-45** | `mcp-promote-roadmap` | an assistant with write access promotes a queued roadmap, or one of its open items, to work over MCP through the panel's own promote rule: one cockpit issue, the same routine fires | CT-44 | autonomous | ready |
@@ -184,7 +184,7 @@ after it.
 
 ### CT-42: MCP tools `list_broadcasts` and `get_broadcast`
 - **Change ID:** `mcp-read-broadcasts`
-- **Status:** ready
+- **Status:** done_code (2026-11-30; waiting: release)
 - **Outcome:** the assistant checks a broadcast's result itself (sent, done once the project's thread closed the
   issue, failed with the reason, routine fires) instead of the owner reading the panel. `list_broadcasts`: newest
   first, with title, origin, sender, sent-at and counts per state; optional `limit`. `get_broadcast(id)`: the detail
@@ -200,7 +200,7 @@ after it.
 - **Baseline:** no broadcast read over MCP; after: tests for the list order and counts, `get_broadcast` per state
   (sending, sent, done, failed, fires), an unknown id, and an issue title wrapped in the markers.
 - **PRD refs:** FR-13
-- **Input:** context/changes/mcp-read-broadcasts/change.md
+- **Input:** context/archive/2026-11-27-mcp-read-broadcasts/change.md
 
 ### CT-43: MCP tool `retry_broadcast_send`
 - **Change ID:** `mcp-retry-broadcast-send`

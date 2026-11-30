@@ -1,11 +1,12 @@
 ---
 change_id: mcp-read-broadcasts
 title: "MCP tools `list_broadcasts` and `get_broadcast`"
-status: impl_reviewed
+status: archived
 roadmap_item: CT-42
 branch: claude/project-thread-829fjw
 created: 2026-11-27
 updated: 2026-11-30
+archived_at: 2026-11-30
 ---
 
 ## Intent
@@ -56,3 +57,9 @@ Findings gathered while recording it (2026-11-27):
 - `list_broadcasts` takes an optional `limit` (1 to 100, default 20) and answers `total`, so the assistant knows when more exist.
 - `get_broadcast` gives each failure as its code and its text in the app's locale, and each send's routine fires with whether a fire retry has something to do.
 - The tools read through `CockpitReader` (new `readBroadcasts`, `readBroadcast`), wired to the broadcast pages' loaders.
+
+## Done
+- MCP read tools `list_broadcasts` (newest first, optional `limit` 1..100, `total`, origin, sender, sent-at, counts
+  per state) and `get_broadcast` (per project: state, issue, failure code and text, refused token, last try, routine
+  fires) over the broadcast pages' loaders through `CockpitReader`; answers between the untrusted-data markers;
+  unknown id refused with copy naming `list_broadcasts`; waiting: release

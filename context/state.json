@@ -3,33 +3,20 @@
   "project": "COCKPIT",
   "mode": "autonomous",
   "main_branch": "master",
-  "updated_at": "2026-11-30T07:55:30Z",
+  "updated_at": "2026-11-30T08:19:48Z",
   "active_roadmap": {
     "slug": "cockpit-mcp-broadcast",
     "title": "Roadmap cockpit-mcp-broadcast: the owner orders broadcasts and roadmap work through an assistant",
     "status": "ready",
     "version": "2",
     "path": "context/foundation/roadmap.md",
-    "done": 1,
+    "done": 2,
     "total": 6,
     "items": [
       {
         "id": "CT-41",
         "change_id": "mcp-send-broadcast",
         "outcome": "an assistant with write access sends a broadcast over MCP through `sendBroadcast`, marked `mcp` on the list",
-        "status": "ready",
-        "stage": null,
-        "since": null,
-        "detail": null,
-        "prerequisites": [
-          "CT-40"
-        ],
-        "mode": "autonomous"
-      },
-      {
-        "id": "CT-42",
-        "change_id": "mcp-read-broadcasts",
-        "outcome": "an assistant reads the broadcasts (`list_broadcasts`) and one broadcast's per-project state (`get_broadcast`) over MCP",
         "status": "ready",
         "stage": null,
         "since": null,
@@ -97,14 +84,6 @@
       "title": "MCP tool `promote_roadmap`",
       "status": "new",
       "roadmap_item": "CT-45",
-      "updated": "2026-11-27",
-      "stage": "ready"
-    },
-    {
-      "change_id": "mcp-read-broadcasts",
-      "title": "MCP tools `list_broadcasts` and `get_broadcast`",
-      "status": "new",
-      "roadmap_item": "CT-42",
       "updated": "2026-11-27",
       "stage": "ready"
     },
@@ -180,7 +159,7 @@
       "source": "context/foundation/roadmap.md#At a glance",
       "item": null,
       "since": "2026-11-30",
-      "text": "release: CT-40 merged and waiting for a release"
+      "text": "release: CT-40, CT-42 merged and waiting for a release"
     }
   ],
   "last_release": {
