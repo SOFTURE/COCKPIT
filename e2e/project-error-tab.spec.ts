@@ -129,7 +129,9 @@ test("one press, after a confirmation, asks the broken project to fix itself onc
   await page.goto(`/projects/${BROKEN}?tab=routines`);
   const fired = page.locator("[data-fired-issues]").getByRole("listitem");
   await expect(fired).toHaveCount(1);
-  await expect(fired.getByRole("link")).toHaveText(`#1 ${REPAIR_TITLE}`);
+  await expect(fired.getByRole("link", { name: `#1 ${REPAIR_TITLE}` })).toHaveCount(1);
+  // The fire went through, so the row also links the session it started.
+  await expect(fired.locator("[data-fire-session]")).toHaveAttribute("href", "https://claude.example.test/code/session");
   await expect(fired.locator("[data-fired-badge]")).toHaveAttribute("data-fired-badge", "fired");
   expect(await listIssues(request)).toHaveLength(1);
 });
