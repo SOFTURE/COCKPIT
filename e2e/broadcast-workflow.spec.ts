@@ -133,6 +133,12 @@ test.describe("on a 390 px phone", () => {
     for (const control of [page.getByRole("tab", { name: "Message" }), page.getByRole("tab", { name: "Run workflow" }), page.locator("[data-broadcast-workflow-select]")]) {
       await expectTouchTarget(control);
     }
+    // A picked workflow's long label is cut inside the select, never widening the form past the screen.
+    await pickOwnProjects(page);
+    await page.locator("[data-broadcast-workflow-select]").click();
+    await page.getByRole("option", { name: /Quality review · \.github\/workflows\/quality\.yml/ }).click();
+    const formBox = await page.locator("form").filter({ has: page.locator("[data-broadcast-workflow-select]") }).boundingBox();
+    expect((formBox?.x ?? 0) + (formBox?.width ?? Infinity)).toBeLessThanOrEqual(390);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
 

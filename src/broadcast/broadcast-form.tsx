@@ -98,7 +98,7 @@ export function BroadcastForm({ copy, broadcastId, sections, action, listWorkflo
   const isWorkflowReady = workflowPath !== null && choices !== null && choices.choices.some((choice) => choice.path === workflowPath);
 
   return (
-    <form action={formAction} className="grid gap-4" aria-describedby={resultId}>
+    <form action={formAction} className="grid grid-cols-1 gap-4" aria-describedby={resultId}>
       <input type="hidden" name="broadcastId" value={broadcastId} />
       <input type="hidden" name="kind" value={kind} />
       <Field>
