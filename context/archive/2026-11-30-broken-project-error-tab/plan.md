@@ -41,11 +41,11 @@
 ### Phase 1: Error tab
 
 #### Automated
-- [ ] 1.1 Tabs: `error` first and default while broken, counter = reasons, requested tab wins
-- [ ] 1.2 Reasons: one entry per broken reason with its evidence, equal to the overview row's reasons
-- [ ] 1.3 View: each reason's text and links, all four in order; read failure inside the tab only
-- [ ] 1.4 E2e: a failed-CI project opens on Error with the run link, a healthy one on Waiting, 1280 and 390 px
-- [ ] 1.5 Gates green: typecheck, lint, unit, e2e
+- [x] 1.1 Tabs: `error` first and default while broken, counter = reasons, requested tab wins — a68a268
+- [x] 1.2 Reasons: one entry per broken reason with its evidence, equal to the overview row's reasons — a68a268
+- [x] 1.3 View: each reason's text and links, all four in order; read failure inside the tab only — a68a268
+- [x] 1.4 E2e: a failed-CI project opens on Error with the run link, a healthy one on Waiting, 1280 and 390 px — a68a268
+- [x] 1.5 Gates green: typecheck, lint, unit, e2e; unit 1081/1081 (151 files), e2e 134/134 locally — a68a268
 
 #### Manual
-- [ ] 1.6 Screenshots at 1280 and 390 px, light and dark, of the tab inspected (evidence store)
+- [x] 1.6 Screenshots at 1280 and 390 px, light and dark, of the tab inspected (evidence store): project files `cockpit/evidence/broken-project-error-tab/01-error-tab-after-{1280,390}-{light,dark}.webp` — a68a268

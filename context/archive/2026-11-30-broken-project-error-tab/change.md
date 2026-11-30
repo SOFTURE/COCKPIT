@@ -1,11 +1,12 @@
 ---
 change_id: broken-project-error-tab
 title: "The Error tab names why the project is broken"
-status: new
+status: archived
 roadmap_item: RP-1
 branch: claude/project-thread-bqlsjg
 created: 2026-11-30
 updated: 2026-11-30
+archived_at: 2026-11-30
 ---
 
 ## Intent
@@ -74,3 +75,16 @@ Findings gathered while recording the roadmap (2026-11-30, master 00a4597):
   2026-11-30 (the owner's request); the roadmap stays queued until the coordinator promotes it.
 - Frame skipped: the owner's request names the problem and the roadmap already framed it (FR-8's broken reasons, no
   new data).
+
+## Decisions (auto)
+- The page takes the overview's own row for the project (`loadOverview(loadInbox())`, cached per request and already
+  built by the layout); no facts builder was extracted, so the page and the projects list cannot disagree.
+- The `unhealthy` row links the project's Production tab: the health read stores the firing titles only, no source URL.
+- The tab's icon is the broken status's own (`CircleX`), so the tab and the projects list read alike.
+- A read that succeeded but whose stored state no longer parses shows "The stored state no longer matches the contract".
+
+## Done
+- A broken project's page opens on an "Error" tab, first in the tab bar with the reason count, listing each broken
+  reason (unreadable state with the read failure moved from above the tabs, failed CI with the run and pull request
+  links, failing doctor with its codes and job link, firing alerts with a link to Production); a healthy project has no
+  Error tab and opens on Waiting; a requested tab still wins; waiting: release
