@@ -2,6 +2,7 @@ import type { Page, Response } from "@playwright/test";
 import { expect } from "@softure-ai/testing/playwright";
 import { en } from "../messages/en.ts";
 import type { AppMessages } from "../messages/index.ts";
+import { waitForHydration } from "./wait-for-hydration.ts";
 
 type RepositoryCopy = AppMessages["repositories"];
 
@@ -23,7 +24,11 @@ function isServerAction(response: Response): boolean {
  * caller's check of the result text then starts once the text is on the page. Asserts nothing about the outcome.
  */
 export async function submitRepository(page: Page, name: string, copy: RepositoryCopy = en.repositories): Promise<void> {
-  await page.getByRole("combobox", { name: copy.nameLabel, exact: true }).fill(name);
+  const field = page.getByRole("combobox", { name: copy.nameLabel, exact: true });
+  // Text typed before hydration is lost, and the empty required field then blocks the submit: no action at all.
+  await waitForHydration(field);
+  await field.fill(name);
+  await expect(field).toHaveValue(name);
   // The Project groups card has its own Add: the one beside the Repository field is the repositories card's.
   const card = page.getByRole("region", { name: copy.heading });
   const answered = page.waitForResponse(isServerAction);

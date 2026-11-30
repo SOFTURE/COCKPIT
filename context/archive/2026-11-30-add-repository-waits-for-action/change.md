@@ -41,3 +41,6 @@ really is, in the shared helper every spec uses to add a repository.
 - `submitRepository` (`e2e/submit-repository.ts`) waits for the Add server action's answer to finish and for the Add
   button to be idle, so the result text every spec checks is rendered before its 5 s assertion starts, however long the
   action takes under parallel workers. Closes #195.
+- The same helper waits for the Repository field's hydration (`waitForHydration`) and checks the typed value before it
+  presses Add: text typed before hydration was lost and the empty required field blocked the submit (seen on this PR's
+  CI in `answer.spec.ts`, hidden before as a failed 5 s result assertion).

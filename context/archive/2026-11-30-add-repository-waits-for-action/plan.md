@@ -28,4 +28,6 @@ SOFTURE/AI#1554.
 
 #### Automated
 - [x] 1.1 `submitRepository` waits for the Add action's answer and the idle Add button — a8069ef
+- [x] 1.3 `submitRepository` waits for the field's hydration and checks the typed value before Add (PR CI on eb7b5b6:
+  `answer.spec.ts` typed before hydration, the empty required field blocked the submit, no action was sent)
 - [x] 1.2 Gates green: typecheck, lint, unit tests locally; e2e locally with `--workers=4`; e2e in PR CI (both passes) — a8069ef (local: typecheck, lint, 1120 unit tests, e2e 137/137 with --workers=4; PR CI pending)

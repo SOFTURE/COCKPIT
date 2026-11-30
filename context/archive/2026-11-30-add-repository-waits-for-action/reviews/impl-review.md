@@ -11,3 +11,7 @@ Verdict: approve (auto).
 ## Findings
 1. Suggestion, `waitForResponse` uses the page's default timeout (30 s, the test's own budget): a hung action still
    fails the test with a named wait. Accepted, no change.
+2. Warning, PR CI after merging master: `answer.spec.ts` timed out in the helper's wait for the action. The page
+   snapshot showed the Repository field empty and the list unfiltered: the text was typed before hydration and the
+   required field blocked the submit, so no action was sent. Fixed in the helper (`waitForHydration`, `toHaveValue`);
+   e2e 140/140 locally with default workers and 140/140 with `--workers=4`.
