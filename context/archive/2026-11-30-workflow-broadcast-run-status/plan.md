@@ -41,12 +41,12 @@
 ### Phase 1: Run status per dispatch
 
 #### Automated
-- [ ] 1.1 Migration and storage: dispatch time, run columns, recent dispatches of a project
-- [ ] 1.2 Forge reads: a run by id, a workflow's dispatch runs, `event` in the schema
-- [ ] 1.3 Refresh: stored id wins, earliest-after match, older/other workflow/other event ignored, completed not read again, missing after 30 min, rate limit pauses the scan
-- [ ] 1.4 View and summary: each run state with exact text and link, counts per broadcast, shared run badge
-- [ ] 1.5 E2e: a dispatched send shows its running run, after a scan its failed conclusion, at 1280 and 390 px
-- [ ] 1.6 Gates green: typecheck, lint, unit, e2e
+- [x] 1.1 Migration and storage: dispatch time, run columns, recent dispatches of a project — eb49970
+- [x] 1.2 Forge reads: a run by id, a workflow's dispatch runs, `event` in the schema — eb49970
+- [x] 1.3 Refresh: stored id wins, earliest-after match, older/other workflow/other event ignored, completed not read again, missing after 30 min, rate limit pauses the scan — eb49970
+- [x] 1.4 View and summary: each run state with exact text and link, counts per broadcast, shared run badge — eb49970
+- [x] 1.5 E2e: a dispatched send shows its running run, after a scan its failed conclusion, at 1280 and 390 px — eb49970
+- [x] 1.6 Gates green: typecheck, lint, unit, e2e — eb49970 (verified by agent: typecheck, lint, 1186 unit, full e2e 141 passed)
 
 #### Manual
-- [ ] 1.7 Screenshots at 1280 and 390 px, light and dark, of the detail page and the list inspected (evidence store)
+- [x] 1.7 Screenshots at 1280 and 390 px, light and dark, of the detail page and the list inspected (evidence store) — eb49970 (verified by agent: cockpit/evidence/workflow-broadcast-run-status/01-dispatch-queued, 02-dispatch-runs, 03-list-run-counts at 1280/390 light/dark)
