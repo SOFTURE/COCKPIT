@@ -13,6 +13,7 @@ import { InboxRow, type RowWakeProps } from "../inbox/inbox-row.tsx";
 import { groupStatus, type StatusGroup } from "../roadmap/build-roadmap-view.ts";
 import { InlineMarkdown } from "../shell/inline-markdown.tsx";
 import { SectionCard } from "../shell/section-card.tsx";
+import type { ReadFailureDetail } from "../../modules/projects/reads.ts";
 import type { ProjectPage, ProjectPageChange, ProjectPageFailure, ProjectPageItem, ProjectPageQueued, ProjectPageRoadmap } from "./build-project-page.ts";
 
 type Copy = AppMessages["projectPage"];
@@ -107,6 +108,31 @@ export function ActionLink({ href, children, isExternal = false }: { readonly hr
 }
 
 /** Why the last read failed and what the page still shows: the `state_unreadable` row of the Error tab (RP-1). */
+/** What exactly failed (RP-3), from the project's file or the forge: shown as text, never as markup. */
+function FailureDetail({ detail, copy }: { readonly detail: ReadFailureDetail; readonly copy: Copy }) {
+  if (detail.kind === "forge") {
+    const code = copy.failureForgeCodes[detail.code];
+    return (
+      <Muted>
+        {detail.status === null ? fillMessage(copy.failureForgeNoStatus, { code }) : fillMessage(copy.failureForgeStatus, { status: detail.status, code })}
+      </Muted>
+    );
+  }
+  return (
+    <div className="grid gap-0.5" data-failure-detail="contract">
+      <Muted>{`${copy.failureMismatches}:`}</Muted>
+      <ul aria-label={copy.failureMismatches} className="grid list-disc gap-0.5 pl-5 text-small text-muted-foreground">
+        {detail.mismatches.map((mismatch, index) => (
+          // The same mismatch text can repeat (two entries failing alike), so its position keys it; the list never reorders.
+          <li key={index} className="min-w-0 font-mono break-words">
+            {mismatch}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function ReadFailureDetails({ failure, reason, statusWord, copy, formatTime }: {
   readonly failure: ProjectPageFailure;
   readonly reason: string;
@@ -118,6 +144,7 @@ export function ReadFailureDetails({ failure, reason, statusWord, copy, formatTi
     <div className="grid gap-1" data-read-failure={failure.status}>
       <Muted>{`${copy.failureTitle}: ${statusWord}`}</Muted>
       {reason === "" ? null : <Muted>{reason}</Muted>}
+      {failure.detail === null ? null : <FailureDetail detail={failure.detail} copy={copy} />}
       <Muted>
         {`${fillMessage(copy.readAt, { time: formatTime(failure.readAt) })}. `}
         {failure.lastGoodAt === null ? copy.failureNothingKept : fillMessage(copy.failureKeeps, { time: formatTime(failure.lastGoodAt) })}

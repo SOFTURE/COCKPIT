@@ -10,7 +10,7 @@ const ALPHA = "example-org/alpha-app";
 const BETA = "example-org/beta-app";
 
 function read(key: string, state: unknown, status: ProjectRead["status"] = "ok"): ProjectRead {
-  return { key, status, issuesStatus: "ok", state, issues: [], readAt: NOW, lastGoodAt: state === null ? null : NOW };
+  return { key, status, issuesStatus: "ok", state, issues: [], readAt: NOW, lastGoodAt: state === null ? null : NOW, failureDetail: null };
 }
 
 function facts(key: string, overrides: Partial<StoredForgeFacts> = {}): StoredForgeFacts {

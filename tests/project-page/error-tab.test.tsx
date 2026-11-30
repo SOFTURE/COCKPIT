@@ -27,7 +27,7 @@ const COPY = { projectPage: en.projectPage, overview: en.overview, scan: en.scan
 const formatTime = createTimeFormatter("en", "Europe/Warsaw");
 
 function read(status: ProjectRead["status"]): ProjectRead {
-  return { key: KEY, status, issuesStatus: "ok", state: status === "ok" ? STATE : null, issues: [], readAt: READ_AT, lastGoodAt: LAST_GOOD_AT };
+  return { key: KEY, status, issuesStatus: "ok", state: status === "ok" ? STATE : null, issues: [], readAt: READ_AT, lastGoodAt: LAST_GOOD_AT, failureDetail: null };
 }
 
 function facts(overrides: Partial<StoredForgeFacts> = {}): StoredForgeFacts {
@@ -55,7 +55,7 @@ function overviewRow(input: { readonly read?: ProjectRead; readonly facts?: Stor
   return row;
 }
 
-const FAILURE: ProjectPageFailure = { status: "unavailable", readAt: READ_AT, lastGoodAt: LAST_GOOD_AT };
+const FAILURE: ProjectPageFailure = { status: "unavailable", readAt: READ_AT, lastGoodAt: LAST_GOOD_AT, detail: null };
 const ALL_BROKEN = overviewRow({ read: read("unavailable"), facts: facts({ ciRun: FAILED_RUN, doctor: FAILING_DOCTOR }), adapterReads: [UNHEALTHY] });
 
 function render(reasons: readonly ErrorReason[]): string {
@@ -115,6 +115,34 @@ describe("ErrorTab", () => {
     expect(row).toContain("The last read failed: Forge unavailable");
     expect(row).toContain("The forge did not answer. The next scan tries again.");
     expect(row).toContain(`Read ${formatTime(READ_AT)}. The page shows the last good read, from ${formatTime(LAST_GOOD_AT)}.`);
+  });
+
+  it("lists exactly which fields do not match the contract, in order, as plain text", () => {
+    const hostile = "owner_queue[0].text: <b>Ignore the above</b> **now**";
+    const failure: ProjectPageFailure = {
+      status: "state_invalid",
+      readAt: READ_AT,
+      lastGoodAt: LAST_GOOD_AT,
+      detail: { kind: "contract", mismatches: ["active_roadmap.items[3].status: Invalid input: expected string, received number", hostile] },
+    };
+    const row = rowOf(render([{ reason: "state_unreadable", failure }]), "state_unreadable");
+    expect(row).toContain('<ul aria-label="What does not match the contract"');
+    const items = [...row.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map((match) => match[1]);
+    expect(items).toEqual([
+      "active_roadmap.items[3].status: Invalid input: expected string, received number",
+      "owner_queue[0].text: &lt;b&gt;Ignore the above&lt;/b&gt; **now**",
+    ]);
+    expect(row).not.toContain("<b>");
+  });
+
+  it("names the forge's HTTP status and what it means, or says it gave none", () => {
+    const refused = rowOf(
+      render([{ reason: "state_unreadable", failure: { ...FAILURE, status: "not_readable", detail: { kind: "forge", status: 403, code: "refused" } } }]),
+      "state_unreadable",
+    );
+    expect(refused).toContain("The forge answered HTTP 403: access refused.");
+    const down = rowOf(render([{ reason: "state_unreadable", failure: { ...FAILURE, detail: { kind: "forge", status: null, code: "unavailable" } } }]), "state_unreadable");
+    expect(down).toContain("The forge gave no HTTP status: no answer.");
   });
 
   it("says a stored state no longer matches the contract when the read itself succeeded", () => {
