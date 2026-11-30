@@ -2,6 +2,7 @@ import type { APIRequestContext, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
 import { FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
+import { captureEvidence } from "./capture-evidence.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 
@@ -10,6 +11,7 @@ test.describe.configure({ mode: "serial" });
 
 const PROJECT = "example-org/sigma-app";
 const ANSWERED_PROJECT = "example-org/tau-app";
+const ROADMAP_PROJECT = "example-org/ledger-app";
 const OPEN_MARKER = "<<<cockpit:untrusted-data>>>";
 const CLOSE_MARKER = "<<<cockpit:end-untrusted-data>>>";
 
@@ -214,4 +216,66 @@ test("an assistant with a write token answers an entry as the inbox does: one is
   const row = page.getByRole("list", { name: "Entries waiting for you, oldest first" }).getByRole("listitem").filter({ hasText: "Pick the tau-app search engine" });
   await expect(row).toContainText("Sent");
   await expect(row.getByRole("link", { name: "Yes · issue #1" })).toBeVisible();
+});
+
+interface RoadmapCard {
+  readonly slug: string;
+  readonly kind: string;
+  readonly title: string;
+  readonly done: number;
+  readonly total: number;
+  readonly pageUrl: string;
+}
+
+test("an assistant lists a project's roadmaps as the project page counts them and reads one as its page lists it", async ({ page, request, baseURL }) => {
+  await signIn(page, "/settings");
+  await submitRepository(page, ROADMAP_PROJECT);
+  await expect(page.getByRole("status").first()).toContainText(`${ROADMAP_PROJECT} is now watched.`);
+  await scanUntilSettled(page, [ROADMAP_PROJECT]);
+  const token = await issueToken(page, "Roadmap assistant", false);
+  expect(token).toBeDefined();
+  if (token === undefined) return;
+
+  // The token page lists both roadmap tools in its tool list, at every width and theme.
+  // The innermost section holding the heading: the tool list itself.
+  const tools = page.locator("section", { has: page.getByRole("heading", { name: "What an assistant can do" }) }).last();
+  for (const size of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await expect(tools.getByText("list_roadmaps", { exact: true })).toBeVisible();
+      await expect(tools.getByText("get_roadmap", { exact: true })).toBeVisible();
+      await expect(tools).toContainText("Read one with get_roadmap.");
+    }
+  }
+  await captureEvidence(page, { name: "01-token-page-tools", target: () => tools });
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  const list = (await callTool(request, token, "list_roadmaps", { project: ROADMAP_PROJECT })) as { projects: { project: string; roadmaps: RoadmapCard[] }[] };
+  expect(list.projects.map((project) => project.project)).toEqual([ROADMAP_PROJECT]);
+  const cards = list.projects[0]?.roadmaps ?? [];
+  expect(cards.map((card) => [card.slug, card.kind, card.done, card.total])).toEqual([
+    ["ledger-v1", "active", 1, 3],
+    ["ledger-v2", "queued", 0, 2],
+  ]);
+  expect(cards[0]?.pageUrl).toBe(`${String(baseURL)}/projects/${ROADMAP_PROJECT}/roadmaps/ledger-v1`);
+
+  // The project page counts the active roadmap the same way.
+  await page.goto(`/projects/${ROADMAP_PROJECT}?tab=roadmaps`);
+  await expect(page.getByRole("region", { name: "Active roadmap" })).toContainText(`${String(cards[0]?.done)} of ${String(cards[0]?.total)} done`);
+
+  // get_roadmap answers the items the roadmap page lists, in the same order; the page is the card's link.
+  for (const card of cards) {
+    const roadmap = (await callTool(request, token, "get_roadmap", { project: ROADMAP_PROJECT, slug: card.slug })) as {
+      items: { id: string }[];
+      fallback: string | null;
+      done: number;
+      total: number;
+    };
+    expect(roadmap.fallback).toBeNull();
+    expect({ done: roadmap.done, total: roadmap.total }).toEqual({ done: card.done, total: card.total });
+    await page.goto(card.pageUrl);
+    await expect(page.getByRole("list", { name: "Roadmap items, in roadmap order" }).locator("[data-item-id]")).toHaveText(roadmap.items.map((item) => item.id), { timeout: 15_000 });
+    await expect(page.getByRole("region", { name: "Overview" }).locator("[data-overview-progress]")).toContainText(`${String(card.done)} of ${String(card.total)} done`);
+  }
 });

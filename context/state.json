@@ -3,7 +3,7 @@
   "project": "COCKPIT",
   "mode": "autonomous",
   "main_branch": "master",
-  "updated_at": "2026-11-27T13:40:45Z",
+  "updated_at": "2026-11-30T07:55:25Z",
   "active_roadmap": {
     "slug": "cockpit-mcp-broadcast",
     "title": "Roadmap cockpit-mcp-broadcast: the owner orders broadcasts and roadmap work through an assistant",
@@ -68,10 +68,10 @@
         "id": "CT-44",
         "change_id": "mcp-read-roadmaps",
         "outcome": "an assistant lists every watched project's active and queued roadmaps with a short context (goal, open items, status, size) and reads one roadmap in full, to decide where to spend the next run",
-        "status": "ready",
-        "stage": null,
+        "status": "in_progress",
+        "stage": "impl-review",
         "since": null,
-        "detail": null,
+        "detail": "impl-review",
         "prerequisites": [],
         "mode": "autonomous"
       },
@@ -130,10 +130,10 @@
     {
       "change_id": "mcp-read-roadmaps",
       "title": "MCP tools `list_roadmaps` and `get_roadmap`",
-      "status": "new",
+      "status": "impl_reviewed",
       "roadmap_item": "CT-44",
-      "updated": "2026-11-27",
-      "stage": "ready"
+      "updated": "2026-11-30",
+      "stage": "impl-review"
     },
     {
       "change_id": "mcp-retry-broadcast-send",

@@ -6,7 +6,7 @@ import { err, ok, type Result } from "@softure-ai/core";
 import type { ForgeClient, ForgeIssue, ForgeReadFailure } from "../forge/client.ts";
 import { hasIssueLabel } from "../forge/issue-label.ts";
 import { formatPromotionIssue, type PromotedItem } from "../forge/issues.ts";
-import type { RoadmapView, RoadmapViewItem } from "./build-roadmap-view.ts";
+import { groupStatus, type RoadmapView, type RoadmapViewItem } from "./build-roadmap-view.ts";
 import { isSamePromotion, parsePromotionMarker, type PromotionMarker } from "./promotion-marker.ts";
 
 export type PromoteErrorCode =
@@ -49,9 +49,14 @@ export interface OpenPromotion {
 
 const CLOSED_PREFIXES = ["carried", "dropped"];
 
-/** An item can be promoted while it is not done, carried elsewhere or dropped. */
+/** An item status that is still open: not done, carried elsewhere or dropped. */
+export function isOpenItemStatus(status: string): boolean {
+  return groupStatus(status) !== "done" && !CLOSED_PREFIXES.some((prefix) => status.startsWith(prefix));
+}
+
+/** An item can be promoted while it is open. */
 export function isPromotableItem(item: RoadmapViewItem): boolean {
-  return item.group !== "done" && !CLOSED_PREFIXES.some((prefix) => item.status.startsWith(prefix));
+  return isOpenItemStatus(item.status);
 }
 
 function toPromotedItem(item: RoadmapViewItem): PromotedItem {

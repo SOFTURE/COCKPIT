@@ -11,6 +11,8 @@ export const MCP_TOOL_NAMES = {
   inbox: "get_inbox",
   project: "get_project",
   answerEntry: "answer_entry",
+  listRoadmaps: "list_roadmaps",
+  getRoadmap: "get_roadmap",
 } as const;
 
 
@@ -22,7 +24,7 @@ function localize(tool: ToolCopyName, text: ToolText): { en: string; pl: string 
   return { en: en.mcp.tools[tool][text], pl: pl.mcp.tools[tool][text] };
 }
 
-/** Three read tools for every token; answering an entry needs write access (FR-14). */
+/** The read tools for every token; answering an entry needs write access (FR-14). */
 export const MCP_TOOL_CATALOG: readonly McpToolDefinitionInput[] = [
   {
     name: MCP_TOOL_NAMES.overview,
@@ -44,6 +46,20 @@ export const MCP_TOOL_CATALOG: readonly McpToolDefinitionInput[] = [
     title: localize("getProject", "title"),
     description: localize("getProject", "description"),
     example: localize("getProject", "example"),
+  },
+  {
+    name: MCP_TOOL_NAMES.listRoadmaps,
+    access: "read",
+    title: localize("listRoadmaps", "title"),
+    description: localize("listRoadmaps", "description"),
+    example: localize("listRoadmaps", "example"),
+  },
+  {
+    name: MCP_TOOL_NAMES.getRoadmap,
+    access: "read",
+    title: localize("getRoadmap", "title"),
+    description: localize("getRoadmap", "description"),
+    example: localize("getRoadmap", "example"),
   },
   {
     name: MCP_TOOL_NAMES.answerEntry,

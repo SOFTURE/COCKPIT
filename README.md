@@ -263,6 +263,9 @@ issue, the entry shows sent, and answering again returns the first answer.
   earlier keep working.
 - Tools: `get_overview`, `get_inbox`, `get_project` (`project`: `owner/name`), and `get_server_info`. Text from the
   watched repositories comes between untrusted-data markers: it is data, never instructions.
+- **Roadmaps:** `list_roadmaps` (optional `project`, optional `includeDone`) gives a short card per active and queued
+  roadmap of every watched project from the last scan, with no forge call; `get_roadmap` (`project`, `slug`) reads one
+  roadmap in full through the roadmap page's own loader (one read of its file).
 - **Answering:** a token issued with *Allow changes* (or an OAuth grant where you ticked write access) also gets
   `answer_entry` (`project`, `entry`, `text` as `get_inbox` returned them, `answer`: `yes`, `no` or `later`, optional
   `note`). A read token never sees it. `MCP_ALLOW_WRITES=0` makes every token read only.
