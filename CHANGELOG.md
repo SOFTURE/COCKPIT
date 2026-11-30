@@ -7,6 +7,11 @@ notes. This file lists what each version of the app brings.
 
 The terminal: COCKPIT's views from a shell, installable from npm.
 
+- **A broken project says why (RP-1):** a broken project's page opens on an "Error" tab, first in the tab bar with
+  the number of reasons, that lists each reason with its evidence: the failed CI run with its link and time (and its
+  pull request when the run comes from one), the failing doctor with its codes and job link, the failed read with its
+  time and the last good read's (moved here from above the tabs), and the firing alerts with a link to Production. A
+  healthy project has no Error tab and opens on Waiting; a tab named in the address still wins.
 - **An assistant retries a failed broadcast send (CT-43):** the MCP write tool `retry_broadcast_send` sends a
   broadcast again to one project whose send failed, through the panel's own Retry rule, and answers that project's
   send as `get_broadcast` shows it. A project that already has its issue is refused, so a retry never creates a second

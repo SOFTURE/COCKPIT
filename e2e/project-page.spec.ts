@@ -202,10 +202,15 @@ test("when the last read failed the page keeps the last good data and names the 
   await signIn(page, "/scan-status");
   await scanUntilSettled(page, { "example-org/pi-app": "Not readable" });
 
-  await page.goto("/projects/example-org/pi-app?tab=roadmaps");
-  const failure = page.getByRole("alert").filter({ hasText: "The last read failed" });
+  // RP-1: the failed read is the Error tab's state row, the tab the page opens on.
+  await page.goto("/projects/example-org/pi-app");
+  await expect(tab(page, "error")).toHaveAttribute("aria-current", "page");
+  const failure = page.getByRole("region", { name: "Broken" }).locator('[data-broken-reason="state_unreadable"]');
+  await expect(failure).toContainText("Its context/state.json could not be read.");
   await expect(failure).toContainText("The last read failed: Not readable");
   await expect(failure).toContainText(/The page shows the last good read, from \w{3} \d+, \d{4}/);
+  await page.goto("/projects/example-org/pi-app?tab=roadmaps");
+  await expect(page.getByText("The last read failed")).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Roadmap items, in roadmap order" }).getByRole("listitem")).toContainText("AL-1");
 });
 

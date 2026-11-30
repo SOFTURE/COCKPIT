@@ -1,7 +1,8 @@
 // A watched project's page (FR-10): its active roadmap items with their stages, queued roadmaps, open changes, the
 // owner's entries for this project (answered as in the inbox, first when there are any), links to the repository and to its history (FR-11),
 // and its health from observability and its deploy state when it reports them (FR-17), the routines COCKPIT fires
-// after it opens a cockpit issue there (CT-10), and its own settings, today its group (CT-31).
+// after it opens a cockpit issue there (CT-10), and its own settings, today its group (CT-31). A broken project opens on
+// its Error tab, which names every reason with its evidence from the overview's own row (RP-1).
 // The sections are tabs with icons and counters (CT-5); the shown tab lives in the address (`?tab=`).
 import { ADMIN_ROLE } from "@softure-ai/auth";
 import { hasRole, requireUser } from "@softure-ai/auth/next";
@@ -17,6 +18,10 @@ import { loadProjectHealth } from "../../../../../src/adapters/observability/loa
 import { DriftNotice } from "../../../../../src/drift/drift-flags.tsx";
 import { parseRepositoryName } from "../../../../../src/forge/repository-name.ts";
 import { isDeferredRow } from "../../../../../src/inbox/build-inbox.ts";
+import { loadInbox } from "../../../../../src/inbox/load-inbox.ts";
+import { loadOverview } from "../../../../../src/overview/load-overview.ts";
+import { buildErrorReasons } from "../../../../../src/project-page/error-reasons.ts";
+import { ErrorTab } from "../../../../../src/project-page/error-tab.tsx";
 import { loadProjectPage } from "../../../../../src/project-page/load-project-page.ts";
 import { buildProjectTabs, type ProjectTabKey } from "../../../../../src/project-page/project-tabs.ts";
 import {
@@ -24,7 +29,6 @@ import {
   ChangesSection,
   EntriesSection,
   QueuedSection,
-  ReadFailureNotice,
   RoadmapSection,
 } from "../../../../../src/project-page/project-page-sections.tsx";
 import { ProjectSettingsSection } from "../../../../../src/project-page/project-settings-section.tsx";
@@ -37,9 +41,11 @@ import { RepositoryStatus } from "../../../../../src/projects/repository-status.
 import { ReadStatus } from "../../../../../src/scan/read-status.tsx";
 import { EmptyState } from "../../../../../src/shell/empty-page.tsx";
 import { PageTabs, TabPanel } from "../../../../../src/shell/page-tabs.tsx";
+import { tabHref } from "../../../../../src/shell/pick-tab.ts";
 import { SectionCard } from "../../../../../src/shell/section-card.tsx";
 import { loadProjectRoutines } from "../../../../../src/routines/load-routines.ts";
 import { RoutinesSection } from "../../../../../src/routines/routines-section.tsx";
+import { STATUS_LOOKS } from "../../../../../src/status/status-look.ts";
 import { answerEntryAction } from "../../../inbox/answer/actions.ts";
 import {
   addRoutineAction,
@@ -52,6 +58,7 @@ import {
 import { setProjectGroupAction } from "./actions.ts";
 
 const TAB_ICONS = {
+  error: STATUS_LOOKS.broken.icon,
   waiting: Inbox,
   roadmaps: MapIcon,
   changes: GitPullRequestArrow,
@@ -74,8 +81,10 @@ export default async function ProjectPage({ params, searchParams }: {
   if (repository === undefined) {
     notFound();
   }
-  const [page, health, deploy, routines, groups, isAdmin] = await Promise.all([
+  const [page, overview, health, deploy, routines, groups, isAdmin] = await Promise.all([
     loadProjectPage(repository),
+    // The overview the layout already built (cached per request): the project's status comes from its own row.
+    loadInbox().then(loadOverview),
     loadProjectHealth(repository.key),
     loadProjectDeploy(repository.key),
     loadProjectRoutines(repository.key),
@@ -88,9 +97,13 @@ export default async function ProjectPage({ params, searchParams }: {
   const formatTime = createTimeFormatter(config.locale, config.timezone);
   const access = getRepositoryAccessStatus(repository);
   const requested = query.tab;
+  const row = overview.rows.find((candidate) => candidate.key === repository.key);
+  const errorReasons = row === undefined ? [] : buildErrorReasons(row, page.failure);
+  const basePath = `/projects/${repository.fullName}`;
   const tabs = buildProjectTabs({
-    basePath: `/projects/${repository.fullName}`,
+    basePath,
     requested: typeof requested === "string" ? requested : undefined,
+    brokenReasons: errorReasons.length,
     entries: page.entries.filter((row) => !isDeferredRow(row)).length,
     roadmaps: page.state === null ? null : (page.state.activeRoadmap === null ? 0 : 1) + page.state.queued.length,
     changes: page.state === null ? null : page.state.openChanges.length,
@@ -124,15 +137,6 @@ export default async function ProjectPage({ params, searchParams }: {
         <span className="text-muted-foreground">{page.readAt === null ? copy.neverRead : fillMessage(copy.readAt, { time: formatTime(page.readAt) })}</span>
         {page.state === null ? null : <span className="text-muted-foreground">{fillMessage(copy.stateUpdated, { date: createStampDateFormatter(config.locale, config.timezone)(page.state.updatedAt) })}</span>}
       </div>
-      {page.failure === null ? null : (
-        <ReadFailureNotice
-          failure={page.failure}
-          reason={scanCopy.reasons[page.failure.status]}
-          statusWord={scanCopy.status[page.failure.status]}
-          copy={copy}
-          formatTime={formatTime}
-        />
-      )}
       <DriftNotice drift={page.drift} copy={messages.drift} />
       <PageTabs
         label={copy.tabsLabel}
@@ -140,6 +144,14 @@ export default async function ProjectPage({ params, searchParams }: {
         tabs={tabs.tabs.map((tab) => ({ key: tab.key, label: copy.tabs[tab.key], href: tab.href, icon: TAB_ICONS[tab.key], count: tab.count }))}
       />
       <TabPanel current={tabs.current}>
+        {tabs.current === "error" ? (
+          <ErrorTab
+            reasons={errorReasons}
+            copy={{ projectPage: copy, overview: messages.overview, scan: scanCopy }}
+            formatTime={formatTime}
+            productionHref={tabHref(basePath, "production")}
+          />
+        ) : null}
         {tabs.current === "waiting" ? (
           <EntriesSection
             page={page}
