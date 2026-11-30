@@ -9,6 +9,7 @@ import { notFound } from "next/navigation";
 import { fillMessage, getMessages } from "../../../../messages/index.ts";
 import config from "../../../../softure.config.ts";
 import { PageLayout } from "../../../../src/shell/page-layout.tsx";
+import { getBroadcastSummary } from "../../../../src/broadcast/broadcast-summary.ts";
 import { BroadcastKindBadge } from "../../../../src/broadcast/broadcast-kind-badge.tsx";
 import { BroadcastOriginBadge } from "../../../../src/broadcast/broadcast-origin-badge.tsx";
 import { loadBroadcast } from "../../../../src/broadcast/load-broadcasts.ts";
@@ -76,11 +77,7 @@ export default async function BroadcastDetailPage({ params }: { readonly params:
         id="broadcast-projects-heading"
         title={copy.projectsLegend}
         count={broadcast.sends.length}
-        description={`${fillMessage(copy.summary, {
-          sent: broadcast.counts.sent + broadcast.counts.sending + broadcast.counts.dispatched,
-          done: broadcast.counts.done,
-          failed: broadcast.counts.failed,
-        })}.${broadcast.workflow === null ? ` ${copy.doneHint}` : ""}`}
+        description={`${getBroadcastSummary(copy, broadcast)}.${broadcast.workflow === null ? ` ${copy.doneHint}` : ""}`}
       >
         <List aria-label={copy.projectsLabel} density="roomy">
           {broadcast.sends.map((send) => (
