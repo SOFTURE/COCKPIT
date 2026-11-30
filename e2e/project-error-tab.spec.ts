@@ -76,8 +76,8 @@ test("a broken project opens on its Error tab with every reason's evidence; a he
   await captureEvidence(page, { name: "01-error-tab", target: (current) => current.locator("main") });
 });
 
-async function listIssues(request: APIRequestContext) {
-  const answer = await request.get(`http://127.0.0.1:${String(FAKE_FORGE_PORT)}/__issues/${BROKEN}`);
+async function listIssues(request: APIRequestContext, fullName = BROKEN) {
+  const answer = await request.get(`http://127.0.0.1:${String(FAKE_FORGE_PORT)}/__issues/${fullName}`);
   return (await answer.json()) as { title: string; body: string; labels: string[] }[];
 }
 
@@ -157,4 +157,33 @@ test.describe("on a 390 px phone", () => {
     expect(linkBox.width).toBeGreaterThanOrEqual(descriptionBox.width - 2);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
+});
+
+const INVALID = "example-org/error-tab-invalid-app";
+const MISMATCHES = ['mode: Invalid option: expected one of "manual"|"autonomous"', "owner_queue: Invalid input: expected array, received string"];
+
+test("an unreadable state names exactly which fields do not match the contract, on the tab and in the repair issue", async ({ page, request }) => {
+  await page.goto("/settings");
+  await submitLogin(page, { copy: authMessages.en, email: OWNER_EMAIL, password: OWNER_PASSWORD });
+  await submitRepository(page, INVALID);
+  await expect(page.getByRole("status").first()).toContainText(`${INVALID} is now watched.`);
+  await scanUntilSettled(page, [INVALID]);
+  await holdScanRefresh(page);
+
+  for (const size of WIDTHS) {
+    await page.setViewportSize(size);
+    await page.goto(`/projects/${INVALID}`);
+    await expect(tabBar(page).locator('[data-tab="error"]')).toHaveAttribute("aria-current", "page");
+    const row = page.getByRole("region", { name: "Broken" }).locator('[data-broken-reason="state_unreadable"]');
+    await expect(row).toContainText("The last read failed: State invalid");
+    await expect(row.getByRole("list", { name: "What does not match the contract" }).getByRole("listitem")).toHaveText(MISMATCHES);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+  await captureEvidence(page, { name: "04-state-detail", target: (current) => current.getByRole("region", { name: "Broken" }) });
+
+  await page.getByRole("button", { name: "Ask the project to fix it" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("link", { name: "Repair asked · issue #1" })).toBeVisible();
+  const [issue] = await listIssues(request, INVALID);
+  expect(issue?.body).toContain(["   - Does not match the contract:", ...MISMATCHES.map((mismatch) => `     - \`${mismatch}\``)].join("\n"));
 });

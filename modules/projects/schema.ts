@@ -32,6 +32,8 @@ export const reads = projectsSchema.table("reads", {
   issues: jsonb("issues").notNull(),
   readAt: timestamp("read_at", { withTimezone: true }).notNull(),
   lastGoodAt: timestamp("last_good_at", { withTimezone: true }),
+  /** What exactly failed in the last read (RP-3); null when it succeeded. */
+  failureDetail: jsonb("failure_detail"),
 });
 
 export const answers = projectsSchema.table("answers", {

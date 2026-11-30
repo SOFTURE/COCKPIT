@@ -240,6 +240,41 @@ describe("scanProjects", () => {
     expect(reads["example-org/gamma-app"]).toMatchObject({ status: "state_too_old", state: null });
   });
 
+  it("stores what exactly failed: the contract mismatches, the forge's status and kind; a later good read clears it", async () => {
+    const first = fakeFetch([
+      ...scanRoutes("example-org/alpha-app", { state: { json: { ...createStateFixture(), mode: "sometimes", owner_queue: null } }, issues: { json: [] }, ...NO_FACTS }),
+      ...scanRoutes("example-org/beta-app", { state: { status: 403, json: { message: "Resource not accessible by integration" } }, issues: { json: [] }, ...NO_FACTS }),
+      ...scanRoutes("example-org/gamma-app", { state: { status: 503, json: { message: "down" } }, issues: { json: [] }, ...NO_FACTS }),
+    ]);
+    await scanProjects({ db: context.db, client: createForgeClient({ token: "t", baseUrl: TEST_FORGE_API, fetch: first.fetch }), clock: context.clock });
+
+    const failed = await readsByKey(context);
+    expect(failed["example-org/alpha-app"]).toMatchObject({
+      status: "state_invalid",
+      failureDetail: {
+        kind: "contract",
+        mismatches: ['mode: Invalid option: expected one of "manual"|"autonomous"', "owner_queue: Invalid input: expected array, received null"],
+      },
+    });
+    expect(failed["example-org/beta-app"]).toMatchObject({ status: "not_readable", failureDetail: { kind: "forge", status: 403, code: "refused" } });
+    expect(failed["example-org/gamma-app"]).toMatchObject({ status: "unavailable", failureDetail: { kind: "forge", status: null, code: "unavailable" } });
+
+    context.clock.advance(30 * 60_000);
+    const second = fakeFetch([
+      ...scanRoutes("example-org/alpha-app", { state: { json: createStateFixture() }, issues: { json: [] }, ...NO_FACTS }),
+      ...scanRoutes("example-org/beta-app", { state: { status: 404, json: { message: "Not Found" } }, issues: { json: [] }, ...NO_FACTS }),
+      ...scanRoutes("example-org/gamma-app", { state: { json: { ...createStateFixture(), schema_version: 1 } }, issues: { json: [] }, ...NO_FACTS }),
+    ]);
+    await scanProjects({ db: context.db, client: createForgeClient({ token: "t", baseUrl: TEST_FORGE_API, fetch: second.fetch }), clock: context.clock });
+
+    const cleared = await readsByKey(context);
+    expect(Object.values(cleared).map((read) => [read.key, read.status, read.failureDetail])).toEqual([
+      ["example-org/alpha-app", "ok", null],
+      ["example-org/beta-app", "no_state", null],
+      ["example-org/gamma-app", "state_too_old", null],
+    ]);
+  });
+
   it("stores the latest release and the last CI and quality-review runs, keeping them when a later read fails", async () => {
     const runs = {
       json: {

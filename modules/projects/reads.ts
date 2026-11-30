@@ -3,11 +3,31 @@ import { errorLogLabel, ok, safeError, type CoreErrorCode, type Err, type Result
 import { createLogger } from "@softure-ai/observability";
 import type { Queryable } from "@softure-ai/db";
 import { eq, sql } from "drizzle-orm";
+import { z } from "zod";
 import { reads, repositories } from "./schema.ts";
 
 export const READ_STATUSES = ["ok", "no_state", "state_too_old", "state_invalid", "not_readable", "unavailable"] as const;
 export type ReadStatus = (typeof READ_STATUSES)[number];
 export type IssuesStatus = "ok" | "not_readable" | "unavailable";
+
+/** The forge failures a read names in its detail (a missing file is `no_state`, a rate limit pauses the scan). */
+export const FORGE_FAILURE_CODES = ["refused", "unauthorized", "invalid_answer", "unavailable"] as const;
+
+const readFailureDetailSchema = z.discriminatedUnion("kind", [
+  /** The state does not match the contract: its first mismatches as `path: message` lines. */
+  z.object({ kind: z.literal("contract"), mismatches: z.array(z.string()) }),
+  /** The forge did not hand the file over: its HTTP status when it gave one, and the failure's kind. */
+  z.object({ kind: z.literal("forge"), status: z.number().int().nullable(), code: z.enum(FORGE_FAILURE_CODES) }),
+]);
+
+/** What exactly failed in a read (RP-3). It comes from the project's file or the forge: text, never markup. */
+export type ReadFailureDetail = z.infer<typeof readFailureDetailSchema>;
+
+/** A stored detail, narrowed; anything else (a hand edit, a later shape) reads as none. */
+function toFailureDetail(value: unknown): ReadFailureDetail | null {
+  const parsed = readFailureDetailSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
 
 export interface ProjectRead {
   readonly key: string;
@@ -19,6 +39,8 @@ export interface ProjectRead {
   readonly issues: unknown;
   readonly readAt: Date;
   readonly lastGoodAt: Date | null;
+  /** What exactly failed in this read; null when it succeeded or there is nothing more to say. */
+  readonly failureDetail: ReadFailureDetail | null;
 }
 
 export interface RecordReadInput {
@@ -30,6 +52,8 @@ export interface RecordReadInput {
   /** Set when the issues were read; `undefined` keeps the last good ones. */
   readonly issues?: readonly unknown[];
   readonly readAt: Date;
+  /** What exactly failed; null (or left out) clears the stored one. */
+  readonly failureDetail?: ReadFailureDetail | null;
 }
 
 /** Writes one project's read; the last good state and issues stay when this read did not get them. */
@@ -37,13 +61,14 @@ export async function recordRead(db: Queryable, input: RecordReadInput): Promise
   const hasState = input.state !== undefined;
   const stateJson = hasState ? JSON.stringify(input.state) : null;
   const issuesJson = input.issues === undefined ? null : JSON.stringify(input.issues);
+  const detailJson = input.failureDetail === undefined || input.failureDetail === null ? null : JSON.stringify(input.failureDetail);
   try {
     await db.transaction(async (tx) => {
       await tx.execute(sql`
-        insert into projects.reads (repository_key, status, issues_status, state, issues, read_at, last_good_at)
+        insert into projects.reads (repository_key, status, issues_status, state, issues, read_at, last_good_at, failure_detail)
         values (
           ${input.key}, ${input.status}, ${input.issuesStatus}, ${stateJson}::jsonb,
-          coalesce(${issuesJson}::jsonb, '[]'::jsonb), ${input.readAt}, ${hasState ? input.readAt : null}
+          coalesce(${issuesJson}::jsonb, '[]'::jsonb), ${input.readAt}, ${hasState ? input.readAt : null}, ${detailJson}::jsonb
         )
         on conflict (repository_key) do update set
           status = excluded.status,
@@ -51,7 +76,8 @@ export async function recordRead(db: Queryable, input: RecordReadInput): Promise
           state = coalesce(${stateJson}::jsonb, projects.reads.state),
           issues = coalesce(${issuesJson}::jsonb, projects.reads.issues),
           read_at = excluded.read_at,
-          last_good_at = coalesce(excluded.last_good_at, projects.reads.last_good_at)`);
+          last_good_at = coalesce(excluded.last_good_at, projects.reads.last_good_at),
+          failure_detail = excluded.failure_detail`);
       if (input.status === "ok" || input.status === "no_state") {
         await tx
           .update(repositories)
@@ -77,6 +103,7 @@ export async function findReads(db: Queryable): Promise<Result<ProjectRead[]>> {
         issues: row.issues,
         readAt: row.readAt,
         lastGoodAt: row.lastGoodAt,
+        failureDetail: toFailureDetail(row.failureDetail),
       })),
     );
   } catch (error) {
