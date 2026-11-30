@@ -5,6 +5,7 @@
 import { err, ok, type Result } from "@softure-ai/core";
 import type { ForgeClient, ForgeIssue, ForgeReadFailure } from "../forge/client.ts";
 import { hasIssueLabel } from "../forge/issue-label.ts";
+import { serializeIssueWrite, toIssueWriteFailure, type IssueWriteFailure } from "../forge/issue-write.ts";
 import { formatPromotionIssue, type PromotedItem } from "../forge/issues.ts";
 import { groupStatus, type RoadmapView, type RoadmapViewItem } from "./build-roadmap-view.ts";
 import { isSamePromotion, parsePromotionMarker, type PromotionMarker } from "./promotion-marker.ts";
@@ -14,10 +15,7 @@ export type PromoteErrorCode =
   | "promote.not_queued"
   | "promote.item_not_open"
   | "promote.label_missing"
-  | "promote.forge_refused"
-  | "promote.forge_unauthorized"
-  | "promote.forge_rate_limited"
-  | "promote.forge_unavailable";
+  | `promote.${IssueWriteFailure}`;
 
 export interface PromoteRoadmapInput {
   readonly client: ForgeClient | null;
@@ -64,19 +62,7 @@ function toPromotedItem(item: RoadmapViewItem): PromotedItem {
 }
 
 function toPromoteError(failure: ForgeReadFailure): PromoteErrorCode {
-  switch (failure.kind) {
-    case "not_found":
-    case "refused":
-      // A repository the token no longer reaches answers like a missing one.
-      return "promote.forge_refused";
-    case "unauthorized":
-      return "promote.forge_unauthorized";
-    case "rate_limited":
-      return "promote.forge_rate_limited";
-    case "invalid_answer":
-    case "unavailable":
-      return "promote.forge_unavailable";
-  }
+  return `promote.${toIssueWriteFailure(failure)}`;
 }
 
 /** The open promotion issues of a project, newest first as the forge lists them. */
@@ -90,26 +76,6 @@ export function findOpenPromotions(issues: readonly ForgeIssue[]): OpenPromotion
 /** The open promotion of exactly this roadmap and item (`item: null` is the whole roadmap's); no fallback between the two. */
 export function findPromotion(promotions: readonly OpenPromotion[], roadmap: string, item: string | null): OpenPromotion | null {
   return promotions.find((promotion) => isSamePromotion(promotion.marker, { roadmap, item })) ?? null;
-}
-
-const inFlight = new Map<string, Promise<unknown>>();
-
-/**
- * Runs `task` after every earlier task of the same key: two clicks of one promotion never create two issues. The queue
- * lives in this process, which holds while the app runs as one server process; more processes need a claim in the
- * database, as answers and broadcasts have.
- */
-async function serialize<T>(key: string, task: () => Promise<T>): Promise<T> {
-  const previous = inFlight.get(key) ?? Promise.resolve();
-  const current = previous.then(task, task);
-  inFlight.set(key, current);
-  try {
-    return await current;
-  } finally {
-    if (inFlight.get(key) === current) {
-      inFlight.delete(key);
-    }
-  }
 }
 
 async function findOpen(client: ForgeClient, owner: string, name: string, marker: PromotionMarker): Promise<Result<OpenPromotion | null, PromoteErrorCode>> {
@@ -135,7 +101,7 @@ export async function promoteRoadmap(input: PromoteRoadmapInput): Promise<Result
   }
   const [owner = "", name = ""] = input.fullName.split("/");
   const marker: PromotionMarker = { roadmap: view.slug, item: item?.id ?? null };
-  return serialize(`${input.fullName}|${marker.roadmap}|${marker.item ?? "*"}`, async () => {
+  return serializeIssueWrite(`${input.fullName}|${marker.roadmap}|${marker.item ?? "*"}`, async () => {
     const existing = await findOpen(client, owner, name, marker);
     if (!existing.ok) {
       return existing;

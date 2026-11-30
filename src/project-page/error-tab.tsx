@@ -1,6 +1,7 @@
 // The Error tab of a broken project's page (RP-1): one card titled with the broken status, one theme list row per
 // reason (the same row anatomy as the inbox and the roadmap rows): the reason's sentence on the left, its short word
-// in the broken status's colour on the right, and its evidence below as quiet meta with one link per evidence.
+// in the broken status's colour on the right, and its evidence below as quiet meta with one link per evidence. The
+// card's one primary action asks the project to fix itself (RP-2).
 import { List, ListEntry, ListItem, Status } from "@softure-ai/theme-notion";
 import { ArrowRight, ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
@@ -26,6 +27,8 @@ export interface ErrorTabProps {
   readonly formatTime: FormatTime;
   /** The project's Production tab, where the firing alerts' health read is shown. */
   readonly productionHref: string;
+  /** The card's one primary action: the repair button, or the open repair issue's link (RP-2). */
+  readonly action?: ReactNode;
 }
 
 function Meta({ children }: { readonly children: ReactNode }) {
@@ -48,7 +51,7 @@ function getTitle(entry: ErrorReason, copy: ErrorTabCopy["projectPage"]["errorTa
   return copy.reasons[entry.reason];
 }
 
-function Evidence({ entry, copy, formatTime, productionHref }: { readonly entry: ErrorReason } & Omit<ErrorTabProps, "reasons">) {
+function Evidence({ entry, copy, formatTime, productionHref }: { readonly entry: ErrorReason } & Omit<ErrorTabProps, "reasons" | "action">) {
   const tab = copy.projectPage.errorTab;
   switch (entry.reason) {
     case "state_unreadable":
@@ -95,11 +98,11 @@ function Evidence({ entry, copy, formatTime, productionHref }: { readonly entry:
   }
 }
 
-export function ErrorTab({ reasons, copy, formatTime, productionHref }: ErrorTabProps) {
+export function ErrorTab({ reasons, copy, formatTime, productionHref, action }: ErrorTabProps) {
   const tab = copy.projectPage.errorTab;
   const look = STATUS_LOOKS.broken;
   return (
-    <SectionCard id="project-error" title={copy.overview.statuses.broken} count={reasons.length} description={tab.hint}>
+    <SectionCard id="project-error" title={copy.overview.statuses.broken} count={reasons.length} description={tab.hint} action={action} actionPlacement="stack">
       <List aria-label={tab.reasonsLabel} density="roomy">
         {reasons.map((entry) => (
           <ListItem key={entry.reason}>

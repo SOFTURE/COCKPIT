@@ -1,8 +1,11 @@
 // The cockpit issues COCKPIT creates: the one an answer becomes (FR-5, WORKFLOW §8.6) and the one a broadcast
-// becomes in each chosen project (CV-1), and the one that promotes a queued roadmap or one of its items to work. Each is prose a person reads, plus the marker the project's coordinator and
+// becomes in each chosen project (CV-1), the one that promotes a queued roadmap or one of its items to work, and the one that asks a broken project to repair itself (RP-2). Each is prose a person reads, plus the marker the project's coordinator and
 // COCKPIT read. It names who answered (FR-16) by display name or the part of the email before
 // `@`, never a full address: the issue lives in the project's repository, which may be public.
 import { formatBroadcastMarker } from "../broadcast/broadcast-marker.ts";
+import type { ErrorReason } from "../project-page/error-reasons.ts";
+import { formatRepairMarker } from "../project-page/repair-marker.ts";
+import type { BrokenReason } from "../status/project-status.ts";
 import { formatPromotionMarker } from "../roadmap/promotion-marker.ts";
 import { getPublicAnswererName } from "../team/answerer-name.ts";
 import { formatAnswerMarker, type Answer } from "../inbox/answer-marker.ts";
@@ -249,4 +252,111 @@ export function formatPromotionIssue({ roadmap, item, openItems, requestedBy }: 
   lines.push("", "Then comment what was done (the new IDs, the pull request) and close this issue.", "", SENT_FROM, "", formatPromotionMarker({ roadmap: roadmap.slug, item: item?.id ?? null }));
   const subject = item !== null ? `promote ${item.id} to work, ${shorten(item.title ?? item.outcome ?? roadmap.slug, TITLE_TEXT_LIMIT)}` : `promote the whole ${isLater ? "later roadmap" : `roadmap ${roadmap.slug}`} to work`;
   return { title: `${ISSUE_TITLE_PREFIX}${subject}`, body: lines.join("\n"), labels: [ISSUE_LABEL] };
+}
+
+const REPAIR_WORDS: Readonly<Record<BrokenReason, string>> = {
+  state_unreadable: "state unreadable",
+  ci_failed: "CI failed",
+  doctor_failing: "doctor failing",
+  unhealthy: "alerts firing",
+};
+
+/** What the project restores for each reason, in the body's closing list. */
+const REPAIR_STEPS: Readonly<Record<BrokenReason, string>> = {
+  state_unreadable: "make `context/state.json` readable and valid against the contract again (regenerate it with the workflow's scripts, never by hand);",
+  ci_failed: "bring the CI on the main branch back to green;",
+  doctor_failing: "make `npx softure-skills doctor` pass again (the `context-doctor` job on the main branch);",
+  unhealthy: "resolve the firing alerts, or what causes them;",
+};
+
+/**
+ * Text from outside COCKPIT (an alert's title, a doctor code) as an inline code span: no markdown, no HTML, and no
+ * `<!--` that could pass for a marker the project acts on.
+ */
+function toCode(text: string): string {
+  const plain = text.replace(/[`<>\r\n]/g, " ").replace(/\s+/g, " ").trim();
+  return plain === "" ? "`?`" : `\`${plain}\``;
+}
+
+/** A link the forge gave, as an autolink; anything that is not an http(s) URL is left out. */
+function toLink(url: string): string | null {
+  const plain = url.replace(/[\s<>`]/g, "");
+  return /^https?:\/\//.test(plain) ? `<${plain}>` : null;
+}
+
+function describeRepairReason(entry: ErrorReason): string[] {
+  const word = `**${REPAIR_WORDS[entry.reason]}**`;
+  switch (entry.reason) {
+    case "state_unreadable":
+      if (entry.failure === null) {
+        return [`${word}: the stored \`context/state.json\` no longer matches the contract.`];
+      }
+      return [
+        `${word}: \`context/state.json\` could not be read (\`${entry.failure.status}\`) at ${entry.failure.readAt.toISOString()}; ${entry.failure.lastGoodAt === null ? "it was never read well" : `last read well at ${entry.failure.lastGoodAt.toISOString()}`}.`,
+      ];
+    case "ci_failed": {
+      const link = toLink(entry.run.url);
+      const source = entry.run.pullRequest === null ? "the last CI run on the main branch failed" : `the CI of the last merged pull request #${String(entry.run.pullRequest.number)} failed (the main branch has no CI run of its own)`;
+      const lines = [`${word}: ${source} (${entry.run.at})${link === null ? "." : `: ${link}`}`];
+      const pullRequest = entry.run.pullRequest === null ? null : toLink(entry.run.pullRequest.url);
+      if (pullRequest !== null) {
+        lines.push(`   - Pull request: ${pullRequest}`);
+      }
+      return lines;
+    }
+    case "doctor_failing": {
+      const link = entry.doctor.url === null ? null : toLink(entry.doctor.url);
+      const lines = [`${word}: the \`context-doctor\` job fails on the main branch${link === null ? "." : `: ${link}`}`];
+      if (entry.doctor.codes !== null && entry.doctor.codes.length > 0) {
+        lines.push(`   - Failure codes: ${entry.doctor.codes.map((code) => `${toCode(code.code)} (${String(code.count)})`).join(", ")}`);
+      }
+      return lines;
+    }
+    case "unhealthy":
+      return [`${word}: the observability backend reports alerts firing: ${entry.firing.map(toCode).join(", ")}.`];
+  }
+}
+
+export interface RepairIssueInput {
+  /** The project's broken reasons with their evidence, in `BROKEN_REASONS` order. */
+  readonly reasons: readonly ErrorReason[];
+  /** The requester's stored name (display name or email); null when it is not known. */
+  readonly requestedBy: string | null;
+}
+
+/** A broken project asked to repair itself (RP-2): why COCKPIT marks it broken, with the evidence, and what to restore. */
+export function formatRepairIssue({ reasons, requestedBy }: RepairIssueInput): NewForgeIssue {
+  const name = requestedBy === null ? "" : toPlainName(getPublicAnswererName(requestedBy));
+  const who = name === "" ? "The owner" : `**${name}**`;
+  const codes = reasons.map((entry) => entry.reason);
+  const lines = [
+    `${who} asks the project to repair itself: COCKPIT marks it broken, for ${reasons.length === 1 ? "this reason" : "these reasons"}.`,
+    "",
+    ...reasons.flatMap((entry, index) => {
+      const [first = "", ...rest] = describeRepairReason(entry);
+      return [`${String(index + 1)}. ${first}`, ...rest];
+    }),
+    "",
+    `- Reasons: ${codes.map((code) => `\`${code}\``).join(", ")}`,
+  ];
+  if (name !== "") {
+    lines.push(`- Requested by: ${name}`);
+  }
+  lines.push(
+    "",
+    "For the project: repair it as one change of its own (one item, one change, one thread), only what the reasons above name:",
+    "",
+    ...codes.map((code) => `- ${REPAIR_STEPS[code]}`),
+    "",
+    "Then comment what was done (the pull request, the merge SHA) and close this issue. COCKPIT shows the project healthy again once its next scan reads it so.",
+    "",
+    SENT_FROM,
+    "",
+    formatRepairMarker({ reasons: codes }),
+  );
+  return {
+    title: `${ISSUE_TITLE_PREFIX}repair the project (${codes.map((code) => REPAIR_WORDS[code]).join(", ")})`,
+    body: lines.join("\n"),
+    labels: [ISSUE_LABEL],
+  };
 }
