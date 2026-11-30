@@ -1,11 +1,11 @@
 ---
 change_id: mcp-retry-broadcast-send
 title: "MCP tool `retry_broadcast_send`"
-status: new
+status: plan_reviewed
 roadmap_item: CT-43
-branch: null
+branch: claude/project-thread-xctol8
 created: 2026-11-27
-updated: 2026-11-27
+updated: 2026-11-30
 ---
 
 ## Intent
@@ -44,3 +44,4 @@ Findings gathered while recording it (2026-11-27):
 - A problem found in a SOFTURE package goes to SOFTURE/AI as an issue, never a local workaround.
 
 ## Notes
+- research done, frame skipped: thin tool over an existing rule; outcome not in doubt.
