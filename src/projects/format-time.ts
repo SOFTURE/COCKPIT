@@ -4,6 +4,18 @@ export function createTimeFormatter(locale: string, timeZone: string): (date: Da
   return (date) => format.format(date);
 }
 
+/**
+ * A day written by a project (an ISO timestamp such as `state.json`'s `updated_at`) as a date in the app's time zone
+ * and locale. Text that is no timestamp is shown as it came, cut to its first ten characters.
+ */
+export function createStampDateFormatter(locale: string, timeZone: string): (stamp: string) => string {
+  const format = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone });
+  return (stamp) => {
+    const time = Date.parse(stamp);
+    return Number.isNaN(time) ? stamp.slice(0, 10) : format.format(new Date(time));
+  };
+}
+
 /** A planned time with its weekday ("Mon, Nov 30, 8:00 AM" in English): the day matters when a task waits for a weekly reset. */
 export function createWeekdayTimeFormatter(locale: string, timeZone: string): (date: Date) => string {
   const format = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone });

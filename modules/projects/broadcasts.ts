@@ -171,10 +171,15 @@ export async function markSendSent(
   at: Date,
 ): Promise<Result<undefined>> {
   try {
-    await db
+    const rows = await db
       .update(broadcastSends)
       .set({ status: "sent", failure: null, failureToken: null, issueNumber: issue.number, issueUrl: issue.url, updatedAt: at })
-      .where(and(eq(broadcastSends.id, id), eq(broadcastSends.status, "creating")));
+      .where(and(eq(broadcastSends.id, id), eq(broadcastSends.status, "creating")))
+      .returning({ id: broadcastSends.id });
+    if (rows.length === 0) {
+      // Another request took over the stale claim meanwhile: its outcome stands, this one is dropped.
+      logger.warn("claim taken over, outcome not recorded", { operation: "recording a sent broadcast", id });
+    }
     return ok();
   } catch (error) {
     return fail("recording a sent broadcast", error);
@@ -191,10 +196,15 @@ export interface SendFailureRecord {
 
 export async function markSendFailed(db: Queryable, id: number, record: SendFailureRecord): Promise<Result<undefined>> {
   try {
-    await db
+    const rows = await db
       .update(broadcastSends)
       .set({ status: "failed", failure: record.failure, failureToken: record.token, updatedAt: record.at })
-      .where(and(eq(broadcastSends.id, id), eq(broadcastSends.status, "creating")));
+      .where(and(eq(broadcastSends.id, id), eq(broadcastSends.status, "creating")))
+      .returning({ id: broadcastSends.id });
+    if (rows.length === 0) {
+      // Another request took over the stale claim meanwhile: its outcome stands, this one is dropped.
+      logger.warn("claim taken over, outcome not recorded", { operation: "recording a failed broadcast send", id });
+    }
     return ok();
   } catch (error) {
     return fail("recording a failed broadcast send", error);

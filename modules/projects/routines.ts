@@ -276,7 +276,7 @@ export async function takeOverFire(db: Queryable, fire: StoredFire, at: Date, re
 
 export async function markFire(db: Queryable, id: number, outcome: FireOutcome): Promise<Result<undefined>> {
   try {
-    await db
+    const rows = await db
       .update(routineFires)
       .set({
         status: outcome.status,
@@ -286,7 +286,12 @@ export async function markFire(db: Queryable, id: number, outcome: FireOutcome):
         attempts: sql`${routineFires.attempts} + 1`,
         updatedAt: outcome.at,
       })
-      .where(and(eq(routineFires.id, id), eq(routineFires.status, "sending")));
+      .where(and(eq(routineFires.id, id), eq(routineFires.status, "sending")))
+      .returning({ id: routineFires.id });
+    if (rows.length === 0) {
+      // Another request took over the stale claim meanwhile: its outcome stands, this one is dropped.
+      logger.warn("claim taken over, outcome not recorded", { operation: "recording a fire", id });
+    }
     return ok();
   } catch (error) {
     return fail("recording a fire", error);

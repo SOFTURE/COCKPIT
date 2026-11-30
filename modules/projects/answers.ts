@@ -136,10 +136,15 @@ export async function markAnswerSent(
   values?: AnswerValues,
 ): Promise<Result<undefined>> {
   try {
-    await db
+    const rows = await db
       .update(answers)
       .set({ ...values, status: "sent", issueNumber: issue.number, issueUrl: issue.url })
-      .where(and(eq(answers.id, id), eq(answers.status, "creating")));
+      .where(and(eq(answers.id, id), eq(answers.status, "creating")))
+      .returning({ id: answers.id });
+    if (rows.length === 0) {
+      // Another request took over the stale claim meanwhile: its outcome stands, this one is dropped.
+      logger.warn("claim taken over, outcome not recorded", { operation: "recording a sent answer", id });
+    }
     return ok();
   } catch (error) {
     return fail("recording a sent answer", error);

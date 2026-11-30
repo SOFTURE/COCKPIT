@@ -27,7 +27,7 @@ import {
   RoadmapSection,
 } from "../../../../../src/project-page/project-page-sections.tsx";
 import { ProjectSettingsSection } from "../../../../../src/project-page/project-settings-section.tsx";
-import { createTimeFormatter } from "../../../../../src/projects/format-time.ts";
+import { createStampDateFormatter, createTimeFormatter } from "../../../../../src/projects/format-time.ts";
 import { createGroupCollator } from "../../../../../src/projects/group-projects.ts";
 import { loadProjectGroups } from "../../../../../src/projects/load-project-groups.ts";
 import { loadWatchedRepositories } from "../../../../../src/projects/load-repositories.ts";
@@ -119,7 +119,7 @@ export default async function ProjectPage({ params, searchParams }: {
         {/* The access check of Settings, only when it found a missing permission: a readable one repeats the read status. */}
         {access === "missing_permissions" ? <RepositoryStatus status={access} copy={messages.repositories} /> : null}
         <span className="text-muted-foreground">{page.readAt === null ? copy.neverRead : fillMessage(copy.readAt, { time: formatTime(page.readAt) })}</span>
-        {page.state === null ? null : <span className="text-muted-foreground">{fillMessage(copy.stateUpdated, { date: page.state.updatedAt.slice(0, 10) })}</span>}
+        {page.state === null ? null : <span className="text-muted-foreground">{fillMessage(copy.stateUpdated, { date: createStampDateFormatter(config.locale, config.timezone)(page.state.updatedAt) })}</span>}
       </div>
       {page.failure === null ? null : (
         <ReadFailureNotice

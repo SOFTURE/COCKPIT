@@ -50,6 +50,8 @@ export function RefreshControl({ copy, initial, action }: RefreshControlProps) {
   const router = useRouter();
   const [progress, setProgress] = useState<ScanProgressView>(initial);
   const [hasFailed, setHasFailed] = useState(false);
+  // Bumped by a lost poll: the effect runs again and schedules the next one, the shown progress stays.
+  const [lostPolls, setLostPolls] = useState(0);
   const [isStarting, startTransition] = useTransition();
   const isBusy = isStarting || progress.kind !== "idle";
 
@@ -68,7 +70,11 @@ export function RefreshControl({ copy, initial, action }: RefreshControlProps) {
     let isCurrent = true;
     const timer = window.setTimeout(() => {
       void fetchProgress().then((next) => {
-        if (!isCurrent || next === null) {
+        if (!isCurrent) {
+          return;
+        }
+        if (next === null) {
+          setLostPolls((count) => count + 1);
           return;
         }
         setProgress(next);
@@ -81,7 +87,7 @@ export function RefreshControl({ copy, initial, action }: RefreshControlProps) {
       isCurrent = false;
       window.clearTimeout(timer);
     };
-  }, [progress, router]);
+  }, [progress, lostPolls, router]);
 
   function refresh() {
     setHasFailed(false);
