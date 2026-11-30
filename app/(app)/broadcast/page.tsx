@@ -9,6 +9,7 @@ import { fillMessage, getMessages } from "../../../messages/index.ts";
 import config from "../../../softure.config.ts";
 import { PageLayout } from "../../../src/shell/page-layout.tsx";
 import { BroadcastForm } from "../../../src/broadcast/broadcast-form.tsx";
+import { getBroadcastSummary } from "../../../src/broadcast/broadcast-summary.ts";
 import { BroadcastKindBadge } from "../../../src/broadcast/broadcast-kind-badge.tsx";
 import { BroadcastOriginBadge } from "../../../src/broadcast/broadcast-origin-badge.tsx";
 import { DeleteBroadcastButton } from "../../../src/broadcast/delete-broadcast-button.tsx";
@@ -79,11 +80,7 @@ export default async function BroadcastPage({ searchParams }: {
                       linkComponent={AppLink}
                       details={
                         <span className="text-small text-muted-foreground">
-                          {fillMessage(copy.summary, {
-                            sent: broadcast.counts.sent + broadcast.counts.sending + broadcast.counts.dispatched,
-                            done: broadcast.counts.done,
-                            failed: broadcast.counts.failed,
-                          })}
+                          {getBroadcastSummary(copy, broadcast)}
                           {" · "}
                           {fillMessage(copy.sentAt, { time: formatTime(broadcast.createdAt) })}
                           {broadcast.workflow === null ? null : " "}

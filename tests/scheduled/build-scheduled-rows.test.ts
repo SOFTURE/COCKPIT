@@ -47,6 +47,9 @@ function send(status: StoredSend["status"], key: string, broadcastId = BROADCAST
     failureStatus: null,
     runId: null,
     runUrl: null,
+    dispatchedAt: null,
+    runStatus: null,
+    runConclusion: null,
   };
 }
 

@@ -117,7 +117,7 @@ describe("a broadcast project row", () => {
 
   it("shows a dispatched send's ref, time and run link, with no control (WD-1)", () => {
     const markup = render(
-      send({ state: "dispatched", issueNumber: null, issueUrl: null, dispatch: { ref: "main", at: AT, runUrl: "https://forge.example.test/runs/900" } }),
+      send({ state: "dispatched", issueNumber: null, issueUrl: null, dispatch: { ref: "main", at: AT, run: { state: "queued", url: "https://forge.example.test/runs/900" } } }),
       "workflow",
     );
     expect(markup).toContain('data-send-state="dispatched"');
@@ -125,6 +125,29 @@ describe("a broadcast project row", () => {
     expect(markup).toContain("Dispatched on main 21:04");
     expect(markup).toContain('href="https://forge.example.test/runs/900"');
     expect(markup).not.toContain('data-slot="list-entry-actions"');
+  });
+
+  it.each([
+    ["looking", null, "Looking for the run", "muted", true],
+    ["queued", "https://forge.example.test/runs/900", "Queued", "muted", true],
+    ["running", "https://forge.example.test/runs/900", "Running", "muted", true],
+    ["passed", "https://forge.example.test/runs/900", "Passed", "success", false],
+    ["failed", "https://forge.example.test/runs/900", "Failed", "danger", false],
+    ["cancelled", "https://forge.example.test/runs/900", "Cancelled", "muted", false],
+    ["missing", null, "No run found", "danger", false],
+  ] as const)("shows a dispatch's %s run beside the send state, with its link when known (WD-3)", (state, url, word, tone, isSpinning) => {
+    const markup = render(send({ state: "dispatched", issueNumber: null, issueUrl: null, dispatch: { ref: "main", at: AT, run: { state, url } } }), "workflow");
+    const badge = /<span[^>]*data-dispatch-run="[a-z]+"[^>]*>.*?<\/span>(?=<\/span>)/.exec(markup)?.[0] ?? "";
+    expect(badge).toContain(`data-dispatch-run="${state}"`);
+    expect(badge).toContain(`data-tone="${tone}"`);
+    expect(badge).toContain(`>${word}<`);
+    expect(badge.includes('data-spinning="true"')).toBe(isSpinning);
+    expect(markup).toContain("Dispatched on main 21:04");
+    if (url === null) {
+      expect(markup).not.toContain("Open the run");
+    } else {
+      expect(markup).toContain(`href="${url}"`);
+    }
   });
 
   it("names a failed dispatch's reason, HTTP status and token, with Retry inline (WD-1)", () => {

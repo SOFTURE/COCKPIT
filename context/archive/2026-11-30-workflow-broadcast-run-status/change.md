@@ -1,9 +1,10 @@
 ---
 change_id: workflow-broadcast-run-status
 title: "Each dispatch shows the run it started"
-status: new
+status: archived
+archived_at: 2026-11-30
 roadmap_item: WD-3
-branch: null
+branch: claude/project-thread-2ihc0m
 created: 2026-11-30
 updated: 2026-11-30
 ---
@@ -79,3 +80,8 @@ Findings gathered while recording the roadmap (2026-11-30, master 23d2ee2):
   `softure-evidence`, never in git.
 - Toward watched repositories COCKPIT writes only cockpit issues and workflow dispatches the owner ordered (AGENTS.md,
   PRD v4 NFR-7).
+
+## Notes
+- frame skipped: the item, its outcome and its unknowns were shaped with the roadmap (#190); research found no reason
+  to reframe.
+- Archived 2026-11-30: each dispatched send shows the run it started (link, queued/running, conclusion or "No run found"), refreshed by the scan, and workflow broadcasts count their runs.

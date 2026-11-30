@@ -3,7 +3,7 @@
 import { errorLogLabel, ok, safeError, type CoreErrorCode, type Err, type Result } from "@softure-ai/core";
 import { createLogger } from "@softure-ai/observability";
 import type { Queryable } from "@softure-ai/db";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { broadcastSends, broadcasts } from "./schema.ts";
 
@@ -84,10 +84,19 @@ export interface StoredSend {
   readonly dispatchRef: string | null;
   /** The forge's HTTP status of a failed send, when it answered with one. */
   readonly failureStatus: number | null;
-  /** The run a dispatch started, when the forge named it. */
+  /** The run a dispatch started, when the forge named it or the scan found it. */
   readonly runId: number | null;
   readonly runUrl: string | null;
+  /** When the dispatch ran (WD-3). */
+  readonly dispatchedAt: Date | null;
+  /** The run's state as the scan last read it (WD-3); null before the first read. */
+  readonly runStatus: DispatchRunStatus | null;
+  /** The forge's conclusion of a completed run. */
+  readonly runConclusion: string | null;
 }
+
+/** A dispatched run's state (WD-3): `missing` when no run was found 30 minutes after the dispatch. */
+export type DispatchRunStatus = "queued" | "running" | "completed" | "missing";
 
 export interface NewSend {
   readonly broadcastId: string;
@@ -115,6 +124,10 @@ function toStoredSend(row: typeof broadcastSends.$inferSelect): StoredSend {
     failureStatus: row.failureStatus,
     runId: row.runId,
     runUrl: row.runUrl,
+    dispatchedAt: row.dispatchedAt,
+    // The table's check holds the run status to its set.
+    runStatus: row.runStatus as DispatchRunStatus | null,
+    runConclusion: row.runConclusion,
   };
 }
 
@@ -267,6 +280,10 @@ export async function markSendDispatched(db: Queryable, id: number, dispatch: Se
         dispatchRef: dispatch.ref,
         runId: dispatch.runId,
         runUrl: dispatch.runUrl,
+        dispatchedAt: dispatch.at,
+        runStatus: null,
+        runConclusion: null,
+        runCheckedAt: null,
         updatedAt: dispatch.at,
       })
       .where(and(eq(broadcastSends.id, id), eq(broadcastSends.status, "creating")))
@@ -278,6 +295,82 @@ export async function markSendDispatched(db: Queryable, id: number, dispatch: Se
     return ok();
   } catch (error) {
     return fail("recording a dispatched broadcast send", error);
+  }
+}
+
+/** A project's dispatched send as the run refresh needs it (WD-3). */
+export interface RecentDispatch {
+  readonly id: number;
+  readonly workflowPath: string;
+  readonly ref: string;
+  readonly dispatchedAt: Date;
+  readonly runId: number | null;
+  readonly runStatus: DispatchRunStatus | null;
+}
+
+/** A project's dispatched sends since `since`, oldest dispatch first, each with its broadcast's workflow. */
+export async function findRecentDispatches(db: Queryable, repositoryKey: string, since: Date): Promise<Result<RecentDispatch[]>> {
+  try {
+    const rows = await db
+      .select({
+        id: broadcastSends.id,
+        workflowPath: broadcasts.workflowPath,
+        ref: broadcastSends.dispatchRef,
+        dispatchedAt: broadcastSends.dispatchedAt,
+        runId: broadcastSends.runId,
+        runStatus: broadcastSends.runStatus,
+      })
+      .from(broadcastSends)
+      .innerJoin(broadcasts, eq(broadcasts.id, broadcastSends.broadcastId))
+      .where(
+        and(eq(broadcastSends.repositoryKey, repositoryKey), eq(broadcastSends.status, "dispatched"), gte(broadcastSends.dispatchedAt, since)),
+      )
+      .orderBy(asc(broadcastSends.dispatchedAt), asc(broadcastSends.id));
+    return ok(
+      rows.flatMap((row) =>
+        // The table's checks give a dispatched send its ref and time, and its broadcast a workflow path.
+        row.workflowPath === null || row.ref === null || row.dispatchedAt === null
+          ? []
+          : [{ id: row.id, workflowPath: row.workflowPath, ref: row.ref, dispatchedAt: row.dispatchedAt, runId: row.runId, runStatus: row.runStatus as DispatchRunStatus | null }],
+      ),
+    );
+  } catch (error) {
+    return fail("listing a project's dispatches", error);
+  }
+}
+
+/** The run a dispatch started, as the scan read it. */
+export interface DispatchRunRecord {
+  readonly runId: number;
+  readonly runUrl: string;
+  readonly status: Exclude<DispatchRunStatus, "missing">;
+  readonly conclusion: string | null;
+  readonly at: Date;
+}
+
+/** Records a dispatched send's run; the send's own time (`updated_at`, the takeover guard) stays as it is. */
+export async function recordDispatchRun(db: Queryable, id: number, run: DispatchRunRecord): Promise<Result<undefined>> {
+  try {
+    await db
+      .update(broadcastSends)
+      .set({ runId: run.runId, runUrl: run.runUrl, runStatus: run.status, runConclusion: run.conclusion, runCheckedAt: run.at })
+      .where(and(eq(broadcastSends.id, id), eq(broadcastSends.status, "dispatched")));
+    return ok();
+  } catch (error) {
+    return fail("recording a dispatch's run", error);
+  }
+}
+
+/** Marks a dispatched send whose run was not found in time: the scan stops looking for it. */
+export async function recordDispatchRunMissing(db: Queryable, id: number, at: Date): Promise<Result<undefined>> {
+  try {
+    await db
+      .update(broadcastSends)
+      .set({ runStatus: "missing", runConclusion: null, runCheckedAt: at })
+      .where(and(eq(broadcastSends.id, id), eq(broadcastSends.status, "dispatched"), sql`${broadcastSends.runId} is null`));
+    return ok();
+  } catch (error) {
+    return fail("recording a dispatch without a run", error);
   }
 }
 

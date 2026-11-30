@@ -19,7 +19,9 @@ const runSchema = z.object({
   html_url: z.string(),
   created_at: z.string(),
   updated_at: z.string().nullable().optional(),
+  event: z.string().nullable().optional(),
 });
+type RunAnswer = z.infer<typeof runSchema>;
 
 const runsSchema = z.object({ workflow_runs: z.array(runSchema) });
 
@@ -38,6 +40,14 @@ export interface WorkflowRun {
   readonly updatedAt: string;
 }
 
+/** A run a dispatch may have started (WD-3): a workflow run with its forge status and what started it. */
+export interface DispatchedRun extends WorkflowRun {
+  /** The forge's status: `queued`, `in_progress`, `completed`, `waiting`, …; null only in answers that leave it out. */
+  readonly status: string | null;
+  /** What started the run, e.g. `push` or `workflow_dispatch`; null only in answers that leave it out. */
+  readonly event: string | null;
+}
+
 /** A run's outcome as the overview shows it. */
 export type RunResult = "passed" | "failed" | "cancelled" | "running";
 
@@ -51,25 +61,53 @@ export interface RunSummary {
 const FAILED_CONCLUSIONS = new Set(["failure", "timed_out", "startup_failure"]);
 const PASSED_CONCLUSIONS = new Set(["success", "neutral", "skipped"]);
 
+function toWorkflowRun(run: RunAnswer): WorkflowRun {
+  return {
+    id: run.id ?? null,
+    headSha: run.head_sha ?? null,
+    name: run.name ?? "",
+    path: run.path ?? "",
+    isCompleted: run.status === "completed",
+    conclusion: run.conclusion,
+    url: run.html_url,
+    createdAt: run.created_at,
+    updatedAt: run.updated_at ?? run.created_at,
+  };
+}
+
+function toDispatchedRun(run: RunAnswer): DispatchedRun {
+  return { ...toWorkflowRun(run), status: run.status, event: run.event ?? null };
+}
+
 async function getRuns(client: ForgeClient, path: string): Promise<ForgeRead<WorkflowRun[]>> {
   const answer = await client.getJson(path, runsSchema);
-  if (!answer.ok) {
-    return answer;
-  }
-  return {
-    ok: true,
-    value: answer.value.workflow_runs.map((run) => ({
-      id: run.id ?? null,
-      headSha: run.head_sha ?? null,
-      name: run.name ?? "",
-      path: run.path ?? "",
-      isCompleted: run.status === "completed",
-      conclusion: run.conclusion,
-      url: run.html_url,
-      createdAt: run.created_at,
-      updatedAt: run.updated_at ?? run.created_at,
-    })),
-  };
+  return answer.ok ? { ok: true, value: answer.value.workflow_runs.map(toWorkflowRun) } : answer;
+}
+
+/** One workflow run by its id (WD-3; Actions: read is enough). */
+export async function getRun(client: ForgeClient, owner: string, name: string, runId: number): Promise<ForgeRead<DispatchedRun>> {
+  const answer = await client.getJson(`${repositoryPath(owner, name)}/actions/runs/${String(runId)}`, runSchema);
+  return answer.ok ? { ok: true, value: toDispatchedRun(answer.value) } : answer;
+}
+
+export interface DispatchRunsQuery {
+  readonly owner: string;
+  readonly name: string;
+  /** The workflow's file name, e.g. `quality.yml`. */
+  readonly workflowFile: string;
+  readonly ref: string;
+  /** Runs created at or after this time. */
+  readonly since: Date;
+}
+
+/** The runs a `workflow_dispatch` of one workflow started on one ref since a time, newest first (WD-3). */
+export async function getDispatchRuns(client: ForgeClient, query: DispatchRunsQuery): Promise<ForgeRead<DispatchedRun[]>> {
+  const path =
+    `${repositoryPath(query.owner, query.name)}/actions/workflows/${encodeURIComponent(query.workflowFile)}/runs` +
+    `?event=workflow_dispatch&branch=${encodeURIComponent(query.ref)}` +
+    `&created=${encodeURIComponent(`>=${query.since.toISOString().replace(/\.\d{3}Z$/, "Z")}`)}&per_page=${String(RUNS_PER_READ)}`;
+  const answer = await client.getJson(path, runsSchema);
+  return answer.ok ? { ok: true, value: answer.value.workflow_runs.map(toDispatchedRun) } : answer;
 }
 
 export async function getMainBranchRuns(client: ForgeClient, owner: string, name: string, branch: string): Promise<ForgeRead<WorkflowRun[]>> {
@@ -120,18 +158,19 @@ export function isPullRequestCiRun(run: WorkflowRun): boolean {
   return !isQualityReviewRun(run) && !isDeployRun(run);
 }
 
-export function summarizeRun(run: WorkflowRun): RunSummary {
-  let result: RunResult;
-  if (!run.isCompleted) {
-    result = "running";
-  } else if (run.conclusion !== null && FAILED_CONCLUSIONS.has(run.conclusion)) {
-    result = "failed";
-  } else if (run.conclusion !== null && PASSED_CONCLUSIONS.has(run.conclusion)) {
-    result = "passed";
-  } else {
-    result = "cancelled";
+/** A run's outcome from its completion and conclusion, as the overview names CI results (CT-18). */
+export function toRunResult(isCompleted: boolean, conclusion: string | null): RunResult {
+  if (!isCompleted) {
+    return "running";
   }
-  return { result, url: run.url, at: run.updatedAt };
+  if (conclusion !== null && FAILED_CONCLUSIONS.has(conclusion)) {
+    return "failed";
+  }
+  return conclusion !== null && PASSED_CONCLUSIONS.has(conclusion) ? "passed" : "cancelled";
+}
+
+export function summarizeRun(run: WorkflowRun): RunSummary {
+  return { result: toRunResult(run.isCompleted, run.conclusion), url: run.url, at: run.updatedAt };
 }
 
 /** The newest run that matches, as a summary; null when none does. */

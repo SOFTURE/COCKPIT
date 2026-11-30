@@ -7,7 +7,9 @@
 // `/npm` the npm registry's dist-tags of the fictional SOFTURE packages (CT-1). Under `/anthropic` it plays the routines
 // API (CT-10): `POST /anthropic/v1/claude_code/routines/<id>/fire` with the fictional token answers 200 (the flaky
 // trigger answers 503 once first); `GET /__fires/<id>` lists what each trigger received, for assertions. It lists a
-// repository's workflows and takes its workflow dispatches (WD-1); `GET /__dispatches/<owner>/<name>` lists them.
+// repository's workflows and takes its workflow dispatches (WD-1); `GET /__dispatches/<owner>/<name>` lists them. Each
+// dispatch starts a run that `GET /repos/<owner>/<name>/actions/runs/<id>` answers as in progress until
+// `POST /__runs/<owner>/<name>/<id>` finishes it with a conclusion (WD-3).
 // Run: `npx tsx e2e/fake-forge.ts` (port FAKE_FORGE_PORT, default 3101).
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { createRulesFile, createRuleStatesAnswer, type FixtureRuleState } from "../tests/support/grafana-fixture.ts";
@@ -1151,6 +1153,8 @@ interface ReceivedFire {
 const receivedFires = new Map<string, ReceivedFire[]>();
 /** The workflow dispatches each repository received (WD-1), for assertions. */
 const receivedDispatches = new Map<string, { workflow: string; ref: string; inputs: Record<string, string>; runId: number }[]>();
+/** The runs those dispatches started (WD-3), by `<owner>/<name>#<id>`: running until a test finishes one. */
+const dispatchedRuns = new Map<string, { workflow: string; status: string; conclusion: string | null; createdAt: string; updatedAt: string }>();
 
 /** The fake routines API: the fictional token is accepted, anything else is a 401; the flaky trigger fails once. */
 async function answerFire(request: IncomingMessage, response: ServerResponse, triggerId: string) {
@@ -1264,6 +1268,18 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     send(response, latest === undefined ? 404 : 200, latest === undefined ? { error: "Not found" } : { latest });
     return;
   }
+  // `POST /__runs/<owner>/<name>/<id>` with `{ "conclusion": … }` finishes a dispatched run (WD-3).
+  const finished = /^\/__runs\/([^/]+)\/([^/]+)\/(\d+)$/.exec(url.pathname);
+  if (finished !== null && request.method === "POST") {
+    const key = `${finished[1] ?? ""}/${finished[2] ?? ""}#${finished[3] ?? ""}`;
+    const run = dispatchedRuns.get(key);
+    const payload = JSON.parse(await readBody(request)) as { conclusion: string };
+    if (run !== undefined) {
+      dispatchedRuns.set(key, { ...run, status: "completed", conclusion: payload.conclusion, updatedAt: new Date().toISOString() });
+    }
+    send(response, run === undefined ? 404 : 200, run === undefined ? { message: "Not Found" } : {});
+    return;
+  }
   const dispatched = /^\/__dispatches\/([^/]+)\/([^/]+)$/.exec(url.pathname);
   if (dispatched !== null) {
     send(response, 200, receivedDispatches.get(`${dispatched[1] ?? ""}/${dispatched[2] ?? ""}`) ?? []);
@@ -1336,6 +1352,8 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       const list = receivedDispatches.get(repository.fullName) ?? [];
       const runId = 7000 + list.length;
       receivedDispatches.set(repository.fullName, [...list, { workflow: file, ref: payload.ref, inputs: payload.inputs, runId }]);
+      const now = new Date().toISOString();
+      dispatchedRuns.set(`${repository.fullName}#${String(runId)}`, { workflow: file, status: "in_progress", conclusion: null, createdAt: now, updatedAt: now });
       send(response, 200, {
         workflow_run_id: runId,
         run_url: `http://127.0.0.1:${String(FAKE_FORGE_PORT)}/repos/${repository.fullName}/actions/runs/${String(runId)}`,
@@ -1368,6 +1386,20 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     send(response, 200, { total_count: runs.length, check_runs: runs });
   } else if (/^\/check-runs\/\d+\/annotations$/.test(rest)) {
     send(response, 200, repository.annotations?.[rest.split("/")[2] ?? ""] ?? []);
+  } else if (/^\/actions\/runs\/\d+$/.test(rest) && dispatchedRuns.has(`${repository.fullName}#${rest.split("/")[3] ?? ""}`)) {
+    const id = Number(rest.split("/")[3]);
+    const run = dispatchedRuns.get(`${repository.fullName}#${String(id)}`);
+    send(response, 200, {
+      id,
+      name: "Quality review",
+      path: `.github/workflows/${run?.workflow ?? ""}`,
+      event: "workflow_dispatch",
+      status: run?.status,
+      conclusion: run?.conclusion,
+      html_url: `http://127.0.0.1:${String(FAKE_FORGE_PORT)}/${repository.fullName}/actions/runs/${String(id)}`,
+      created_at: run?.createdAt,
+      updated_at: run?.updatedAt,
+    });
   } else if (/^\/actions\/runs\/\d+\/jobs$/.test(rest)) {
     const jobs = repository.jobs?.[rest.split("/")[3] ?? ""] ?? [];
     send(response, 200, { total_count: jobs.length, jobs });

@@ -1,5 +1,6 @@
 // One scan: every watched project's `context/state.json`, cockpit issues, latest release and main-branch
-// workflow runs are read once and stored (FR-3, FR-7), and every sent answer learns when its own issue closed (#166).
+// workflow runs are read once and stored (FR-3, FR-7), every sent answer learns when its own issue closed (#166), and
+// every open workflow dispatch learns its run (WD-3).
 // A project that fails is recorded with its reason and the scan goes on; when the forge's budget runs low the scan
 // stops and asks to run again later, keeping what it already read. The optional adapters it is given (FR-17) read
 // after the forge facts; their results are stored beside them.
@@ -16,6 +17,7 @@ import type { ForgeClient, ForgeIssue, ForgeRead } from "../forge/client.ts";
 import { readIssueState } from "../forge/issue-state.ts";
 import { STATE_FILE_PATH } from "../forge/permissions.ts";
 import { parseProjectState } from "../state/state-schema.ts";
+import { refreshDispatchRuns } from "../broadcast/refresh-dispatch-runs.ts";
 import { readForgeFacts } from "./forge-facts.ts";
 
 /** Below this many requests left the scan pauses until the budget refills (NFR-2 keeps the scan far under it). */
@@ -219,6 +221,14 @@ async function scanProject(options: ScanProjectsOptions, repository: WatchedRepo
     if (!recordedAdapter.ok) {
       return recordedAdapter;
     }
+  }
+  // The runs the project's workflow broadcasts started (WD-3), after what the scan already kept for it.
+  const runs = await refreshDispatchRuns({ db: options.db, client: options.client, clock: options.clock, repositoryKey: repository.key, owner, name });
+  if (!runs.ok) {
+    return runs;
+  }
+  if (runs.value.kind === "rate_limited") {
+    return ok({ kind: "rate_limited", seconds: runs.value.seconds });
   }
   logProjectRead(options.logger ?? defaultLogger, {
     repository: repository.fullName,

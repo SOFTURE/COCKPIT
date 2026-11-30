@@ -3,14 +3,14 @@
 // the forge), its state as a result badge on top of the right column. A block whose read failed says why in its own
 // tab; the others render as usual. An empty block says so in one line.
 import { ExternalRowLink } from "../../shell/external-row-link.tsx";
+import { RunResultBadge } from "../../shell/run-result-badge.tsx";
 import { List, ListEntry, ListItem, Status } from "@softure-ai/theme-notion";
-import { CircleCheck, CircleDashed, CircleX, ExternalLink, GitMerge, LoaderCircle, Tag, TriangleAlert, type LucideIcon } from "lucide-react";
+import { CircleCheck, CircleX, ExternalLink, GitMerge, LoaderCircle, Tag, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { fillMessage, type AppMessages } from "../../../messages/index.ts";
 import type { ForgeMerge } from "../../forge/merges.ts";
 import type { ForgeReleaseEntry } from "../../forge/releases.ts";
-import type { RunResult } from "../../forge/runs.ts";
-import { ResultBadge, type Tone } from "@softure-ai/theme-notion";
+import { ResultBadge } from "@softure-ai/theme-notion";
 import { ExternalAnchor, Muted, Section } from "../project-page-sections.tsx";
 import type { DoctorFindings, HistoryBlock, HistoryRun, HistoryRuns } from "./build-history.ts";
 
@@ -18,14 +18,6 @@ import type { DoctorFindings, HistoryBlock, HistoryRun, HistoryRuns } from "./bu
 type Copy = AppMessages["projectHistory"];
 type FormatTime = (date: Date) => string;
 type Failed = Extract<HistoryBlock<unknown>, { status: "failed" }>;
-
-// A run as a result: passed success, failed danger, cancelled and still running muted (CT-18's map).
-const RUN_LOOKS: Readonly<Record<RunResult, { readonly tone: Tone; readonly icon: LucideIcon }>> = {
-  passed: { tone: "success", icon: CircleCheck },
-  failed: { tone: "danger", icon: CircleX },
-  cancelled: { tone: "muted", icon: CircleDashed },
-  running: { tone: "muted", icon: LoaderCircle },
-};
 
 function formatIso(iso: string, formatTime: FormatTime): string {
   const date = new Date(iso);
@@ -156,7 +148,6 @@ export function ReleasesSection({ block, copy, formatTime }: { readonly block: H
 }
 
 function RunRow({ run, copy, formatTime }: { readonly run: HistoryRun; readonly copy: Copy; readonly formatTime: FormatTime }) {
-  const look = RUN_LOOKS[run.result];
   return (
     <ListItem>
       <ListEntry
@@ -165,9 +156,9 @@ function RunRow({ run, copy, formatTime }: { readonly run: HistoryRun; readonly 
         linkComponent={ExternalRowLink}
         data-run={run.result}
         status={
-          <ResultBadge tone={look.tone} icon={look.icon} isSpinning={run.result === "running"} data-run-result={run.result}>
+          <RunResultBadge result={run.result} data-run-result={run.result}>
             {copy.runResults[run.result]}
-          </ResultBadge>
+          </RunResultBadge>
         }
       />
     </ListItem>
