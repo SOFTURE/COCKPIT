@@ -1,11 +1,12 @@
 ---
 change_id: mcp-send-broadcast
 title: "MCP tool `send_broadcast`"
-status: plan_reviewed
+status: archived
 roadmap_item: CT-41
 branch: claude/project-thread-x6j5mx
 created: 2026-11-27
 updated: 2026-11-30
+archived_at: 2026-11-30
 ---
 
 ## Intent
@@ -79,3 +80,7 @@ Findings gathered while recording it (2026-11-27):
   issue numbers and URLs the forge returned, the panel's failure texts). The link is `APP_ORIGIN/broadcast/<id>`.
 - The server instructions name the new write ("or send a broadcast the owner asked for").
 
+## Done
+- MCP tool `send_broadcast` (write identities only): calls `sendBroadcast` with origin `mcp` and the identity's client
+  name, sender from the token's account; idempotent by `requestId` (the broadcast id); answers the broadcast id, its
+  page link and per-project sent/failed/in_progress with the panel's texts; copy in en/pl; waiting: release
