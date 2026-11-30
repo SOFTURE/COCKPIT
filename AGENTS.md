@@ -31,9 +31,11 @@ never in this file.
 
 ## Access to watched repositories
 
-- COCKPIT is read-only toward the repositories it watches. The one write it makes is creating
-  cockpit issues; it then fires the project's own routines over the Claude Code routines API.
-- Tokens are least-privilege: only the scopes those reads and that issue creation need.
+- COCKPIT is read-only toward the repositories it watches. It makes two writes: creating cockpit
+  issues (it then fires the project's own routines over the Claude Code routines API), and dispatching
+  a workflow the owner picked in a "Run workflow" broadcast (`workflow_dispatch`; the owner's word on #180,
+  2026-11-30). No other write: no rerun, cancel, file or branch change.
+- Tokens are least-privilege: only the scopes those reads, that issue creation and that dispatch need.
 
 ## Release and deployment
 
