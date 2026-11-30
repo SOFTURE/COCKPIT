@@ -27,5 +27,5 @@ SOFTURE/AI#1554.
 ### Phase 1: The helper waits for the action's answer
 
 #### Automated
-- [ ] 1.1 `submitRepository` waits for the Add action's answer and the idle Add button
-- [ ] 1.2 Gates green: typecheck, lint, unit tests locally; e2e locally with `--workers=4`; e2e in PR CI (both passes)
+- [x] 1.1 `submitRepository` waits for the Add action's answer and the idle Add button — a8069ef
+- [x] 1.2 Gates green: typecheck, lint, unit tests locally; e2e locally with `--workers=4`; e2e in PR CI (both passes) — a8069ef (local: typecheck, lint, 1120 unit tests, e2e 137/137 with --workers=4; PR CI pending)

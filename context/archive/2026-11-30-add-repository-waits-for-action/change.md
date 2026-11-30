@@ -1,11 +1,12 @@
 ---
 change_id: add-repository-waits-for-action
 title: "e2e adds a repository and waits for the Add action's answer"
-status: plan_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-vdhw63
 created: 2026-11-30
 updated: 2026-11-30
+archived_at: 2026-11-30
 ---
 
 ## Intent
@@ -35,3 +36,8 @@ really is, in the shared helper every spec uses to add a repository.
 
 ## Notes
 - research and frame skipped: the cause is read from the run log, the action and the helper; one e2e helper changes.
+
+## Done
+- `submitRepository` (`e2e/submit-repository.ts`) waits for the Add server action's answer to finish and for the Add
+  button to be idle, so the result text every spec checks is rendered before its 5 s assertion starts, however long the
+  action takes under parallel workers. Closes #195.
