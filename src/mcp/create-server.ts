@@ -6,16 +6,37 @@ import { readBuildInfo } from "@softure-ai/ops/server";
 import { getMessages } from "../../messages/index.ts";
 import config from "../../softure.config.ts";
 import { getDatabase } from "../database.ts";
+import { findReads } from "../../modules/projects/reads.ts";
 import { loadInbox } from "../inbox/load-inbox.ts";
 import { loadOverview } from "../overview/load-overview.ts";
+import { parseStoredState } from "../project-page/build-project-page.ts";
 import { getForgeClient } from "../projects/forge-access.ts";
+import { loadWatchedRepositories } from "../projects/load-repositories.ts";
+import { loadRoadmapView } from "../roadmap/load-roadmap-view.ts";
+import type { ProjectState } from "../state/state-schema.ts";
 import { getWakeDependencies } from "../routines/wake-access.ts";
 import { answerAsAccount } from "./answer-as-account.ts";
 import { sendBroadcastAsAccount } from "./broadcast-as-account.ts";
 import { createCockpitServerFactory } from "./cockpit-server.ts";
 
+/** Each watched project's stored state from the scan's reads: the database only. */
+async function readProjectStates(): Promise<ReadonlyMap<string, ProjectState | null>> {
+  const { db } = await getDatabase();
+  const reads = await findReads(db);
+  if (!reads.ok) {
+    throw new Error(`readProjectStates: reading the scan reads failed (${reads.error})`);
+  }
+  return new Map(reads.value.map((read) => [read.key, parseStoredState(read)]));
+}
+
+/** One roadmap through the roadmap page's loader; null for a repository no longer watched or an unknown slug. */
+async function readRoadmap(projectKey: string, slug: string) {
+  const repository = (await loadWatchedRepositories()).find((candidate) => candidate.key === projectKey);
+  return repository === undefined ? null : loadRoadmapView(repository, slug);
+}
+
 export const createServer = createCockpitServerFactory({
-  reader: { readInbox: loadInbox, readOverview: loadOverview },
+  reader: { readInbox: loadInbox, readOverview: loadOverview, readProjectStates, readRoadmap },
   answer: async (request) => {
     const { db } = await getDatabase();
     return answerAsAccount({ db, client: getForgeClient(), clock: systemClock, request, wake: await getWakeDependencies() });
@@ -24,7 +45,7 @@ export const createServer = createCockpitServerFactory({
     const { db } = await getDatabase();
     return sendBroadcastAsAccount({ db, client: getForgeClient(), clock: systemClock, request, wake: await getWakeDependencies() });
   },
-  appOrigin: config.appOrigin,
   buildInfo: () => readBuildInfo(),
   messages: getMessages(config.locale),
+  appOrigin: config.appOrigin,
 });

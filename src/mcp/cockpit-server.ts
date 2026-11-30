@@ -17,6 +17,7 @@ import { createAnswerEntryInput, getAnswerErrorHints, toAnsweredValue, toEntryAn
 import { createSendBroadcastInput, getBroadcastErrorHints, toBroadcastRequest, toBroadcastSentValue, type BroadcastSender } from "./broadcast-tool.ts";
 import { toInboxAnswer, toOverviewAnswer, toProjectDetailAnswer } from "./answers.ts";
 import type { CockpitReader } from "./cockpit-reader.ts";
+import { findProjectRow, toRoadmapAnswer, toRoadmapListAnswer } from "./roadmap-reads.ts";
 import { MCP_SERVER_NAME, MCP_TOOL_NAMES } from "./tool-catalog.ts";
 
 export interface CockpitServerOptions {
@@ -25,16 +26,16 @@ export interface CockpitServerOptions {
   readonly answer: EntryAnswerer;
   /** The panel's broadcast rule with the database, the forge, the clock and the wake wired; only for a write identity. */
   readonly send: BroadcastSender;
-  /** The app's public origin, for the link to a sent broadcast's page. */
-  readonly appOrigin?: string;
   /** Adds `get_server_info` with the served tool contract; production passes the build info of ops. */
   readonly buildInfo?: () => McpBuildInfo | Promise<McpBuildInfo>;
   /** The app's copy in its locale; English by default. */
   readonly messages?: AppMessages;
+  /** The app's origin, for the in-app links the roadmap and broadcast tools answer; production passes `config.appOrigin`. */
+  readonly appOrigin?: string;
 }
 
-/** Local runs and tests; production passes `config.appOrigin` (APP_ORIGIN). */
-const DEFAULT_APP_ORIGIN = "http://localhost:3000";
+/** The origin of a local run, as `softure.config.ts` falls back to without APP_ORIGIN. */
+export const DEFAULT_APP_ORIGIN = "http://localhost:3000";
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 // A repeat returns the first answer (idempotent); it writes to the forge (open world).
@@ -134,6 +135,66 @@ function registerReadTools(server: McpServer, options: { reader: CockpitReader; 
   );
 }
 
+function registerRoadmapTools(server: McpServer, options: { reader: CockpitReader; userId: string; copy: McpCopy; appOrigin: string }): void {
+  const { reader, userId, copy, appOrigin } = options;
+  const listCopy = copy.tools.listRoadmaps;
+  const getCopy = copy.tools.getRoadmap;
+  const hints = { ...getProjectHints(copy), "mcp.roadmap_unknown": copy.errors.roadmapUnknown };
+  server.registerTool(
+    MCP_TOOL_NAMES.listRoadmaps,
+    {
+      title: listCopy.title,
+      description: listCopy.description,
+      inputSchema: z.object({
+        project: z.string().min(1).max(200).optional().describe(listCopy.projectInput),
+        includeDone: z.boolean().optional().describe(listCopy.includeDoneInput),
+      }),
+      annotations: READ_ONLY,
+    },
+    ({ project, includeDone }) =>
+      runLoggedTool(
+        MCP_TOOL_NAMES.listRoadmaps,
+        userId,
+        async () => {
+          // The stored scan only: no forge call, however many projects are watched.
+          const inbox = await reader.readInbox();
+          const [overview, states] = await Promise.all([reader.readOverview(inbox), reader.readProjectStates()]);
+          const list = toRoadmapListAnswer({ overview, states, appOrigin, project, includeDone: includeDone ?? false });
+          return list.ok ? { ok: true as const, value: wrapAnswer(list.value) } : list;
+        },
+        { label: MCP_TOOL_NAMES.listRoadmaps, hints },
+      ),
+  );
+  server.registerTool(
+    MCP_TOOL_NAMES.getRoadmap,
+    {
+      title: getCopy.title,
+      description: getCopy.description,
+      inputSchema: z.object({
+        project: z.string().min(1).max(200).describe(getCopy.projectInput),
+        slug: z.string().min(1).max(200).describe(getCopy.slugInput),
+      }),
+      annotations: READ_ONLY,
+    },
+    ({ project, slug }) =>
+      runLoggedTool(
+        MCP_TOOL_NAMES.getRoadmap,
+        userId,
+        async () => {
+          const row = findProjectRow(await reader.readOverview(await reader.readInbox()), project);
+          if (!row.ok) {
+            return row;
+          }
+          const loaded = await reader.readRoadmap(row.value.key, slug.trim());
+          return loaded === null
+            ? { ok: false as const, error: "mcp.roadmap_unknown" }
+            : { ok: true as const, value: wrapAnswer(toRoadmapAnswer({ project: row.value.fullName, loaded, appOrigin })) };
+        },
+        { label: MCP_TOOL_NAMES.getRoadmap, hints },
+      ),
+  );
+}
+
 function registerAnswerTool(server: McpServer, options: { reader: CockpitReader; answer: EntryAnswerer; userId: string; messages: AppMessages }): void {
   const { reader, answer, userId, messages } = options;
   const tool = messages.mcp.tools.answerEntry;
@@ -190,7 +251,7 @@ function registerSendBroadcastTool(
 
 /** The factory the endpoint calls once per request: every token gets the read tools, a write token also the writes. */
 export function createCockpitServerFactory(options: CockpitServerOptions): VersionedMcpServerFactory {
-  const { reader, answer, send, buildInfo, appOrigin = DEFAULT_APP_ORIGIN, messages = en } = options;
+  const { reader, answer, send, buildInfo, messages = en, appOrigin = DEFAULT_APP_ORIGIN } = options;
   const copy = messages.mcp;
   return createMcpServerFactory({
     name: MCP_SERVER_NAME,
@@ -200,6 +261,7 @@ export function createCockpitServerFactory(options: CockpitServerOptions): Versi
     ...(buildInfo === undefined ? {} : { serverInfoTool: { buildInfo, tools: true } }),
     registerTools: (server, { userId, canWrite, clientName }) => {
       registerReadTools(server, { reader, userId, copy });
+      registerRoadmapTools(server, { reader, userId, copy, appOrigin });
       if (canWrite) {
         registerAnswerTool(server, { reader, answer, userId, messages });
         registerSendBroadcastTool(server, { send, userId, clientName: clientName ?? null, appOrigin, messages });

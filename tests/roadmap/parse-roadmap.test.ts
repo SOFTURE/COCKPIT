@@ -103,7 +103,7 @@ describe("parseRoadmap", () => {
   });
 
   it("returns empty parts for an empty file", () => {
-    expect(parseRoadmap("")).toEqual({ frontmatter: {}, title: null, orders: [], rows: [], items: [], checks: [] });
+    expect(parseRoadmap("")).toEqual({ frontmatter: {}, title: null, goal: null, orders: [], rows: [], items: [], checks: [] });
   });
 
   it("reads item blocks of a roadmap without a table", () => {
@@ -157,5 +157,34 @@ describe("parseStatus", () => {
     expect(parseStatus("waiting (owner)")).toEqual({ keyword: "waiting", detail: "owner" });
     expect(parseStatus("")).toEqual({ keyword: "unknown", detail: null });
     expect(parseStatus("done_code (2026-11-23; waiting: release)")).toEqual({ keyword: "done_code", detail: "2026-11-23; waiting: release" });
+  });
+});
+
+describe("the roadmap's goal", () => {
+  it("reads every bold Goal paragraph, label left out, joined by a blank line", () => {
+    const parsed = parseRoadmap(
+      [
+        "# Roadmap notes-v2",
+        "",
+        "## Order",
+        "",
+        "**Goal (owner, 2026-11-20).** Notes sync",
+        "across every device.",
+        "",
+        "**Goal, v2 (owner, 2026-11-22).** Notes are shared by link.",
+        "",
+        "**Framing.** Not a goal.",
+      ].join("\n"),
+    );
+    expect(parsed.goal).toBe("Notes sync across every device.\n\nNotes are shared by link.");
+  });
+
+  it("reads the first paragraph under a Goal heading", () => {
+    const parsed = parseRoadmap(["# Roadmap notes-v3", "", "## Goal", "", "Notes are searchable.", "", "More text."].join("\n"));
+    expect(parsed.goal).toBe("Notes are searchable.");
+  });
+
+  it("is null when the roadmap names no goal", () => {
+    expect(parseRoadmap("# Roadmap notes-v4: a subtitle\n\n## At a glance\n").goal).toBeNull();
   });
 });
