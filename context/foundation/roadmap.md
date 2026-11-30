@@ -25,7 +25,7 @@ updated: 2026-11-30
 | ID | Change | Outcome | Depends on | Mode | Status |
 | --- | --- | --- | --- | --- | --- |
 | **WD-1** | `workflow-broadcast-dispatch` | a broadcast of the kind "Run workflow" dispatches one chosen workflow with its inputs in every chosen project through the forge API, once per project, with the HTTP status and Retry on a failed dispatch | — | autonomous | done_code (2026-11-30; waiting: release) |
-| **WD-2** | `workflow-dispatch-inputs` | the form offers only the workflows that accept `workflow_dispatch` in the chosen projects and shows one typed field per declared input (text, boolean, choice, required, default) | WD-1 | autonomous | ready |
+| **WD-2** | `workflow-dispatch-inputs` | the form offers only the workflows that accept `workflow_dispatch` in the chosen projects and shows one typed field per declared input (text, boolean, choice, required, default) | WD-1 | autonomous | done_code (2026-11-30; waiting: release) |
 | **WD-3** | `workflow-broadcast-run-status` | each project's dispatch shows the run it started (link, status, conclusion), found by the scan and refreshed by it | WD-1 | autonomous | ready |
 
 ## Order
@@ -161,7 +161,7 @@ project pointing at the pull request the run produced, which stays an issue broa
 
 ### WD-2: The form offers only runnable workflows, with typed inputs
 - **Change ID:** `workflow-dispatch-inputs`
-- **Status:** ready
+- **Status:** done_code (2026-11-30; waiting: release)
 - **Outcome:** after the owner picks projects, the workflow select lists only the workflows that declare
   `on: workflow_dispatch` in the chosen projects (read from each file on the default branch with the existing
   Contents read), grouped by path, with the count of chosen projects that have it. Picking one shows a `Field` per
@@ -188,7 +188,7 @@ project pointing at the pull request the run produced, which stays an issue broa
 - **Risk:** reading many workflow files per page; on-demand reads for the chosen projects only, and NFR-2's budget.
 - **Baseline:** after WD-1 the owner types inputs as text; after: typed fields that match the workflow.
 - **PRD refs:** FR-5, NFR-2 (#180)
-- **Input:** context/changes/workflow-dispatch-inputs/change.md
+- **Input:** context/archive/2026-11-30-workflow-dispatch-inputs/change.md
 
 ### WD-3: Each dispatch shows the run it started
 - **Change ID:** `workflow-broadcast-run-status`
@@ -229,6 +229,7 @@ project pointing at the pull request the run produced, which stays an issue broa
 
 ## Done
 - **WD-1** `workflow-broadcast-dispatch`: a "Run workflow" broadcast dispatches the picked workflow with its inputs once in every picked project, with the HTTP status and Retry on a failed dispatch; archived in `archive/2026-11-30-workflow-broadcast-dispatch/`
+- **WD-2** `workflow-dispatch-inputs`: the workflow select offers only workflows that take `workflow_dispatch` (files that do not parse named as not runnable) with one typed field per declared input, checked on the server and sent only where declared; archived in `archive/2026-11-30-workflow-dispatch-inputs/`
 
 ## Decisions (auto)
 - Queue or revise the active roadmap → queue as `roadmap-workflow-dispatch` (cockpit-mcp-broadcast is being realised

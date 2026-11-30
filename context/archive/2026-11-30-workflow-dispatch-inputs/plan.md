@@ -43,11 +43,11 @@
 ### Phase 1: Typed inputs
 
 #### Automated
-- [ ] 1.1 Workflow definition parser and read (`yaml`), dispatchable-only choices with not-runnable files
-- [ ] 1.2 Input fields union, submitted-value validation, per-project filter at dispatch
-- [ ] 1.3 Form: one typed field per input, server action validates before any dispatch
-- [ ] 1.4 E2e: only dispatchable offered, choice options, required blocks send, typed dispatch, 1280 and 390 px
-- [ ] 1.5 Gates green: typecheck, lint, unit, e2e
+- [x] 1.1 Workflow definition parser and read (`yaml`), dispatchable-only choices with not-runnable files — 40e27dd
+- [x] 1.2 Input fields union, submitted-value validation, per-project filter at dispatch — 40e27dd
+- [x] 1.3 Form: one typed field per input, server action validates before any dispatch — 40e27dd
+- [x] 1.4 E2e: only dispatchable offered, choice options, required blocks send, typed dispatch, 1280 and 390 px — 40e27dd
+- [x] 1.5 Gates green: typecheck, lint, unit, e2e — 40e27dd (verified by agent: typecheck, lint, 1181 unit, full e2e 140 passed)
 
 #### Manual
-- [ ] 1.6 Screenshots at 1280 and 390 px, light and dark, of the typed form inspected (evidence store)
+- [x] 1.6 Screenshots at 1280 and 390 px, light and dark, of the typed form inspected (evidence store) — 40e27dd (verified by agent: cockpit/evidence/workflow-dispatch-inputs/01-compose, 02-detail, 03-list at 1280/390 light/dark)

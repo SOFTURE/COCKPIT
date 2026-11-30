@@ -1,7 +1,8 @@
 ---
 change_id: workflow-dispatch-inputs
 title: "The form offers only runnable workflows, with typed inputs"
-status: plan_reviewed
+status: archived
+archived_at: 2026-11-30
 roadmap_item: WD-2
 branch: claude/project-thread-dha7i5
 created: 2026-11-30
@@ -46,7 +47,7 @@ The roadmap item (workflow-dispatch), verbatim:
 - **Risk:** reading many workflow files per page; on-demand reads for the chosen projects only, and NFR-2's budget.
 - **Baseline:** after WD-1 the owner types inputs as text; after: typed fields that match the workflow.
 - **PRD refs:** FR-5, NFR-2 (#180)
-- **Input:** context/changes/workflow-dispatch-inputs/change.md
+- **Input:** context/archive/2026-11-30-workflow-dispatch-inputs/change.md
 
 Findings gathered while recording the roadmap (2026-11-30, master 23d2ee2):
 - Issue #180 (opened by the owner, 2026-11-30): a broadcast kind "Run workflow" that dispatches a picked workflow with
