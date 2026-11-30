@@ -83,6 +83,14 @@ test("the whole later roadmap is promoted once and its open items point at that 
   await expect(itemRow(page, "LT-1").getByRole("link", { name: "Sent to work · issue #1" })).toBeVisible();
   await expect(itemRow(page, "LT-2").getByRole("link", { name: "Whole roadmap sent · issue #2" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Promote/ })).toHaveCount(0);
+  // The whole roadmap's promotion shows where its issue went: this project has no routine, so nothing was fired,
+  // with a Retry. Item rows keep their state and control on one line, without fires.
+  const wholeWake = page.locator('[data-promotion-wake="roadmap"]');
+  await expect(wholeWake.locator("[data-fire]")).toHaveText("No routine to fire");
+  await expect(wholeWake.getByRole("button", { name: `Retry waking ${PROJECT} for issue #2` })).toBeVisible();
+  await expect(page.locator("[aria-labelledby=roadmap-items] [data-fire]")).toHaveCount(0);
+  await expectFoldRowColumn(page, itemRow(page, "LT-1"), { hasAction: true });
+  await captureEvidence(page, { name: "03-roadmap-promoted-wake", target: (current) => current.locator("main") });
 
   const issues = await listIssues(request);
   expect(issues).toHaveLength(2);

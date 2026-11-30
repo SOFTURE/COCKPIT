@@ -229,6 +229,8 @@ export const pl: AppMessages = {
     fireLine: "{routine}: {state}",
     retry: "Ponów",
     retryLabel: "Ponów budzenie {name} dla zgłoszenia #{number}",
+    session: "Sesja",
+    sessionLabel: "Otwórz sesję uruchomioną przez {routine}",
   },
   routines: {
     title: "Rutyny",

@@ -126,6 +126,8 @@ export const routineFires = projectsSchema.table("routine_fires", {
   reason: text("reason"),
   attempts: integer("attempts").notNull(),
   nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }),
+  /** The session the fire started (an https address from the routines API's answer); null when none was named. */
+  sessionUrl: text("session_url"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
 });

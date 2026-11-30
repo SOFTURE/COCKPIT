@@ -87,7 +87,7 @@ async function fireClaimed(deps: WakeDependencies, fire: StoredFire, routine: St
   if (routine === undefined || !isWakeRoutine(routine)) {
     // The routine was deleted, disabled or changed kind since the fire was claimed.
     logger.info("routine fire skipped", { ...fields, reason: "routine_gone" });
-    return record({ status: "failed", httpStatus: null, reason: "routine_gone", nextAttemptAt: null, at: clock.now() });
+    return record({ status: "failed", httpStatus: null, reason: "routine_gone", nextAttemptAt: null, sessionUrl: null, at: clock.now() });
   }
   const provider = deps.providers.get(routine.provider);
   const settings = provider?.readSettings(routine.settings) ?? null;
@@ -96,12 +96,12 @@ async function fireClaimed(deps: WakeDependencies, fire: StoredFire, routine: St
     // A provider no longer registered, or settings it cannot read: the routine cannot be called until it is fixed.
     const reason = provider === undefined ? "provider_unknown" : "settings_invalid";
     logger.warn("routine fire failed", { ...routineFields, reason });
-    return record({ status: "failed", httpStatus: null, reason, nextAttemptAt: null, at: clock.now() });
+    return record({ status: "failed", httpStatus: null, reason, nextAttemptAt: null, sessionUrl: null, at: clock.now() });
   }
   const token = deps.box?.open(routine.tokenCiphertext) ?? null;
   if (token === null) {
     logger.warn("routine fire failed", { ...routineFields, reason: deps.box === null ? "secret_missing" : "token_unreadable" });
-    return record({ status: "failed", httpStatus: null, reason: deps.box === null ? "secret_missing" : "token_unreadable", nextAttemptAt: null, at: clock.now() });
+    return record({ status: "failed", httpStatus: null, reason: deps.box === null ? "secret_missing" : "token_unreadable", nextAttemptAt: null, sessionUrl: null, at: clock.now() });
   }
   const reservation = await reserveCall(db, routine.id, clock.now(), deps.limits ?? FIRE_LIMITS);
   if (!reservation.ok) {
@@ -109,7 +109,7 @@ async function fireClaimed(deps: WakeDependencies, fire: StoredFire, routine: St
   }
   if (reservation.value.kind === "limited") {
     logger.info("routine fire queued", { ...routineFields, reason: "limit", until: reservation.value.freeAt.toISOString() });
-    return record({ status: "queued", httpStatus: null, reason: "limit", nextAttemptAt: reservation.value.freeAt, at: clock.now() });
+    return record({ status: "queued", httpStatus: null, reason: "limit", nextAttemptAt: reservation.value.freeAt, sessionUrl: null, at: clock.now() });
   }
   const result: FireResult = await provider.fire({ settings, token, text: formatIssueFireText(toIssue(fire)) });
   const at = clock.now();
@@ -118,8 +118,8 @@ async function fireClaimed(deps: WakeDependencies, fire: StoredFire, routine: St
     return err("wake.storage_failed");
   }
   if (result.ok) {
-    logger.info("routine fired", { ...routineFields, status: result.status });
-    return record({ status: "sent", httpStatus: result.status, reason: null, nextAttemptAt: null, at });
+    logger.info("routine fired", { ...routineFields, status: result.status, session: result.sessionId ?? "none" });
+    return record({ status: "sent", httpStatus: result.status, reason: null, nextAttemptAt: null, sessionUrl: result.sessionUrl, at });
   }
   const isRetried = result.reason === "rate_limited" && fire.attempts + 1 < MAX_RATE_LIMITED_ATTEMPTS;
   logger.warn(isRetried ? "routine fire rate limited" : "routine fire failed", { ...routineFields, status: result.status ?? undefined, reason: result.reason });
@@ -128,6 +128,7 @@ async function fireClaimed(deps: WakeDependencies, fire: StoredFire, routine: St
     httpStatus: result.status,
     reason: result.reason,
     nextAttemptAt: isRetried ? new Date(at.getTime() + (result.retryAfterSeconds ?? DEFAULT_RETRY_AFTER_SECONDS) * 1000) : null,
+    sessionUrl: null,
     at,
   });
 }

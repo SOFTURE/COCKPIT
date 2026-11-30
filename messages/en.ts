@@ -228,6 +228,8 @@ export const en = {
     fireLine: "{routine}: {state}",
     retry: "Retry",
     retryLabel: "Retry waking {name} for issue #{number}",
+    session: "Session",
+    sessionLabel: "Open the session {routine} started",
   },
   routines: {
     title: "Routines",

@@ -30,7 +30,7 @@ function createFakeWebhookProvider(calls: ProviderFireRequest[]): RoutineProvide
     describe: (settings) => settings.address ?? "",
     fire: (request) => {
       calls.push(request);
-      return Promise.resolve({ ok: true, status: 202 });
+      return Promise.resolve({ ok: true, status: 202, sessionId: null, sessionUrl: null });
     },
   };
 }

@@ -138,6 +138,7 @@ describe("buildBroadcastView", () => {
       reason: null,
       attempts: 1,
       nextAttemptAt: null,
+      sessionUrl: null,
       createdAt: at,
       updatedAt: at,
       ...values,

@@ -25,7 +25,7 @@ describe("createRoutinesApi", () => {
   it("posts the text to the trigger's fire URL with exactly the routines API's headers", async () => {
     const { api, calls } = fakeApi(() => new Response(JSON.stringify({ type: "routine_fire" }), { status: 200 }));
 
-    expect(await api.fire(REQUEST)).toEqual({ ok: true, status: 200 });
+    expect(await api.fire(REQUEST)).toEqual({ ok: true, status: 200, sessionId: null, sessionUrl: null });
     expect(calls).toHaveLength(1);
     expect(calls[0]?.url).toBe("https://routines.example.test/v1/claude_code/routines/trig_01Example/fire");
     expect(calls[0]?.init?.method).toBe("POST");
@@ -36,6 +36,42 @@ describe("createRoutinesApi", () => {
       "Content-Type": "application/json",
     });
     expect(JSON.parse(calls[0]?.init?.body as string)).toEqual({ text: "COCKPIT test" });
+  });
+
+  it("returns the session the fire started, as the routines API names it", async () => {
+    const { api } = fakeApi(
+      () =>
+        new Response(
+          JSON.stringify({
+            type: "routine_fire",
+            claude_code_session_id: "session_01Example",
+            claude_code_session_url: "https://claude.example.test/code/session_01Example",
+          }),
+          { status: 200 },
+        ),
+    );
+
+    expect(await api.fire(REQUEST)).toEqual({
+      ok: true,
+      status: 200,
+      sessionId: "session_01Example",
+      sessionUrl: "https://claude.example.test/code/session_01Example",
+    });
+  });
+
+  it("keeps a fire sent with no session when the answer is empty, not JSON, oversized or names no https URL", async () => {
+    const answers = [
+      ["", null],
+      ["not json", null],
+      [JSON.stringify({ claude_code_session_id: "session_01Example", claude_code_session_url: "http://claude.example.test/code/x" }), "session_01Example"],
+      [JSON.stringify({ claude_code_session_id: "session_01Example", claude_code_session_url: "javascript:alert(1)" }), "session_01Example"],
+      [JSON.stringify({ claude_code_session_id: "bad id with spaces", claude_code_session_url: `https://claude.example.test/${"a".repeat(600)}` }), null],
+      [JSON.stringify({ padding: "x".repeat(5000), claude_code_session_id: "session_01Example", claude_code_session_url: "https://claude.example.test/code/s" }), null],
+    ] as const;
+    for (const [body, sessionId] of answers) {
+      const { api } = fakeApi(() => new Response(body, { status: 200 }));
+      expect(await api.fire(REQUEST)).toEqual({ ok: true, status: 200, sessionId, sessionUrl: null });
+    }
   });
 
   it("names a 429 with its retry-after, and the other refusals by their status", async () => {
