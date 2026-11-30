@@ -269,7 +269,9 @@ issue, the entry shows sent, and answering again returns the first answer.
   roadmap in full through the roadmap page's own loader (one read of its file).
 - **Answering:** a token issued with *Allow changes* (or an OAuth grant where you ticked write access) also gets
   `answer_entry` (`project`, `entry`, `text` as `get_inbox` returned them, `answer`: `yes`, `no` or `later`, optional
-  `note`). A read token never sees it. `MCP_ALLOW_WRITES=0` makes every token read only.
+  `note`), `send_broadcast` (`title`, `body`, `projects`, optional `requestId`) and `retry_broadcast_send`
+  (`broadcastId`, `project`: one failed project's send again, as the panel's Retry; a project that already has its
+  issue is refused). A read token never sees them. `MCP_ALLOW_WRITES=0` makes every token read only.
 - The worker prunes expired tokens and grants daily. `MCP_DIAGNOSTICS=1` logs one line per request (no token, body
   or arguments) when a client misbehaves.
 

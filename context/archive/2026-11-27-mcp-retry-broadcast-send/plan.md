@@ -30,6 +30,6 @@
 ### Phase 1: Retry tool
 
 #### Automated
-- [ ] 1.1 Rule: a sent send is refused with `broadcast.send_already_sent`
-- [ ] 1.2 Tool: failed send retried once in CT-42's shape; sent, unknown broadcast, unknown project and read token refused
-- [ ] 1.3 Gates green: typecheck, lint, unit; e2e in PR CI
+- [x] 1.1 Rule: a sent send is refused with `broadcast.send_already_sent` — a03aa29
+- [x] 1.2 Tool: failed send retried once in CT-42's shape; sent, unknown broadcast, unknown project and read token refused — a03aa29
+- [x] 1.3 Gates green: typecheck, lint, unit 1054/1054 (149 files); e2e in PR CI — a03aa29

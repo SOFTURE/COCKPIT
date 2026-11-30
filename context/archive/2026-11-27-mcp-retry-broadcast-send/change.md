@@ -1,11 +1,12 @@
 ---
 change_id: mcp-retry-broadcast-send
 title: "MCP tool `retry_broadcast_send`"
-status: plan_reviewed
+status: archived
 roadmap_item: CT-43
 branch: claude/project-thread-xctol8
 created: 2026-11-27
 updated: 2026-11-30
+archived_at: 2026-11-30
 ---
 
 ## Intent
@@ -44,4 +45,16 @@ Findings gathered while recording it (2026-11-27):
 - A problem found in a SOFTURE package goes to SOFTURE/AI as an issue, never a local workaround.
 
 ## Notes
-- research done, frame skipped: thin tool over an existing rule; outcome not in doubt.
+- research.md, plan.md and the plan review written 2026-11-30; frame skipped: the item is a thin tool over an existing rule.
+
+## Decisions (auto)
+- A project that already has its issue is refused by the rule itself with the new code `broadcast.send_already_sent`
+  (copy in `broadcast.errors`), so the panel and the tool share one rule; the panel never offers that retry.
+- The tool's input is `broadcastId` (a UUID) and `project` (`owner/name`); the answer is that project's send in
+  `get_broadcast`'s shape plus `broadcastId`, read after the retry through the detail page's loader.
+- The retry is not attributed to the calling account, as the panel's Retry is not.
+
+## Done
+- MCP write tool `retry_broadcast_send` (`broadcastId`, `project`) over the panel's `retryBroadcastSend`; answers the
+  project's send as `get_broadcast` shows it, between the untrusted-data markers; refuses a sent project, a project
+  the broadcast did not go to, an unknown broadcast, a malformed name and a read identity; waiting: release
