@@ -1,11 +1,12 @@
 ---
 change_id: cli-e2e-padding-race
 title: "Terminal e2e compares table cells, not column padding"
-status: plan_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-xctol8
 created: 2026-11-30
 updated: 2026-11-30
+archived_at: 2026-11-30
 ---
 
 ## Intent
@@ -27,3 +28,7 @@ runs, so the same row can come out with different padding. Compare the cells ins
 
 ## Notes
 - research and frame skipped: the cause is read from the run log and `renderTable`; one test helper changes.
+
+## Done
+- `e2e/cli.spec.ts` compares the checkout's and the package's overview and inbox lines cell by cell, so another
+  project's wider cell no longer fails the spec under parallel workers.

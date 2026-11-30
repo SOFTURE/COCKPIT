@@ -15,5 +15,5 @@ gap, as `readRow` does) before comparing, so a wider cell in another project's r
 ### Phase 1: Compare cells
 
 #### Automated
-- [ ] 1.1 `linesOf` compares cells, not padding
-- [ ] 1.2 Gates green: typecheck, lint; e2e in PR CI
+- [x] 1.1 `linesOf` compares cells, not padding — ade4f2f
+- [x] 1.2 Gates green: typecheck, lint locally; e2e in PR CI (both runs) — ade4f2f
