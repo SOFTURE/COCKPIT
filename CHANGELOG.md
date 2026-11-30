@@ -7,6 +7,10 @@ notes. This file lists what each version of the app brings.
 
 The terminal: COCKPIT's views from a shell, installable from npm.
 
+- **An assistant reads the broadcasts (CT-42):** two MCP read tools, `list_broadcasts` (newest first, with how each
+  was ordered, who sent it, when and how many projects are sending, sent, done or failed) and `get_broadcast` (each
+  project's send with its issue, the failure and its reason, and the routine fires), from the same data as the
+  broadcast pages.
 - **An answer is done once its issue is closed, whatever its labels:** the scan reads the issue of every answer not
   yet done by its number, so an answer whose issue lost the `cockpit` label, or was created under an older label,
   turns done in the inbox and its history as soon as the issue is closed. Before, such an answer stayed "sent" for

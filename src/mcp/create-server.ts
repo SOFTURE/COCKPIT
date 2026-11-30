@@ -1,10 +1,11 @@
-// The production MCP server: the screens' own loaders, the inbox's answer rule, the roadmap page's promotion and the
-// build info of ops.
+// The production MCP server: the screens' own loaders (broadcasts included), the inbox's answer rule, the roadmap
+// page's promotion and the build info of ops.
 import "server-only";
 import { systemClock } from "@softure-ai/core";
 import { readBuildInfo } from "@softure-ai/ops/server";
 import { getMessages } from "../../messages/index.ts";
 import config from "../../softure.config.ts";
+import { loadBroadcast, loadBroadcasts } from "../broadcast/load-broadcasts.ts";
 import { getDatabase } from "../database.ts";
 import { findReads } from "../../modules/projects/reads.ts";
 import { loadInbox } from "../inbox/load-inbox.ts";
@@ -36,7 +37,7 @@ async function readRoadmap(projectKey: string, slug: string) {
 }
 
 export const createServer = createCockpitServerFactory({
-  reader: { readInbox: loadInbox, readOverview: loadOverview, readProjectStates, readRoadmap },
+  reader: { readInbox: loadInbox, readOverview: loadOverview, readProjectStates, readRoadmap, readBroadcasts: loadBroadcasts, readBroadcast: loadBroadcast },
   answer: async (request) => {
     const { db } = await getDatabase();
     return answerAsAccount({ db, client: getForgeClient(), clock: systemClock, request, wake: await getWakeDependencies() });
