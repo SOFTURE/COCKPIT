@@ -1,0 +1,67 @@
+// What the broadcast read tools answer (CT-42): the broadcast list and one broadcast's per-project state, from the
+// same views the broadcast pages render (no forge call; "done" follows the scan).
+import { err, ok, type Result } from "@softure-ai/core";
+import type { AppMessages } from "../../messages/index.ts";
+import type { BroadcastView, SendView } from "../broadcast/build-broadcast-view.ts";
+import type { IssueWake } from "../routines/wake-view.ts";
+
+export type BroadcastLookupError = "mcp.broadcast_unknown";
+
+export const BROADCAST_LIST_DEFAULT_LIMIT = 20;
+export const BROADCAST_LIST_MAX_LIMIT = 100;
+
+type FailureCopy = AppMessages["broadcast"]["failures"];
+
+/** One broadcast's identity: who ordered it, how, when, and how many of its sends are in each state. */
+function toBroadcastSummary(view: BroadcastView) {
+  return {
+    id: view.id,
+    title: view.title,
+    origin: view.origin,
+    originClient: view.originClient,
+    sentBy: view.sentByName,
+    sentAt: view.createdAt.toISOString(),
+    counts: view.counts,
+  };
+}
+
+function toFiresAnswer(wake: IssueWake | null) {
+  return (wake?.fires ?? []).map((fire) => ({
+    routine: fire.routineName,
+    status: fire.status,
+    httpStatus: fire.httpStatus,
+    reason: fire.reason,
+    at: fire.at.toISOString(),
+    nextAttemptAt: fire.nextAttemptAt?.toISOString() ?? null,
+  }));
+}
+
+function toSendAnswer(send: SendView, failures: FailureCopy) {
+  return {
+    project: send.fullName,
+    state: send.state,
+    issue: send.issueNumber === null ? null : { number: send.issueNumber, url: send.issueUrl },
+    failure: send.failure === null ? null : { code: send.failure, text: failures[send.failure], token: send.failureToken },
+    failedAt: send.failedAt?.toISOString() ?? null,
+    routineFires: toFiresAnswer(send.wake),
+    canRetryFire: send.wake?.canRetry ?? false,
+  };
+}
+
+/** The broadcasts newest first, at most `limit` of them; `total` counts them all. */
+export function toBroadcastListAnswer(views: readonly BroadcastView[], limit: number = BROADCAST_LIST_DEFAULT_LIMIT) {
+  return { total: views.length, broadcasts: views.slice(0, limit).map(toBroadcastSummary) };
+}
+
+/** One broadcast as its detail page shows it: its text and each project's send, with the routine fires. */
+export function toBroadcastAnswer(view: BroadcastView, failures: FailureCopy) {
+  return { ...toBroadcastSummary(view), body: view.body, sends: view.sends.map((send) => toSendAnswer(send, failures)) };
+}
+
+/** The broadcast's answer, or `mcp.broadcast_unknown` when no broadcast has that id. */
+export function findBroadcastAnswer(
+  view: BroadcastView | null,
+  failures: FailureCopy,
+): Result<ReturnType<typeof toBroadcastAnswer>, BroadcastLookupError> {
+  return view === null ? err("mcp.broadcast_unknown") : ok(toBroadcastAnswer(view, failures));
+}
