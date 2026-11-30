@@ -787,6 +787,20 @@ export const en = {
       firing: "Firing: {alerts}",
       openProduction: "Open Production",
       stateNotParsed: "The stored state no longer matches the contract.",
+      repair: {
+        button: "Ask the project to fix it",
+        question: "Ask {project} to fix itself?",
+        hint: "COCKPIT creates one cockpit issue in {project} that lists why it is broken, with the evidence, and fires its routines. The project's coordinator repairs it as the SOFTURE workflow says.",
+        send: "Send",
+        sending: "Sending…",
+        cancel: "Cancel",
+        sentNow: "Repair asked · issue #{number}",
+        alreadySent: "Repair already asked · issue #{number}",
+        errors: {
+          not_broken: "The project is no longer broken. Reload to see it now.",
+          invalid_request: "The request could not be read. Reload and try again.",
+        },
+      },
     },
   },
   drift: {

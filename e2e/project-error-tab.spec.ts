@@ -1,14 +1,17 @@
-import type { Page } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
 import { captureEvidence } from "./capture-evidence.ts";
-import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
+import { addRoutine } from "./add-routine.ts";
+import { expectTouchTarget } from "./expect-touch-target.ts";
+import { FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { holdScanRefresh } from "./hold-scan-refresh.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { submitRepository } from "./submit-repository.ts";
 
 // RP-1: a broken project's page opens on its Error tab, first in the tab bar, naming each reason with its evidence; a
-// healthy project has no Error tab and opens on Waiting. Shares the database with the other specs: it watches
+// healthy project has no Error tab and opens on Waiting. RP-2: the tab's one primary action asks the project to fix
+// itself with one cockpit issue, fires its routines, and then links that issue. Shares the database with the other specs: it watches
 // repositories no other spec uses and looks only at their pages.
 test.describe.configure({ mode: "serial" });
 
@@ -71,4 +74,87 @@ test("a broken project opens on its Error tab with every reason's evidence; a he
   await page.goto(`/projects/${BROKEN}`);
   await expect(page.getByRole("region", { name: "Broken" })).toBeVisible();
   await captureEvidence(page, { name: "01-error-tab", target: (current) => current.locator("main") });
+});
+
+async function listIssues(request: APIRequestContext) {
+  const answer = await request.get(`http://127.0.0.1:${String(FAKE_FORGE_PORT)}/__issues/${BROKEN}`);
+  return (await answer.json()) as { title: string; body: string; labels: string[] }[];
+}
+
+const REPAIR_TITLE = "COCKPIT command: repair the project (CI failed, doctor failing)";
+
+test("one press, after a confirmation, asks the broken project to fix itself once, fires its routine and links the issue", async ({ page, request }) => {
+  await page.goto(`/projects/${BROKEN}?tab=routines`);
+  await submitLogin(page, { copy: authMessages.en, email: OWNER_EMAIL, password: OWNER_PASSWORD });
+  await addRoutine(page, BROKEN, "trig_e2e_error_tab_app");
+  await holdScanRefresh(page);
+
+  await page.goto(`/projects/${BROKEN}`);
+  const card = page.getByRole("region", { name: "Broken" });
+  const button = card.getByRole("button", { name: "Ask the project to fix it" });
+  await expect(button).toBeVisible();
+  // The card's one primary action: at the top right of the card on a wide screen.
+  const title = card.getByRole("heading", { name: "Broken", level: 2 });
+  const [buttonBox, titleBox] = [await button.boundingBox(), await title.boundingBox()];
+  expect(buttonBox !== null && titleBox !== null && buttonBox.x > titleBox.x + titleBox.width && buttonBox.y < titleBox.y + titleBox.height).toBe(true);
+  await captureEvidence(page, { name: "02-repair-button", target: (current) => current.getByRole("region", { name: "Broken" }) });
+
+  await button.click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText(`Ask ${BROKEN} to fix itself?`);
+  await expect(dialog).toContainText(`COCKPIT creates one cockpit issue in ${BROKEN}`);
+  // Cancel sends nothing.
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  expect(await listIssues(request)).toEqual([]);
+
+  await button.click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Send" }).click();
+  await expect(card.getByRole("link", { name: "Repair asked · issue #1" })).toBeVisible();
+
+  const issues = await listIssues(request);
+  expect(issues).toHaveLength(1);
+  expect(issues[0]?.labels).toEqual(["cockpit"]);
+  expect(issues[0]?.title).toBe(REPAIR_TITLE);
+  expect(issues[0]?.body).toContain(`<${RUN_URL}>`);
+  expect(issues[0]?.body).toContain(`<${DOCTOR_URL}>`);
+  expect(issues[0]?.body).toContain('<!-- cockpit-repair: {"reasons":["ci_failed","doctor_failing"]} -->');
+
+  // After a reload the card links the open issue, and no button invites a second one.
+  await page.reload();
+  await expect(card.getByRole("link", { name: "Repair already asked · issue #1" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Ask the project to fix it" })).toHaveCount(0);
+  await captureEvidence(page, { name: "03-repair-asked", target: (current) => current.getByRole("region", { name: "Broken" }) });
+
+  // The routine was fired for the issue, as after any new cockpit issue (CT-10).
+  await page.goto(`/projects/${BROKEN}?tab=routines`);
+  const fired = page.locator("[data-fired-issues]").getByRole("listitem");
+  await expect(fired).toHaveCount(1);
+  await expect(fired.getByRole("link")).toHaveText(`#1 ${REPAIR_TITLE}`);
+  await expect(fired.locator("[data-fired-badge]")).toHaveAttribute("data-fired-badge", "fired");
+  expect(await listIssues(request)).toHaveLength(1);
+});
+
+test.describe("on a 390 px phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("the repair control sits under the card's title at full width, touch-sized, and nothing scrolls sideways", async ({ page }) => {
+    await page.goto(`/projects/${BROKEN}`);
+    await submitLogin(page, { copy: authMessages.en, email: OWNER_EMAIL, password: OWNER_PASSWORD });
+    const card = page.getByRole("region", { name: "Broken" });
+    const link = card.getByRole("link", { name: "Repair already asked · issue #1" });
+    await expectTouchTarget(link);
+    const [linkBox, titleBox, descriptionBox] = [
+      await link.boundingBox(),
+      await card.getByRole("heading", { name: "Broken", level: 2 }).boundingBox(),
+      await card.getByText("Why COCKPIT marks this project broken, with the evidence for each reason.").boundingBox(),
+    ];
+    expect(linkBox !== null && titleBox !== null && descriptionBox !== null).toBe(true);
+    if (linkBox === null || titleBox === null || descriptionBox === null) return;
+    // The title has its own row above its line, and the control comes under both, as wide as the card's text.
+    expect(descriptionBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height - 1);
+    expect(linkBox.y).toBeGreaterThanOrEqual(descriptionBox.y + descriptionBox.height);
+    expect(Math.abs(linkBox.x - titleBox.x)).toBeLessThanOrEqual(2);
+    expect(linkBox.width).toBeGreaterThanOrEqual(descriptionBox.width - 2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
 });

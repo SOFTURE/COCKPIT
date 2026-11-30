@@ -7,6 +7,13 @@ notes. This file lists what each version of the app brings.
 
 The terminal: COCKPIT's views from a shell, installable from npm.
 
+- **A broken project is asked to fix itself (RP-2):** the Error tab's one primary action, "Ask the project to fix
+  it", opens a confirmation and then creates one cockpit issue in that project: it lists each broken reason with its
+  evidence (run, pull request and doctor links, read times, alert names as plain text), asks for a green main branch,
+  a passing doctor and a readable state, names who asked and carries a `cockpit-repair` marker. The project's routines
+  fire for it as after any cockpit issue. While the issue is open the tab links it instead of the button, and a second
+  press finds it rather than creating another. Promote and this button now share one confirm-and-send control, and a
+  card whose action moves under its title on a phone keeps its title and line on rows of their own.
 - **A broken project says why (RP-1):** a broken project's page opens on an "Error" tab, first in the tab bar with
   the number of reasons, that lists each reason with its evidence: the failed CI run with its link and time (and its
   pull request when the run comes from one), the failing doctor with its codes and job link, the failed read with its
