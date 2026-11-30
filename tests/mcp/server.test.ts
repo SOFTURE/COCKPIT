@@ -16,7 +16,16 @@ import { en } from "../../messages/en.ts";
 import { TEST_FORGE_API } from "../support/fake-forge-routes.ts";
 import { createMemoryForge, type MemoryForge } from "../support/memory-forge.ts";
 import { createTestContext, TEST_START, type TestContext } from "../support/test-context.ts";
-import { FIXTURE_FORGE_READS, FIXTURE_READER, FIXTURE_STATES, HOSTILE_OUTCOME, HOSTILE_ROADMAP_TITLE, HOSTILE_TEXT } from "./cockpit-fixture.ts";
+import {
+  FIXTURE_FORGE_READS,
+  FIXTURE_READER,
+  FIXTURE_STATES,
+  HOSTILE_OUTCOME,
+  HOSTILE_ROADMAP_TITLE,
+  HOSTILE_TEXT,
+  MCP_BROADCAST_ID,
+  PANEL_BROADCAST_ID,
+} from "./cockpit-fixture.ts";
 
 const ALPHA = "example-org/alpha-app";
 
@@ -99,13 +108,13 @@ describe("the MCP server", () => {
   it("lists the same tools as the token page's catalog, the answer tool for write access only", async () => {
     await expectToolCatalogMatchesServer(config, createServer);
     const lists = await measureServedToolLists(createServer);
-    expect({ read: lists.read.toolCount, write: lists.write.toolCount }).toEqual({ read: 5, write: 6 });
+    expect({ read: lists.read.toolCount, write: lists.write.toolCount }).toEqual({ read: 7, write: 8 });
   });
 
   it("lists only the read tools to a read token", async () => {
     const result = await readResult(await endpoint(ctx, rpc(token, "tools/list")));
     const tools = result.tools as { name: string; annotations?: { readOnlyHint?: boolean } }[];
-    expect(tools.map((tool) => tool.name).sort()).toEqual(["get_inbox", "get_overview", "get_project", "get_roadmap", "list_roadmaps"]);
+    expect(tools.map((tool) => tool.name).sort()).toEqual(["get_broadcast", "get_inbox", "get_overview", "get_project", "get_roadmap", "list_broadcasts", "list_roadmaps"]);
     expect(tools.every((tool) => tool.annotations?.readOnlyHint === true)).toBe(true);
   });
 
@@ -138,6 +147,46 @@ describe("the MCP server", () => {
     expect(unknown).toMatchObject({ isError: true, content: [{ text: "No watched project has that name. get_overview lists the watched projects." }] });
     const extra = await endpoint(ctx, rpc(token, "tools/call", { name: MCP_TOOL_NAMES.inbox, arguments: { project: "x/y" } }));
     expect(JSON.stringify(await readResult(extra))).toContain("Unknown fields");
+  });
+
+  it("lists the broadcasts newest first, with a limit, between the untrusted-data markers", async () => {
+    const all = readAnswer(await readResult(await endpoint(ctx, rpc(token, "tools/call", { name: MCP_TOOL_NAMES.listBroadcasts, arguments: {} }))));
+    expect(all).toMatchObject({
+      total: 2,
+      broadcasts: [
+        { id: MCP_BROADCAST_ID, origin: "mcp", originClient: "Desk assistant", counts: { sending: 1, sent: 1, done: 1, failed: 1 } },
+        { id: PANEL_BROADCAST_ID, origin: "panel", counts: { sent: 1 } },
+      ],
+    });
+    const one = readAnswer(
+      await readResult(await endpoint(ctx, rpc(token, "tools/call", { name: MCP_TOOL_NAMES.listBroadcasts, arguments: { limit: 1 } }))),
+    ) as { total: number; broadcasts: { id: string }[] };
+    expect({ total: one.total, ids: one.broadcasts.map((broadcast) => broadcast.id) }).toEqual({ total: 2, ids: [MCP_BROADCAST_ID] });
+    const tooMany = await readResult(await endpoint(ctx, rpc(token, "tools/call", { name: MCP_TOOL_NAMES.listBroadcasts, arguments: { limit: 101 } })));
+    expect(tooMany.isError).toBe(true);
+  });
+
+  it("answers one broadcast per project and keeps repository text inside the markers", async () => {
+    const result = await readResult(await endpoint(ctx, rpc(token, "tools/call", { name: MCP_TOOL_NAMES.getBroadcast, arguments: { id: MCP_BROADCAST_ID } })));
+    const [content] = result.content as { text: string }[];
+    expect(content?.text.split(untrustedText.close)).toHaveLength(2);
+    const broadcast = readAnswer(result) as { sends: { project: string; state: string; routineFires: { reason: string | null }[] }[] };
+    expect(broadcast.sends.map((send) => [send.project, send.state])).toEqual([
+      ["example-org/alpha-app", "sent"],
+      ["example-org/beta-app", "done"],
+      ["example-org/delta-app", "sending"],
+      ["example-org/gamma-app", "failed"],
+    ]);
+    const reason = broadcast.sends[0]?.routineFires[1]?.reason ?? "";
+    expect(reason).not.toBe(HOSTILE_TEXT);
+    expect(reason.replace(/‍/g, "")).toBe(HOSTILE_TEXT);
+  });
+
+  it("answers an unknown broadcast id with a tool error that names list_broadcasts", async () => {
+    for (const id of ["9f9f9f9f-0000-4000-8000-000000000000", "not-an-id"]) {
+      const unknown = await readResult(await endpoint(ctx, rpc(token, "tools/call", { name: MCP_TOOL_NAMES.getBroadcast, arguments: { id } })));
+      expect(unknown).toMatchObject({ isError: true, content: [{ text: "No broadcast has that id. list_broadcasts lists the broadcasts." }] });
+    }
   });
 
   it("refuses a request without a token and one with a revoked token, with no data", async () => {
@@ -245,7 +294,7 @@ describe("the MCP server", () => {
     it("lists the answer tool to a write token, marked as a write", async () => {
       const result = await readResult(await endpoint(ctx, rpc(writeToken, "tools/list")));
       const tools = result.tools as { name: string; annotations?: { readOnlyHint?: boolean } }[];
-      expect(tools.map((tool) => tool.name).sort()).toEqual(["answer_entry", "get_inbox", "get_overview", "get_project", "get_roadmap", "list_roadmaps"]);
+      expect(tools.map((tool) => tool.name).sort()).toEqual(["answer_entry", "get_broadcast", "get_inbox", "get_overview", "get_project", "get_roadmap", "list_broadcasts", "list_roadmaps"]);
       expect(tools.find((tool) => tool.name === "answer_entry")?.annotations?.readOnlyHint).toBe(false);
     });
 

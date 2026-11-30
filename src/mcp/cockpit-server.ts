@@ -1,4 +1,4 @@
-// COCKPIT's MCP server: read tools over the overview, the inbox and one project (FR-13), and for a write token or
+// COCKPIT's MCP server: read tools over the overview, the inbox, one project and the broadcasts (FR-13), and for a write token or
 // grant one write tool that answers an entry through the inbox's rule (FR-14). Text from the watched repositories
 // reaches the assistant between untrusted-data markers.
 import type { McpServer } from "@modelcontextprotocol/server";
@@ -14,6 +14,7 @@ import { z } from "zod";
 import { en } from "../../messages/en.ts";
 import type { AppMessages } from "../../messages/index.ts";
 import { createAnswerEntryInput, getAnswerErrorHints, toAnsweredValue, toEntryAnswerRequest, type EntryAnswerer } from "./answer-tool.ts";
+import { BROADCAST_LIST_DEFAULT_LIMIT, BROADCAST_LIST_MAX_LIMIT, findBroadcastAnswer, toBroadcastListAnswer } from "./broadcast-reads.ts";
 import { toInboxAnswer, toOverviewAnswer, toProjectDetailAnswer } from "./answers.ts";
 import type { CockpitReader } from "./cockpit-reader.ts";
 import { findProjectRow, toRoadmapAnswer, toRoadmapListAnswer } from "./roadmap-reads.ts";
@@ -132,6 +133,48 @@ function registerReadTools(server: McpServer, options: { reader: CockpitReader; 
   );
 }
 
+function registerBroadcastReadTools(server: McpServer, options: { reader: CockpitReader; userId: string; messages: AppMessages }): void {
+  const { reader, userId, messages } = options;
+  const { listBroadcasts, getBroadcast } = messages.mcp.tools;
+  server.registerTool(
+    MCP_TOOL_NAMES.listBroadcasts,
+    {
+      title: listBroadcasts.title,
+      description: listBroadcasts.description,
+      inputSchema: z.object({
+        limit: z.number().int().min(1).max(BROADCAST_LIST_MAX_LIMIT).optional().describe(listBroadcasts.limitInput),
+      }),
+      annotations: READ_ONLY,
+    },
+    ({ limit }) =>
+      runLoggedTool(
+        MCP_TOOL_NAMES.listBroadcasts,
+        userId,
+        async () => wrapAnswer(toBroadcastListAnswer(await reader.readBroadcasts(), limit ?? BROADCAST_LIST_DEFAULT_LIMIT)),
+        { label: MCP_TOOL_NAMES.listBroadcasts },
+      ),
+  );
+  server.registerTool(
+    MCP_TOOL_NAMES.getBroadcast,
+    {
+      title: getBroadcast.title,
+      description: getBroadcast.description,
+      inputSchema: z.object({ id: z.string().trim().min(1).max(100).describe(getBroadcast.idInput) }),
+      annotations: READ_ONLY,
+    },
+    ({ id }) =>
+      runLoggedTool(
+        MCP_TOOL_NAMES.getBroadcast,
+        userId,
+        async () => {
+          const answer = findBroadcastAnswer(await reader.readBroadcast(id), messages.broadcast.failures);
+          return answer.ok ? { ok: true as const, value: wrapAnswer(answer.value) } : answer;
+        },
+        { label: MCP_TOOL_NAMES.getBroadcast, hints: { "mcp.broadcast_unknown": messages.mcp.errors.broadcastUnknown } },
+      ),
+  );
+}
+
 function registerRoadmapTools(server: McpServer, options: { reader: CockpitReader; userId: string; copy: McpCopy; appOrigin: string }): void {
   const { reader, userId, copy, appOrigin } = options;
   const listCopy = copy.tools.listRoadmaps;
@@ -227,6 +270,7 @@ export function createCockpitServerFactory(options: CockpitServerOptions): Versi
     ...(buildInfo === undefined ? {} : { serverInfoTool: { buildInfo, tools: true } }),
     registerTools: (server, { userId, canWrite }) => {
       registerReadTools(server, { reader, userId, copy });
+      registerBroadcastReadTools(server, { reader, userId, messages });
       registerRoadmapTools(server, { reader, userId, copy, appOrigin });
       if (canWrite) {
         registerAnswerTool(server, { reader, answer, userId, messages });
