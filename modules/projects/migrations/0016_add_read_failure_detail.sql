@@ -3,5 +3,5 @@
 -- succeeded or there is nothing more to say; every read overwrites it, so a good read clears it. Reads stored before
 -- this migration have no detail.
 -- Rollback: ALTER TABLE projects.reads DROP COLUMN failure_detail; then
---   DELETE FROM softure.migrations WHERE module = 'projects' AND version = 15;
+--   DELETE FROM softure.migrations WHERE module = 'projects' AND version = 16;
 ALTER TABLE reads ADD COLUMN failure_detail jsonb;

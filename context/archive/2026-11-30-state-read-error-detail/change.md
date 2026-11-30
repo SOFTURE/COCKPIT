@@ -70,5 +70,5 @@ Findings gathered while recording the roadmap (2026-11-30, master 00a4597):
 
 ## Done
 - An unreadable state names exactly what failed: the read stores the first contract mismatches or the forge's HTTP
-  status and failure kind (migration `0015`), shown on the Error tab's `state_unreadable` row and in the repair issue;
+  status and failure kind (migration `0016`), shown on the Error tab's `state_unreadable` row and in the repair issue;
   a later good read clears it; waiting: release

@@ -1,11 +1,11 @@
-// Migration projects/0015 (RP-3): a read can name exactly what failed; reads stored before it name nothing.
+// Migration projects/0016 (RP-3): a read can name exactly what failed; reads stored before it name nothing.
 import { readFile } from "node:fs/promises";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { insertRepository } from "../../modules/projects/queries.ts";
 import { findReads, recordRead } from "../../modules/projects/reads.ts";
 import { createTestContext, TEST_START, type TestContext } from "../support/test-context.ts";
 
-const MIGRATION = new URL("../../modules/projects/migrations/0015_add_read_failure_detail.sql", import.meta.url);
+const MIGRATION = new URL("../../modules/projects/migrations/0016_add_read_failure_detail.sql", import.meta.url);
 const KEY = "example-org/alpha-app";
 
 /** The rollback the migration's header gives, run as written there. */
@@ -15,7 +15,7 @@ async function readRollback(): Promise<string> {
   return line.slice("-- Rollback:".length).replace(/; then$/, ";");
 }
 
-describe("migration projects/0015: read failure detail", () => {
+describe("migration projects/0016: read failure detail", () => {
   let context: TestContext;
 
   beforeEach(async () => {
@@ -27,7 +27,7 @@ describe("migration projects/0015: read failure detail", () => {
     await context.database.close();
   });
 
-  it("rolls back to the 0014 shape, then reads an old failed read with no detail", async () => {
+  it("rolls back to the 0015 shape, then reads an old failed read with no detail", async () => {
     const client = context.database.client;
     await client.exec(await readRollback());
     await client.query(

@@ -3,7 +3,7 @@
 ## Approach
 1. `parseProjectState` keeps the first 10 zod issues as `path: message` lines (path as `a.b[3].c`, each line at most
    200 characters) on its `state.invalid` error value.
-2. Migration `modules/projects/migrations/0015_add_read_failure_detail.sql`: `ALTER TABLE reads ADD COLUMN
+2. Migration `modules/projects/migrations/0016_add_read_failure_detail.sql`: `ALTER TABLE reads ADD COLUMN
    failure_detail jsonb` (rollback in its header). Drizzle `reads.failureDetail`.
 3. `modules/projects/reads.ts`: `ReadFailureDetail` (zod schema + type), `failureDetail` on `RecordReadInput` and
    `ProjectRead`; `recordRead` always overwrites it (null clears); `findReads` narrows it (anything else → null).
@@ -19,7 +19,7 @@
 
 ## Phase 1: Store and show the detail
 - Files: `src/state/state-schema.ts`, `src/scan/scan-projects.ts`, `modules/projects/{reads,schema}.ts`,
-  `modules/projects/migrations/0015_add_read_failure_detail.sql`, `src/project-page/{build-project-page,
+  `modules/projects/migrations/0016_add_read_failure_detail.sql`, `src/project-page/{build-project-page,
   project-page-sections}.ts(x)`, `src/forge/issues.ts`, `messages/{en,pl}.ts`, `tests/**`, `e2e/**`.
 - Mode: TDD for the parser, the scan and the issue format; view test after the component.
 - Done when: a fixture with two bad fields gives both paths in order; the cap of 10 and the length cap; a forge 403
@@ -36,7 +36,7 @@
 
 #### Automated
 - [x] 1.1 Parser keeps the mismatches: two paths in order, the cap of 10, the length cap — b1f3463
-- [x] 1.2 Migration 0015 and storage: old rows read null, a 403 stores its status, a good read clears it — b1f3463
+- [x] 1.2 Migration 0016 and storage: old rows read null, a 403 stores its status, a good read clears it — b1f3463
 - [x] 1.3 Error tab and repair issue show the detail exactly; an instruction stays text — b1f3463
 - [x] 1.4 E2e: the Error tab of a project with an invalid state lists its mismatches — b1f3463
 - [x] 1.5 Gates green: typecheck, lint, unit, e2e: unit 1115/1115 (155 files), e2e 137/137 locally — b1f3463

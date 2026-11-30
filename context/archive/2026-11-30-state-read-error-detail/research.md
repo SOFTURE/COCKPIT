@@ -19,8 +19,8 @@ Master 8b332c4, 2026-11-30.
   `ReadFailureDetails` (`src/project-page/project-page-sections.tsx`) shows it in the Error tab's `state_unreadable`
   row (RP-1); `formatRepairIssue` (`src/forge/issues.ts`) prints it in the repair issue (RP-2), with `toCode` already
   turning outside text into a safe inline code span.
-- Migrations: the last on master is `0014_add_broadcast_origin.sql` (CT-40). No open pull request or pushed branch
-  adds a migration (checked 2026-11-30 13:15Z), so this change takes `0015`.
+- Migrations: the last on master is `0014_add_broadcast_origin.sql` (CT-40). `fire-shows-its-session` (PR #192)
+  took `0015` while this change ran, so this change takes `0016` (renumbered after merging master).
 
 ## Decisions
 - Detail shape (stored as `reads.failure_detail jsonb NULL`, narrowed with zod on the way out):
