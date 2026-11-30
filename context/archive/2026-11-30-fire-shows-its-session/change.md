@@ -1,11 +1,12 @@
 ---
 change_id: fire-shows-its-session
 title: "A routine fire shows the session it started, and Promote shows its fires"
-status: plan_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-2v7qv0
 created: 2026-11-30
 updated: 2026-11-30
+archived_at: 2026-11-30
 ---
 
 ## Intent
@@ -36,3 +37,11 @@ be checked with one click instead of reading server logs.
   project's chat session is intended (the owner, 2026-11-30); the lost delivery is the platform's, so COCKPIT's side
   is visibility only.
 - Not a roadmap item: an ad-hoc fix from the owner's report (`roadmap_item: null`).
+
+## Decisions (auto)
+- Item rows show no fires (CT-25 row layout); the whole roadmap's promotion shows its fires and Retry in the header.
+- The session URL comes from the routines API's answer (`claude_code_session_url`), https only, at most 500 characters.
+
+## Done
+- Every routine fire that went through links the session it started ("Session"), in the inbox, on broadcasts and on
+  the Routines tab; the roadmap page shows the whole roadmap's promotion fires with Retry; waiting: release
