@@ -144,7 +144,8 @@ test("a workflow broadcast dispatches the workflow once per project, with no iss
     await expectResultBadge(page, row, { attribute: ["data-send-state", "dispatched"], tone: "muted", word: "Dispatched" });
     await expect(row.locator("[data-send-dispatch]")).toContainText("Dispatched on main");
     await expect(row.getByRole("link", { name: "Open the run" })).toHaveAttribute("href", `http://127.0.0.1:${String(FAKE_FORGE_PORT)}/${name}/actions/runs/7000`);
-    // The dispatch's answer named the run; until a scan reads it, it is queued.
+    // The dispatch's answer named the run; the fake forge keeps it queued until the next test starts it, so a scan
+    // another worker runs meanwhile reads it as queued too.
     await expectResultBadge(page, row, { attribute: ["data-dispatch-run", "queued"], tone: "muted", word: "Queued" });
     expect(await dispatches(request, name)).toEqual([{ workflow: "quality.yml", ref: "main", inputs: sentInputs[name], runId: 7000 }]);
     expect(await createdIssues(request, name)).toEqual([]);
@@ -165,6 +166,10 @@ test("a workflow broadcast dispatches the workflow once per project, with no iss
 
 test("the scan shows each dispatch's run: running, then its conclusion once the run finished", async ({ page, request }) => {
   expect(detailPath).toMatch(/^\/broadcast\/[0-9a-f-]{36}$/);
+  for (const name of ["example-org/relay-app", "example-org/relay-web"]) {
+    const start = await request.post(`http://127.0.0.1:${String(FAKE_FORGE_PORT)}/__runs/${name}/7000`, { data: { status: "in_progress" } });
+    expect(start.ok()).toBe(true);
+  }
   await signIn(page, "/scan-status");
   await scanUntil(page, detailPath, async () => {
     for (const name of ["example-org/relay-app", "example-org/relay-web"]) {
