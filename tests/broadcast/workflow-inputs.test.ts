@@ -1,34 +1,100 @@
-// WD-1: the inputs of a workflow broadcast, one key=value per line.
+// WD-2: the typed input fields of the chosen workflow (the union across the picked projects), the submitted values'
+// check before any dispatch, and the inputs one project gets.
 import { describe, expect, it } from "vitest";
-import { formatWorkflowInputs, parseWorkflowInputs } from "../../src/broadcast/workflow-inputs.ts";
+import type { WorkflowInputDefinition } from "../../src/forge/workflow-definition.ts";
+import type { ProjectWorkflows } from "../../src/broadcast/workflow-choices.ts";
+import { checkWorkflowInputs, getSubmittedInputs, getWorkflowInputFields, pickDeclaredInputs } from "../../src/broadcast/workflow-inputs.ts";
 
-describe("parseWorkflowInputs", () => {
-  it("reads nothing from empty text", () => {
-    expect(parseWorkflowInputs("")).toEqual({ ok: true, value: {} });
-    expect(parseWorkflowInputs("\n  \n")).toEqual({ ok: true, value: {} });
+const PATH = ".github/workflows/quality.yml";
+
+function input(key: string, fields: Partial<WorkflowInputDefinition> = {}): WorkflowInputDefinition {
+  return { key, type: "string", required: false, default: null, description: null, options: [], ...fields };
+}
+
+function project(key: string, inputs: WorkflowInputDefinition[] | null): ProjectWorkflows {
+  return {
+    key,
+    fullName: `example-org/${key}`,
+    workflows: [{ path: PATH, name: "Quality review", definition: inputs === null ? { kind: "not_dispatchable" } : { kind: "dispatchable", inputs } }],
+  };
+}
+
+const PROJECTS = [
+  project("alpha-app", [input("scope", { required: true, default: "all" }), input("dry_run", { type: "boolean", default: "false" })]),
+  project("beta-app", [input("scope", { description: "differs here" }), input("level", { type: "choice", options: ["low", "high"], required: true })]),
+  project("gamma-app", null),
+];
+const ALL = new Set(["alpha-app", "beta-app", "gamma-app"]);
+
+describe("getWorkflowInputFields", () => {
+  it("shows the union across the picked projects, the first definition holding, required when any requires it", () => {
+    const fields = getWorkflowInputFields(PROJECTS, ALL, PATH);
+    expect(fields.map((field) => [field.key, field.type, field.required, field.default, field.description, field.missingIn])).toEqual([
+      ["scope", "string", true, "all", null, []],
+      ["dry_run", "boolean", false, "false", null, ["example-org/beta-app"]],
+      ["level", "choice", true, null, null, ["example-org/alpha-app"]],
+    ]);
   });
 
-  it("skips blank lines and keeps an = inside a value", () => {
-    expect(parseWorkflowInputs("scope=all\n\n  query = a=b \r\nempty=")).toEqual({ ok: true, value: { scope: "all", query: "a=b", empty: "" } });
+  it("uses only the picked projects that can dispatch the workflow", () => {
+    expect(getWorkflowInputFields(PROJECTS, new Set(["alpha-app", "gamma-app"]), PATH).map((field) => [field.key, field.missingIn])).toEqual([
+      ["scope", []],
+      ["dry_run", []],
+    ]);
+    expect(getWorkflowInputFields(PROJECTS, new Set(), PATH)).toEqual([]);
+  });
+});
+
+describe("checkWorkflowInputs", () => {
+  const fields = getWorkflowInputFields([...PROJECTS, project("delta-app", [input("depth", { type: "number" })])], new Set([...ALL, "delta-app"]), PATH);
+
+  it("keeps filled values and leaves empty optional ones out", () => {
+    expect(checkWorkflowInputs(fields, { scope: "docs", dry_run: "true", level: "high", depth: "" })).toEqual({
+      ok: true,
+      value: { scope: "docs", dry_run: "true", level: "high" },
+    });
   });
 
-  it("refuses a line without a key, naming its line", () => {
-    expect(parseWorkflowInputs("scope=all\njust text")).toEqual({ ok: false, error: { kind: "invalid_line", line: 2 } });
-    expect(parseWorkflowInputs("=value")).toEqual({ ok: false, error: { kind: "invalid_line", line: 1 } });
-    expect(parseWorkflowInputs("two words=x")).toEqual({ ok: false, error: { kind: "invalid_line", line: 1 } });
+  it("refuses a missing required input", () => {
+    expect(checkWorkflowInputs(fields, { scope: " ", level: "low" })).toEqual({ ok: false, error: { kind: "required", key: "scope" } });
+    expect(checkWorkflowInputs(fields, { scope: "all" })).toEqual({ ok: false, error: { kind: "required", key: "level" } });
   });
 
-  it("refuses a duplicate key", () => {
-    expect(parseWorkflowInputs("scope=all\nscope=some")).toEqual({ ok: false, error: { kind: "duplicate_key", key: "scope" } });
+  it("refuses a choice outside its options, a boolean other than true or false, and a number that is not one", () => {
+    expect(checkWorkflowInputs(fields, { scope: "all", level: "medium" })).toEqual({ ok: false, error: { kind: "not_option", key: "level" } });
+    expect(checkWorkflowInputs(fields, { scope: "all", level: "low", dry_run: "yes" })).toEqual({ ok: false, error: { kind: "not_boolean", key: "dry_run" } });
+    expect(checkWorkflowInputs(fields, { scope: "all", level: "low", depth: "three" })).toEqual({ ok: false, error: { kind: "not_number", key: "depth" } });
   });
 
-  it("takes 10 inputs and refuses 11", () => {
-    const lines = (count: number) => Array.from({ length: count }, (_, index) => `k${String(index)}=v`).join("\n");
-    expect(parseWorkflowInputs(lines(10)).ok).toBe(true);
-    expect(parseWorkflowInputs(lines(11))).toEqual({ ok: false, error: { kind: "too_many" } });
+  it("refuses a key no project declares and a value that is too long", () => {
+    expect(checkWorkflowInputs(fields, { scope: "all", level: "low", extra: "x" })).toEqual({ ok: false, error: { kind: "unknown", key: "extra" } });
+    expect(checkWorkflowInputs(fields, { scope: "a".repeat(1001), level: "low" })).toEqual({ ok: false, error: { kind: "too_long", key: "scope" } });
   });
 
-  it("formats the inputs back as lines", () => {
-    expect(formatWorkflowInputs({ scope: "all", query: "a=b" })).toBe("scope=all\nquery=a=b");
+  it("refuses more than 10 filled inputs", () => {
+    const many = Array.from({ length: 11 }, (_, index) => input(`in_${String(index)}`));
+    const manyFields = getWorkflowInputFields([project("alpha-app", many)], new Set(["alpha-app"]), PATH);
+    expect(checkWorkflowInputs(manyFields, Object.fromEntries(many.map((entry) => [entry.key, "x"])))).toEqual({ ok: false, error: { kind: "too_many" } });
+  });
+});
+
+describe("getSubmittedInputs", () => {
+  it("reads the input.<key> fields of a form and nothing else", () => {
+    const form = new FormData();
+    form.set("title", "Weekly");
+    form.set("input.scope", "all");
+    form.set("input.dry_run", "false");
+    expect(getSubmittedInputs(form.entries())).toEqual({ scope: "all", dry_run: "false" });
+  });
+});
+
+describe("pickDeclaredInputs", () => {
+  it("keeps only the inputs the project's file declares", () => {
+    expect(pickDeclaredInputs({ kind: "dispatchable", inputs: [input("scope")] }, { scope: "all", dry_run: "true" })).toEqual({ scope: "all" });
+  });
+
+  it("keeps every input when the file could not be read or does not take a dispatch", () => {
+    expect(pickDeclaredInputs(null, { scope: "all" })).toEqual({ scope: "all" });
+    expect(pickDeclaredInputs({ kind: "invalid" }, { scope: "all" })).toEqual({ scope: "all" });
   });
 });

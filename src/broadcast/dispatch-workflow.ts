@@ -1,13 +1,15 @@
 // One project's send of a workflow broadcast (WD-1): the send is already held (claimed, or taken over from a failed or
 // stale state), so this dispatches the picked workflow on the project's default branch and records the outcome. A
 // dispatch is not looked up afterwards as an issue is: a stale send (its request died, so its dispatch may have run)
-// is marked `dispatch_unknown` and never dispatched again by itself; the owner's Retry decides.
+// is marked `dispatch_unknown` and never dispatched again by itself; the owner's Retry decides. A project gets only the
+// inputs its own file declares (WD-2).
 import { err, ok, type Clock, type Result } from "@softure-ai/core";
 import { createLogger } from "@softure-ai/observability";
 import type { Queryable } from "@softure-ai/db";
 import { markSendDispatched, markSendFailed, type BroadcastWorkflow } from "../../modules/projects/broadcasts.ts";
 import type { ForgeClient, ForgeWriteFailure } from "../forge/client.ts";
-import { getWorkflowFile } from "../forge/workflows.ts";
+import { getWorkflowFile, readWorkflowDefinition } from "../forge/workflows.ts";
+import { pickDeclaredInputs } from "./workflow-inputs.ts";
 import { toSendFailure, type BroadcastErrorCode, type HeldSend, type Project, type SendFailure, type SendOutcome } from "./send-broadcast.ts";
 
 const logger = createLogger("broadcast");
@@ -61,7 +63,10 @@ export async function dispatchHeldSend(input: DispatchHeldSendInput): Promise<Re
     }
     ref = repository.value.default_branch;
   }
-  const dispatched = await client.dispatchWorkflow(owner, name, { workflowFile: getWorkflowFile(workflow.path), ref, inputs: workflow.inputs });
+  // Only the inputs this project's file declares (WD-2); a file COCKPIT cannot read gets them all and the forge decides.
+  const definition = await readWorkflowDefinition(client, owner, name, workflow.path);
+  const inputs = pickDeclaredInputs(definition.ok ? definition.value : null, workflow.inputs);
+  const dispatched = await client.dispatchWorkflow(owner, name, { workflowFile: getWorkflowFile(workflow.path), ref, inputs });
   if (!dispatched.ok) {
     return recordFailed(toDispatchFailure(dispatched), dispatched);
   }

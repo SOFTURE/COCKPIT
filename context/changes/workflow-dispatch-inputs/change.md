@@ -1,9 +1,9 @@
 ---
 change_id: workflow-dispatch-inputs
 title: "The form offers only runnable workflows, with typed inputs"
-status: new
+status: plan_reviewed
 roadmap_item: WD-2
-branch: null
+branch: claude/project-thread-dha7i5
 created: 2026-11-30
 updated: 2026-11-30
 ---

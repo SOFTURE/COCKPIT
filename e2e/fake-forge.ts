@@ -32,6 +32,29 @@ import {
 } from "./fixtures.ts";
 
 const QUALITY_WORKFLOW = { path: ".github/workflows/quality.yml", name: "Quality review" } as const;
+const NIGHTLY_WORKFLOW = { path: ".github/workflows/nightly.yml", name: "Nightly" } as const;
+
+/** The quality review's file (WD-2): a required text input with a default, a required choice, and an optional boolean. */
+function qualityWorkflowFile({ hasDryRun }: { readonly hasDryRun: boolean }): string {
+  return [
+    "name: Quality review",
+    "on:",
+    "  workflow_dispatch:",
+    "    inputs:",
+    "      scope:",
+    "        description: What the review covers",
+    "        required: true",
+    "        default: all",
+    "      level:",
+    "        description: How deep to look",
+    "        type: choice",
+    "        required: true",
+    "        options: [quick, thorough]",
+    ...(hasDryRun ? ["      dry_run:", "        type: boolean", "        default: false"] : []),
+    "jobs: {}",
+    "",
+  ].join("\n");
+}
 
 interface FakeRepository {
   readonly fullName: string;
@@ -938,10 +961,30 @@ const FAKE_REPOSITORIES: readonly FakeRepository[] = [
   { fullName: "example-org/herald-app", hasState: true, refused: {} },
   { fullName: "example-org/herald-web", hasState: true, refused: {} },
   { fullName: "example-org/herald-docs", hasState: true, refused: {}, issueLabels: [] },
-  // A workflow broadcast (WD-1): two projects dispatch the quality review, the third turns every dispatch down.
-  { fullName: "example-org/relay-app", hasState: true, refused: {}, workflows: [QUALITY_WORKFLOW, { path: ".github/workflows/deploy.yml", name: "Deploy" }] },
-  { fullName: "example-org/relay-web", hasState: true, refused: {}, workflows: [QUALITY_WORKFLOW] },
-  { fullName: "example-org/relay-docs", hasState: true, refused: {}, workflows: [QUALITY_WORKFLOW], rejectsDispatch: true },
+  // A workflow broadcast (WD-1): two projects dispatch the quality review, the third turns every dispatch down. Their
+  // files (WD-2): the quality review takes typed inputs (relay-web lacks `dry_run`), the nightly run is only in
+  // relay-app, the deploy cannot be run by hand and the lint file does not parse.
+  {
+    fullName: "example-org/relay-app",
+    hasState: true,
+    refused: {},
+    workflows: [QUALITY_WORKFLOW, NIGHTLY_WORKFLOW, { path: ".github/workflows/deploy.yml", name: "Deploy" }, { path: ".github/workflows/lint.yml", name: "Lint" }],
+    files: {
+      [QUALITY_WORKFLOW.path]: qualityWorkflowFile({ hasDryRun: true }),
+      [NIGHTLY_WORKFLOW.path]: "name: Nightly\non: [schedule, workflow_dispatch]\njobs: {}\n",
+      ".github/workflows/deploy.yml": "name: Deploy\non:\n  push:\n    branches: [main]\njobs: {}\n",
+      ".github/workflows/lint.yml": "name: Lint\non: [push\njobs: : :\n",
+    },
+  },
+  { fullName: "example-org/relay-web", hasState: true, refused: {}, workflows: [QUALITY_WORKFLOW], files: { [QUALITY_WORKFLOW.path]: qualityWorkflowFile({ hasDryRun: false }) } },
+  {
+    fullName: "example-org/relay-docs",
+    hasState: true,
+    refused: {},
+    workflows: [QUALITY_WORKFLOW],
+    files: { [QUALITY_WORKFLOW.path]: qualityWorkflowFile({ hasDryRun: true }) },
+    rejectsDispatch: true,
+  },
   { fullName: "example-org/beta-app", hasState: false, refused: {} },
   { fullName: "example-org/gamma-app", hasState: true, refused: { "/contents/context/state.json": "contents=read" } },
   { fullName: "example-org/delta-app", hasState: true, refused: { "/actions/runs": "actions=read" } },
