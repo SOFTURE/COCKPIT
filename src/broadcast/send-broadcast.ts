@@ -42,7 +42,8 @@ export type BroadcastErrorCode =
   | "broadcast.no_projects"
   | "broadcast.project_not_watched"
   | "broadcast.not_found"
-  | "broadcast.send_not_found";
+  | "broadcast.send_not_found"
+  | "broadcast.send_already_sent";
 
 /** Why one project's send failed; the page names each and offers a retry. */
 export type SendFailure = "label_missing" | "forge_refused" | "forge_unauthorized" | "forge_rate_limited" | "forge_unavailable";
@@ -81,7 +82,7 @@ interface Project {
   readonly fullName: string;
 }
 
-type SendOutcome = "sent" | "failed" | "in_progress";
+export type SendOutcome = "sent" | "failed" | "in_progress";
 
 function toSendFailure(failure: ForgeReadFailure): SendFailure {
   switch (failure.kind) {
@@ -315,7 +316,7 @@ export async function sendBroadcast(input: SendBroadcastInput): Promise<Result<{
   return ok({ id: saved.value.id });
 }
 
-/** Sends a failed (or stale) send of a broadcast again; a sent one stays as it is. */
+/** Sends a failed (or stale) send of a broadcast again; a sent one is refused and stays as it is. */
 export async function retryBroadcastSend(input: RetrySendInput): Promise<Result<SendOutcome, BroadcastErrorCode>> {
   const { db, client, clock } = input;
   if (client === null) {
@@ -331,6 +332,9 @@ export async function retryBroadcastSend(input: RetrySendInput): Promise<Result<
   const send = sends.value.find((candidate) => candidate.repositoryKey === input.repositoryKey);
   if (send === undefined) {
     return err("broadcast.send_not_found");
+  }
+  if (send.status === "sent") {
+    return err("broadcast.send_already_sent");
   }
   // The send keeps the project's name from when it was sent, so a retry still reaches it after it left the list.
   return sendToProject(db, client, clock, broadcast.value, { key: send.repositoryKey, fullName: send.fullName }, input.wake ?? null);

@@ -1,7 +1,8 @@
 // COCKPIT's MCP server: read tools over the overview, the inbox, one project and the broadcasts (FR-13), and for a
 // write token or grant the write tools: answering an entry through the inbox's rule (FR-14), sending a broadcast
-// through the panel's rule (CT-41) and promoting a roadmap through the roadmap page's rule (CT-45). Text from the
-// watched repositories reaches the assistant between untrusted-data markers.
+// through the panel's rule (CT-41), retrying one project's failed send through the panel's Retry (CT-43) and
+// promoting a roadmap through the roadmap page's rule (CT-45). Text from the watched repositories reaches the
+// assistant between untrusted-data markers.
 import type { McpServer } from "@modelcontextprotocol/server";
 import {
   createMcpServerFactory,
@@ -15,8 +16,17 @@ import { z } from "zod";
 import { en } from "../../messages/en.ts";
 import type { AppMessages } from "../../messages/index.ts";
 import { createAnswerEntryInput, getAnswerErrorHints, toAnsweredValue, toEntryAnswerRequest, type EntryAnswerer } from "./answer-tool.ts";
-import { BROADCAST_LIST_DEFAULT_LIMIT, BROADCAST_LIST_MAX_LIMIT, findBroadcastAnswer, toBroadcastListAnswer } from "./broadcast-reads.ts";
-import { createSendBroadcastInput, getBroadcastErrorHints, toBroadcastRequest, toBroadcastSentValue, type BroadcastSender } from "./broadcast-tool.ts";
+import { BROADCAST_LIST_DEFAULT_LIMIT, BROADCAST_LIST_MAX_LIMIT, findBroadcastAnswer, findSendAnswer, toBroadcastListAnswer } from "./broadcast-reads.ts";
+import {
+  createRetryBroadcastSendInput,
+  createSendBroadcastInput,
+  getBroadcastErrorHints,
+  toBroadcastRequest,
+  toBroadcastSentValue,
+  toRetryRequest,
+  type BroadcastRetrier,
+  type BroadcastSender,
+} from "./broadcast-tool.ts";
 import { toInboxAnswer, toOverviewAnswer, toProjectDetailAnswer } from "./answers.ts";
 import type { CockpitReader } from "./cockpit-reader.ts";
 import { createPromoteRoadmapInput, getPromoteErrorHints, toPromotedAnswer, type RoadmapPromoter } from "./roadmap-promote-tool.ts";
@@ -31,6 +41,8 @@ export interface CockpitServerOptions {
   readonly promote: RoadmapPromoter;
   /** The panel's broadcast rule with the database, the forge, the clock and the wake wired; only for a write identity. */
   readonly send: BroadcastSender;
+  /** The panel's retry rule with the database, the forge, the clock and the wake wired; only for a write identity (CT-43). */
+  readonly retry: BroadcastRetrier;
   /** Adds `get_server_info` with the served tool contract; production passes the build info of ops. */
   readonly buildInfo?: () => McpBuildInfo | Promise<McpBuildInfo>;
   /** The app's copy in its locale; English by default. */
@@ -296,6 +308,45 @@ function registerSendBroadcastTool(
   );
 }
 
+function registerRetryBroadcastSendTool(
+  server: McpServer,
+  options: { reader: CockpitReader; retry: BroadcastRetrier; userId: string; messages: AppMessages },
+): void {
+  const { reader, retry, userId, messages } = options;
+  const tool = messages.mcp.tools.retryBroadcastSend;
+  server.registerTool(
+    MCP_TOOL_NAMES.retryBroadcastSend,
+    // A project that already has its issue is refused, so a repeat never creates a second one; it writes to the forge.
+    { title: tool.title, description: tool.description, inputSchema: createRetryBroadcastSendInput(tool), annotations: ANSWER_HINTS },
+    (input) =>
+      runLoggedTool(
+        MCP_TOOL_NAMES.retryBroadcastSend,
+        userId,
+        async () => {
+          const request = toRetryRequest(input);
+          if (!request.ok) {
+            return request;
+          }
+          const retried = await retry(request.value);
+          if (!retried.ok) {
+            return retried;
+          }
+          // The project's send as get_broadcast shows it, read after the retry through the detail page's loader.
+          const answer = findSendAnswer(await reader.readBroadcast(request.value.broadcastId), request.value.repositoryKey, messages.broadcast.failures);
+          return answer.ok ? { ok: true as const, value: wrapAnswer(answer.value) } : answer;
+        },
+        {
+          label: MCP_TOOL_NAMES.retryBroadcastSend,
+          hints: {
+            ...getProjectHints(messages.mcp),
+            ...getBroadcastErrorHints(messages.broadcast.errors),
+            "mcp.broadcast_unknown": messages.mcp.errors.broadcastUnknown,
+          },
+        },
+      ),
+  );
+}
+
 function registerPromoteTool(server: McpServer, options: { reader: CockpitReader; promote: RoadmapPromoter; userId: string; messages: AppMessages }): void {
   const { reader, promote, userId, messages } = options;
   const tool = messages.mcp.tools.promoteRoadmap;
@@ -324,7 +375,7 @@ function registerPromoteTool(server: McpServer, options: { reader: CockpitReader
 
 /** The factory the endpoint calls once per request: every token gets the read tools, a write token also the writes. */
 export function createCockpitServerFactory(options: CockpitServerOptions): VersionedMcpServerFactory {
-  const { reader, answer, send, promote, buildInfo, messages = en, appOrigin = DEFAULT_APP_ORIGIN } = options;
+  const { reader, answer, send, retry, promote, buildInfo, messages = en, appOrigin = DEFAULT_APP_ORIGIN } = options;
   const copy = messages.mcp;
   return createMcpServerFactory({
     name: MCP_SERVER_NAME,
@@ -339,6 +390,7 @@ export function createCockpitServerFactory(options: CockpitServerOptions): Versi
       if (canWrite) {
         registerAnswerTool(server, { reader, answer, userId, messages });
         registerSendBroadcastTool(server, { send, userId, clientName: clientName ?? null, appOrigin, messages });
+        registerRetryBroadcastSendTool(server, { reader, retry, userId, messages });
         registerPromoteTool(server, { reader, promote, userId, messages });
       }
     },

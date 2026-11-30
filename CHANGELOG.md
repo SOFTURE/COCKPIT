@@ -7,6 +7,10 @@ notes. This file lists what each version of the app brings.
 
 The terminal: COCKPIT's views from a shell, installable from npm.
 
+- **An assistant retries a failed broadcast send (CT-43):** the MCP write tool `retry_broadcast_send` sends a
+  broadcast again to one project whose send failed, through the panel's own Retry rule, and answers that project's
+  send as `get_broadcast` shows it. A project that already has its issue is refused, so a retry never creates a second
+  issue.
 - **An assistant reads the broadcasts (CT-42):** two MCP read tools, `list_broadcasts` (newest first, with how each
   was ordered, who sent it, when and how many projects are sending, sent, done or failed) and `get_broadcast` (each
   project's send with its issue, the failure and its reason, and the routine fires), from the same data as the

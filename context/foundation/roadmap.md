@@ -27,7 +27,7 @@ updated: 2026-11-30
 | **CT-40** | `broadcast-origin-shown` | every stored broadcast records how it was ordered (panel or MCP and its client), and the broadcast list and detail page show it next to the sender | — | autonomous | done_code (2026-11-30; waiting: release) |
 | **CT-41** | `mcp-send-broadcast` | an assistant with write access sends a broadcast over MCP through `sendBroadcast`, marked `mcp` on the list | CT-40 | autonomous | done_code (2026-11-30; waiting: release) |
 | **CT-42** | `mcp-read-broadcasts` | an assistant reads the broadcasts (`list_broadcasts`) and one broadcast's per-project state (`get_broadcast`) over MCP | CT-40 | autonomous | done_code (2026-11-30; waiting: release) |
-| **CT-43** | `mcp-retry-broadcast-send` | an assistant retries a failed project's send over MCP, as the panel's Retry does | CT-41, CT-42 | autonomous | ready |
+| **CT-43** | `mcp-retry-broadcast-send` | an assistant retries a failed project's send over MCP, as the panel's Retry does | CT-41, CT-42 | autonomous | done_code (2026-11-30; waiting: release) |
 | **CT-44** | `mcp-read-roadmaps` | an assistant lists every watched project's active and queued roadmaps with a short context (goal, open items, status, size) and reads one roadmap in full, to decide where to spend the next run | — | autonomous | done_code (2026-11-30; waiting: release) |
 | **CT-45** | `mcp-promote-roadmap` | an assistant with write access promotes a queued roadmap, or one of its open items, to work over MCP through the panel's own promote rule: one cockpit issue, the same routine fires | CT-44 | autonomous | done_code (2026-11-30; waiting: release) |
 
@@ -204,7 +204,7 @@ after it.
 
 ### CT-43: MCP tool `retry_broadcast_send`
 - **Change ID:** `mcp-retry-broadcast-send`
-- **Status:** ready
+- **Status:** done_code (2026-11-30; waiting: release)
 - **Outcome:** a failed project's send is retried from the assistant, as the panel's Retry does
   (`retryBroadcastSend`), with the same write access as CT-41; the answer is that project's state in CT-42's shape.
 - **Prerequisites:** CT-41, CT-42
@@ -215,7 +215,7 @@ after it.
 - **Baseline:** retry only from the panel; after: tests that a failed send is retried once, a sent or unknown project
   is refused, and a read-only grant is refused.
 - **PRD refs:** FR-14
-- **Input:** context/changes/mcp-retry-broadcast-send/change.md
+- **Input:** context/archive/2026-11-27-mcp-retry-broadcast-send/change.md
 
 ### CT-44: MCP tools `list_roadmaps` and `get_roadmap`
 - **Change ID:** `mcp-read-roadmaps`
@@ -327,3 +327,4 @@ after it.
 ## Done
 - **CT-44** `mcp-read-roadmaps`: an assistant lists every watched project's roadmaps from the scan and reads one in full over MCP; archived in `archive/2026-11-27-mcp-read-roadmaps/`
 - **CT-45** `mcp-promote-roadmap`: an assistant with write access promotes a queued roadmap or one open item over MCP through the page's own promotion; archived in `archive/2026-11-27-mcp-promote-roadmap/`
+- **CT-43** `mcp-retry-broadcast-send`: an assistant with write access retries one project's failed broadcast send over MCP through the panel's own Retry rule; a project that already has its issue is refused; archived in `archive/2026-11-27-mcp-retry-broadcast-send/`
