@@ -8,6 +8,9 @@ import { broadcastSends, broadcasts } from "./schema.ts";
 
 export type SendStatus = "creating" | "sent" | "failed";
 
+/** How a broadcast was ordered (CT-40): from the panel (a scheduled task included) or by an assistant over MCP. */
+export type BroadcastOrigin = "panel" | "mcp";
+
 export interface StoredBroadcast {
   readonly id: string;
   readonly title: string;
@@ -15,7 +18,15 @@ export interface StoredBroadcast {
   readonly sentBy: string;
   /** The sender's display name or email when they sent it. */
   readonly sentByName: string | null;
+  readonly origin: BroadcastOrigin;
+  /** The MCP client's name (an OAuth client or a token's label); null for the panel and for an unknown client. */
+  readonly originClient: string | null;
   readonly createdAt: Date;
+}
+
+function toStoredBroadcast(row: typeof broadcasts.$inferSelect): StoredBroadcast {
+  // The table's check holds the origin to its set.
+  return { ...row, origin: row.origin as BroadcastOrigin };
 }
 
 export interface StoredSend {
@@ -66,7 +77,7 @@ export async function saveBroadcast(db: Queryable, broadcast: StoredBroadcast): 
     if (row === undefined) {
       return fail("saving a broadcast", new Error("the broadcast was not stored"));
     }
-    return ok(row);
+    return ok(toStoredBroadcast(row));
   } catch (error) {
     return fail("saving a broadcast", error);
   }
@@ -75,7 +86,7 @@ export async function saveBroadcast(db: Queryable, broadcast: StoredBroadcast): 
 export async function findBroadcast(db: Queryable, id: string): Promise<Result<StoredBroadcast | null>> {
   try {
     const [row] = await db.select().from(broadcasts).where(eq(broadcasts.id, id));
-    return ok(row ?? null);
+    return ok(row === undefined ? null : toStoredBroadcast(row));
   } catch (error) {
     return fail("reading a broadcast", error);
   }
@@ -84,7 +95,8 @@ export async function findBroadcast(db: Queryable, id: string): Promise<Result<S
 /** Every broadcast, newest first. */
 export async function findBroadcasts(db: Queryable): Promise<Result<StoredBroadcast[]>> {
   try {
-    return ok(await db.select().from(broadcasts).orderBy(desc(broadcasts.createdAt), desc(broadcasts.id)));
+    const rows = await db.select().from(broadcasts).orderBy(desc(broadcasts.createdAt), desc(broadcasts.id));
+    return ok(rows.map(toStoredBroadcast));
   } catch (error) {
     return fail("listing broadcasts", error);
   }

@@ -427,6 +427,11 @@ export const en = {
     summary: "{sent} sent · {done} done · {failed} failed",
     sentAt: "Sent {time}",
     sentAtBy: "Sent {time} by {name}",
+    origin: {
+      mcp: "MCP",
+      mcpClient: "MCP · {client}",
+      hint: "Ordered by an assistant over MCP",
+    },
     delete: "Delete",
     deleteLabel: "Delete {title}",
     deleteQuestion: "Delete this broadcast from COCKPIT?",

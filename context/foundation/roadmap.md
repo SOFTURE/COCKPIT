@@ -24,7 +24,7 @@ updated: 2026-11-27
 
 | ID | Change | Outcome | Depends on | Mode | Status |
 | --- | --- | --- | --- | --- | --- |
-| **CT-40** | `broadcast-origin-shown` | every stored broadcast records how it was ordered (panel or MCP and its client), and the broadcast list and detail page show it next to the sender | — | autonomous | ready |
+| **CT-40** | `broadcast-origin-shown` | every stored broadcast records how it was ordered (panel or MCP and its client), and the broadcast list and detail page show it next to the sender | — | autonomous | done_code (2026-11-30; waiting: release) |
 | **CT-41** | `mcp-send-broadcast` | an assistant with write access sends a broadcast over MCP through `sendBroadcast`, marked `mcp` on the list | CT-40 | autonomous | ready |
 | **CT-42** | `mcp-read-broadcasts` | an assistant reads the broadcasts (`list_broadcasts`) and one broadcast's per-project state (`get_broadcast`) over MCP | CT-40 | autonomous | ready |
 | **CT-43** | `mcp-retry-broadcast-send` | an assistant retries a failed project's send over MCP, as the panel's Retry does | CT-41, CT-42 | autonomous | ready |
@@ -121,7 +121,7 @@ after it.
 
 ### CT-40: Broadcast origin recorded and shown
 - **Change ID:** `broadcast-origin-shown`
-- **Status:** ready
+- **Status:** done_code (2026-11-30; waiting: release)
 - **Outcome:** every stored broadcast says how it was ordered, and the owner sees it on the broadcast list and the
   broadcast page. Migration `0012`: `broadcasts.origin text NOT NULL CHECK (origin IN ('panel', 'mcp'))` and
   `broadcasts.origin_client text NULL` (the MCP client's name from its OAuth registration, or the label of a
@@ -148,7 +148,7 @@ after it.
 - **Baseline:** no origin stored; after: a migration test on a database with old rows (all become `panel`), view
   tests for both origins and for the empty client name ("MCP" alone), the e2e list at 1280 and 390 px.
 - **PRD refs:** FR-13, FR-14 (owner's request 2026-11-27)
-- **Input:** context/changes/broadcast-origin-shown/change.md
+- **Input:** context/archive/2026-11-27-broadcast-origin-shown/change.md
 
 ### CT-41: MCP tool `send_broadcast`
 - **Change ID:** `mcp-send-broadcast`

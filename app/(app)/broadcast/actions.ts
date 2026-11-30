@@ -59,6 +59,8 @@ export async function sendBroadcastAction(_previous: BroadcastFormState, formDat
     repositoryKeys: parsed.data.projects,
     sentBy: user.id,
     sentByName: getAnswererName(user),
+    origin: "panel",
+    originClient: null,
     wake: await getWakeDependencies(),
   });
   if (!result.ok) {

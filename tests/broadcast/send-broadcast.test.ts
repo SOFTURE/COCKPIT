@@ -48,6 +48,8 @@ describe("sendBroadcast", () => {
       repositoryKeys: [...PROJECTS],
       sentBy: "user-1",
       sentByName: "Ada Example",
+      origin: "panel",
+      originClient: null,
     };
   });
 
@@ -71,7 +73,29 @@ describe("sendBroadcast", () => {
       expect(sends[fullName]).toMatchObject({ status: "sent", issueNumber: 1, issueUrl: forges.get(fullName).issueUrl(1), failure: null });
     }
     const broadcasts = await findBroadcasts(context.db);
-    expect(broadcasts.ok && broadcasts.value).toMatchObject([{ id: BROADCAST_ID, title: "Bump the skills package", sentByName: "Ada Example" }]);
+    expect(broadcasts.ok && broadcasts.value).toMatchObject([
+      { id: BROADCAST_ID, title: "Bump the skills package", sentByName: "Ada Example", origin: "panel", originClient: null },
+    ]);
+  });
+
+  it("records an MCP broadcast with its client's name, and a blank client name as none", async () => {
+    await sendBroadcast({ ...input, origin: "mcp", originClient: "  Example Assistant  " });
+    await sendBroadcast({ ...input, id: "1b5f3c2e-4d6a-4b8c-9e0f-2a3b4c5d6e7f", origin: "mcp", originClient: " " });
+
+    const broadcasts = await findBroadcasts(context.db);
+    expect(broadcasts.ok && broadcasts.value.map((row) => [row.id, row.origin, row.originClient]).sort()).toEqual(
+      [
+        [BROADCAST_ID, "mcp", "Example Assistant"],
+        ["1b5f3c2e-4d6a-4b8c-9e0f-2a3b4c5d6e7f", "mcp", null],
+      ].sort(),
+    );
+  });
+
+  it("stores no client name for a panel broadcast, even when one is passed", async () => {
+    await sendBroadcast({ ...input, origin: "panel", originClient: "Example Assistant" });
+
+    const broadcasts = await findBroadcasts(context.db);
+    expect(broadcasts.ok && broadcasts.value).toMatchObject([{ origin: "panel", originClient: null }]);
   });
 
   it("logs every project's send and the broadcast's summary, never its title, body or the sender's name", async () => {
