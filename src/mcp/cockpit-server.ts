@@ -1,6 +1,7 @@
-// COCKPIT's MCP server: read tools over the overview, the inbox, one project and the broadcasts (FR-13), and for a write token or
-// grant one write tool that answers an entry through the inbox's rule (FR-14). Text from the watched repositories
-// reaches the assistant between untrusted-data markers.
+// COCKPIT's MCP server: read tools over the overview, the inbox, one project and the broadcasts (FR-13), and for a
+// write token or grant the write tools that answer an entry through the inbox's rule (FR-14) and send a broadcast
+// through the panel's rule (CT-41). Text from the watched repositories reaches the assistant between untrusted-data
+// markers.
 import type { McpServer } from "@modelcontextprotocol/server";
 import {
   createMcpServerFactory,
@@ -15,6 +16,7 @@ import { en } from "../../messages/en.ts";
 import type { AppMessages } from "../../messages/index.ts";
 import { createAnswerEntryInput, getAnswerErrorHints, toAnsweredValue, toEntryAnswerRequest, type EntryAnswerer } from "./answer-tool.ts";
 import { BROADCAST_LIST_DEFAULT_LIMIT, BROADCAST_LIST_MAX_LIMIT, findBroadcastAnswer, toBroadcastListAnswer } from "./broadcast-reads.ts";
+import { createSendBroadcastInput, getBroadcastErrorHints, toBroadcastRequest, toBroadcastSentValue, type BroadcastSender } from "./broadcast-tool.ts";
 import { toInboxAnswer, toOverviewAnswer, toProjectDetailAnswer } from "./answers.ts";
 import type { CockpitReader } from "./cockpit-reader.ts";
 import { findProjectRow, toRoadmapAnswer, toRoadmapListAnswer } from "./roadmap-reads.ts";
@@ -24,11 +26,13 @@ export interface CockpitServerOptions {
   readonly reader: CockpitReader;
   /** The inbox's rule with the database, the forge and the clock wired; called only for a token that can write. */
   readonly answer: EntryAnswerer;
+  /** The panel's broadcast rule with the database, the forge, the clock and the wake wired; only for a write identity. */
+  readonly send: BroadcastSender;
   /** Adds `get_server_info` with the served tool contract; production passes the build info of ops. */
   readonly buildInfo?: () => McpBuildInfo | Promise<McpBuildInfo>;
   /** The app's copy in its locale; English by default. */
   readonly messages?: AppMessages;
-  /** The app's origin, for the in-app links the roadmap tools answer; production passes `config.appOrigin`. */
+  /** The app's origin, for the in-app links the roadmap and broadcast tools answer; production passes `config.appOrigin`. */
   readonly appOrigin?: string;
 }
 
@@ -258,9 +262,40 @@ function registerAnswerTool(server: McpServer, options: { reader: CockpitReader;
   );
 }
 
-/** The factory the endpoint calls once per request: every token gets the read tools, a write token also the answer. */
+function registerSendBroadcastTool(
+  server: McpServer,
+  options: { send: BroadcastSender; userId: string; clientName: string | null; appOrigin: string; messages: AppMessages },
+): void {
+  const { send, userId, clientName, appOrigin, messages } = options;
+  const tool = messages.mcp.tools.sendBroadcast;
+  server.registerTool(
+    MCP_TOOL_NAMES.sendBroadcast,
+    // The same requestId continues the same broadcast (idempotent); it writes to the forge (open world).
+    { title: tool.title, description: tool.description, inputSchema: createSendBroadcastInput(tool), annotations: ANSWER_HINTS },
+    (input) =>
+      runLoggedTool(
+        MCP_TOOL_NAMES.sendBroadcast,
+        userId,
+        async () => {
+          const request = toBroadcastRequest({ input, userId, clientName });
+          if (!request.ok) {
+            return request;
+          }
+          const sent = await send(request.value);
+          if (!sent.ok) {
+            return sent;
+          }
+          const value = toBroadcastSentValue({ ...sent.value, repositoryKeys: request.value.repositoryKeys, appOrigin, messages });
+          return { ok: true as const, value };
+        },
+        { label: MCP_TOOL_NAMES.sendBroadcast, hints: { ...getProjectHints(messages.mcp), ...getBroadcastErrorHints(messages.broadcast.errors) } },
+      ),
+  );
+}
+
+/** The factory the endpoint calls once per request: every token gets the read tools, a write token also the writes. */
 export function createCockpitServerFactory(options: CockpitServerOptions): VersionedMcpServerFactory {
-  const { reader, answer, buildInfo, messages = en, appOrigin = DEFAULT_APP_ORIGIN } = options;
+  const { reader, answer, send, buildInfo, messages = en, appOrigin = DEFAULT_APP_ORIGIN } = options;
   const copy = messages.mcp;
   return createMcpServerFactory({
     name: MCP_SERVER_NAME,
@@ -268,12 +303,13 @@ export function createCockpitServerFactory(options: CockpitServerOptions): Versi
     serverOptions: { instructions: copy.instructions },
     strictToolInput: true,
     ...(buildInfo === undefined ? {} : { serverInfoTool: { buildInfo, tools: true } }),
-    registerTools: (server, { userId, canWrite }) => {
+    registerTools: (server, { userId, canWrite, clientName }) => {
       registerReadTools(server, { reader, userId, copy });
       registerBroadcastReadTools(server, { reader, userId, messages });
       registerRoadmapTools(server, { reader, userId, copy, appOrigin });
       if (canWrite) {
         registerAnswerTool(server, { reader, answer, userId, messages });
+        registerSendBroadcastTool(server, { send, userId, clientName: clientName ?? null, appOrigin, messages });
       }
     },
   });

@@ -25,7 +25,7 @@ updated: 2026-11-30
 | ID | Change | Outcome | Depends on | Mode | Status |
 | --- | --- | --- | --- | --- | --- |
 | **CT-40** | `broadcast-origin-shown` | every stored broadcast records how it was ordered (panel or MCP and its client), and the broadcast list and detail page show it next to the sender | — | autonomous | done_code (2026-11-30; waiting: release) |
-| **CT-41** | `mcp-send-broadcast` | an assistant with write access sends a broadcast over MCP through `sendBroadcast`, marked `mcp` on the list | CT-40 | autonomous | ready |
+| **CT-41** | `mcp-send-broadcast` | an assistant with write access sends a broadcast over MCP through `sendBroadcast`, marked `mcp` on the list | CT-40 | autonomous | done_code (2026-11-30; waiting: release) |
 | **CT-42** | `mcp-read-broadcasts` | an assistant reads the broadcasts (`list_broadcasts`) and one broadcast's per-project state (`get_broadcast`) over MCP | CT-40 | autonomous | done_code (2026-11-30; waiting: release) |
 | **CT-43** | `mcp-retry-broadcast-send` | an assistant retries a failed project's send over MCP, as the panel's Retry does | CT-41, CT-42 | autonomous | ready |
 | **CT-44** | `mcp-read-roadmaps` | an assistant lists every watched project's active and queued roadmaps with a short context (goal, open items, status, size) and reads one roadmap in full, to decide where to spend the next run | — | autonomous | done_code (2026-11-30; waiting: release) |
@@ -152,7 +152,7 @@ after it.
 
 ### CT-41: MCP tool `send_broadcast`
 - **Change ID:** `mcp-send-broadcast`
-- **Status:** ready
+- **Status:** done_code (2026-11-30; waiting: release)
 - **Outcome:** the owner says "send this to these projects" to an assistant, the assistant calls one tool, and the
   result is the same broadcast the panel would have sent, marked `mcp` on the list. Input: `title`, `body` (the
   panel's limits from `broadcast-limits.ts`), `projects` (array of `owner/name`; at least one, every one watched),
@@ -180,7 +180,7 @@ after it.
   with `origin = 'mcp'`; the same `requestId` twice gives one broadcast; an unwatched project and over-long text are
   refused before any issue; a read-only grant is refused; `get_server_info` lists the tool with its schema.
 - **PRD refs:** FR-13, FR-14, FR-16
-- **Input:** context/changes/mcp-send-broadcast/change.md
+- **Input:** context/archive/2026-11-27-mcp-send-broadcast/change.md
 
 ### CT-42: MCP tools `list_broadcasts` and `get_broadcast`
 - **Change ID:** `mcp-read-broadcasts`
