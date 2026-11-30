@@ -1,5 +1,5 @@
 // A stateful fake forge for answer tests: one fictional repository's labels and issues, the calls it received, and
-// scripted failures of the issue creation; and its workflows and the dispatches it received (WD-1), with scripted
+// scripted failures of the issue creation; and its workflows, their files (WD-2) and the dispatches it received (WD-1), with scripted
 // dispatch failures. Only the calls COCKPIT's answer and broadcast paths make are answered.
 import type { FakeFetchCall } from "@softure-ai/testing";
 import { TEST_FORGE_API } from "./fake-forge-routes.ts";
@@ -38,6 +38,8 @@ export interface MemoryForge {
   now: () => Date;
   /** The repository's workflows as the forge lists them. */
   workflows: { path: string; name: string; state: string }[];
+  /** Text files on the default branch, served through the contents API (WD-2: workflow files); others answer 404. */
+  files: Record<string, string>;
   /** Every dispatch that started a run. */
   readonly dispatches: MemoryDispatch[];
   /** Consumed one per dispatch. */
@@ -61,6 +63,7 @@ export function createMemoryForge(fullName: string, now: () => Date = () => new 
     createFailures: [],
     now,
     workflows: [{ path: ".github/workflows/quality.yml", name: "Quality review", state: "active" }],
+    files: {},
     dispatches: [],
     dispatchFailures: [],
     dispatchAnswer: "run",
@@ -110,6 +113,10 @@ export function createMemoryForge(fullName: string, now: () => Date = () => new 
       }
       if (method === "GET" && url.startsWith(`${base}/actions/workflows?`)) {
         return json(200, { total_count: forge.workflows.length, workflows: forge.workflows.map((workflow, index) => ({ id: index + 1, ...workflow })) });
+      }
+      if (method === "GET" && url.startsWith(`${base}/contents/`)) {
+        const text = forge.files[decodeURIComponent(url.slice(`${base}/contents/`.length))];
+        return text === undefined ? json(404, { message: "Not Found" }) : json(200, { type: "file", encoding: "base64", content: Buffer.from(text).toString("base64") });
       }
       const dispatchPrefix = `${base}/actions/workflows/`;
       const isDispatch = url.startsWith(dispatchPrefix) && url.endsWith("/dispatches");

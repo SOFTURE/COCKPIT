@@ -4,7 +4,8 @@
 // The form carries the broadcast's id from the page that showed it, so sending it twice is one broadcast. The projects
 // sit in the owner's groups (CT-34) in the shared `ProjectPicker` (CT-38). A kind switch at the top (WD-1) turns the
 // message into a workflow to dispatch: a select of the watched projects' active workflows (read when the owner first
-// switches), a note naming the picked projects that lack it, and the inputs as `key=value` lines.
+// switches), a note naming the picked projects that lack it, and the inputs. Only workflows whose file takes
+// `workflow_dispatch` are offered, and the inputs are one typed field per declared input (WD-2).
 import {
   Button,
   Field,
@@ -31,7 +32,8 @@ import { countPicked } from "../shell/project-picks.ts";
 import { INITIAL_BROADCAST_FORM_STATE, type BroadcastFormState } from "./broadcast-form-state.ts";
 import { MAX_BODY_LENGTH, MAX_TITLE_LENGTH } from "./broadcast-limits.ts";
 import { getWorkflowChoices, type ProjectWorkflows } from "./workflow-choices.ts";
-import { MAX_WORKFLOW_INPUTS_LENGTH } from "./workflow-inputs.ts";
+import { hasMissingRequired, WorkflowInputFields } from "./workflow-input-fields.tsx";
+import { getWorkflowInputFields } from "./workflow-inputs.ts";
 
 export type BroadcastFormProject = PickerProject;
 
@@ -61,14 +63,13 @@ export function BroadcastForm({ copy, broadcastId, sections, action, listWorkflo
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [workflowPath, setWorkflowPath] = useState<string | null>(null);
-  const [inputs, setInputs] = useState("");
+  const [inputValues, setInputValues] = useState<Readonly<Record<string, string>>>({});
   const [listing, setListing] = useState<Listing>({ status: "idle" });
   const [, startListing] = useTransition();
   const [picked, setPickedKeys] = useState<ReadonlySet<string>>(() => new Set(allKeys));
   const titleId = useId();
   const bodyId = useId();
   const workflowId = useId();
-  const inputsId = useId();
   const resultId = useId();
 
   /** Switches the kind; the first switch to "Run workflow" reads the projects' workflows. */
@@ -95,7 +96,15 @@ export function BroadcastForm({ copy, broadcastId, sections, action, listWorkflo
   // Counted against the projects shown now, so a key left over from an earlier list never counts.
   const pickedCount = countPicked(allKeys, picked);
   const choices = listing.status === "loaded" ? getWorkflowChoices(listing.projects, picked, workflowPath) : null;
-  const isWorkflowReady = workflowPath !== null && choices !== null && choices.choices.some((choice) => choice.path === workflowPath);
+  const isWorkflowChosen = workflowPath !== null && choices !== null && choices.choices.some((choice) => choice.path === workflowPath);
+  const inputFields = isWorkflowChosen && listing.status === "loaded" ? getWorkflowInputFields(listing.projects, picked, workflowPath) : [];
+  const isWorkflowReady = isWorkflowChosen && !hasMissingRequired(inputFields, inputValues);
+
+  /** Picks a workflow; its inputs start again from their defaults. */
+  const pickWorkflow = (path: string) => {
+    setWorkflowPath(path);
+    setInputValues({});
+  };
 
   return (
     <form action={formAction} className="grid grid-cols-1 gap-4" aria-describedby={resultId}>
@@ -154,7 +163,7 @@ export function BroadcastForm({ copy, broadcastId, sections, action, listWorkflo
             ) : choices.choices.length === 0 ? (
               <p className="text-small text-muted-foreground">{copy.workflow.none}</p>
             ) : (
-              <Select value={workflowPath ?? ""} onValueChange={setWorkflowPath}>
+              <Select value={workflowPath ?? ""} onValueChange={pickWorkflow}>
                 <SelectTrigger id={workflowId} size="touch" className="w-full md:h-8" data-broadcast-workflow-select>
                   <SelectValue placeholder={copy.workflow.placeholder} />
                 </SelectTrigger>
@@ -180,21 +189,20 @@ export function BroadcastForm({ copy, broadcastId, sections, action, listWorkflo
                 {fillMessage(copy.workflow.unreadable, { names: choices.unreadable.join(", ") })}
               </p>
             )}
+            {choices?.notRunnable.map((file) => (
+              <p key={file.path} className="break-all text-small text-muted-foreground" data-broadcast-workflow-not-runnable>
+                {fillMessage(copy.workflow.notRunnable, { path: file.path, names: file.projects.join(", ") })}
+              </p>
+            ))}
           </Field>
-          <Field>
-            <FieldLabel htmlFor={inputsId}>{copy.workflow.inputsLabel}</FieldLabel>
-            <Textarea
-              id={inputsId}
-              name="inputs"
-              value={inputs}
-              onChange={(event) => setInputs(event.target.value)}
-              placeholder={copy.workflow.inputsPlaceholder}
-              maxLength={MAX_WORKFLOW_INPUTS_LENGTH}
-              rows={4}
-              className="font-mono"
+          {isWorkflowChosen ? (
+            <WorkflowInputFields
+              copy={copy.workflow}
+              fields={inputFields}
+              values={inputValues}
+              onValueChange={(key, value) => setInputValues((current) => ({ ...current, [key]: value }))}
             />
-            <FieldDescription>{copy.workflow.inputsHint}</FieldDescription>
-          </Field>
+          ) : null}
         </>
       )}
       <ProjectPicker copy={copy} sections={sections} picked={picked} onPickedChange={setPickedKeys} />

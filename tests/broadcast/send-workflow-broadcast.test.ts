@@ -86,6 +86,17 @@ describe("sendBroadcast of a workflow", () => {
     expect(broadcast.ok && broadcast.value).toMatchObject({ kind: "workflow", workflow: WORKFLOW, title: "Weekly quality review" });
   });
 
+  it("sends a project only the inputs its own workflow file declares (WD-2)", async () => {
+    input = { ...input, kind: "workflow", workflow: { path: WORKFLOW.path, inputs: { scope: "all", dry_run: "true" } } };
+    forges.get(ALPHA).files[WORKFLOW.path] = "on:\n  workflow_dispatch:\n    inputs:\n      scope: {}\n      dry_run: { type: boolean }\n";
+    forges.get(BETA).files[WORKFLOW.path] = "on:\n  workflow_dispatch:\n    inputs:\n      scope: {}\n";
+
+    await sendBroadcast(input);
+
+    expect(forges.get(ALPHA).dispatches[0]?.inputs).toEqual({ scope: "all", dry_run: "true" });
+    expect(forges.get(BETA).dispatches[0]?.inputs).toEqual({ scope: "all" });
+  });
+
   it("creates no issue and fires no routine", async () => {
     await sendBroadcast(input);
 

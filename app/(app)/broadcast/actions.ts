@@ -18,7 +18,16 @@ import { retryBroadcastSend, sendBroadcast, type BroadcastErrorCode } from "../.
 import { getDatabase } from "../../../src/database.ts";
 import { readWorkflowListing } from "../../../src/broadcast/load-workflow-listing.ts";
 import type { ProjectWorkflows } from "../../../src/broadcast/workflow-choices.ts";
-import { MAX_WORKFLOW_INPUTS_LENGTH, parseWorkflowInputs, type WorkflowInputsError } from "../../../src/broadcast/workflow-inputs.ts";
+import {
+  checkWorkflowInputs,
+  getSubmittedInputs,
+  getWorkflowInputFields,
+  MAX_WORKFLOW_INPUT_LENGTH,
+  MAX_WORKFLOW_INPUTS,
+  type WorkflowInputError,
+} from "../../../src/broadcast/workflow-inputs.ts";
+import { readChosenWorkflow } from "../../../src/broadcast/read-chosen-workflow.ts";
+import { isWorkflowPath } from "../../../src/forge/workflows.ts";
 import { loadWatchedRepositories } from "../../../src/projects/load-repositories.ts";
 import { getForgeClient } from "../../../src/projects/forge-access.ts";
 import { getWakeDependencies } from "../../../src/routines/wake-access.ts";
@@ -37,7 +46,8 @@ const broadcastFormSchema = z.discriminatedUnion("kind", [
     kind: z.literal("workflow"),
     // An unknown path is refused by the rule with its own message.
     workflow: z.string().max(300),
-    inputs: z.string().max(MAX_WORKFLOW_INPUTS_LENGTH),
+    // Typed fields (WD-2): checked against the workflow's definitions below.
+    inputs: z.record(z.string().max(200), z.string().max(MAX_WORKFLOW_INPUT_LENGTH * 2)).refine((inputs) => Object.keys(inputs).length <= MAX_WORKFLOW_INPUTS * 5),
   }),
 ]);
 
@@ -50,15 +60,8 @@ const logger = createLogger("broadcast");
 /** The message key of each failure; the dictionary must hold every one, or this does not type-check. */
 type BroadcastErrorKey = BroadcastErrorCode extends `broadcast.${infer Key}` ? Key : never;
 
-function getInputsMessage(copy: ReturnType<typeof getMessages>["broadcast"], error: WorkflowInputsError): string {
-  switch (error.kind) {
-    case "invalid_line":
-      return fillMessage(copy.inputErrors.invalid_line, { line: error.line });
-    case "duplicate_key":
-      return fillMessage(copy.inputErrors.duplicate_key, { key: error.key });
-    case "too_many":
-      return copy.inputErrors.too_many;
-  }
+function getInputsMessage(copy: ReturnType<typeof getMessages>["broadcast"], error: WorkflowInputError): string {
+  return error.kind === "too_many" ? copy.inputErrors.too_many : fillMessage(copy.inputErrors[error.kind], { key: error.key });
 }
 
 /** Every watched project's active workflows, read from the forge when the form switches to "Run workflow" (WD-1). */
@@ -86,26 +89,39 @@ export async function sendBroadcastAction(_previous: BroadcastFormState, formDat
     kind,
     broadcastId: formData.get("broadcastId"),
     title: formData.get("title"),
-    ...(kind === "workflow" ? { workflow: formData.get("workflow") ?? "", inputs: formData.get("inputs") ?? "" } : { body: formData.get("body") }),
+    ...(kind === "workflow" ? { workflow: formData.get("workflow") ?? "", inputs: getSubmittedInputs(formData.entries()) } : { body: formData.get("body") }),
     projects: formData.getAll("project"),
   });
   if (!parsed.success) {
     return { status: "failed", message: copy.errors.invalid_request };
   }
   let content: { kind: "issue"; body: string } | { kind: "workflow"; workflow: { path: string; inputs: Record<string, string> } };
-  if (parsed.data.kind === "workflow") {
-    const inputs = parseWorkflowInputs(parsed.data.inputs);
+  const client = getForgeClient();
+  if (parsed.data.kind === "workflow" && !isWorkflowPath(parsed.data.workflow)) {
+    return { status: "failed", message: copy.errors.workflow_invalid };
+  }
+  if (parsed.data.kind === "workflow" && client !== null) {
+    // The same definitions the form showed, read again for the picked projects before anything is dispatched (WD-2).
+    const projects = await readChosenWorkflow(client, await loadWatchedRepositories(), new Set(parsed.data.projects), parsed.data.workflow);
+    const fields = getWorkflowInputFields(projects, new Set(parsed.data.projects), parsed.data.workflow);
+    if (!projects.some((project) => project.workflows?.[0]?.definition?.kind === "dispatchable")) {
+      return { status: "failed", message: copy.workflow.notDispatchable };
+    }
+    const inputs = checkWorkflowInputs(fields, parsed.data.inputs);
     if (!inputs.ok) {
       return { status: "failed", message: getInputsMessage(copy, inputs.error) };
     }
     content = { kind: "workflow", workflow: { path: parsed.data.workflow, inputs: inputs.value } };
+  } else if (parsed.data.kind === "workflow") {
+    // No forge access: nothing can be read or dispatched; the send refuses it with its own message.
+    content = { kind: "workflow", workflow: { path: parsed.data.workflow, inputs: {} } };
   } else {
     content = { kind: "issue", body: parsed.data.body };
   }
   const { db } = await getDatabase();
   const result = await sendBroadcast({
     db,
-    client: getForgeClient(),
+    client,
     clock: systemClock,
     id: parsed.data.broadcastId,
     title: parsed.data.title,
