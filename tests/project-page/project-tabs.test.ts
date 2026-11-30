@@ -4,7 +4,7 @@ import { buildProjectTabs, type ProjectTabsInput } from "../../src/project-page/
 const BASE = "/projects/example-org/alpha-app";
 
 function input(overrides: Partial<ProjectTabsInput> = {}): ProjectTabsInput {
-  return { basePath: BASE, requested: undefined, entries: 0, roadmaps: 0, changes: 0, routines: 0, hasProduction: false, hasSettings: true, ...overrides };
+  return { basePath: BASE, requested: undefined, brokenReasons: 0, entries: 0, roadmaps: 0, changes: 0, routines: 0, hasProduction: false, hasSettings: true, ...overrides };
 }
 
 describe("buildProjectTabs", () => {
@@ -86,6 +86,24 @@ describe("buildProjectTabs", () => {
   it("leaves Roadmaps and Changes without a count when no state was read", () => {
     const result = buildProjectTabs(input({ entries: 2, roadmaps: null, changes: null }));
     expect(result.tabs.map((tab) => tab.count)).toEqual([2, undefined, undefined, 0, undefined]);
+    expect(result.current).toBe("waiting");
+  });
+
+  it("puts Error first with the reason count and opens it while the project is broken (RP-1)", () => {
+    const result = buildProjectTabs(input({ brokenReasons: 2, entries: 3 }));
+    expect(result.tabs[0]).toEqual({ key: "error", count: 2, href: `${BASE}?tab=error` });
+    expect(result.tabs.map((tab) => tab.key)).toEqual(["error", "waiting", "roadmaps", "changes", "routines", "settings"]);
+    expect(result.current).toBe("error");
+  });
+
+  it("still opens a requested tab of a broken project, and falls back to Error for an unavailable one", () => {
+    expect(buildProjectTabs(input({ brokenReasons: 1, requested: "waiting" })).current).toBe("waiting");
+    expect(buildProjectTabs(input({ brokenReasons: 1, requested: "production" })).current).toBe("error");
+  });
+
+  it("shows no Error tab for a project that is not broken, and a request for it lands on Waiting", () => {
+    const result = buildProjectTabs(input({ requested: "error" }));
+    expect(result.tabs.map((tab) => tab.key)).not.toContain("error");
     expect(result.current).toBe("waiting");
   });
 });

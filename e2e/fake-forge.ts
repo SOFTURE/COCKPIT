@@ -626,6 +626,26 @@ const DEFAULT_TAB_REPOSITORIES: readonly FakeRepository[] = [
   },
 ];
 
+/** RP-1: a broken project's page opens on its Error tab (failed CI on main, failing doctor); a healthy one on Waiting. */
+const ERROR_TAB_REPOSITORIES: readonly FakeRepository[] = [
+  {
+    fullName: "example-org/error-tab-app",
+    hasState: true,
+    refused: {},
+    state: createStateFixture({ project: "error-tab-app", owner_queue: [] }),
+    runs: [workflowRun("ci", "failure", "2026-11-24T10:00:00Z"), workflowRun("ci", "success", "2026-11-23T10:00:00Z")],
+    doctorRuns: [doctorRun(131, "completed", "failure")],
+    annotations: { "131": [{ title: "context-doctor failure codes", message: "roadmap-left (1)" }] },
+  },
+  {
+    fullName: "example-org/error-tab-healthy-app",
+    hasState: true,
+    refused: {},
+    state: createStateFixture({ project: "error-tab-healthy-app", owner_queue: [] }),
+    runs: [workflowRun("ci", "success", "2026-11-24T10:00:00Z")],
+  },
+];
+
 const PACKAGES_REPOSITORIES: readonly FakeRepository[] = [
   {
     fullName: "example-org/packages-merged-app",
@@ -1048,6 +1068,7 @@ const FAKE_REPOSITORIES: readonly FakeRepository[] = [
   ...HARBOR_REPOSITORIES,
   ...DRIFT_REPOSITORIES,
   ...DEFAULT_TAB_REPOSITORIES,
+  ...ERROR_TAB_REPOSITORIES,
   ...PACKAGES_REPOSITORIES,
   ...GROUPED_OTHER_FAKE_REPOSITORIES,
   ROW_FACTS_REPOSITORY,

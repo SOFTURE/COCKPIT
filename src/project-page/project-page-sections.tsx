@@ -1,9 +1,9 @@
-// The sections of a project's page (FR-10), each a card as on Settings: the read failure, what waits for the owner
+// The sections of a project's page (FR-10), each a card as on Settings: the read failure's details, what waits for the owner
 // (answered exactly as in the inbox), the active roadmap with its progress and open items, the queued roadmaps and
 // the open changes. A roadmap opens inside COCKPIT; its file on the forge stays one click away on that view. Every
 // list is the theme's list row (CT-19, CT-26): what the row is on the left, its state on top of the right column.
 import { Badge, Button, List, ListEntry, ListItem, MiniProgress, Status } from "@softure-ai/theme-notion";
-import { ArrowRight, CircleCheck, CircleDashed, CircleDot, CircleSlash, Circle, ExternalLink, TriangleAlert, type LucideIcon } from "lucide-react";
+import { ArrowRight, CircleCheck, CircleDashed, CircleDot, CircleSlash, Circle, ExternalLink, type LucideIcon } from "lucide-react";
 import { AppLink } from "../shell/app-link.tsx";
 import type { ReactNode } from "react";
 import { fillMessage, type AppMessages } from "../../messages/index.ts";
@@ -106,7 +106,8 @@ export function ActionLink({ href, children, isExternal = false }: { readonly hr
   );
 }
 
-export function ReadFailureNotice({ failure, reason, statusWord, copy, formatTime }: {
+/** Why the last read failed and what the page still shows: the `state_unreadable` row of the Error tab (RP-1). */
+export function ReadFailureDetails({ failure, reason, statusWord, copy, formatTime }: {
   readonly failure: ProjectPageFailure;
   readonly reason: string;
   readonly statusWord: string;
@@ -114,10 +115,8 @@ export function ReadFailureNotice({ failure, reason, statusWord, copy, formatTim
   readonly formatTime: FormatTime;
 }) {
   return (
-    <div role="alert" className="grid gap-1 rounded-lg border border-border bg-card p-4" data-read-failure={failure.status}>
-      <Status color="orange" icon={TriangleAlert}>
-        {`${copy.failureTitle}: ${statusWord}`}
-      </Status>
+    <div className="grid gap-1" data-read-failure={failure.status}>
+      <Muted>{`${copy.failureTitle}: ${statusWord}`}</Muted>
       {reason === "" ? null : <Muted>{reason}</Muted>}
       <Muted>
         {`${fillMessage(copy.readAt, { time: formatTime(failure.readAt) })}. `}
