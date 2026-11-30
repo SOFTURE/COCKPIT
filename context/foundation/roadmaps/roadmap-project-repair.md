@@ -28,7 +28,7 @@ updated: 2026-11-30
 | ID | Change | Outcome | Depends on | Mode | Status |
 | --- | --- | --- | --- | --- | --- |
 | **RP-1** | `broken-project-error-tab` | a broken project's page opens on an "Error" tab, placed first, that names every broken reason with its evidence (failed CI run, failing doctor, unreadable state, unhealthy alerts) | — | autonomous | done_code (2026-11-30; waiting: release) |
-| **RP-2** | `broken-project-repair-issue` | one press on the Error tab files one cockpit issue in that project that lists the reasons and their evidence, fires the project's routines, and the tab then links the issue | RP-1 | autonomous | ready |
+| **RP-2** | `broken-project-repair-issue` | one press on the Error tab files one cockpit issue in that project that lists the reasons and their evidence, fires the project's routines, and the tab then links the issue | RP-1 | autonomous | in_progress |
 | **RP-3** | `state-read-error-detail` | an unreadable state names exactly what failed (the contract fields that do not match, or the forge's HTTP status), stored with the read and shown on the Error tab and in the repair issue | RP-2 | autonomous | ready |
 
 ## Order
@@ -140,7 +140,7 @@ projects list row; neither is in this roadmap.
 
 ### RP-2: One press files the repair issue in the project
 - **Change ID:** `broken-project-repair-issue`
-- **Status:** ready
+- **Status:** in_progress
 - **Outcome:** on the Error tab the owner presses "Ask the project to fix it" (Polish copy in `messages/pl.ts`), confirms, and
   COCKPIT creates exactly one `cockpit` issue in that project (the same single write as an answer or a promotion,
   NFR-7; COCKPIT stays read-only otherwise): the title names the repair (`COCKPIT command: ` prefix as the other
@@ -169,7 +169,7 @@ projects list row; neither is in this roadmap.
 - **Baseline:** today the owner opens the forge and writes the issue by hand; after: one press, one issue, routines
   fired.
 - **PRD refs:** FR-5, FR-8, NFR-7 (owner's request 2026-11-30)
-- **Input:** context/backlog/roadmap-project-repair/broken-project-repair-issue/change.md
+- **Input:** context/changes/broken-project-repair-issue/change.md
 
 ### RP-3: An unreadable state names exactly what failed
 - **Change ID:** `state-read-error-detail`
@@ -211,3 +211,5 @@ projects list row; neither is in this roadmap.
 - Prefix → `RP` (not used by any other roadmap).
 - Who may press the repair button → every signed-in member, as with Promote (the same single write).
 - Order → serial RP-1 → RP-2 → RP-3 (shared tab files; the migration last).
+- RP-2 marker → `<!-- cockpit-repair: {"reasons": [...]} -->` instead of `cockpit: {"repair": ...}`: the bare `cockpit:`
+  marker is an owner-queue answer to COCKPIT's answer reader and to the project's own skill.
