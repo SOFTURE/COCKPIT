@@ -26,6 +26,14 @@ describe("token box", () => {
     expect(createTokenBox(SECRET).open("plain-token")).toBeNull();
   });
 
+  it("opens nothing whose authentication tag was cut short, even a prefix of the right tag", () => {
+    const sealed = createTokenBox(SECRET).seal(TOKEN);
+    const [version, iv, tag, ciphertext] = sealed.split(".");
+    const shortTag = Buffer.from(String(tag), "base64url").subarray(0, 4).toString("base64url");
+
+    expect(createTokenBox(SECRET).open([version, iv, shortTag, ciphertext].join("."))).toBeNull();
+  });
+
   it("reads the secret only when it is long enough, and refuses a short one", () => {
     expect(getTokenSecret({ ROUTINE_TOKEN_SECRET: ` ${SECRET} ` })).toBe(SECRET);
     expect(getTokenSecret({ ROUTINE_TOKEN_SECRET: "x".repeat(MIN_SECRET_LENGTH - 1) })).toBeNull();

@@ -1,6 +1,7 @@
 // One roadmap of a watched project, inside COCKPIT: read from its file on the forge when opened and parsed into its
 // items, orders and the owner's steps; the state's items when the file cannot be read. A queued roadmap, or one of its
 // open items, is promoted to work from here.
+import { requireUser } from "@softure-ai/auth/next";
 import { ExternalLink } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getMessages } from "../../../../../../../messages/index.ts";
@@ -18,6 +19,7 @@ import { fillMessage } from "../../../../../../../messages/index.ts";
 import { promoteRoadmapAction } from "./actions.ts";
 
 export default async function RoadmapPage({ params }: { readonly params: Promise<{ owner: string; name: string; slug: string }> }) {
+  await requireUser();
   const { owner, name, slug } = await params;
   const parsed = parseRepositoryName(`${decodeURIComponent(owner)}/${decodeURIComponent(name)}`);
   if (!parsed.ok) {

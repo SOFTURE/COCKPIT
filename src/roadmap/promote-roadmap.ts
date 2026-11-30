@@ -87,14 +87,18 @@ export function findOpenPromotions(issues: readonly ForgeIssue[]): OpenPromotion
   });
 }
 
-/** The open promotion of this roadmap and item, or of this whole roadmap when no item's own exists. */
+/** The open promotion of exactly this roadmap and item (`item: null` is the whole roadmap's); no fallback between the two. */
 export function findPromotion(promotions: readonly OpenPromotion[], roadmap: string, item: string | null): OpenPromotion | null {
   return promotions.find((promotion) => isSamePromotion(promotion.marker, { roadmap, item })) ?? null;
 }
 
 const inFlight = new Map<string, Promise<unknown>>();
 
-/** Runs `task` after every earlier task of the same key: two clicks of one promotion never create two issues. */
+/**
+ * Runs `task` after every earlier task of the same key: two clicks of one promotion never create two issues. The queue
+ * lives in this process, which holds while the app runs as one server process; more processes need a claim in the
+ * database, as answers and broadcasts have.
+ */
 async function serialize<T>(key: string, task: () => Promise<T>): Promise<T> {
   const previous = inFlight.get(key) ?? Promise.resolve();
   const current = previous.then(task, task);

@@ -1,5 +1,5 @@
 // The tabs of a project's page (CT-5): Waiting, Roadmaps, Changes, Routines (CT-10), Production when health or deploy
-// reports, and Settings (CT-31) last, always shown and without a counter, each a link that keeps the shown tab in the address. The shown tab is the requested one when it is available,
+// reports, and Settings (CT-31) last for an admin, without a counter, each a link that keeps the shown tab in the address. The shown tab is the requested one when it is available,
 // otherwise Waiting, whatever the other tabs hold (CT-29): what waits for the owner always comes first.
 import { pickTab, tabHref } from "../shell/pick-tab.ts";
 
@@ -20,6 +20,8 @@ export interface ProjectTabsInput {
   /** The project's routines; Routines is always shown. */
   readonly routines: number;
   readonly hasProduction: boolean;
+  /** Settings (the project's group) is the admin's; a teammate gets no Settings tab. */
+  readonly hasSettings: boolean;
 }
 
 export interface ProjectTab {
@@ -42,7 +44,7 @@ export function buildProjectTabs(input: ProjectTabsInput): ProjectTabs {
     tab("changes", input.changes ?? undefined),
     tab("routines", input.routines),
     ...(input.hasProduction ? [tab("production", undefined)] : []),
-    tab("settings", undefined),
+    ...(input.hasSettings ? [tab("settings", undefined)] : []),
   ];
   return { tabs, current: pickTab(tabs.map((candidate) => candidate.key), input.requested, "waiting") };
 }

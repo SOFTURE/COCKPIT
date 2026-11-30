@@ -1,5 +1,6 @@
 // The overview (FR-7, FR-8): every watched project with its status and the numbers behind it, in the owner's project
 // groups (CT-32); inside a group broken first, idle last, then by name.
+import { requireUser } from "@softure-ai/auth/next";
 import { FolderKanban } from "lucide-react";
 import { fillMessage, getMessages } from "../../../messages/index.ts";
 import config from "../../../softure.config.ts";
@@ -15,6 +16,7 @@ import { loadScanStatus } from "../../../src/scan/scan-status.ts";
 import { EmptyState } from "../../../src/shell/empty-page.tsx";
 
 export default async function ProjectsPage() {
+  await requireUser();
   const messages = getMessages(config.locale);
   const copy = messages.overview;
   const [inbox, scan, groups] = await Promise.all([loadInbox(), loadScanStatus(), loadProjectGroups()]);

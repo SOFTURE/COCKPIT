@@ -1,6 +1,7 @@
 // The inbox (FR-4): every entry waiting for the owner across the watched projects, oldest first, answered in place
 // (FR-5), and the answers whose entry has left its project's queue. The entries are grouped into tabs: All and one per
 // project with a short code (`?project=owner/name`); inside a project tab the rows drop the project name.
+import { requireUser } from "@softure-ai/auth/next";
 import { List } from "@softure-ai/theme-notion";
 import { FolderGit2, Inbox } from "lucide-react";
 import { AppLink } from "../../../src/shell/app-link.tsx";
@@ -23,6 +24,7 @@ import { answerEntryAction } from "./answer/actions.ts";
 export default async function InboxPage({ searchParams }: {
   readonly searchParams: Promise<Readonly<Record<string, string | string[] | undefined>>>;
 }) {
+  await requireUser();
   const messages = getMessages(config.locale);
   const copy = messages.inbox;
   const [inbox, scan, query] = await Promise.all([loadInbox(), loadScanStatus(), searchParams]);

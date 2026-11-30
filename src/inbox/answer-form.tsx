@@ -7,6 +7,7 @@ import { fillMessage, type AppMessages } from "../../messages/index.ts";
 import { INITIAL_ANSWER_FORM_STATE, type AnswerFormState } from "./answer-form-state.ts";
 import { getAnswerLabel, type EntryKind } from "./answer-label.ts";
 import { ANSWERS, type Answer } from "./answer-marker.ts";
+import { MAX_NOTE_LENGTH } from "../decisions/answer-limits.ts";
 
 export interface AnswerFormProps {
   readonly copy: AppMessages["inbox"];
@@ -63,7 +64,7 @@ export function AnswerForm({ copy, projectKey, projectName, entryId, entryText, 
               value={note}
               onChange={(event) => setNote(event.target.value)}
               placeholder={copy.notePlaceholder}
-              maxLength={2000}
+              maxLength={MAX_NOTE_LENGTH}
               rows={2}
             />
           </Field>

@@ -3,6 +3,7 @@
 import "server-only";
 import { systemClock } from "@softure-ai/core";
 import { connection } from "next/server";
+import { cache } from "react";
 import { findAdapterReads } from "../../modules/adapters/reads.ts";
 import { findForgeFacts } from "../../modules/overview/facts.ts";
 import { findRepositories } from "../../modules/projects/queries.ts";
@@ -12,7 +13,7 @@ import { getDatabase } from "../database.ts";
 import type { Inbox } from "../inbox/build-inbox.ts";
 import { buildOverview, countUnansweredByProject, type Overview } from "./build-overview.ts";
 
-export async function loadOverview(inbox: Inbox): Promise<Overview> {
+async function readOverview(inbox: Inbox): Promise<Overview> {
   // Request-time data: never read while the build prerenders.
   await connection();
   const { db } = await getDatabase();
@@ -36,3 +37,6 @@ export async function loadOverview(inbox: Inbox): Promise<Overview> {
     now: systemClock.now(),
   });
 }
+
+/** Read once per request: the layout and the page both ask for it. */
+export const loadOverview = cache(readOverview);

@@ -1,6 +1,7 @@
 // A watched project's history (FR-11): its latest CI and quality-review runs, merges, releases and the doctor's
 // findings, read from the forge when opened, as tabs with icons and counts (CT-21; the shown tab lives in the address,
 // `?tab=`). A block whose read fails says why in its own tab and the others still show.
+import { requireUser } from "@softure-ai/auth/next";
 import { CircleCheckBig, GitMerge, ShieldCheck, Stethoscope, Tag } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getMessages } from "../../../../../../messages/index.ts";
@@ -20,6 +21,7 @@ export default async function ProjectHistoryPage({ params, searchParams }: {
   readonly params: Promise<{ owner: string; name: string }>;
   readonly searchParams: Promise<Readonly<Record<string, string | string[] | undefined>>>;
 }) {
+  await requireUser();
   const [{ owner, name }, query] = await Promise.all([params, searchParams]);
   const parsed = parseRepositoryName(`${decodeURIComponent(owner)}/${decodeURIComponent(name)}`);
   if (!parsed.ok) {
