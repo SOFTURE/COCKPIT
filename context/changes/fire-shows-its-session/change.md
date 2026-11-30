@@ -32,6 +32,7 @@ be checked with one click instead of reading server logs.
 - Migration moves forward only and says how to roll back.
 
 ## Notes
-- `frame` skipped: the cause is measured (logs, scheduled-task state); the code side is visibility only, the binding
-  of the scheduled task is the owner's setting (told in the thread).
+- `frame` skipped: the cause is measured (logs, scheduled-task state). The binding of the scheduled task to the
+  project's chat session is intended (the owner, 2026-11-30); the lost delivery is the platform's, so COCKPIT's side
+  is visibility only.
 - Not a roadmap item: an ad-hoc fix from the owner's report (`roadmap_item: null`).

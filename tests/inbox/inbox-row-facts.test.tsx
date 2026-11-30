@@ -18,7 +18,7 @@ const ISSUE_URL = "https://forge.example.test/example-org/alpha-app/issues/12";
 const FAILED_WAKE: IssueWake = {
   repositoryKey: "example-org/alpha-app",
   issueNumber: 12,
-  fires: [{ routineName: "Coordinator", status: "failed", httpStatus: 500, reason: null, at: new Date("2026-11-25T10:00:00Z"), nextAttemptAt: null }],
+  fires: [{ routineName: "Coordinator", status: "failed", httpStatus: 500, reason: null, at: new Date("2026-11-25T10:00:00Z"), nextAttemptAt: null, sessionUrl: null }],
   canRetry: true,
 };
 
