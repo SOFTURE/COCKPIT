@@ -1,7 +1,7 @@
 import { fakeFetch } from "@softure-ai/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { claimAnswer, findAnswers, markAnswerSent, type NewAnswer } from "../../modules/projects/answers.ts";
-import { insertRepository } from "../../modules/projects/queries.ts";
+import { deleteRepository, insertRepository } from "../../modules/projects/queries.ts";
 import { findAdapterReads } from "../../modules/adapters/reads.ts";
 import { findForgeFacts } from "../../modules/overview/facts.ts";
 import { findReads } from "../../modules/projects/reads.ts";
@@ -79,6 +79,32 @@ describe("scanProjects", () => {
     expect(reads["example-org/gamma-app"]).toMatchObject({ status: "ok" });
     expect(forge.calls.every((call) => call.method === "GET")).toBe(true);
     forge.expectAllUsed();
+  });
+
+  it("skips a project removed while the scan runs and reads the rest", async () => {
+    const forge = fakeFetch([
+      ...scanRoutes("example-org/alpha-app", { state: { json: createStateFixture() }, issues: { json: [] }, ...NO_FACTS }),
+      ...scanRoutes("example-org/beta-app", { state: { json: createStateFixture({ project: "beta-app" }) }, issues: { json: [] }, ...NO_FACTS }),
+      ...scanRoutes("example-org/gamma-app", { state: { json: createStateFixture({ project: "gamma-app" }) }, issues: { json: [] }, ...NO_FACTS }),
+    ]);
+    const client = createForgeClient({ token: "test-token", baseUrl: TEST_FORGE_API, fetch: forge.fetch });
+    const progress: number[] = [];
+
+    const outcome = await scanProjects({
+      db: context.db,
+      client,
+      clock: context.clock,
+      onProgress: async (done) => {
+        progress.push(done);
+        if (done === 1) {
+          await deleteRepository(context.db, "example-org/beta-app");
+        }
+      },
+    });
+
+    expect(outcome).toEqual({ ok: true, value: { kind: "done", summary: { read: 2, failed: 0 } } });
+    expect(Object.keys(await readsByKey(context)).sort()).toEqual(["example-org/alpha-app", "example-org/gamma-app"]);
+    expect(progress).toEqual([0, 1, 2, 3]);
   });
 
   it("marks an answer done once its own issue is closed, whatever labels the issue carries (#166)", async () => {

@@ -1,8 +1,7 @@
 "use server";
 
-// The Settings screen's actions on watched repositories and project groups (CT-30). Each one checks the signed-in
-// owner first.
-import { requireUser } from "@softure-ai/auth/next";
+// The Settings screen's actions on watched repositories and project groups (CT-30). Each one checks for the admin
+// role first: teammates see and answer (FR-16), configuring what COCKPIT watches stays the owner's.
 import { systemClock } from "@softure-ai/core";
 import { createLogger } from "@softure-ai/observability";
 import { revalidatePath } from "next/cache";
@@ -18,12 +17,13 @@ import type { AddRepositoryFormState } from "../../../src/projects/add-repositor
 import { getForgeClient } from "../../../src/projects/forge-access.ts";
 import { refreshRepositorySuggestions } from "../../../src/projects/load-repository-suggestions.ts";
 import { queueScan } from "../../../src/scan/queue-scan.ts";
+import { requireAdmin } from "../../../src/security/require-admin.ts";
 import { describeErrorCode, describePermissions } from "../../../src/projects/repository-copy.ts";
 
 const logger = createLogger("settings");
 
 export async function addRepositoryAction(_previous: AddRepositoryFormState, formData: FormData): Promise<AddRepositoryFormState> {
-  const user = await requireUser();
+  const user = await requireAdmin();
   const copy = getMessages(config.locale).repositories;
   const input = formData.get("repository");
   const value = typeof input === "string" ? input : "";
@@ -47,7 +47,7 @@ export async function addRepositoryAction(_previous: AddRepositoryFormState, for
 }
 
 export async function removeRepositoryAction(formData: FormData): Promise<void> {
-  const user = await requireUser();
+  const user = await requireAdmin();
   const input = formData.get("repository");
   if (typeof input !== "string") {
     return;
@@ -64,7 +64,7 @@ export async function removeRepositoryAction(formData: FormData): Promise<void> 
 
 /** Rereads the repositories the access token can read (the refresh next to the picker on Settings). */
 export async function refreshRepositoryListAction(): Promise<void> {
-  const user = await requireUser();
+  const user = await requireAdmin();
   await refreshRepositorySuggestions();
   logger.info("repository suggestions refreshed", { user_id: user.id });
   revalidatePath("/settings");
@@ -103,7 +103,7 @@ function parseGroupForm(formData: FormData) {
 }
 
 export async function addProjectGroupAction(_previous: ProjectGroupFormState, formData: FormData): Promise<ProjectGroupFormState> {
-  const user = await requireUser();
+  const user = await requireAdmin();
   const parsed = parseGroupForm(formData);
   if (!parsed.ok) {
     return parsed.state;
@@ -121,7 +121,7 @@ export async function addProjectGroupAction(_previous: ProjectGroupFormState, fo
 }
 
 export async function renameProjectGroupAction(_previous: ProjectGroupFormState, formData: FormData): Promise<ProjectGroupFormState> {
-  const user = await requireUser();
+  const user = await requireAdmin();
   const groupId = parseGroupId(formData);
   if (groupId === null) {
     return refuseGroupForm(formData, "projects.group_invalid");
@@ -144,7 +144,7 @@ export async function renameProjectGroupAction(_previous: ProjectGroupFormState,
 
 /** Deletes a group; its projects fall to No group. A group already gone counts as deleted. */
 export async function deleteProjectGroupAction(formData: FormData): Promise<void> {
-  const user = await requireUser();
+  const user = await requireAdmin();
   const groupId = parseGroupId(formData);
   if (groupId === null) {
     return;

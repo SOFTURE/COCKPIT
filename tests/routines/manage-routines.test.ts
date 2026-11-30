@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { deleteRepository } from "../../modules/projects/queries.ts";
 import { findRoutines } from "../../modules/projects/routines.ts";
 import {
   addProjectRoutine,
@@ -14,6 +15,7 @@ import { createTokenBox } from "../../src/routines/token-box.ts";
 import { captureLogs, type CapturedLogs } from "../support/capture-logs.ts";
 import { createTestContext, type TestContext } from "../support/test-context.ts";
 import { createFakeProviders, createFakeRoutinesApi, type FakeRoutinesApi } from "./fake-routines-api.ts";
+import { watchRepositories } from "../support/watch-repositories.ts";
 
 const ALPHA = "example-org/alpha-app";
 const TOKEN = "fictional-routine-token-k2m4";
@@ -33,6 +35,7 @@ describe("managing a project's routines", () => {
 
   beforeEach(async () => {
     context = await createTestContext();
+    await watchRepositories(context.db, ["example-org/alpha-app", "example-org/beta-app"]);
     api = createFakeRoutinesApi();
     manage = { db: context.db, clock: context.clock, box, providers: createFakeProviders(api) };
     logs = captureLogs();
@@ -61,6 +64,15 @@ describe("managing a project's routines", () => {
       ["Coordinator main", "cockpit-issues"],
       ["Coordinator spare", "cockpit-issues"],
     ]);
+  });
+
+  it("deletes a project's routines and their sealed tokens with its repository, so adding it again starts empty", async () => {
+    await addProjectRoutine(manage, input);
+
+    expect(await deleteRepository(context.db, ALPHA)).toEqual({ ok: true, value: true });
+    await watchRepositories(context.db, [ALPHA]);
+
+    expect(await stored()).toEqual([]);
   });
 
   it("refuses a missing name, a kind outside the list, a bad trigger, an unknown provider, a missing token and a missing secret, storing nothing", async () => {

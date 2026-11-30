@@ -15,7 +15,7 @@ export function renderInlineMarkdown(text: string): ReactNode[] {
     const key = String(index);
     if (match[1] !== undefined) {
       nodes.push(
-        <code key={key} className="rounded-sm bg-muted px-1 py-0.5 font-mono text-[0.9em] break-all">
+        <code key={key} className="rounded-sm bg-muted px-1 py-0.5 font-mono text-code break-all">
           {match[1]}
         </code>,
       );

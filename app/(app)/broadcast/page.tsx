@@ -1,5 +1,6 @@
 // Broadcast (CV-1): write one word for many projects, see every broadcast sent so far with how far it got, and delete
 // one from the list. "New" and "Sent" are tabs (CT-21; the shown tab lives in the address, `?tab=`).
+import { requireUser } from "@softure-ai/auth/next";
 import { List, ListEntry, ListItem } from "@softure-ai/theme-notion";
 import { AppLink } from "../../../src/shell/app-link.tsx";
 import { randomUUID } from "node:crypto";
@@ -25,6 +26,7 @@ const TAB_KEYS = ["new", "sent"] as const;
 export default async function BroadcastPage({ searchParams }: {
   readonly searchParams: Promise<Readonly<Record<string, string | string[] | undefined>>>;
 }) {
+  await requireUser();
   const copy = getMessages(config.locale).broadcast;
   const [repositories, groups, broadcasts, query] = await Promise.all([loadWatchedRepositories(), loadProjectGroups(), loadBroadcasts(), searchParams]);
   const formatTime = createTimeFormatter(config.locale, config.timezone);

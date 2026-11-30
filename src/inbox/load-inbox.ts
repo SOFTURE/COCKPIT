@@ -2,6 +2,7 @@
 import "server-only";
 import { systemClock } from "@softure-ai/core";
 import { connection } from "next/server";
+import { cache } from "react";
 import { findAnswers } from "../../modules/projects/answers.ts";
 import { findFires } from "../../modules/projects/routines.ts";
 import { findRepositories } from "../../modules/projects/queries.ts";
@@ -11,7 +12,7 @@ import { getDatabase } from "../database.ts";
 import { getIssueWake } from "../routines/wake-view.ts";
 import { buildInbox, type Inbox, type InboxRow } from "./build-inbox.ts";
 
-export async function loadInbox(): Promise<Inbox> {
+async function readInbox(): Promise<Inbox> {
   // Request-time data: never read while the build prerenders.
   await connection();
   const { db } = await getDatabase();
@@ -48,3 +49,6 @@ async function attachIssueWakes(rows: readonly InboxRow[]): Promise<InboxRow[]> 
     return issueNumber === null ? row : { ...row, wake: getIssueWake(fires.value, row.projectKey, issueNumber) };
   });
 }
+
+/** Read once per request: the layout and the page both ask for it. */
+export const loadInbox = cache(readInbox);

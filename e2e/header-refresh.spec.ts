@@ -31,12 +31,23 @@ test("the header's Refresh scans every project, counts them live and ends with t
   const button = header.getByRole("button", { name: "Refresh" });
   const status = header.locator('[aria-live="polite"]');
   await expect(button).toBeVisible();
+  // The first progress poll is lost: the control polls again instead of staying busy until a navigation.
+  let lostPolls = 0;
+  await page.route("**/api/scan-progress", async (route) => {
+    if (lostPolls === 0) {
+      lostPolls += 1;
+      await route.fulfill({ status: 503, body: "" });
+      return;
+    }
+    await route.continue();
+  });
 
   await button.click();
   // While the scan waits or runs the button is busy; the counter or the queued line shows in the status.
   await expect(status).toHaveText(/Refresh queued…|Refreshing…|\d+ of \d+ refreshed|Last read/);
   await expect(button).toBeEnabled({ timeout: SCAN_MS });
   await expect(status).toHaveText(/^Last read \w{3} \d+, \d{4}/, { timeout: SCAN_MS });
+  expect(lostPolls).toBe(1);
 
   // The scan the header started read both added projects.
   await page.goto("/scan-status");

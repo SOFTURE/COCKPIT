@@ -22,6 +22,8 @@ interface TokenForge {
   readonly remaining?: number;
   /** Owners that turn this token away with a 403 on every repository, public ones included (an organisation policy). */
   readonly refusedOwners?: readonly string[];
+  /** Paths under a readable repository that do not exist (`/releases/latest` of a project without releases). */
+  readonly missing?: readonly string[];
 }
 
 function json(
@@ -88,6 +90,9 @@ function createForge(tokens: Readonly<Record<string, TokenForge>>) {
       return json(403, { message: "Forbidden by the organisation's token policy" }, budget);
     }
     if (!forge.reads.includes(fullName)) {
+      return json(404, { message: "Not Found" }, budget);
+    }
+    if ((forge.missing ?? []).includes(rest)) {
       return json(404, { message: "Not Found" }, budget);
     }
     if (method === "POST" && rest === "/issues") {
@@ -240,6 +245,25 @@ describe("createTokenRouter", () => {
       "context/state.json",
       "main",
     );
+    expect(calls.map((call) => call.token)).toEqual(["team"]);
+  });
+
+  it("takes a 404 from the repository's own token as the answer, keeping its pick and the owner hint", async () => {
+    const { calls, clients } = createForge({
+      personal: { reads: ["example-dev/notes"] },
+      team: { reads: ["example-team/rho-app", "example-team/tau-app"], missing: ["/releases/latest"] },
+    });
+    const hints = new Map<string, number>();
+    const router = createTokenRouter(clients, hints);
+    await router.getJsonFile("example-team", "rho-app", "context/state.json", "main");
+    calls.length = 0;
+
+    const release = await router.getJson("/repos/example-team/rho-app/releases/latest", z.unknown());
+
+    expect(release).toMatchObject({ ok: false, kind: "not_found" });
+    expect(calls.map((call) => call.token)).toEqual(["team"]);
+    calls.length = 0;
+    await createTokenRouter(clients, hints).getJsonFile("example-team", "tau-app", "context/state.json", "main");
     expect(calls.map((call) => call.token)).toEqual(["team"]);
   });
 

@@ -11,6 +11,8 @@ export const MIN_SECRET_LENGTH = 32;
 const VERSION = "v1";
 const HKDF_INFO = "cockpit.routine-token.v1";
 const IV_BYTES = 12;
+/** The GCM authentication tag length seal() writes, in bytes. */
+const TAG_BYTES = 16;
 
 export interface TokenBox {
   seal(token: string): string;
@@ -45,9 +47,14 @@ export function createTokenBox(secret: string): TokenBox {
       if (version !== VERSION || iv === undefined || tag === undefined || ciphertext === undefined) {
         return null;
       }
+      const authTag = Buffer.from(tag, "base64url");
+      // A short tag is far easier to forge: only the full tag that seal() writes is accepted.
+      if (authTag.length !== TAG_BYTES) {
+        return null;
+      }
       try {
-        const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"));
-        decipher.setAuthTag(Buffer.from(tag, "base64url"));
+        const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"), { authTagLength: TAG_BYTES });
+        decipher.setAuthTag(authTag);
         return Buffer.concat([decipher.update(Buffer.from(ciphertext, "base64url")), decipher.final()]).toString("utf8");
       } catch {
         // A wrong key or a changed text fails the authentication tag: the token cannot be opened.

@@ -35,6 +35,7 @@ import { COCKPIT_ISSUES_KIND, ROUTINE_KINDS } from "../../modules/projects/routi
 import { CLAUDE_CODE_PROVIDER, PROVIDER_FIELDS, ROUTINE_PROVIDERS, type RoutineProviderId } from "../../modules/projects/routine-providers.ts";
 import { LabelWithHelp } from "../shell/field-help.tsx";
 import { INITIAL_ROUTINE_FORM_STATE, type RoutineFormAction as FormAction, type RoutineFormState } from "./routine-form-state.ts";
+import { MAX_NAME_LENGTH } from "./routine-limits.ts";
 
 type Copy = AppMessages["routines"];
 
@@ -123,7 +124,7 @@ function AddRoutineFields({ copy, repositoryKey, action, close }: {
         </Field>
         <Field>
           <FieldLabel htmlFor={ids.name}>{copy.name}</FieldLabel>
-          <Input id={ids.name} name="name" required maxLength={80} autoComplete="off" />
+          <Input id={ids.name} name="name" required maxLength={MAX_NAME_LENGTH} autoComplete="off" />
         </Field>
         <Field>
           <LabelWithHelp id={`${ids.kind}-hint`} label={fillMessage(copy.fieldHelpLabel, { field: copy.kind })} text={copy.kindHint}>

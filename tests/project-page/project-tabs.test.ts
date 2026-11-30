@@ -4,10 +4,17 @@ import { buildProjectTabs, type ProjectTabsInput } from "../../src/project-page/
 const BASE = "/projects/example-org/alpha-app";
 
 function input(overrides: Partial<ProjectTabsInput> = {}): ProjectTabsInput {
-  return { basePath: BASE, requested: undefined, entries: 0, roadmaps: 0, changes: 0, routines: 0, hasProduction: false, ...overrides };
+  return { basePath: BASE, requested: undefined, entries: 0, roadmaps: 0, changes: 0, routines: 0, hasProduction: false, hasSettings: true, ...overrides };
 }
 
 describe("buildProjectTabs", () => {
+  it("offers Settings to an admin only, and a teammate asking for it lands on Waiting", () => {
+    expect(buildProjectTabs(input()).tabs.map((tab) => tab.key)).toContain("settings");
+    const teammate = buildProjectTabs(input({ hasSettings: false, requested: "settings" }));
+    expect(teammate.tabs.map((tab) => tab.key)).not.toContain("settings");
+    expect(teammate.current).toBe("waiting");
+  });
+
   it("counts five entries and one queued roadmap and opens the Waiting tab", () => {
     const result = buildProjectTabs(input({ entries: 5, roadmaps: 1 }));
     expect(result.tabs).toEqual([

@@ -1,7 +1,7 @@
 // Reads and writes of the watched repositories. Failures come back as codes, never as SQL.
 import { err, errorLogLabel, ok, safeError, type CoreErrorCode, type Err, type Result } from "@softure-ai/core";
 import { createLogger } from "@softure-ai/observability";
-import type { Queryable } from "@softure-ai/db";
+import { isConstraintViolation, type Queryable } from "@softure-ai/db";
 import { asc, eq, sql } from "drizzle-orm";
 import { repositories } from "./schema.ts";
 
@@ -68,7 +68,7 @@ export async function insertRepository(
       .returning(COLUMNS);
     return row === undefined ? err("projects.already_watched") : ok(row);
   } catch (error) {
-    if (hasPostgresCode(error, UNIQUE_VIOLATION)) {
+    if (isConstraintViolation(error, { code: UNIQUE_VIOLATION })) {
       return err("projects.already_watched");
     }
     return fail("adding a watched repository", error);
@@ -83,29 +83,6 @@ export async function deleteRepository(db: Queryable, key: string): Promise<Resu
   } catch (error) {
     return fail("removing a watched repository", error);
   }
-}
-
-export function hasPostgresCode(error: unknown, code: string): boolean {
-  let current: unknown = error;
-  for (let depth = 0; depth < 3 && typeof current === "object" && current !== null; depth += 1) {
-    if ("code" in current && current.code === code) {
-      return true;
-    }
-    current = "cause" in current ? current.cause : undefined;
-  }
-  return false;
-}
-
-/** The name of the constraint a database error broke, when it names one. */
-export function getConstraintName(error: unknown): string | null {
-  let current: unknown = error;
-  for (let depth = 0; depth < 3 && typeof current === "object" && current !== null; depth += 1) {
-    if ("constraint" in current && typeof current.constraint === "string") {
-      return current.constraint;
-    }
-    current = "cause" in current ? current.cause : undefined;
-  }
-  return null;
 }
 
 const logger = createLogger("projects");

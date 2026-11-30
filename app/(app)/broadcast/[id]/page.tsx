@@ -2,6 +2,7 @@
 // (reason and a retry that never creates a second issue); each issue shows its project's routine fires with a Retry (CT-10).
 // Each project is one theme list row (`SendRow`): the send state and its fires on top of the right column, one inline
 // control and the row menu under them (CT-23).
+import { requireUser } from "@softure-ai/auth/next";
 import { List } from "@softure-ai/theme-notion";
 import { notFound } from "next/navigation";
 import { fillMessage, getMessages } from "../../../../messages/index.ts";
@@ -16,6 +17,7 @@ import { SectionCard } from "../../../../src/shell/section-card.tsx";
 import { retryBroadcastSendAction } from "../actions.ts";
 
 export default async function BroadcastDetailPage({ params }: { readonly params: Promise<{ id: string }> }) {
+  await requireUser();
   const { id } = await params;
   const broadcast = await loadBroadcast(id);
   if (broadcast === null) {
