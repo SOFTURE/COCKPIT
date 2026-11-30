@@ -35,11 +35,11 @@
 ### Phase 1: Store and show the detail
 
 #### Automated
-- [ ] 1.1 Parser keeps the mismatches: two paths in order, the cap of 10, the length cap
-- [ ] 1.2 Migration 0015 and storage: old rows read null, a 403 stores its status, a good read clears it
-- [ ] 1.3 Error tab and repair issue show the detail exactly; an instruction stays text
-- [ ] 1.4 E2e: the Error tab of a project with an invalid state lists its mismatches
-- [ ] 1.5 Gates green: typecheck, lint, unit, e2e
+- [x] 1.1 Parser keeps the mismatches: two paths in order, the cap of 10, the length cap — b1f3463
+- [x] 1.2 Migration 0015 and storage: old rows read null, a 403 stores its status, a good read clears it — b1f3463
+- [x] 1.3 Error tab and repair issue show the detail exactly; an instruction stays text — b1f3463
+- [x] 1.4 E2e: the Error tab of a project with an invalid state lists its mismatches — b1f3463
+- [x] 1.5 Gates green: typecheck, lint, unit, e2e: unit 1115/1115 (155 files), e2e 137/137 locally — b1f3463
 
 #### Manual
-- [ ] 1.6 Screenshots at 1280 and 390 px, light and dark, of the `state_unreadable` row with the detail inspected (evidence store)
+- [x] 1.6 Screenshots at 1280 and 390 px, light and dark, of the `state_unreadable` row with the detail inspected (evidence store): project files `cockpit/evidence/state-read-error-detail/04-state-detail-after-{1280,390}-{light,dark}.webp` — b1f3463

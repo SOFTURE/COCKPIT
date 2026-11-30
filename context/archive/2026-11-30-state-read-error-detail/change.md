@@ -1,11 +1,12 @@
 ---
 change_id: state-read-error-detail
 title: "An unreadable state names exactly what failed"
-status: planned
+status: archived
 roadmap_item: RP-3
 branch: claude/project-thread-2vrbmv
 created: 2026-11-30
 updated: 2026-11-30
+archived_at: 2026-11-30
 ---
 
 ## Intent
@@ -66,3 +67,8 @@ Findings gathered while recording the roadmap (2026-11-30, master 00a4597):
 
 ## Notes
 - Frame skipped: the item is a narrow, well-defined data path (store the read's failure detail and show it); no competing framing.
+
+## Done
+- An unreadable state names exactly what failed: the read stores the first contract mismatches or the forge's HTTP
+  status and failure kind (migration `0015`), shown on the Error tab's `state_unreadable` row and in the repair issue;
+  a later good read clears it; waiting: release
