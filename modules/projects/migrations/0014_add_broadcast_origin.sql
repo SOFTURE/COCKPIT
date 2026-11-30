@@ -3,7 +3,7 @@
 -- hand-issued token). Every broadcast stored before this migration was sent from the panel. The default only serves
 -- that backfill and is dropped, so every writer names its origin.
 -- Rollback: ALTER TABLE projects.broadcasts DROP COLUMN origin_client; ALTER TABLE projects.broadcasts DROP COLUMN origin; then
---   DELETE FROM softure.migrations WHERE module = 'projects' AND version = 13;
+--   DELETE FROM softure.migrations WHERE module = 'projects' AND version = 14;
 ALTER TABLE broadcasts
   ADD COLUMN origin text NOT NULL DEFAULT 'panel' CHECK (origin IN ('panel', 'mcp')),
   ADD COLUMN origin_client text,

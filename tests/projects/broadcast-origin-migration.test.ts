@@ -1,11 +1,11 @@
-// Migration projects/0013 (CT-40): every broadcast stored before it becomes a panel broadcast, and from then on every
+// Migration projects/0014 (CT-40): every broadcast stored before it becomes a panel broadcast, and from then on every
 // writer names its origin.
 import { readFile } from "node:fs/promises";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { findBroadcasts, saveBroadcast } from "../../modules/projects/broadcasts.ts";
 import { createTestContext, TEST_START, type TestContext } from "../support/test-context.ts";
 
-const MIGRATION = new URL("../../modules/projects/migrations/0013_add_broadcast_origin.sql", import.meta.url);
+const MIGRATION = new URL("../../modules/projects/migrations/0014_add_broadcast_origin.sql", import.meta.url);
 
 /** The rollback the migration's header gives, run as written there. */
 async function readRollback(): Promise<string> {
@@ -14,7 +14,7 @@ async function readRollback(): Promise<string> {
   return line.slice("-- Rollback:".length).replace(/; then$/, ";");
 }
 
-describe("migration projects/0013: broadcast origin", () => {
+describe("migration projects/0014: broadcast origin", () => {
   let context: TestContext;
 
   beforeEach(async () => {
@@ -25,7 +25,7 @@ describe("migration projects/0013: broadcast origin", () => {
     await context.database.close();
   });
 
-  it("rolls back to the 0012 shape, then marks every stored broadcast as sent from the panel", async () => {
+  it("rolls back to the 0013 shape, then marks every stored broadcast as sent from the panel", async () => {
     const client = context.database.client;
     await client.exec(await readRollback());
     for (const [id, name] of [

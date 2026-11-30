@@ -64,7 +64,7 @@ Findings gathered while recording it (2026-11-27):
 
 ## Notes
 - Migration number: master already has `0012_add_answer_issue_closed_at.sql`, so this change adds `0013`; PR #176
-  (open) also adds a `0013`, so whichever merges second renumbers its file to `0014`.
+  also added a `0013` and merged first, so this change renumbered its file to `0014`.
 - `research` and `frame` are kept short: the item names its files and the two unknowns are settled below.
 
 ## Decisions (auto)
@@ -76,7 +76,7 @@ Findings gathered while recording it (2026-11-27):
   scheduled tasks before their screen existed.
 
 ## Done
-- Migration projects/0013 (`broadcasts.origin` panel/mcp, existing rows panel, no default; `origin_client` only on
+- Migration projects/0014 (`broadcasts.origin` panel/mcp, existing rows panel, no default; `origin_client` only on
   mcp, never empty); `sendBroadcast` takes `origin`/`originClient` (panel and scheduled tasks pass `panel`); shared
   `BroadcastOriginBadge` ("MCP · <client>", "MCP" alone, none for the panel) on the list row and the broadcast page;
   waiting: release

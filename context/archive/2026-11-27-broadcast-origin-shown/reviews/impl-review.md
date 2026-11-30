@@ -2,7 +2,7 @@
 
 Verdict: approve (auto).
 
-- Drift from plan: none. Migration 0013 (number shifted from the roadmap's 0012, already taken on master), storage,
+- Drift from plan: none. Migration 0014 (the roadmap named 0012; master took 0012 and PR #176 took 0013), storage,
   `sendBroadcast` input, view, one shared badge on the list and the detail page, copy in `messages/`.
 - Correctness: the default only fills existing rows and is dropped in the same migration; the client CHECK keeps a
   name off panel rows and refuses an empty one; `retryBroadcastSend` reads the stored row and needs no origin.
