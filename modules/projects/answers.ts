@@ -142,8 +142,8 @@ export async function markAnswerSent(
       .where(and(eq(answers.id, id), eq(answers.status, "creating")))
       .returning({ id: answers.id });
     if (rows.length === 0) {
-      // Another request took over the stale claim meanwhile: its outcome stands, this one is dropped.
-      logger.warn("claim taken over, outcome not recorded", { operation: "recording a sent answer", id });
+      // The claim is no longer open: another request (a takeover of a stale claim) recorded its outcome first.
+      logger.warn("outcome already recorded, this one dropped", { operation: "recording a sent answer", id });
     }
     return ok();
   } catch (error) {

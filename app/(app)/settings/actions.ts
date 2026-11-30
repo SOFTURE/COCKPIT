@@ -2,12 +2,9 @@
 
 // The Settings screen's actions on watched repositories and project groups (CT-30). Each one checks for the admin
 // role first: teammates see and answer (FR-16), configuring what COCKPIT watches stays the owner's.
-import { ADMIN_ROLE, type AuthUser } from "@softure-ai/auth";
-import { authorizeRole } from "@softure-ai/auth/next";
 import { systemClock } from "@softure-ai/core";
 import { createLogger } from "@softure-ai/observability";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { fillMessage, getMessages } from "../../../messages/index.ts";
 import config from "../../../softure.config.ts";
 import { getDatabase } from "../../../src/database.ts";
@@ -20,18 +17,10 @@ import type { AddRepositoryFormState } from "../../../src/projects/add-repositor
 import { getForgeClient } from "../../../src/projects/forge-access.ts";
 import { refreshRepositorySuggestions } from "../../../src/projects/load-repository-suggestions.ts";
 import { queueScan } from "../../../src/scan/queue-scan.ts";
+import { requireAdmin } from "../../../src/security/require-admin.ts";
 import { describeErrorCode, describePermissions } from "../../../src/projects/repository-copy.ts";
 
 const logger = createLogger("settings");
-
-/** The signed-in admin; anyone else is sent to the landing page, as the Team actions do. */
-async function requireAdmin(): Promise<AuthUser> {
-  const admin = await authorizeRole(ADMIN_ROLE);
-  if (!admin.ok) {
-    redirect("/");
-  }
-  return admin.value;
-}
 
 export async function addRepositoryAction(_previous: AddRepositoryFormState, formData: FormData): Promise<AddRepositoryFormState> {
   const user = await requireAdmin();

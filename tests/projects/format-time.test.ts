@@ -16,6 +16,10 @@ describe("a project's timestamp as a date", () => {
     expect(createStampDateFormatter("pl", "Europe/Warsaw")("2026-11-30T10:00:00Z")).toBe("30 lis 2026");
   });
 
+  it("shows a bare day as that day, also in a time zone behind UTC", () => {
+    expect(createStampDateFormatter("en", "America/New_York")("2026-11-30")).toBe("Nov 30, 2026");
+  });
+
   it("shows text that is no timestamp as it came, cut to ten characters", () => {
     expect(createStampDateFormatter("en", "Europe/Warsaw")("sometime in late November")).toBe("sometime i");
   });

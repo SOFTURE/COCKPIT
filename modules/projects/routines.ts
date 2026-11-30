@@ -289,8 +289,8 @@ export async function markFire(db: Queryable, id: number, outcome: FireOutcome):
       .where(and(eq(routineFires.id, id), eq(routineFires.status, "sending")))
       .returning({ id: routineFires.id });
     if (rows.length === 0) {
-      // Another request took over the stale claim meanwhile: its outcome stands, this one is dropped.
-      logger.warn("claim taken over, outcome not recorded", { operation: "recording a fire", id });
+      // The claim is no longer open: another request (a takeover of a stale claim) recorded its outcome first.
+      logger.warn("outcome already recorded, this one dropped", { operation: "recording a fire", id });
     }
     return ok();
   } catch (error) {

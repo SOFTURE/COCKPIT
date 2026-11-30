@@ -13,6 +13,8 @@ import { scanProgressViewSchema, type ScanProgressView } from "../scan/scan-prog
 
 /** The jobs package writes a scan's progress at most once a second, so asking more often shows nothing new. */
 const POLL_MS = 1_000;
+/** Lost polls in a row after which the control stops and reloads the page (a session gone, the server down). */
+const MAX_LOST_POLLS = 10;
 const PROGRESS_URL = "/api/scan-progress";
 
 export interface RefreshControlProps {
@@ -50,7 +52,7 @@ export function RefreshControl({ copy, initial, action }: RefreshControlProps) {
   const router = useRouter();
   const [progress, setProgress] = useState<ScanProgressView>(initial);
   const [hasFailed, setHasFailed] = useState(false);
-  // Bumped by a lost poll: the effect runs again and schedules the next one, the shown progress stays.
+  // Lost polls in a row: each one runs the effect again for the next poll, the shown progress stays.
   const [lostPolls, setLostPolls] = useState(0);
   const [isStarting, startTransition] = useTransition();
   const isBusy = isStarting || progress.kind !== "idle";
@@ -61,10 +63,11 @@ export function RefreshControl({ copy, initial, action }: RefreshControlProps) {
   if (shownKey !== initialKey) {
     setShownKey(initialKey);
     setProgress(initial);
+    setLostPolls(0);
   }
 
   useEffect(() => {
-    if (progress.kind === "idle") {
+    if (progress.kind === "idle" || lostPolls >= MAX_LOST_POLLS) {
       return undefined;
     }
     let isCurrent = true;
@@ -75,8 +78,13 @@ export function RefreshControl({ copy, initial, action }: RefreshControlProps) {
         }
         if (next === null) {
           setLostPolls((count) => count + 1);
+          if (lostPolls + 1 >= MAX_LOST_POLLS) {
+            // The page's own render brings the server's answer, or the login page when the session is gone.
+            router.refresh();
+          }
           return;
         }
+        setLostPolls(0);
         setProgress(next);
         if (next.kind === "idle") {
           router.refresh();

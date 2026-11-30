@@ -177,8 +177,8 @@ export async function markSendSent(
       .where(and(eq(broadcastSends.id, id), eq(broadcastSends.status, "creating")))
       .returning({ id: broadcastSends.id });
     if (rows.length === 0) {
-      // Another request took over the stale claim meanwhile: its outcome stands, this one is dropped.
-      logger.warn("claim taken over, outcome not recorded", { operation: "recording a sent broadcast", id });
+      // The claim is no longer open: another request (a takeover of a stale claim) recorded its outcome first.
+      logger.warn("outcome already recorded, this one dropped", { operation: "recording a sent broadcast", id });
     }
     return ok();
   } catch (error) {
@@ -202,8 +202,8 @@ export async function markSendFailed(db: Queryable, id: number, record: SendFail
       .where(and(eq(broadcastSends.id, id), eq(broadcastSends.status, "creating")))
       .returning({ id: broadcastSends.id });
     if (rows.length === 0) {
-      // Another request took over the stale claim meanwhile: its outcome stands, this one is dropped.
-      logger.warn("claim taken over, outcome not recorded", { operation: "recording a failed broadcast send", id });
+      // The claim is no longer open: another request (a takeover of a stale claim) recorded its outcome first.
+      logger.warn("outcome already recorded, this one dropped", { operation: "recording a failed broadcast send", id });
     }
     return ok();
   } catch (error) {

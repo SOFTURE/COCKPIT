@@ -69,8 +69,9 @@ export default async function SettingsPage() {
   const messages = getMessages(config.locale);
   const copy = messages.settings;
   const [repositories, groups, isAdmin] = await Promise.all([loadWatchedRepositories(), loadProjectGroups(), hasRole(ADMIN_ROLE)]);
-  // Not awaited: the page shows at once and the list joins the field when the forge answers.
-  const suggestions = loadRepositorySuggestions(repositories);
+  // Not awaited: the page shows at once and the list joins the field when the forge answers. Only an admin sees the
+  // field, so a teammate's visit asks the forge nothing.
+  const suggestions: Promise<RepositorySuggestions> = isAdmin ? loadRepositorySuggestions(repositories) : Promise.resolve({ kind: "unavailable" });
   return (
     <PageLayout title={copy.title} description={copy.description}>
       {/* What COCKPIT watches and how it groups it is the admin's (FR-16): a teammate sees and answers only. */}

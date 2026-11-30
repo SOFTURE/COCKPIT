@@ -5,7 +5,7 @@ import { createTestContext, type TestContext } from "../support/test-context.ts"
 
 const KEY = "example-org/alpha-app";
 
-describe("recording an outcome on a claim that is no longer held", () => {
+describe("recording an outcome on a claim another outcome already closed", () => {
   let context: TestContext;
   let logs: CapturedLogs;
 
@@ -37,14 +37,14 @@ describe("recording an outcome on a claim that is no longer held", () => {
     const id = claimed.ok && claimed.value.kind === "claimed" ? claimed.value.id : -1;
 
     expect(await markAnswerSent(context.db, id, { number: 4, url: "https://forge.example.test/issues/4" })).toEqual({ ok: true, value: undefined });
-    expect(logs.find("claim taken over")).toEqual([]);
+    expect(logs.find("outcome already recorded")).toEqual([]);
     expect(await markAnswerSent(context.db, id, { number: 9, url: "https://forge.example.test/issues/9" })).toEqual({ ok: true, value: undefined });
 
     const stored = await findAnswers(context.db);
     expect(stored.ok && stored.value.map((answer) => answer.issueNumber)).toEqual([4]);
-    expect(logs.find("projects: claim taken over, outcome not recorded")).toEqual([
+    expect(logs.find("projects: outcome already recorded, this one dropped")).toEqual([
       expect.stringContaining(`operation="recording a sent answer"`),
     ]);
-    expect(logs.find("claim taken over")[0]).toContain(`id=${String(id)}`);
+    expect(logs.find("outcome already recorded")[0]).toContain(`id=${String(id)}`);
   });
 });

@@ -4,15 +4,22 @@ export function createTimeFormatter(locale: string, timeZone: string): (date: Da
   return (date) => format.format(date);
 }
 
+const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
 /**
  * A day written by a project (an ISO timestamp such as `state.json`'s `updated_at`) as a date in the app's time zone
  * and locale. Text that is no timestamp is shown as it came, cut to its first ten characters.
  */
 export function createStampDateFormatter(locale: string, timeZone: string): (stamp: string) => string {
   const format = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone });
+  // A bare day (`2026-11-30`) names that day, not its UTC midnight: it is shown as that day, whatever the time zone.
+  const formatDay = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
   return (stamp) => {
     const time = Date.parse(stamp);
-    return Number.isNaN(time) ? stamp.slice(0, 10) : format.format(new Date(time));
+    if (Number.isNaN(time)) {
+      return stamp.slice(0, 10);
+    }
+    return (DAY_ONLY.test(stamp) ? formatDay : format).format(new Date(time));
   };
 }
 
