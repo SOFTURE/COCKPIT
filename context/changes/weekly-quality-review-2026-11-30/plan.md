@@ -53,30 +53,30 @@ left. Package gaps are filed in SOFTURE/AI.
 ### Phase 1: Security
 
 #### Automated
-- [ ] 1.1 Every page under `app/(app)` checks the session itself (guard test)
-- [ ] 1.2 Site-wide frame-blocking headers
-- [ ] 1.3 Token box rejects a short GCM tag
-- [ ] 1.4 Settings repository and group actions require the admin role; controls hidden from teammates
-- [ ] 1.5 Routine actions check the repository is watched
+- [x] 1.1 Every page under `app/(app)` checks the session itself (guard test) — f655e09
+- [x] 1.2 Site-wide frame-blocking headers — f655e09
+- [x] 1.3 Token box rejects a short GCM tag — f655e09
+- [x] 1.4 Settings repository and group actions require the admin role; controls hidden from teammates — f655e09
+- [x] 1.5 Routine actions check the repository is watched — f655e09
 
 ### Phase 2: Correctness
 
 #### Automated
-- [ ] 2.1 A scan skips a repository removed mid-scan
-- [ ] 2.2 Routines follow their repository (FK cascade migration)
-- [ ] 2.3 The refresh control keeps polling after a failed poll
-- [ ] 2.4 The token router keeps its pick and hint on a 404
-- [ ] 2.5 Mark functions report a taken-over claim
-- [ ] 2.6 The project page dates the state in the app's time zone
+- [x] 2.1 A scan skips a repository removed mid-scan — b3d9f4e
+- [x] 2.2 Routines follow their repository (FK cascade migration) — f655e09
+- [x] 2.3 The refresh control keeps polling after a failed poll — b3d9f4e
+- [x] 2.4 The token router keeps its pick and hint on a 404 — b3d9f4e
+- [x] 2.5 Mark functions report a taken-over claim — b3d9f4e
+- [x] 2.6 The project page dates the state in the app's time zone — b3d9f4e
 
 ### Phase 3: Quality
 
 #### Automated
-- [ ] 3.1 Loaders cached per request
-- [ ] 3.2 Form limits shared with the server
-- [ ] 3.3 Auth's LogoutButton replaces the workaround
-- [ ] 3.4 No arbitrary size in inline markdown
-- [ ] 3.5 Package driver-error helpers; promote comment fixed
+- [x] 3.1 Loaders cached per request — 5f2311c
+- [x] 3.2 Form limits shared with the server — 5f2311c
+- [x] 3.3 Auth's LogoutButton replaces the workaround — 5f2311c
+- [x] 3.4 No arbitrary size in inline markdown — 5f2311c
+- [x] 3.5 Package driver-error helpers; promote comment fixed — 5f2311c
 
 ### Phase 4: Second review pass
 
