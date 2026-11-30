@@ -1,7 +1,8 @@
 ---
 change_id: dispatch-run-e2e-race
 title: "The workflow broadcast e2e holds when another worker scans"
-status: plan_reviewed
+status: archived
+archived_at: 2026-11-30
 roadmap_item: null
 branch: claude/project-thread-2ihc0m
 created: 2026-11-30

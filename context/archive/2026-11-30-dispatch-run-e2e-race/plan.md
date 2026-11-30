@@ -16,4 +16,4 @@
 - Done when: typecheck and lint pass; the full e2e suite passes with `--workers=4` locally and in CI.
 
 ## Progress
-- [ ] Phase 1: deterministic dispatched runs (fake forge + scan test)
+- [x] Phase 1: deterministic dispatched runs (fake forge + scan test) — c2c3c1e; typecheck + lint clean; `npm run e2e` (--workers=4) 141 passed locally
