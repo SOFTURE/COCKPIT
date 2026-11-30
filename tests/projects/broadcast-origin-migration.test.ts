@@ -7,7 +7,7 @@ import { createTestContext, TEST_START, type TestContext } from "../support/test
 
 const MIGRATION = new URL("../../modules/projects/migrations/0014_add_broadcast_origin.sql", import.meta.url);
 /** Applied after 0014: rolled back first, so the table has the 0014 shape again. */
-const LATER_MIGRATION = new URL("../../modules/projects/migrations/0015_add_broadcast_kind.sql", import.meta.url);
+const LATER_MIGRATION = new URL("../../modules/projects/migrations/0017_add_broadcast_kind.sql", import.meta.url);
 
 /** The rollback a migration's header gives, run as written there. */
 async function readRollback(migration: URL = MIGRATION): Promise<string> {

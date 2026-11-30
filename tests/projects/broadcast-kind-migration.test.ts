@@ -1,11 +1,11 @@
-// Migration projects/0015 (WD-1): every broadcast stored before it is an issue broadcast; a workflow broadcast holds its
+// Migration projects/0017 (WD-1): every broadcast stored before it is an issue broadcast; a workflow broadcast holds its
 // workflow and no body; a dispatched send holds its ref.
 import { readFile } from "node:fs/promises";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { claimSend, findBroadcasts, markSendDispatched, saveBroadcast } from "../../modules/projects/broadcasts.ts";
 import { createTestContext, TEST_START, type TestContext } from "../support/test-context.ts";
 
-const MIGRATION = new URL("../../modules/projects/migrations/0015_add_broadcast_kind.sql", import.meta.url);
+const MIGRATION = new URL("../../modules/projects/migrations/0017_add_broadcast_kind.sql", import.meta.url);
 const OLD_ID = "5f9b7a6c-8bae-4fc0-9c4d-6e7f8091a2b3";
 const WORKFLOW_ID = "6a0c8b7d-9cbf-4ad1-8d5e-7f8091a2b3c4";
 
@@ -15,7 +15,7 @@ async function readRollback(): Promise<string> {
   return line.slice("-- Rollback:".length).replace(/; then$/, ";");
 }
 
-describe("migration projects/0015: broadcast kind", () => {
+describe("migration projects/0017: broadcast kind", () => {
   let context: TestContext;
 
   beforeEach(async () => {

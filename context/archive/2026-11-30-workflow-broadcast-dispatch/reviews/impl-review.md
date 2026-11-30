@@ -13,7 +13,7 @@ Verdict: approve (auto).
   dispatches again (`tests/broadcast/send-workflow-broadcast.test.ts`).
 - No issue and no routine wake for a workflow broadcast (same test file); issue broadcasts unchanged (the existing
   broadcast unit tests and `e2e/broadcast.spec.ts` pass unchanged).
-- Migration 0015: old broadcasts read as `issue`, the kind fields are database constraints, the one-line rollback is
+- Migration 0017 (renumbered after master took 0015 and RP-3 took 0016): old broadcasts read as `issue`, the kind fields are database constraints, the one-line rollback is
   executed by `tests/projects/broadcast-kind-migration.test.ts`.
 - UI: kind switch, workflow select with the projects that lack the workflow, inputs, kind badge on the list and the
   detail, dispatch rows with the ref and the run link, a 422 row with its HTTP status and Retry; theme components and

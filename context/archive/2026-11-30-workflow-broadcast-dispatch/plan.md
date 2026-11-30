@@ -1,7 +1,7 @@
 # Plan: workflow-broadcast-dispatch
 
 ## Approach
-1. Migration `0015_add_broadcast_kind.sql`: `broadcasts.kind` (backfill `issue`, default dropped), `workflow_path`,
+1. Migration `0017_add_broadcast_kind.sql`: `broadcasts.kind` (backfill `issue`, default dropped), `workflow_path`,
    `workflow_inputs jsonb`, `body` nullable, CHECK per kind; `broadcast_sends.status` gains `dispatched`, new columns
    `dispatch_ref`, `failure_status`, `run_id`, `run_url`, CHECK that `dispatched` has its ref.
 2. `StoredBroadcast` becomes a discriminated union (`kind: "issue"` with `body`, `kind: "workflow"` with
