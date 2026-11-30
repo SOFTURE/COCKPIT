@@ -17,20 +17,13 @@ export interface AppShellProps {
 }
 
 /**
- * Styles the logout button as a sidebar row whose text starts where the signed-in line starts: the row reaches out
- * over the footer's padding by the same amount its own padding pulls the text back in. `LogoutButton` puts
- * `className` on its form, not on the button, hence the descendant selectors.
+ * The logout button as a sidebar row whose text starts where the signed-in line starts: the form reaches out over the
+ * footer's padding by the same amount the button's own padding pulls the text back in.
  */
-const LOGOUT_ROW_CLASS = [
-  "-mx-2",
-  "[&_button]:w-full",
-  "[&_button]:justify-start",
-  "[&_button]:border-0",
-  "[&_button]:px-2",
-  "[&_button]:h-auto",
-  "[&_button]:min-h-touch-target",
-  "md:[&_button]:min-h-row-height",
-].join(" ");
+const LOGOUT_ROW_CLASS_NAMES = {
+  form: "-mx-2",
+  button: "w-full justify-start border-0 px-2 h-auto min-h-touch-target md:min-h-row-height",
+};
 
 /**
  * The Notion-style shell: the sidebar (Inbox, Projects, Settings, the watched projects in their groups) and the page
@@ -41,7 +34,7 @@ export function AppShell({ copy, email, inboxCount, projectSections, headerActio
   const footer = (
     <div className="grid gap-1 px-2 pb-1">
       <p className="truncate text-small text-muted-foreground">{fillMessage(copy.signedInAs, { email })}</p>
-      <LogoutButton variant="ghost" className={LOGOUT_ROW_CLASS} />
+      <LogoutButton variant="ghost" classNames={LOGOUT_ROW_CLASS_NAMES} />
     </div>
   );
   return (

@@ -2,9 +2,8 @@
 // The database's constraints decide duplicates and unknown groups; they come back as codes, never as SQL.
 import { err, errorLogLabel, ok, safeError, type CoreErrorCode, type Err, type Result } from "@softure-ai/core";
 import { createLogger } from "@softure-ai/observability";
-import type { Queryable } from "@softure-ai/db";
+import { isConstraintViolation, type Queryable } from "@softure-ai/db";
 import { count, eq } from "drizzle-orm";
-import { getConstraintName, hasPostgresCode } from "./queries.ts";
 import { projectGroups, repositories } from "./schema.ts";
 
 export interface ProjectGroup {
@@ -102,7 +101,7 @@ export async function setRepositoryGroup(
       .returning({ id: repositories.id });
     return rows.length === 0 ? err("projects.repository_not_found") : ok(undefined);
   } catch (error) {
-    if (hasPostgresCode(error, FOREIGN_KEY_VIOLATION)) {
+    if (isConstraintViolation(error, { code: FOREIGN_KEY_VIOLATION })) {
       return err("projects.group_not_found");
     }
     return fail("setting a repository's group", error);
@@ -110,14 +109,11 @@ export async function setRepositoryGroup(
 }
 
 function failOnDuplicate(operation: string, error: unknown): Err<ProjectGroupError> {
-  if (hasPostgresCode(error, UNIQUE_VIOLATION)) {
-    const constraint = getConstraintName(error);
-    if (constraint === NAME_UNIQUE) {
-      return err("projects.group_name_taken");
-    }
-    if (constraint === OWNER_UNIQUE) {
-      return err("projects.group_owner_taken");
-    }
+  if (isConstraintViolation(error, { code: UNIQUE_VIOLATION, constraint: NAME_UNIQUE })) {
+    return err("projects.group_name_taken");
+  }
+  if (isConstraintViolation(error, { code: UNIQUE_VIOLATION, constraint: OWNER_UNIQUE })) {
+    return err("projects.group_owner_taken");
   }
   return fail(operation, error);
 }

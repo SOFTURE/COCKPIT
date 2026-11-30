@@ -22,11 +22,12 @@ import { parseAnswerMarker, type Answer } from "../inbox/answer-marker.ts";
 import type { OwnerQueueEntry } from "../state/state-schema.ts";
 import { getStoredEntries } from "../state/stored-entries.ts";
 import { wakeAfterIssue, type WakeDependencies } from "../routines/wake-issue.ts";
+import { MAX_NOTE_LENGTH } from "./answer-limits.ts";
+export { MAX_NOTE_LENGTH };
 
 /** A claim still `creating` after this long belongs to a request that died; the next answer takes it over. */
 export const STALE_CLAIM_MS = 10 * 60_000;
 
-export const MAX_NOTE_LENGTH = 2000;
 
 export type AnswerErrorCode =
   | "decisions.storage_failed"
