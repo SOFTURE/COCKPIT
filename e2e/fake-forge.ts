@@ -9,7 +9,7 @@
 // trigger answers 503 once first); `GET /__fires/<id>` lists what each trigger received, for assertions. It lists a
 // repository's workflows and takes its workflow dispatches (WD-1); `GET /__dispatches/<owner>/<name>` lists them. Each
 // dispatch starts a run that `GET /repos/<owner>/<name>/actions/runs/<id>` answers as in progress until
-// `POST /__runs/<owner>/<name>/<id>` finishes it with a conclusion (WD-3).
+// `POST /__runs/<owner>/<name>/<id>` starts it (`{ "status": "in_progress" }`) or finishes it with a conclusion (WD-3).
 // Run: `npx tsx e2e/fake-forge.ts` (port FAKE_FORGE_PORT, default 3101).
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { createRulesFile, createRuleStatesAnswer, type FixtureRuleState } from "../tests/support/grafana-fixture.ts";
@@ -1225,14 +1225,16 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     send(response, latest === undefined ? 404 : 200, latest === undefined ? { error: "Not found" } : { latest });
     return;
   }
-  // `POST /__runs/<owner>/<name>/<id>` with `{ "conclusion": … }` finishes a dispatched run (WD-3).
-  const finished = /^\/__runs\/([^/]+)\/([^/]+)\/(\d+)$/.exec(url.pathname);
-  if (finished !== null && request.method === "POST") {
-    const key = `${finished[1] ?? ""}/${finished[2] ?? ""}#${finished[3] ?? ""}`;
+  // A dispatched run stays queued until a test moves it: `POST /__runs/<owner>/<name>/<id>` with `{ "status": "in_progress" }`
+  // starts it, with `{ "conclusion": … }` finishes it (WD-3). A scan another worker runs then reads the same state.
+  const moved = /^\/__runs\/([^/]+)\/([^/]+)\/(\d+)$/.exec(url.pathname);
+  if (moved !== null && request.method === "POST") {
+    const key = `${moved[1] ?? ""}/${moved[2] ?? ""}#${moved[3] ?? ""}`;
     const run = dispatchedRuns.get(key);
-    const payload = JSON.parse(await readBody(request)) as { conclusion: string };
+    const payload = JSON.parse(await readBody(request)) as { status: "in_progress" } | { conclusion: string };
     if (run !== undefined) {
-      dispatchedRuns.set(key, { ...run, status: "completed", conclusion: payload.conclusion, updatedAt: new Date().toISOString() });
+      const next = "conclusion" in payload ? { status: "completed", conclusion: payload.conclusion } : { status: payload.status, conclusion: null };
+      dispatchedRuns.set(key, { ...run, ...next, updatedAt: new Date().toISOString() });
     }
     send(response, run === undefined ? 404 : 200, run === undefined ? { message: "Not Found" } : {});
     return;
@@ -1310,7 +1312,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       const runId = 7000 + list.length;
       receivedDispatches.set(repository.fullName, [...list, { workflow: file, ref: payload.ref, inputs: payload.inputs, runId }]);
       const now = new Date().toISOString();
-      dispatchedRuns.set(`${repository.fullName}#${String(runId)}`, { workflow: file, status: "in_progress", conclusion: null, createdAt: now, updatedAt: now });
+      dispatchedRuns.set(`${repository.fullName}#${String(runId)}`, { workflow: file, status: "queued", conclusion: null, createdAt: now, updatedAt: now });
       send(response, 200, {
         workflow_run_id: runId,
         run_url: `http://127.0.0.1:${String(FAKE_FORGE_PORT)}/repos/${repository.fullName}/actions/runs/${String(runId)}`,
