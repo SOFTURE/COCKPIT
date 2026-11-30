@@ -66,6 +66,8 @@ export interface StoredFire {
   readonly reason: string | null;
   readonly attempts: number;
   readonly nextAttemptAt: Date | null;
+  /** The session the last call started; null when it named none, failed or was not made. */
+  readonly sessionUrl: string | null;
   readonly createdAt: Date;
   readonly updatedAt: Date;
 }
@@ -85,6 +87,8 @@ export interface FireOutcome {
   readonly httpStatus: number | null;
   readonly reason: string | null;
   readonly nextAttemptAt: Date | null;
+  /** The session a sent fire started; null otherwise. */
+  readonly sessionUrl: string | null;
   readonly at: Date;
 }
 
@@ -283,6 +287,7 @@ export async function markFire(db: Queryable, id: number, outcome: FireOutcome):
         httpStatus: outcome.httpStatus,
         reason: outcome.reason,
         nextAttemptAt: outcome.nextAttemptAt,
+        sessionUrl: outcome.sessionUrl,
         attempts: sql`${routineFires.attempts} + 1`,
         updatedAt: outcome.at,
       })

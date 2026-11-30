@@ -24,9 +24,9 @@ function renderRow(state: FiredIssueState, fires: readonly FireView[], canRetry:
   );
 }
 
-const SENT: FireView = { routineName: "Coordinator", status: "sent", httpStatus: 200, reason: null, at: AT, nextAttemptAt: null };
-const FAILED: FireView = { routineName: "Coordinator", status: "failed", httpStatus: 503, reason: "server_error", at: AT, nextAttemptAt: null };
-const NONE: FireView = { routineName: null, status: "no_routine", httpStatus: null, reason: null, at: AT, nextAttemptAt: null };
+const SENT: FireView = { routineName: "Coordinator", status: "sent", httpStatus: 200, reason: null, at: AT, nextAttemptAt: null, sessionUrl: null };
+const FAILED: FireView = { routineName: "Coordinator", status: "failed", httpStatus: 503, reason: "server_error", at: AT, nextAttemptAt: null, sessionUrl: null };
+const NONE: FireView = { routineName: null, status: "no_routine", httpStatus: null, reason: null, at: AT, nextAttemptAt: null, sessionUrl: null };
 
 describe("a Recent fires row", () => {
   it("shows the issue, the fire's time and a green Fired badge with the routine in its tooltip, and no Retry", () => {
@@ -55,5 +55,13 @@ describe("a Recent fires row", () => {
     expect(badge.attributes["data-color"]).toBe("gray");
     expect(badge.attributes.title).toBe("No routine to fire");
     expect(badge.word).toBe("No routine");
+  });
+
+  it("links the session each fired routine started beside the fire time, and none for a fire without one", () => {
+    const markup = renderRow("fired", [{ ...SENT, sessionUrl: "https://claude.example.test/code/session_01Example" }, { ...SENT, routineName: "Reviewer" }], false);
+    const links = [...markup.matchAll(/<a [^>]*data-fire-session[^>]*>/g)].map((match) => match[0]);
+    expect(links).toHaveLength(1);
+    expect(links[0]).toContain('href="https://claude.example.test/code/session_01Example"');
+    expect(links[0]).toContain('aria-label="Open the session Coordinator started"');
   });
 });

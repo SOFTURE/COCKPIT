@@ -16,6 +16,10 @@ import { findPromotion, isPromotableItem } from "../../../../../../../src/roadma
 import { PromoteForm } from "../../../../../../../src/roadmap/promote-form.tsx";
 import { ChecksSection, FallbackNotice, ItemsSection, OrdersSection, RoadmapOverview } from "../../../../../../../src/roadmap/roadmap-view.tsx";
 import { fillMessage } from "../../../../../../../messages/index.ts";
+import { createTimeFormatter } from "../../../../../../../src/projects/format-time.ts";
+import { loadIssueWakes } from "../../../../../../../src/routines/load-issue-wakes.ts";
+import { IssueWakeStatus } from "../../../../../../../src/routines/wake-chip.tsx";
+import { retryIssueWakeAction } from "../../../../../routines/actions.ts";
 import { promoteRoadmapAction } from "./actions.ts";
 
 export default async function RoadmapPage({ params }: { readonly params: Promise<{ owner: string; name: string; slug: string }> }) {
@@ -41,6 +45,19 @@ export default async function RoadmapPage({ params }: { readonly params: Promise
   const wholePromotion = isQueued ? findPromotion(promotions, view.slug, null) : null;
   const wholeSent = wholePromotion === null ? null : { text: fillMessage(copy.promote.wholeSent, { number: wholePromotion.number }), url: wholePromotion.url, number: wholePromotion.number };
   const hasOpenItems = isQueued && view.items.some(isPromotableItem);
+  // The whole roadmap's promotion shows its routine fires, with Retry, in the header: where its issue went once sent.
+  // An item's row keeps its state and control on one line (CT-25); its fires show on the project's Routines tab.
+  const wakes = await loadIssueWakes(repository.key, wholePromotion === null ? [] : [wholePromotion.number]);
+  const formatTime = createTimeFormatter(config.locale, config.timezone);
+  const renderWake = (issueNumber: number) => (
+    <IssueWakeStatus
+      wake={wakes.get(issueNumber)}
+      copy={messages.wake}
+      name={repository.fullName}
+      retryAction={retryIssueWakeAction}
+      formatTime={formatTime}
+    />
+  );
   const formProps = { copy: copy.promote, repositoryKey: repository.key, projectName: repository.fullName, slug: view.slug, roadmapName: view.slug, action: promoteRoadmapAction };
   const renderAction = (item: (typeof view.items)[number]) => {
     if (!isQueued || !isPromotableItem(item)) {
@@ -63,6 +80,7 @@ export default async function RoadmapPage({ params }: { readonly params: Promise
       actions={
         <>
           {hasOpenItems || wholeSent !== null ? <PromoteForm {...formProps} itemId={null} sent={wholeSent} /> : null}
+          {wholePromotion === null ? null : <span data-promotion-wake="roadmap" className="contents">{renderWake(wholePromotion.number)}</span>}
           <ActionLink href={fileLink} isExternal>
             <ExternalLink aria-hidden="true" />
             {copy.openFile}

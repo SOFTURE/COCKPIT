@@ -114,6 +114,9 @@ test("a broadcast fires each project's routine once and shows a failed fire", as
   await expect(appLine.locator("[data-fire]")).toHaveText("Routine fired");
   await expect(appLine.locator('[data-fire] [title="Coordinator: Routine fired"]')).toHaveCount(1);
   await expectStateInRightColumn(page, projectRow(page, APP), "Routine fired");
+  // The session the fire started opens from beside it; a failed fire names none.
+  await expect(appLine.getByRole("link", { name: "Open the session Coordinator started" })).toHaveAttribute("href", "https://claude.example.test/code/session");
+  await expect(projectRow(page, WEB).locator("[data-fire-session]")).toHaveCount(0);
   await expect(projectRow(page, WEB).locator("[data-fire]")).toHaveAttribute("data-fire", "failed");
   const webLine = projectRow(page, WEB).locator("[data-send-line]");
   await expect(webLine).toContainText("Sent");
@@ -154,8 +157,9 @@ test("Retry recovers the failed fire and the Routines tab shows it", async ({ pa
   // One row per issue: its number, title and fire time on the left, a green Fired badge on the right (CT-15).
   const firedRow = page.locator("[data-fired-issues]").getByRole("listitem");
   await expect(firedRow).toHaveCount(1);
-  await expect(firedRow.getByRole("link")).toHaveText(`#1 COCKPIT command: ${TITLE}`);
+  await expect(firedRow.getByRole("link", { name: `#1 COCKPIT command: ${TITLE}` })).toHaveCount(1);
   await expect(firedRow.locator("[data-fired-at]")).toHaveText(/^fired \S/);
+  await expect(firedRow.locator("[data-fire-session]")).toHaveAttribute("href", "https://claude.example.test/code/session");
   await expect(firedRow.locator("[data-fired-badge]")).toHaveAttribute("data-fired-badge", "fired");
   await expect(firedRow.locator("[data-fired-badge]")).toHaveText("Fired");
   await expectResultBadge(page, firedRow, { attribute: ["data-fired-badge", "fired"], tone: "success", word: "Fired" });

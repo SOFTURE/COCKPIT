@@ -21,6 +21,7 @@ function makeFire(overrides: Partial<StoredFire> & Pick<StoredFire, "issueNumber
     reason: null,
     attempts: 1,
     nextAttemptAt: null,
+    sessionUrl: null,
     updatedAt: overrides.createdAt,
     ...overrides,
   };

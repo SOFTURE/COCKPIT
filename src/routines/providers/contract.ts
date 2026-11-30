@@ -14,7 +14,14 @@ export type FireFailureReason =
   | "timeout";
 
 export type FireResult =
-  | { readonly ok: true; readonly status: number }
+  | {
+      readonly ok: true;
+      readonly status: number;
+      /** The session the call started, as the provider's answer names it; null when it names none. */
+      readonly sessionId: string | null;
+      /** That session's https address, shown beside the fire; null when the answer names none. */
+      readonly sessionUrl: string | null;
+    }
   | {
       readonly ok: false;
       /** Null when no answer arrived (unreachable, timeout). */

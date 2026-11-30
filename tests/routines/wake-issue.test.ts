@@ -99,6 +99,22 @@ describe("waking a project", () => {
     expect(routines.ok && routines.value.filter((routine) => routine.lastFireOk === true).map((routine) => (routine.settings as { triggerId: string }).triggerId)).toEqual(["trig_a1", "trig_a2"]);
   });
 
+  it("keeps the session a sent fire started, logs only its id, and keeps none for a failed fire", async () => {
+    await addRoutine(ALPHA, "trig_a1");
+    await addRoutine(ALPHA, "trig_a2");
+    api.script("trig_a1", { ok: true, status: 200, sessionId: "session_01Example", sessionUrl: "https://claude.example.test/code/session_01Example" });
+    api.script("trig_a2", { ok: false, status: 503, reason: "server_error", retryAfterSeconds: null });
+
+    await wakeIssue(deps, issue(ALPHA));
+
+    expect((await firesOf(ALPHA)).map((fire) => [fire.status, fire.sessionUrl])).toEqual([
+      ["sent", "https://claude.example.test/code/session_01Example"],
+      ["failed", null],
+    ]);
+    expect(logs.find("routines: routine fired")).toEqual([expect.stringContaining("session=session_01Example")]);
+    expect(logs.lines().join("\n")).not.toContain("https://claude.example.test");
+  });
+
   it("reads recent fires recorded at or after the given time only, within the limit (CT-15)", async () => {
     await addRoutine(ALPHA, "trig_a1");
     await wakeIssue(deps, issue(ALPHA));
