@@ -1,7 +1,9 @@
 // A broadcast (CV-1): one message from COCKPIT becomes exactly one cockpit issue in every chosen project. It is the
 // same write as an answer (NFR-7) and needs no other token scope (NFR-5). Each project's send is claimed in the
 // database first, and before any creation COCKPIT looks for an issue that already carries the broadcast's marker, so
-// a resubmitted form, a retry, a lost answer or a request that died never leaves a second issue.
+// a resubmitted form, a retry, a lost answer or a request that died never leaves a second issue. A workflow broadcast
+// (WD-1) claims each send the same way and dispatches the picked workflow instead (`dispatch-workflow.ts`): no issue,
+// no routine fire, and a dispatch whose answer was lost is never repeated without the owner's Retry.
 import { err, ok, type Clock, type Result } from "@softure-ai/core";
 import { createLogger } from "@softure-ai/observability";
 import type { Queryable } from "@softure-ai/db";
@@ -14,6 +16,7 @@ import {
   saveBroadcast,
   takeOverSend,
   type BroadcastOrigin,
+  type BroadcastWorkflow,
   type StoredBroadcast,
   type StoredSend,
 } from "../../modules/projects/broadcasts.ts";
@@ -23,6 +26,9 @@ import { hasIssueLabel } from "../forge/issue-label.ts";
 import { formatBroadcastIssue } from "../forge/issues.ts";
 import { MAX_BODY_LENGTH, MAX_TITLE_LENGTH } from "./broadcast-limits.ts";
 import { parseBroadcastMarker } from "./broadcast-marker.ts";
+import { dispatchHeldSend } from "./dispatch-workflow.ts";
+import { MAX_WORKFLOW_INPUTS } from "./workflow-inputs.ts";
+import { isWorkflowPath } from "../forge/workflows.ts";
 import { wakeAfterIssue, type WakeDependencies } from "../routines/wake-issue.ts";
 
 /** A send still `creating` after this long belongs to a request that died; the next send or retry takes it over. */
@@ -43,19 +49,48 @@ export type BroadcastErrorCode =
   | "broadcast.project_not_watched"
   | "broadcast.not_found"
   | "broadcast.send_not_found"
-  | "broadcast.send_already_sent";
+  | "broadcast.send_already_sent"
+  | "broadcast.workflow_invalid"
+  | "broadcast.inputs_invalid"
+  | "broadcast.inputs_too_many";
 
-/** Why one project's send failed; the page names each and offers a retry. */
-export type SendFailure = "label_missing" | "forge_refused" | "forge_unauthorized" | "forge_rate_limited" | "forge_unavailable";
+/**
+ * Why one project's send failed; the page names each and offers a retry. `workflow_rejected` is a dispatch the forge
+ * turned down (422: inputs, or a workflow without `workflow_dispatch`); `dispatch_unknown` a dispatch whose answer
+ * never came, which may have run (WD-1).
+ */
+export type SendFailure =
+  | "label_missing"
+  | "forge_refused"
+  | "forge_unauthorized"
+  | "forge_rate_limited"
+  | "forge_unavailable"
+  | "workflow_rejected"
+  | "dispatch_unknown";
 
-export interface SendBroadcastInput {
+/** Every send failure this version knows; a stored reason outside it reads as the forge not answering. */
+export const SEND_FAILURES: readonly SendFailure[] = [
+  "label_missing",
+  "forge_refused",
+  "forge_unauthorized",
+  "forge_rate_limited",
+  "forge_unavailable",
+  "workflow_rejected",
+  "dispatch_unknown",
+];
+
+/** What a broadcast carries: a message for an issue broadcast, or a workflow to dispatch (WD-1). */
+export type BroadcastContent =
+  | { readonly kind?: "issue"; readonly body: string }
+  | { readonly kind: "workflow"; readonly workflow: BroadcastWorkflow };
+
+interface SendBroadcastFields {
   readonly db: Queryable;
   readonly client: ForgeClient | null;
   readonly clock: Clock;
   /** Made when the form was shown: a resubmitted form is the same broadcast. */
   readonly id: string;
   readonly title: string;
-  readonly body: string;
   readonly repositoryKeys: readonly string[];
   readonly sentBy: string;
   /** The sender as people read it (display name or email), named in each issue (FR-16). */
@@ -68,6 +103,8 @@ export interface SendBroadcastInput {
   readonly wake?: WakeDependencies | null;
 }
 
+export type SendBroadcastInput = SendBroadcastFields & BroadcastContent;
+
 export interface RetrySendInput {
   readonly db: Queryable;
   readonly client: ForgeClient | null;
@@ -77,14 +114,16 @@ export interface RetrySendInput {
   readonly wake?: WakeDependencies | null;
 }
 
-interface Project {
+export interface Project {
   readonly key: string;
   readonly fullName: string;
+  /** The branch a dispatch runs on; null when COCKPIT no longer knows it (a project that left the list). */
+  readonly defaultBranch: string | null;
 }
 
-export type SendOutcome = "sent" | "failed" | "in_progress";
+export type SendOutcome = "sent" | "dispatched" | "failed" | "in_progress";
 
-function toSendFailure(failure: ForgeReadFailure): SendFailure {
+export function toSendFailure(failure: ForgeReadFailure): SendFailure {
   switch (failure.kind) {
     case "not_found":
     case "refused":
@@ -100,12 +139,17 @@ function toSendFailure(failure: ForgeReadFailure): SendFailure {
   }
 }
 
-function checkText(title: string, body: string): BroadcastErrorCode | null {
+function checkTitle(title: string): BroadcastErrorCode | null {
   if (title === "") {
     return "broadcast.title_missing";
   }
-  if (title.length > MAX_TITLE_LENGTH) {
-    return "broadcast.title_too_long";
+  return title.length > MAX_TITLE_LENGTH ? "broadcast.title_too_long" : null;
+}
+
+function checkText(title: string, body: string): BroadcastErrorCode | null {
+  const invalidTitle = checkTitle(title);
+  if (invalidTitle !== null) {
+    return invalidTitle;
   }
   if (body === "") {
     return "broadcast.body_missing";
@@ -124,33 +168,46 @@ async function findMarkedIssue(client: ForgeClient, project: Project, broadcastI
   return issue === undefined ? null : { number: issue.number, url: issue.url, title: issue.title };
 }
 
-/** Claims the project's send, or takes over a failed or stale one; an outcome when it is sent or another request holds it. */
+/** A held send: claimed new, or taken over from the state it was read in (`previous`). */
+export interface HeldSend {
+  readonly id: number;
+  readonly previous: StoredSend | null;
+}
+
+/**
+ * Claims the project's send, or takes over a failed or stale one; an outcome when it is done or another request holds
+ * it. `keepUnknownDispatch` leaves a dispatch that may have run alone (a resubmitted form); only a Retry takes it over.
+ */
 async function holdSend(
   db: Queryable,
   clock: Clock,
   broadcastId: string,
   project: Project,
-): Promise<Result<{ id: number; tookOver: boolean } | SendOutcome, BroadcastErrorCode>> {
+  keepUnknownDispatch: boolean,
+): Promise<Result<HeldSend | SendOutcome, BroadcastErrorCode>> {
   const now = clock.now();
   const claim = await claimSend(db, { broadcastId, repositoryKey: project.key, fullName: project.fullName, at: now });
   if (!claim.ok) {
     return err("broadcast.storage_failed");
   }
   if (claim.value.kind === "claimed") {
-    return ok({ id: claim.value.id, tookOver: false });
+    return ok({ id: claim.value.id, previous: null });
   }
   const existing: StoredSend = claim.value.existing;
-  if (existing.status === "sent") {
-    return ok("sent");
+  if (existing.status === "sent" || existing.status === "dispatched") {
+    return ok(existing.status);
   }
   if (existing.status === "creating" && now.getTime() - existing.updatedAt.getTime() < STALE_SEND_MS) {
     return ok("in_progress");
+  }
+  if (keepUnknownDispatch && existing.status === "failed" && existing.failure === "dispatch_unknown") {
+    return ok("failed");
   }
   const tookOver = await takeOverSend(db, existing, now);
   if (!tookOver.ok) {
     return err("broadcast.storage_failed");
   }
-  return ok(tookOver.value ? { id: existing.id, tookOver: true } : "in_progress");
+  return ok(tookOver.value ? { id: existing.id, previous: existing } : "in_progress");
 }
 
 const logger = createLogger("broadcast");
@@ -163,13 +220,14 @@ async function sendToProject(
   broadcast: StoredBroadcast,
   project: Project,
   wake: WakeDependencies | null,
+  isRetry: boolean,
 ): Promise<Result<SendOutcome, BroadcastErrorCode>> {
-  const outcome = await sendToProjectOnce(db, client, clock, broadcast, project, wake);
+  const outcome = await sendToProjectOnce(db, client, clock, broadcast, project, wake, isRetry);
   const fields = { broadcast: broadcast.id, repository: project.fullName };
   if (!outcome.ok) {
     logger.error("broadcast send failed", { ...fields, code: outcome.error });
   } else if (outcome.value !== "failed") {
-    logger.info(outcome.value === "sent" ? "broadcast sent to project" : "broadcast send in progress elsewhere", fields);
+    logger.info(outcome.value === "in_progress" ? "broadcast send in progress elsewhere" : `broadcast ${outcome.value} to project`, fields);
   }
   return outcome;
 }
@@ -181,15 +239,20 @@ async function sendToProjectOnce(
   broadcast: StoredBroadcast,
   project: Project,
   wake: WakeDependencies | null,
+  isRetry: boolean,
 ): Promise<Result<SendOutcome, BroadcastErrorCode>> {
-  const held = await holdSend(db, clock, broadcast.id, project);
+  const held = await holdSend(db, clock, broadcast.id, project, !isRetry);
   if (!held.ok) {
     return held;
   }
   if (typeof held.value === "string") {
     return ok(held.value);
   }
-  const { id, tookOver } = held.value;
+  if (broadcast.kind === "workflow") {
+    return dispatchHeldSend({ db, client, clock, broadcastId: broadcast.id, workflow: broadcast.workflow, project, held: held.value });
+  }
+  const { id } = held.value;
+  const tookOver = held.value.previous !== null;
   const recordSent = async (issue: { number: number; url: string; title: string }): Promise<Result<SendOutcome, BroadcastErrorCode>> => {
     const recorded = await markSendSent(db, id, { number: issue.number, url: issue.url }, clock.now());
     if (!recorded.ok) {
@@ -249,7 +312,7 @@ async function findProjects(db: Queryable, keys: readonly string[]): Promise<Res
     if (repository === undefined) {
       return err("broadcast.project_not_watched");
     }
-    projects.push({ key: repository.key, fullName: repository.fullName });
+    projects.push({ key: repository.key, fullName: repository.fullName, defaultBranch: repository.defaultBranch });
   }
   return ok(projects);
 }
@@ -260,14 +323,36 @@ function getOriginClient(input: Pick<SendBroadcastInput, "origin" | "originClien
   return input.origin === "mcp" && client !== "" ? client : null;
 }
 
+/** The checked content of a new broadcast: a message, or a workflow file with at most MAX_WORKFLOW_INPUTS inputs. */
+function getContent(
+  input: BroadcastContent,
+  title: string,
+): Result<{ kind: "issue"; body: string } | { kind: "workflow"; workflow: BroadcastWorkflow }, BroadcastErrorCode> {
+  if (input.kind === "workflow") {
+    const invalidTitle = checkTitle(title);
+    if (invalidTitle !== null) {
+      return err(invalidTitle);
+    }
+    if (!isWorkflowPath(input.workflow.path)) {
+      return err("broadcast.workflow_invalid");
+    }
+    if (Object.keys(input.workflow.inputs).length > MAX_WORKFLOW_INPUTS) {
+      return err("broadcast.inputs_too_many");
+    }
+    return ok({ kind: "workflow", workflow: { path: input.workflow.path, inputs: { ...input.workflow.inputs } } });
+  }
+  const body = input.body.trim();
+  const invalid = checkText(title, body);
+  return invalid === null ? ok({ kind: "issue", body }) : err(invalid);
+}
+
 /** Sends the broadcast to every chosen project, SEND_CONCURRENCY at a time; a project's failure is kept on its send. */
 export async function sendBroadcast(input: SendBroadcastInput): Promise<Result<{ id: string }, BroadcastErrorCode>> {
   const { db, client, clock } = input;
   const title = input.title.replace(/\s+/g, " ").trim();
-  const body = input.body.trim();
-  const invalid = checkText(title, body);
-  if (invalid !== null) {
-    return err(invalid);
+  const content = getContent(input, title);
+  if (!content.ok) {
+    return content;
   }
   if (input.repositoryKeys.length === 0) {
     return err("broadcast.no_projects");
@@ -281,9 +366,9 @@ export async function sendBroadcast(input: SendBroadcastInput): Promise<Result<{
   }
   // A resubmitted form finds the broadcast it sent first and goes on with that text.
   const saved = await saveBroadcast(db, {
+    ...content.value,
     id: input.id,
     title,
-    body,
     sentBy: input.sentBy,
     sentByName: input.sentByName === "" ? null : input.sentByName,
     origin: input.origin,
@@ -298,7 +383,7 @@ export async function sendBroadcast(input: SendBroadcastInput): Promise<Result<{
   const outcomes: Result<SendOutcome, BroadcastErrorCode>[] = [];
   const sendNext = async (): Promise<void> => {
     for (let project = pending.shift(); project !== undefined; project = pending.shift()) {
-      outcomes.push(await sendToProject(db, client, clock, saved.value, project, input.wake ?? null));
+      outcomes.push(await sendToProject(db, client, clock, saved.value, project, input.wake ?? null, false));
     }
   };
   await Promise.all(Array.from({ length: Math.min(SEND_CONCURRENCY, pending.length) }, sendNext));
@@ -306,8 +391,9 @@ export async function sendBroadcast(input: SendBroadcastInput): Promise<Result<{
     broadcast: saved.value.id,
     user_id: input.sentBy,
     projects: projects.value.length,
-    sent: outcomes.filter((outcome) => outcome.ok && outcome.value === "sent").length,
+    sent: outcomes.filter((outcome) => outcome.ok && (outcome.value === "sent" || outcome.value === "dispatched")).length,
     failed: outcomes.filter((outcome) => !outcome.ok || outcome.value === "failed").length,
+    kind: saved.value.kind,
   });
   const failed = outcomes.find((outcome) => !outcome.ok);
   if (failed !== undefined && !failed.ok) {
@@ -333,9 +419,12 @@ export async function retryBroadcastSend(input: RetrySendInput): Promise<Result<
   if (send === undefined) {
     return err("broadcast.send_not_found");
   }
-  if (send.status === "sent") {
+  if (send.status === "sent" || send.status === "dispatched") {
     return err("broadcast.send_already_sent");
   }
   // The send keeps the project's name from when it was sent, so a retry still reaches it after it left the list.
-  return sendToProject(db, client, clock, broadcast.value, { key: send.repositoryKey, fullName: send.fullName }, input.wake ?? null);
+  const repositories = await findRepositories(db);
+  const watched = repositories.ok ? repositories.value.find((candidate) => candidate.key === send.repositoryKey) : undefined;
+  const project: Project = { key: send.repositoryKey, fullName: send.fullName, defaultBranch: watched?.defaultBranch ?? send.dispatchRef };
+  return sendToProject(db, client, clock, broadcast.value, project, input.wake ?? null, true);
 }

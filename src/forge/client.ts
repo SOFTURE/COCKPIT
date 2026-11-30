@@ -1,5 +1,6 @@
 // A client of the forge's REST API (GitHub's shape), with the token from the environment. It reads, and its one
-// write is `createIssue` (NFR-7: COCKPIT only creates cockpit issues); failures carry a code and the status,
+// writes are `createIssue` and `dispatchWorkflow` (NFR-7: COCKPIT creates cockpit issues and dispatches a workflow the
+// owner picked in a broadcast, WD-1); failures carry a code and the status,
 // never the token or the URL (requestJson). Every failed call and the write leave a log line with the method, the path
 // (without its query), the status and the failure kind. A missing file or label is normal, and a refusal is what a
 // token of another owner answers before the router tries the next one (token-router.ts): both are logged at debug,
@@ -65,6 +66,25 @@ export type ForgeReadFailure =
   | { readonly kind: "invalid_answer" }
   | { readonly kind: "unavailable" };
 
+/** A failed write with the forge's HTTP status, or null when no answer came (a lost answer may still have acted). */
+export type ForgeWriteFailure = ForgeReadFailure & { readonly httpStatus: number | null };
+
+export type ForgeWrite<T> = { readonly ok: true; readonly value: T } | ({ readonly ok: false } & ForgeWriteFailure);
+
+/** A workflow dispatch (WD-1): the workflow file's name, the ref to run on, and the inputs. */
+export interface WorkflowDispatch {
+  /** The file name under `.github/workflows/` (the forge's workflow id). */
+  readonly workflowFile: string;
+  readonly ref: string;
+  readonly inputs: Readonly<Record<string, string>>;
+}
+
+/** The run a dispatch started, when the forge named it (`return_run_details`); both null on a bare 204. */
+export interface DispatchedWorkflow {
+  readonly runId: number | null;
+  readonly runUrl: string | null;
+}
+
 export type ForgeRead<T> = { readonly ok: true; readonly value: T } | ({ readonly ok: false } & ForgeReadFailure);
 
 /** A new issue: COCKPIT only ever sends cockpit issues. */
@@ -93,6 +113,11 @@ export interface ForgeClient {
   hasLabel(owner: string, name: string, label: string): Promise<ForgeRead<boolean>>;
   /** The client's only write: creates one issue. `unavailable` may still have created it (a lost answer). */
   createIssue(owner: string, name: string, issue: NewForgeIssue): Promise<ForgeRead<CreatedForgeIssue>>;
+  /**
+   * The second write (WD-1): dispatches a workflow the owner picked. A failure carries the HTTP status; one without a
+   * status (no answer) may still have started the run.
+   */
+  dispatchWorkflow(owner: string, name: string, dispatch: WorkflowDispatch): Promise<ForgeWrite<DispatchedWorkflow>>;
   /** The budget the last answer reported. */
   getBudget(): ForgeBudget;
 }
@@ -109,6 +134,9 @@ export interface ForgeClientOptions {
 const QUIET_READ_FAILURES = new Set<ForgeReadFailure["kind"]>(["not_found", "refused", "unauthorized"]);
 
 const createdIssueSchema = z.object({ number: z.number().int(), html_url: z.string() });
+
+/** The answer of a dispatch asked with `return_run_details`; a forge that ignores it answers 204 with no body. */
+const dispatchedRunSchema = z.object({ workflow_run_id: z.number().int().optional(), html_url: z.string().optional() }).optional();
 
 function toNumber(value: string | null | undefined): number | null {
   if (value === null || value === undefined || value.trim() === "") {
@@ -309,6 +337,26 @@ export function createForgeClient({ token, baseUrl = DEFAULT_FORGE_API_URL, fetc
       }
       logger.info("forge issue created", { repository: `${owner}/${name}`, issue: answer.value.number, labels: [...issue.labels] });
       return { ok: true, value: { number: answer.value.number, url: answer.value.html_url } };
+    },
+    dispatchWorkflow: async (owner, name, dispatch) => {
+      const path = `${repositoryPath(owner, name)}/actions/workflows/${encodeURIComponent(dispatch.workflowFile)}/dispatches`;
+      const result = await requestJson({
+        url: `${root}${path}`,
+        method: "POST",
+        body: { ref: dispatch.ref, inputs: { ...dispatch.inputs }, return_run_details: true },
+        headers: baseHeaders,
+        schema: dispatchedRunSchema,
+        fetch,
+        readHeaders: [...READ_HEADERS],
+      });
+      if (!result.ok) {
+        const failure = logFailure("POST", path, result.status, toFailure(result));
+        return { ...failure, httpStatus: result.status };
+      }
+      noteBudget(result.value.headers);
+      const run = result.value.body;
+      logger.info("forge workflow dispatched", { repository: `${owner}/${name}`, workflow: dispatch.workflowFile, run: run?.workflow_run_id });
+      return { ok: true, value: { runId: run?.workflow_run_id ?? null, runUrl: run?.html_url ?? null } };
     },
     getBudget: () => budget,
   };

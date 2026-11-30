@@ -4,17 +4,17 @@ import { errorLogLabel, ok, safeError, type CoreErrorCode, type Err, type Result
 import { createLogger } from "@softure-ai/observability";
 import type { Queryable } from "@softure-ai/db";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { z } from "zod";
 import { broadcastSends, broadcasts } from "./schema.ts";
 
-export type SendStatus = "creating" | "sent" | "failed";
+export type SendStatus = "creating" | "sent" | "dispatched" | "failed";
 
 /** How a broadcast was ordered (CT-40): from the panel (a scheduled task included) or by an assistant over MCP. */
 export type BroadcastOrigin = "panel" | "mcp";
 
-export interface StoredBroadcast {
+interface BroadcastBase {
   readonly id: string;
   readonly title: string;
-  readonly body: string;
   readonly sentBy: string;
   /** The sender's display name or email when they sent it. */
   readonly sentByName: string | null;
@@ -24,9 +24,47 @@ export interface StoredBroadcast {
   readonly createdAt: Date;
 }
 
+/** The workflow a workflow broadcast dispatches (WD-1): its file and its inputs. */
+export interface BroadcastWorkflow {
+  /** `.github/workflows/<file>`. */
+  readonly path: string;
+  readonly inputs: Readonly<Record<string, string>>;
+}
+
+/** An issue broadcast creates one cockpit issue per project; a workflow broadcast dispatches one workflow (WD-1). */
+export type StoredBroadcast =
+  | (BroadcastBase & { readonly kind: "issue"; readonly body: string })
+  | (BroadcastBase & { readonly kind: "workflow"; readonly workflow: BroadcastWorkflow });
+
+export type BroadcastKind = StoredBroadcast["kind"];
+
+const storedInputsSchema = z.record(z.string(), z.string());
+
 function toStoredBroadcast(row: typeof broadcasts.$inferSelect): StoredBroadcast {
-  // The table's check holds the origin to its set.
-  return { ...row, origin: row.origin as BroadcastOrigin };
+  const base: BroadcastBase = {
+    id: row.id,
+    title: row.title,
+    sentBy: row.sentBy,
+    sentByName: row.sentByName,
+    // The table's check holds the origin to its set.
+    origin: row.origin as BroadcastOrigin,
+    originClient: row.originClient,
+    createdAt: row.createdAt,
+  };
+  // The table's check holds each kind's columns: a workflow broadcast has its path and inputs, an issue one its body.
+  if (row.kind === "workflow" && row.workflowPath !== null) {
+    const inputs = storedInputsSchema.safeParse(row.workflowInputs);
+    return { ...base, kind: "workflow", workflow: { path: row.workflowPath, inputs: inputs.success ? inputs.data : {} } };
+  }
+  return { ...base, kind: "issue", body: row.body ?? "" };
+}
+
+function toBroadcastRow(broadcast: StoredBroadcast): typeof broadcasts.$inferInsert {
+  const { kind, id, title, sentBy, sentByName, origin, originClient, createdAt } = broadcast;
+  const base = { id, title, sentBy, sentByName, origin, originClient, createdAt, kind };
+  return broadcast.kind === "issue"
+    ? { ...base, body: broadcast.body, workflowPath: null, workflowInputs: null }
+    : { ...base, body: null, workflowPath: broadcast.workflow.path, workflowInputs: { ...broadcast.workflow.inputs } };
 }
 
 export interface StoredSend {
@@ -42,6 +80,13 @@ export interface StoredSend {
   readonly issueNumber: number | null;
   readonly issueUrl: string | null;
   readonly updatedAt: Date;
+  /** The ref a dispatch ran on (WD-1). */
+  readonly dispatchRef: string | null;
+  /** The forge's HTTP status of a failed send, when it answered with one. */
+  readonly failureStatus: number | null;
+  /** The run a dispatch started, when the forge named it. */
+  readonly runId: number | null;
+  readonly runUrl: string | null;
 }
 
 export interface NewSend {
@@ -66,13 +111,17 @@ function toStoredSend(row: typeof broadcastSends.$inferSelect): StoredSend {
     issueNumber: row.issueNumber,
     issueUrl: row.issueUrl,
     updatedAt: row.updatedAt,
+    dispatchRef: row.dispatchRef,
+    failureStatus: row.failureStatus,
+    runId: row.runId,
+    runUrl: row.runUrl,
   };
 }
 
 /** Stores the broadcast unless one with its id exists; returns the stored one either way. */
 export async function saveBroadcast(db: Queryable, broadcast: StoredBroadcast): Promise<Result<StoredBroadcast>> {
   try {
-    await db.insert(broadcasts).values({ ...broadcast }).onConflictDoNothing({ target: broadcasts.id });
+    await db.insert(broadcasts).values(toBroadcastRow(broadcast)).onConflictDoNothing({ target: broadcasts.id });
     const [row] = await db.select().from(broadcasts).where(eq(broadcasts.id, broadcast.id));
     if (row === undefined) {
       return fail("saving a broadcast", new Error("the broadcast was not stored"));
@@ -161,7 +210,7 @@ export async function takeOverSend(db: Queryable, existing: StoredSend, at: Date
   try {
     const updated = await db
       .update(broadcastSends)
-      .set({ status: "creating", failure: null, failureToken: null, updatedAt: at })
+      .set({ status: "creating", failure: null, failureToken: null, failureStatus: null, updatedAt: at })
       .where(
         and(
           eq(broadcastSends.id, existing.id),
@@ -198,11 +247,47 @@ export async function markSendSent(
   }
 }
 
+/** What a dispatch left (WD-1): the ref it ran on, and the run when the forge named it. */
+export interface SendDispatch {
+  readonly ref: string;
+  readonly runId: number | null;
+  readonly runUrl: string | null;
+  readonly at: Date;
+}
+
+export async function markSendDispatched(db: Queryable, id: number, dispatch: SendDispatch): Promise<Result<undefined>> {
+  try {
+    const rows = await db
+      .update(broadcastSends)
+      .set({
+        status: "dispatched",
+        failure: null,
+        failureToken: null,
+        failureStatus: null,
+        dispatchRef: dispatch.ref,
+        runId: dispatch.runId,
+        runUrl: dispatch.runUrl,
+        updatedAt: dispatch.at,
+      })
+      .where(and(eq(broadcastSends.id, id), eq(broadcastSends.status, "creating")))
+      .returning({ id: broadcastSends.id });
+    if (rows.length === 0) {
+      // The claim is no longer open: another request (a takeover of a stale claim) recorded its outcome first.
+      logger.warn("outcome already recorded, this one dropped", { operation: "recording a dispatched broadcast send", id });
+    }
+    return ok();
+  } catch (error) {
+    return fail("recording a dispatched broadcast send", error);
+  }
+}
+
 export interface SendFailureRecord {
   /** The reason code. */
   readonly failure: string;
   /** The label of the refused token, or `null`. */
   readonly token: string | null;
+  /** The forge's HTTP status, when it answered with one; left out reads as none. */
+  readonly status?: number | null;
   readonly at: Date;
 }
 
@@ -210,7 +295,7 @@ export async function markSendFailed(db: Queryable, id: number, record: SendFail
   try {
     const rows = await db
       .update(broadcastSends)
-      .set({ status: "failed", failure: record.failure, failureToken: record.token, updatedAt: record.at })
+      .set({ status: "failed", failure: record.failure, failureToken: record.token, failureStatus: record.status ?? null, updatedAt: record.at })
       .where(and(eq(broadcastSends.id, id), eq(broadcastSends.status, "creating")))
       .returning({ id: broadcastSends.id });
     if (rows.length === 0) {

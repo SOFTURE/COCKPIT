@@ -64,7 +64,10 @@ development the link is printed to the server console, and in production an invi
 until `RESEND_API_KEY` and `MAIL_FROM` are set.
 
 The watched repositories are added on the Settings screen and read with a fine-grained forge token (`FORGE_TOKEN`:
-Metadata, Contents, Pull requests and Actions read, Issues read and write, limited to those repositories). The
+Metadata, Contents and Pull requests read, Issues read and write, Actions read and write, limited to those
+repositories). Actions write is used for one thing only: a "Run workflow" broadcast dispatches the workflow the owner
+picked (`workflow_dispatch`) once in each picked project; without it that dispatch fails with HTTP 403 and the rest of
+COCKPIT keeps working. The
 Repository field on Settings lists the repositories that token can read (organisation and personal alike) and offers
 the ones not watched yet; a repository missing from the list has to be added to the token first. A fine-grained token
 has one resource owner, so the repositories of another owner (an organisation next to a personal account) need a

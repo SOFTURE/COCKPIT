@@ -10,7 +10,7 @@ describe("deleteBroadcast", () => {
   let context: TestContext;
 
   async function storeBroadcastWithSends(id: string, title: string) {
-    const saved = await saveBroadcast(context.db, { id, title, body: "Body", sentBy: "user-1", sentByName: null, origin: "panel", originClient: null, createdAt: TEST_START });
+    const saved = await saveBroadcast(context.db, { id, title, kind: "issue", body: "Body", sentBy: "user-1", sentByName: null, origin: "panel", originClient: null, createdAt: TEST_START });
     expect(saved.ok).toBe(true);
     for (const fullName of ["example-org/alpha-app", "example-org/beta-app"]) {
       const claim = await claimSend(context.db, { broadcastId: id, repositoryKey: fullName, fullName, at: TEST_START });

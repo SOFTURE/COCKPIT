@@ -25,7 +25,7 @@ function render(locale: "en" | "pl" = "en"): string {
   return renderToStaticMarkup(
     // The field's "?" hint is a theme tooltip, which needs the provider the app shell gives.
     <TooltipProvider>
-      <BroadcastForm copy={getMessages(locale).broadcast} broadcastId="b-1" sections={sections} action={() => Promise.resolve(INITIAL_BROADCAST_FORM_STATE)} />
+      <BroadcastForm copy={getMessages(locale).broadcast} broadcastId="b-1" sections={sections} action={() => Promise.resolve(INITIAL_BROADCAST_FORM_STATE)} listWorkflows={() => Promise.resolve([])} />
     </TooltipProvider>,
   );
 }

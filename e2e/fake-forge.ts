@@ -6,7 +6,8 @@
 // the observability backend: Grafana's rules API answering the states of the fictional projects' alert rules; under
 // `/npm` the npm registry's dist-tags of the fictional SOFTURE packages (CT-1). Under `/anthropic` it plays the routines
 // API (CT-10): `POST /anthropic/v1/claude_code/routines/<id>/fire` with the fictional token answers 200 (the flaky
-// trigger answers 503 once first); `GET /__fires/<id>` lists what each trigger received, for assertions.
+// trigger answers 503 once first); `GET /__fires/<id>` lists what each trigger received, for assertions. It lists a
+// repository's workflows and takes its workflow dispatches (WD-1); `GET /__dispatches/<owner>/<name>` lists them.
 // Run: `npx tsx e2e/fake-forge.ts` (port FAKE_FORGE_PORT, default 3101).
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { createRulesFile, createRuleStatesAnswer, type FixtureRuleState } from "../tests/support/grafana-fixture.ts";
@@ -29,6 +30,8 @@ import {
   SLOW_LIST_DELAY_MS,
   SLOW_LIST_PATH,
 } from "./fixtures.ts";
+
+const QUALITY_WORKFLOW = { path: ".github/workflows/quality.yml", name: "Quality review" } as const;
 
 interface FakeRepository {
   readonly fullName: string;
@@ -73,6 +76,10 @@ interface FakeRepository {
   readonly filesAtRef?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** Compare answers (`/compare/<base>...<head>`), by `<base>...<head>`; none answers 404. */
   readonly compare?: Readonly<Record<string, { readonly ahead_by: number; readonly commits: readonly unknown[] }>>;
+  /** The repository's active workflows (`/actions/workflows`); none answers 404. */
+  readonly workflows?: readonly { readonly path: string; readonly name: string }[];
+  /** Every dispatch is turned down with a 422, as for a workflow without `workflow_dispatch`. */
+  readonly rejectsDispatch?: boolean;
   /** Served instead of `state` once this many issues were created in the repository: an answered entry leaves the queue. */
   readonly stateAfterIssues?: { readonly count: number; readonly state: unknown };
 }
@@ -931,6 +938,10 @@ const FAKE_REPOSITORIES: readonly FakeRepository[] = [
   { fullName: "example-org/herald-app", hasState: true, refused: {} },
   { fullName: "example-org/herald-web", hasState: true, refused: {} },
   { fullName: "example-org/herald-docs", hasState: true, refused: {}, issueLabels: [] },
+  // A workflow broadcast (WD-1): two projects dispatch the quality review, the third turns every dispatch down.
+  { fullName: "example-org/relay-app", hasState: true, refused: {}, workflows: [QUALITY_WORKFLOW, { path: ".github/workflows/deploy.yml", name: "Deploy" }] },
+  { fullName: "example-org/relay-web", hasState: true, refused: {}, workflows: [QUALITY_WORKFLOW] },
+  { fullName: "example-org/relay-docs", hasState: true, refused: {}, workflows: [QUALITY_WORKFLOW], rejectsDispatch: true },
   { fullName: "example-org/beta-app", hasState: false, refused: {} },
   { fullName: "example-org/gamma-app", hasState: true, refused: { "/contents/context/state.json": "contents=read" } },
   { fullName: "example-org/delta-app", hasState: true, refused: { "/actions/runs": "actions=read" } },
@@ -1095,6 +1106,8 @@ interface ReceivedFire {
 
 /** What each routine trigger received (CT-10). */
 const receivedFires = new Map<string, ReceivedFire[]>();
+/** The workflow dispatches each repository received (WD-1), for assertions. */
+const receivedDispatches = new Map<string, { workflow: string; ref: string; inputs: Record<string, string>; runId: number }[]>();
 
 /** The fake routines API: the fictional token is accepted, anything else is a 401; the flaky trigger fails once. */
 async function answerFire(request: IncomingMessage, response: ServerResponse, triggerId: string) {
@@ -1208,10 +1221,16 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     send(response, latest === undefined ? 404 : 200, latest === undefined ? { error: "Not found" } : { latest });
     return;
   }
-  const isIssueCreation = request.method === "POST" && /^\/repos\/[^/]+\/[^/]+\/issues$/.test(url.pathname);
+  const dispatched = /^\/__dispatches\/([^/]+)\/([^/]+)$/.exec(url.pathname);
+  if (dispatched !== null) {
+    send(response, 200, receivedDispatches.get(`${dispatched[1] ?? ""}/${dispatched[2] ?? ""}`) ?? []);
+    return;
+  }
+  const isAllowedWrite =
+    request.method === "POST" && (/^\/repos\/[^/]+\/[^/]+\/issues$/.test(url.pathname) || /^\/repos\/[^/]+\/[^/]+\/actions\/workflows\/[^/]+\/dispatches$/.test(url.pathname));
   const tokenOwner = request.headers.authorization === `Bearer ${E2E_FORGE_TOKEN}` ? undefined : "extra";
-  if ((request.method !== "GET" && !isIssueCreation) || (tokenOwner === "extra" && request.headers.authorization !== `Bearer ${E2E_EXTRA_FORGE_TOKEN}`)) {
-    send(response, request.method === "GET" || isIssueCreation ? 401 : 405, { message: "Refused" });
+  if ((request.method !== "GET" && !isAllowedWrite) || (tokenOwner === "extra" && request.headers.authorization !== `Bearer ${E2E_EXTRA_FORGE_TOKEN}`)) {
+    send(response, request.method === "GET" || isAllowedWrite ? 401 : 405, { message: "Refused" });
     return;
   }
   // Each token reads only its own resource owner's repositories, like a fine-grained token.
@@ -1258,6 +1277,28 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     const issue: CreatedIssue = { number: list.length + 1, title: payload.title, body: payload.body, labels: payload.labels, createdAt: new Date().toISOString() };
     createdIssues.set(repository.fullName, [...list, issue]);
     send(response, 201, toIssueAnswer(repository.fullName, issue));
+  } else if (rest === "/actions/workflows" && repository.workflows !== undefined) {
+    send(response, 200, {
+      total_count: repository.workflows.length,
+      workflows: repository.workflows.map((workflow, index) => ({ id: index + 1, ...workflow, state: "active" })),
+    });
+  } else if (/^\/actions\/workflows\/[^/]+\/dispatches$/.test(rest) && request.method === "POST") {
+    const file = decodeURIComponent(rest.split("/")[3] ?? "");
+    const payload = JSON.parse(await readBody(request)) as { ref: string; inputs: Record<string, string> };
+    if (!(repository.workflows ?? []).some((workflow) => workflow.path.endsWith(`/${file}`))) {
+      send(response, 404, { message: "Not Found" });
+    } else if (repository.rejectsDispatch === true) {
+      send(response, 422, { message: "Workflow does not have 'workflow_dispatch' trigger" });
+    } else {
+      const list = receivedDispatches.get(repository.fullName) ?? [];
+      const runId = 7000 + list.length;
+      receivedDispatches.set(repository.fullName, [...list, { workflow: file, ref: payload.ref, inputs: payload.inputs, runId }]);
+      send(response, 200, {
+        workflow_run_id: runId,
+        run_url: `http://127.0.0.1:${String(FAKE_FORGE_PORT)}/repos/${repository.fullName}/actions/runs/${String(runId)}`,
+        html_url: `http://127.0.0.1:${String(FAKE_FORGE_PORT)}/${repository.fullName}/actions/runs/${String(runId)}`,
+      });
+    }
   } else if (rest === "/issues") {
     const label = url.searchParams.get("labels") ?? "";
     const list = (createdIssues.get(repository.fullName) ?? []).filter((issue) => issue.labels.includes(label));

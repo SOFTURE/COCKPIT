@@ -144,6 +144,7 @@ const BROADCASTS: readonly StoredBroadcast[] = [
   {
     id: MCP_BROADCAST_ID,
     title: "Bump the skills package",
+    kind: "issue",
     body: "Run the doctor after the bump.",
     sentBy: "user-1",
     sentByName: "Ada Example",
@@ -154,6 +155,7 @@ const BROADCASTS: readonly StoredBroadcast[] = [
   {
     id: PANEL_BROADCAST_ID,
     title: "Rotate the forge token",
+    kind: "issue",
     body: "Rotate it before Friday.",
     sentBy: "user-1",
     sentByName: "Ada Example",
@@ -175,6 +177,10 @@ function send(broadcastId: string, repositoryKey: string, values: Partial<Stored
     issueNumber: 7,
     issueUrl: `https://forge.example.test/${repositoryKey}/issues/7`,
     updatedAt: new Date("2026-11-09T08:01:00Z"),
+    dispatchRef: null,
+    failureStatus: null,
+    runId: null,
+    runUrl: null,
     ...values,
   };
 }

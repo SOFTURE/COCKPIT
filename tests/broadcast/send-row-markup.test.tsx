@@ -31,15 +31,17 @@ function send(overrides: Partial<SendView>): SendView {
     failure: null,
     failureToken: null,
     failedAt: null,
+    failureStatus: null,
+    dispatch: null,
     wake: null,
     ...overrides,
   };
 }
 
-function render(view: SendView): string {
+function render(view: SendView, kind: "issue" | "workflow" = "issue"): string {
   return renderToStaticMarkup(
     <ul>
-      <SendRow broadcastId="b-1" send={view} messages={MESSAGES} actions={ACTIONS} formatTime={() => "21:04"} />
+      <SendRow broadcastId="b-1" send={view} kind={kind} messages={MESSAGES} actions={ACTIONS} formatTime={() => "21:04"} />
     </ul>,
   );
 }
@@ -111,5 +113,29 @@ describe("a broadcast project row", () => {
     expect(markup).not.toContain('data-slot="list-entry-actions"');
     expect(markup).toContain("data-send-line");
     expect(markup).toContain('data-send-row="example-org/alpha-app"');
+  });
+
+  it("shows a dispatched send's ref, time and run link, with no control (WD-1)", () => {
+    const markup = render(
+      send({ state: "dispatched", issueNumber: null, issueUrl: null, dispatch: { ref: "main", at: AT, runUrl: "https://forge.example.test/runs/900" } }),
+      "workflow",
+    );
+    expect(markup).toContain('data-send-state="dispatched"');
+    expect(markup).toContain(">Dispatched<");
+    expect(markup).toContain("Dispatched on main 21:04");
+    expect(markup).toContain('href="https://forge.example.test/runs/900"');
+    expect(markup).not.toContain('data-slot="list-entry-actions"');
+  });
+
+  it("names a failed dispatch's reason, HTTP status and token, with Retry inline (WD-1)", () => {
+    const failed = { state: "failed", issueNumber: null, issueUrl: null, failedAt: AT } as const;
+    const rejected = render(send({ ...failed, failure: "workflow_rejected", failureStatus: 422 }), "workflow");
+    expect(rejected).toContain("The forge turned the dispatch down");
+    expect(rejected).toContain("HTTP 422 · Last tried 21:04");
+    expect(actionsLine(rejected)).toContain('aria-label="Retry example-org/alpha-app"');
+
+    const refused = render(send({ ...failed, failure: "forge_refused", failureStatus: 403, failureToken: "FORGE_TOKEN" }), "workflow");
+    expect(refused).toContain("needs Actions read and write");
+    expect(refused).toContain("HTTP 403 · Refused token: FORGE_TOKEN · Last tried 21:04");
   });
 });

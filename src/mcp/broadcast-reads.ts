@@ -17,6 +17,8 @@ function toBroadcastSummary(view: BroadcastView) {
   return {
     id: view.id,
     title: view.title,
+    kind: view.kind,
+    workflow: view.workflow,
     origin: view.origin,
     originClient: view.originClient,
     sentBy: view.sentByName,

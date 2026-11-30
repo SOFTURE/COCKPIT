@@ -43,6 +43,10 @@ function send(status: StoredSend["status"], key: string, broadcastId = BROADCAST
     issueNumber: status === "sent" ? 7 : null,
     issueUrl: null,
     updatedAt: SENT_AT,
+    dispatchRef: null,
+    failureStatus: null,
+    runId: null,
+    runUrl: null,
   };
 }
 
