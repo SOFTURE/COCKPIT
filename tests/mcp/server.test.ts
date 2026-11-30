@@ -30,6 +30,7 @@ const createServer = createCockpitServerFactory({
     const client = createForgeClient({ token: "test-token", baseUrl: TEST_FORGE_API, fetch: forge.fetch });
     return answerAsAccount({ db: ctx.db, client, clock: ctx.clock, request });
   },
+  send: () => Promise.reject(new Error("send: tested in broadcast-tool.test.ts")),
 });
 const endpoint = createMcpEndpoint({ createServer });
 
@@ -95,10 +96,10 @@ describe("the MCP server", () => {
     await ctx.database.close();
   });
 
-  it("lists the same tools as the token page's catalog, the answer tool for write access only", async () => {
+  it("lists the same tools as the token page's catalog, the write tools for write access only", async () => {
     await expectToolCatalogMatchesServer(config, createServer);
     const lists = await measureServedToolLists(createServer);
-    expect({ read: lists.read.toolCount, write: lists.write.toolCount }).toEqual({ read: 3, write: 4 });
+    expect({ read: lists.read.toolCount, write: lists.write.toolCount }).toEqual({ read: 3, write: 5 });
   });
 
   it("lists only the three read tools to a read token", async () => {
@@ -191,7 +192,7 @@ describe("the MCP server", () => {
     it("lists the answer tool to a write token, marked as a write", async () => {
       const result = await readResult(await endpoint(ctx, rpc(writeToken, "tools/list")));
       const tools = result.tools as { name: string; annotations?: { readOnlyHint?: boolean } }[];
-      expect(tools.map((tool) => tool.name).sort()).toEqual(["answer_entry", "get_inbox", "get_overview", "get_project"]);
+      expect(tools.map((tool) => tool.name).sort()).toEqual(["answer_entry", "get_inbox", "get_overview", "get_project", "send_broadcast"]);
       expect(tools.find((tool) => tool.name === "answer_entry")?.annotations?.readOnlyHint).toBe(false);
     });
 
