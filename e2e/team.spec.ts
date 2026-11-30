@@ -133,10 +133,13 @@ test("a teammate sees the same projects, answers an entry, and the issue and the
   await page.goto("/inbox");
   await expect(entryRow(page)).toContainText(`by ${TEAMMATE_EMAIL}`);
 
-  // Team is the owner's: a teammate gets "not found" and Settings offers no Team section.
+  // Team, the watched repositories and the groups are the owner's: a teammate gets "not found" on Team and Settings
+  // offers none of them.
   await teammate.goto("/settings");
   await expect(teammate.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
   await expect(teammate.getByRole("link", { name: "Manage the team" })).toHaveCount(0);
+  await expect(teammate.getByRole("heading", { name: "Watched repositories" })).toHaveCount(0);
+  await expect(teammate.getByRole("heading", { name: "Project groups" })).toHaveCount(0);
   const response = await teammate.goto("/settings/team");
   expect(response?.status()).toBe(404);
   await teammate.context().close();

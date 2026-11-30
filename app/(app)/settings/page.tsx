@@ -1,5 +1,5 @@
 import { ADMIN_ROLE } from "@softure-ai/auth";
-import { getAuthMessages, hasRole } from "@softure-ai/auth/next";
+import { getAuthMessages, hasRole, requireUser } from "@softure-ai/auth/next";
 import { Button } from "@softure-ai/theme-notion";
 import { RotateCw } from "lucide-react";
 import { AppLink } from "../../../src/shell/app-link.tsx";
@@ -65,6 +65,7 @@ async function RepositoryListReadAt({ copy, suggestions: pending }: RepositoryLi
 }
 
 export default async function SettingsPage() {
+  await requireUser();
   const messages = getMessages(config.locale);
   const copy = messages.settings;
   const [repositories, groups, isAdmin] = await Promise.all([loadWatchedRepositories(), loadProjectGroups(), hasRole(ADMIN_ROLE)]);
@@ -72,36 +73,41 @@ export default async function SettingsPage() {
   const suggestions = loadRepositorySuggestions(repositories);
   return (
     <PageLayout title={copy.title} description={copy.description}>
-      <SectionCard
-        id="repositories-heading"
-        title={messages.repositories.heading}
-        description={messages.repositories.description}
-        action={<ActionLink href="/scan-status">{messages.scan.settingsLink}</ActionLink>}
-      >
-        <div className="grid gap-4">
-          <div className="grid gap-2">
-            <AddRepositoryForm copy={messages.repositories} suggestions={suggestions} action={addRepositoryAction} />
-            <Suspense fallback={null}>
-              <RepositoryListReadAt copy={messages.repositories} suggestions={suggestions} />
-            </Suspense>
-          </div>
-          <WatchedRepositoryList
-            repositories={repositories}
+      {/* What COCKPIT watches and how it groups it is the admin's (FR-16): a teammate sees and answers only. */}
+      {isAdmin ? (
+        <>
+          <SectionCard
+            id="repositories-heading"
+            title={messages.repositories.heading}
+            description={messages.repositories.description}
+            action={<ActionLink href="/scan-status">{messages.scan.settingsLink}</ActionLink>}
+          >
+            <div className="grid gap-4">
+              <div className="grid gap-2">
+                <AddRepositoryForm copy={messages.repositories} suggestions={suggestions} action={addRepositoryAction} />
+                <Suspense fallback={null}>
+                  <RepositoryListReadAt copy={messages.repositories} suggestions={suggestions} />
+                </Suspense>
+              </div>
+              <WatchedRepositoryList
+                repositories={repositories}
+                groups={groups}
+                collator={createGroupCollator(config.locale)}
+                copy={messages.repositories}
+                sectionsCopy={messages.projectGroupSections}
+                formatTime={createTimeFormatter(config.locale, config.timezone)}
+                removeAction={removeRepositoryAction}
+              />
+            </div>
+          </SectionCard>
+          <ProjectGroupsSection
+            copy={messages.projectGroups}
+            locale={config.locale}
             groups={groups}
-            collator={createGroupCollator(config.locale)}
-            copy={messages.repositories}
-            sectionsCopy={messages.projectGroupSections}
-            formatTime={createTimeFormatter(config.locale, config.timezone)}
-            removeAction={removeRepositoryAction}
+            actions={{ add: addProjectGroupAction, rename: renameProjectGroupAction, remove: deleteProjectGroupAction }}
           />
-        </div>
-      </SectionCard>
-      <ProjectGroupsSection
-        copy={messages.projectGroups}
-        locale={config.locale}
-        groups={groups}
-        actions={{ add: addProjectGroupAction, rename: renameProjectGroupAction, remove: deleteProjectGroupAction }}
-      />
+        </>
+      ) : null}
       {isAdmin ? (
         <SectionCard
           id="team-heading"

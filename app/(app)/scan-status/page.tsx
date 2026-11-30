@@ -1,4 +1,5 @@
 // Scan status: the schedule's last run and each project's latest read, in the owner's project groups (CT-35).
+import { requireUser } from "@softure-ai/auth/next";
 import { fillMessage, getMessages } from "../../../messages/index.ts";
 import config from "../../../softure.config.ts";
 import { PageLayout } from "../../../src/shell/page-layout.tsx";
@@ -12,6 +13,7 @@ import { loadScanStatus } from "../../../src/scan/scan-status.ts";
 import { scanNowAction } from "./actions.ts";
 
 export default async function ScanStatusPage() {
+  await requireUser();
   const messages = getMessages(config.locale);
   const copy = messages.scan;
   const [status, groups] = await Promise.all([loadScanStatus(), loadProjectGroups()]);

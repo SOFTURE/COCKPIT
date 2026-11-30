@@ -15,6 +15,7 @@ import {
 import { captureLogs, type CapturedLogs } from "../support/capture-logs.ts";
 import { createTestContext, type TestContext } from "../support/test-context.ts";
 import { createFakeProviders, createFakeRoutinesApi, type FakeRoutinesApi } from "./fake-routines-api.ts";
+import { watchRepositories } from "../support/watch-repositories.ts";
 
 const ALPHA = "example-org/alpha-app";
 const BETA = "example-org/beta-app";
@@ -65,6 +66,7 @@ describe("waking a project", () => {
 
   beforeEach(async () => {
     context = await createTestContext();
+    await watchRepositories(context.db, [ALPHA, BETA]);
     api = createFakeRoutinesApi();
     deps = { db: context.db, clock: context.clock, providers: createFakeProviders(api), box: createTokenBox(SECRET) };
     logs = captureLogs();
@@ -207,6 +209,7 @@ describe("waking a project", () => {
     expect(await wakeAfterIssue(deps, issue(ALPHA))).toBeNull();
     expect(logs.find("routines: waking a project failed")).toHaveLength(1);
     context = await createTestContext();
+    await watchRepositories(context.db, [ALPHA, BETA]);
   });
 
   it("puts no token in a log line, a stored row or an error", async () => {

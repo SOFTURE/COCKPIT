@@ -1,9 +1,10 @@
 "use server";
 
 // A project's routines (CT-10): add, replace the token, enable or disable, delete and Test, plus Retry waking one
-// issue from the broadcast page, the inbox or the Routines tab. Each action checks the signed-in member first and the
-// project against the watched ones. A token goes from the form to the token box only: never into a log, an error or
-// the form's answer.
+// issue from the broadcast page, the inbox or the Routines tab. Each action checks the signed-in member first. Adding
+// checks the project against the watched ones; the others act on a stored routine, which exists only while its
+// project is watched (removing a repository deletes its routines). A token goes from the form to the token box only:
+// never into a log, an error or the form's answer.
 import { requireUser } from "@softure-ai/auth/next";
 import { systemClock } from "@softure-ai/core";
 import { createLogger } from "@softure-ai/observability";

@@ -5,6 +5,7 @@ import { createTokenBox } from "../../src/routines/token-box.ts";
 import { wakeIssue } from "../../src/routines/wake-issue.ts";
 import { createTestContext, type TestContext } from "../support/test-context.ts";
 import { createFakeProviders, createFakeRoutinesApi } from "../routines/fake-routines-api.ts";
+import { watchRepositories } from "../support/watch-repositories.ts";
 
 const MIGRATION = new URL("../../modules/projects/migrations/0008_add_routine_provider.sql", import.meta.url);
 const ALPHA = "example-org/alpha-app";
@@ -28,6 +29,7 @@ describe("migration projects/0008: routine provider", () => {
 
   beforeEach(async () => {
     context = await createTestContext();
+    await watchRepositories(context.db, [ALPHA]);
   });
 
   afterEach(async () => {

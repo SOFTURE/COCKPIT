@@ -8,6 +8,7 @@ import { wakeIssue, type WakeDependencies } from "../../../src/routines/wake-iss
 import { captureLogs, type CapturedLogs } from "../../support/capture-logs.ts";
 import { createTestContext, type TestContext } from "../../support/test-context.ts";
 import { createFakeProviders, createFakeRoutinesApi, type FakeRoutinesApi } from "../fake-routines-api.ts";
+import { watchRepositories } from "../../support/watch-repositories.ts";
 
 const ALPHA = "example-org/alpha-app";
 const TOKEN = "fictional-hook-token-h7k3";
@@ -46,6 +47,7 @@ describe("routines through a provider adapter (CT-20)", () => {
 
   beforeEach(async () => {
     context = await createTestContext();
+    await watchRepositories(context.db, [ALPHA]);
     api = createFakeRoutinesApi();
     hookCalls = [];
     const providers = createFakeProviders(api, createFakeWebhookProvider(hookCalls));

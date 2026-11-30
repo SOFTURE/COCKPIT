@@ -1,5 +1,6 @@
 // The Packages page (CT-1): per watched project the last nightly package update, its held packages and how far each
 // SOFTURE package is behind the newest on npm, in the owner's project groups (CT-35).
+import { requireUser } from "@softure-ai/auth/next";
 import { Package } from "lucide-react";
 import { fillMessage, getMessages } from "../../../messages/index.ts";
 import config from "../../../softure.config.ts";
@@ -13,6 +14,7 @@ import { EmptyState } from "../../../src/shell/empty-page.tsx";
 import { PageLayout } from "../../../src/shell/page-layout.tsx";
 
 export default async function PackagesPage() {
+  await requireUser();
   const messages = getMessages(config.locale);
   const copy = messages.packages;
   const [page, scan, groups] = await Promise.all([loadPackagesPage(), loadScanStatus(), loadProjectGroups()]);
