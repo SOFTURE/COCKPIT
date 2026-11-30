@@ -343,7 +343,7 @@ Acceptance:
 - v3 2026-11-20: entries are matched by their stable id and answers name it in the cockpit issue; the doctor's
   failure codes come from the forge; both from `@softure-ai/skills` 0.24.0 (SOFTURE/SKILLS#48 closed).
 - v4 2026-11-30: a broadcast can dispatch a workflow the owner picked (#180, ordered by the owner); NFR-5 adds
-  Actions: write and NFR-7 allows that one more write. Slices in `roadmaps/roadmap-workflow-dispatch.md`.
+  Actions: write and NFR-7 allows that one more write. Slices in `roadmaps/roadmap-workflow-dispatch.md` (promoted to `roadmap.md` on 2026-11-30, #190).
 
 ## Decisions (auto)
 - Input check 6/6 (problem with evidence, primary person, first flow, core rule, no-gos, success signal with a
