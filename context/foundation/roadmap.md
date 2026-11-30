@@ -24,7 +24,7 @@ updated: 2026-11-30
 
 | ID | Change | Outcome | Depends on | Mode | Status |
 | --- | --- | --- | --- | --- | --- |
-| **WD-1** | `workflow-broadcast-dispatch` | a broadcast of the kind "Run workflow" dispatches one chosen workflow with its inputs in every chosen project through the forge API, once per project, with the HTTP status and Retry on a failed dispatch | — | autonomous | done_code (2026-11-30; waiting: release, owner step: Actions write on the forge tokens) |
+| **WD-1** | `workflow-broadcast-dispatch` | a broadcast of the kind "Run workflow" dispatches one chosen workflow with its inputs in every chosen project through the forge API, once per project, with the HTTP status and Retry on a failed dispatch | — | autonomous | done_code (2026-11-30; waiting: release) |
 | **WD-2** | `workflow-dispatch-inputs` | the form offers only the workflows that accept `workflow_dispatch` in the chosen projects and shows one typed field per declared input (text, boolean, choice, required, default) | WD-1 | autonomous | ready |
 | **WD-3** | `workflow-broadcast-run-status` | each project's dispatch shows the run it started (link, status, conclusion), found by the scan and refreshed by it | WD-1 | autonomous | ready |
 
@@ -111,7 +111,7 @@ project pointing at the pull request the run produced, which stays an issue broa
 
 ### WD-1: A broadcast dispatches a workflow in every chosen project
 - **Change ID:** `workflow-broadcast-dispatch`
-- **Status:** done_code (2026-11-30; waiting: release, owner step: Actions write on the forge tokens)
+- **Status:** done_code (2026-11-30; waiting: release)
 - **Outcome:** on the broadcast page the owner switches the kind to "Run workflow", picks the projects, picks the
   workflow (a select of the active workflows `GET /repos/{o}/{r}/actions/workflows` lists for the chosen projects, by
   file path; a workflow missing in a chosen project shows that project as not having it before sending), types the
@@ -224,8 +224,8 @@ project pointing at the pull request the run produced, which stays an issue broa
 ## Owner decisions and checks
 
 ## Before the next release
-- [ ] WD-1 Owner step: add `Actions: read and write` to `FORGE_TOKEN` and every token in `FORGE_EXTRA_TOKENS`, so
-  the dispatch reaches the watched repositories (#180).
+- [x] WD-1 Owner step: add `Actions: read and write` to `FORGE_TOKEN` and every token in `FORGE_EXTRA_TOKENS`, so
+  the dispatch reaches the watched repositories (#180) — done: owner, 2026-11-30 13:46Z.
 
 ## Done
 - **WD-1** `workflow-broadcast-dispatch`: a "Run workflow" broadcast dispatches the picked workflow with its inputs once in every picked project, with the HTTP status and Retry on a failed dispatch; archived in `archive/2026-11-30-workflow-broadcast-dispatch/`
