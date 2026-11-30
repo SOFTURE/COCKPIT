@@ -3,7 +3,7 @@
   "project": "COCKPIT",
   "mode": "autonomous",
   "main_branch": "master",
-  "updated_at": "2026-11-30T10:13:00Z",
+  "updated_at": "2026-11-30T11:32:39Z",
   "active_roadmap": {
     "slug": "cockpit-mcp-broadcast",
     "title": "Roadmap cockpit-mcp-broadcast: the owner orders broadcasts and roadmap work through an assistant",
@@ -38,7 +38,7 @@
           "id": "RP-1",
           "change_id": "broken-project-error-tab",
           "outcome": "a broken project's page opens on an \"Error\" tab, placed first, that names every broken reason with its evidence (failed CI run, failing doctor, unreadable state, unhealthy alerts)",
-          "status": "ready"
+          "status": "in_progress"
         },
         {
           "id": "RP-2",
@@ -84,7 +84,16 @@
       ]
     }
   ],
-  "open_changes": [],
+  "open_changes": [
+    {
+      "change_id": "broken-project-error-tab",
+      "title": "The Error tab names why the project is broken",
+      "status": "new",
+      "roadmap_item": "RP-1",
+      "updated": "2026-11-30",
+      "stage": null
+    }
+  ],
   "owner_queue": [
     {
       "id": "oq-fa24ed88ed",

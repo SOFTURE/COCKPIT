@@ -27,7 +27,7 @@ updated: 2026-11-30
 
 | ID | Change | Outcome | Depends on | Mode | Status |
 | --- | --- | --- | --- | --- | --- |
-| **RP-1** | `broken-project-error-tab` | a broken project's page opens on an "Error" tab, placed first, that names every broken reason with its evidence (failed CI run, failing doctor, unreadable state, unhealthy alerts) | — | autonomous | ready |
+| **RP-1** | `broken-project-error-tab` | a broken project's page opens on an "Error" tab, placed first, that names every broken reason with its evidence (failed CI run, failing doctor, unreadable state, unhealthy alerts) | — | autonomous | in_progress |
 | **RP-2** | `broken-project-repair-issue` | one press on the Error tab files one cockpit issue in that project that lists the reasons and their evidence, fires the project's routines, and the tab then links the issue | RP-1 | autonomous | ready |
 | **RP-3** | `state-read-error-detail` | an unreadable state names exactly what failed (the contract fields that do not match, or the forge's HTTP status), stored with the read and shown on the Error tab and in the repair issue | RP-2 | autonomous | ready |
 
@@ -109,7 +109,7 @@ projects list row; neither is in this roadmap.
 
 ### RP-1: The Error tab names why the project is broken
 - **Change ID:** `broken-project-error-tab`
-- **Status:** ready
+- **Status:** in_progress
 - **Outcome:** the owner opens a broken project and lands on the "Error" tab, first in the tab bar, which lists every
   broken reason with its evidence: `ci_failed` (the failed run's link and time, its pull request when known),
   `doctor_failing` (the `context-doctor` job link), `state_unreadable` (the read status's sentence from
@@ -136,7 +136,7 @@ projects list row; neither is in this roadmap.
 - **Risk:** two places computing the status drift apart; the shared-facts test guards it.
 - **Baseline:** today the broken reason is visible only on the projects list; after: on the project page, first tab.
 - **PRD refs:** FR-8, FR-10, FR-11 (owner's request 2026-11-30)
-- **Input:** context/backlog/roadmap-project-repair/broken-project-error-tab/change.md
+- **Input:** context/changes/broken-project-error-tab/change.md
 
 ### RP-2: One press files the repair issue in the project
 - **Change ID:** `broken-project-repair-issue`
