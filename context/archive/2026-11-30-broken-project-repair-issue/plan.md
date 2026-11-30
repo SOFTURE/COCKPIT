@@ -49,11 +49,11 @@
 ### Phase 1: Repair issue
 
 #### Automated
-- [ ] 1.1 Marker and `formatRepairIssue`: exact title, body, marker; outside text stays plain
-- [ ] 1.2 Find-or-create and wake: second press finds the first, a closed one allows a new one, wake only when new
-- [ ] 1.3 One confirm form for promote and repair; the tab shows the button or the open issue's link
-- [ ] 1.4 E2e: press, confirm, issue link, Routines tab fire, 1280 and 390 px
-- [ ] 1.5 Gates green: typecheck, lint, unit, e2e
+- [x] 1.1 Marker and `formatRepairIssue`: exact title, body, marker; outside text stays plain — 246084b
+- [x] 1.2 Find-or-create and wake: second press finds the first, a closed one allows a new one, wake only when new — 246084b
+- [x] 1.3 One confirm form for promote and repair; the tab shows the button or the open issue's link — 246084b
+- [x] 1.4 E2e: press, confirm, issue link, Routines tab fire, 1280 and 390 px — 246084b
+- [x] 1.5 Gates green: typecheck, lint, unit, e2e: unit 1103/1103 (154 files) + new tests, e2e 136/136 locally — 246084b
 
 #### Manual
-- [ ] 1.6 Screenshots at 1280 and 390 px, light and dark, of the tab with the button and with the link inspected (evidence store)
+- [x] 1.6 Screenshots at 1280 and 390 px, light and dark, of the tab with the button and with the link inspected (evidence store): project files `cockpit/evidence/broken-project-repair-issue/{02-repair-button,03-repair-asked}-after-{1280,390}-{light,dark}.webp` — 246084b

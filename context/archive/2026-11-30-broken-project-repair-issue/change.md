@@ -1,11 +1,12 @@
 ---
 change_id: broken-project-repair-issue
 title: "One press files the repair issue in the project"
-status: planned
+status: archived
 roadmap_item: RP-2
 branch: claude/project-thread-lnf7p0
 created: 2026-11-30
 updated: 2026-11-30
+archived_at: 2026-11-30
 ---
 
 
@@ -66,6 +67,8 @@ Findings gathered while recording the roadmap (2026-11-30, master 00a4597):
   create), `app/(app)/projects/[owner]/[name]/roadmaps/[slug]/actions.ts` (create, then `wakeAfterIssue`).
 
 ## Notes
+- Taken from the queued roadmap project-repair's backlog (`backlog-input.md`) on the coordinator's brief of
+  2026-11-30 (the owner's request); the roadmap stays queued until the coordinator promotes it.
 - `frame` skipped: the owner's request names the outcome and RP-1 already proved the tab; nothing to reframe.
 
 ## Constraints
@@ -74,3 +77,17 @@ Findings gathered while recording the roadmap (2026-11-30, master 00a4597):
 - Follow the roadmap's binding layout rule and test rule; evidence at 1280 and 390 px, light and dark, through
   `softure-evidence`, never in git.
 - COCKPIT stays read-only toward watched repositories except the one cockpit issue (AGENTS.md).
+
+## Decisions (auto)
+- Marker `<!-- cockpit-repair: {"reasons": [...]} -->` instead of `cockpit: {"repair": ...}`: the bare `cockpit:` marker
+  is an owner-queue answer to COCKPIT's answer reader and to the project's own skill.
+- The open repair is read from the forge only while the Error tab is shown (the scan stores no cockpit issues); the
+  press checks again before creating.
+- The action computes the reasons on the server; a project no longer broken gets "no longer broken" and no issue.
+- Promote's control body became the shared `ConfirmIssueForm`; `SectionCard` gained `actionPlacement: "stack"` and keeps
+  the title and its line on their own rows when the action sits under them on a phone.
+
+## Done
+- The Error tab's "Ask the project to fix it" files one cockpit issue (reasons with evidence, requester, `cockpit-repair`
+  marker), fires the project's routines, and then links the open issue instead of the button; a second press finds
+  it; waiting: release

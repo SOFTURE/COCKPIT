@@ -3,7 +3,7 @@
   "project": "COCKPIT",
   "mode": "autonomous",
   "main_branch": "master",
-  "updated_at": "2026-11-30T12:19:54Z",
+  "updated_at": "2026-11-30T12:36:33Z",
   "active_roadmap": {
     "slug": "cockpit-mcp-broadcast",
     "title": "Roadmap cockpit-mcp-broadcast: the owner orders broadcasts and roadmap work through an assistant",
@@ -31,7 +31,7 @@
       "status": "waiting",
       "path": "context/foundation/roadmaps/roadmap-project-repair.md",
       "start_condition": "cockpit-mcp-broadcast is closed and the owner promotes this roadmap (the owner asked for it on 2026-11-30)",
-      "done": 1,
+      "done": 2,
       "total": 3,
       "items": [
         {
@@ -44,7 +44,7 @@
           "id": "RP-2",
           "change_id": "broken-project-repair-issue",
           "outcome": "one press on the Error tab files one cockpit issue in that project that lists the reasons and their evidence, fires the project's routines, and the tab then links the issue",
-          "status": "in_progress"
+          "status": "done_code"
         },
         {
           "id": "RP-3",
@@ -84,16 +84,7 @@
       ]
     }
   ],
-  "open_changes": [
-    {
-      "change_id": "broken-project-repair-issue",
-      "title": "One press files the repair issue in the project",
-      "status": "planned",
-      "roadmap_item": "RP-2",
-      "updated": "2026-11-30",
-      "stage": null
-    }
-  ],
+  "open_changes": [],
   "owner_queue": [
     {
       "id": "oq-fa24ed88ed",
@@ -149,7 +140,7 @@
       "source": "context/foundation/roadmaps/roadmap-project-repair.md#At a glance",
       "item": null,
       "since": "2026-11-30",
-      "text": "release: RP-1 merged and waiting for a release"
+      "text": "release: RP-1, RP-2 merged and waiting for a release"
     },
     {
       "id": "oq-761312e368",
