@@ -152,12 +152,14 @@ test("the terminal prints the same overview, inbox and project as the screens", 
   expect(projectAnswer.entries.map((candidate) => candidate.id)).toEqual(["oq-terminal-1"]);
 
   // The package published to npm prints exactly what the checkout prints (CMP-18). Other specs scan their own
-  // repositories in parallel, so the overview and the inbox are compared on this repository's lines only.
+  // repositories in parallel, so the overview and the inbox are compared on this repository's lines only, cell by
+  // cell: a column is as wide as its widest cell in any project's row, and those rows change between the two runs.
   const packedBin = path.join(packageDir, CLI_BIN_FILE);
   const linesOf = (output: string) =>
     withoutReadTimes(output)
       .split("\n")
-      .filter((line) => line.startsWith(PROJECT));
+      .filter((line) => line.startsWith(PROJECT))
+      .map((line) => line.split(/ {2,}/));
   for (const args of [["overview"], ["inbox"]]) {
     const fromCheckout = await runCockpit(args, env);
     const fromPackage = await runCockpit(args, env, packedBin);
