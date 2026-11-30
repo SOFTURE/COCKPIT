@@ -29,11 +29,11 @@
 ### Phase 1: Origin recorded and shown
 
 #### Automated
-- [ ] 1.1 Migration 0013 backfills old rows as panel and refuses a row without an origin
-- [ ] 1.2 sendBroadcast stores origin and client (MCP client trimmed, blank as null, none for panel)
-- [ ] 1.3 View and shared badge: MCP · client, MCP alone, no badge for panel
-- [ ] 1.4 e2e: MCP badge on list and page, none on a panel broadcast; 390 px overflow check
-- [ ] 1.5 Gates and full e2e green
+- [x] 1.1 Migration 0013 backfills old rows as panel and refuses a row without an origin — f3298c9
+- [x] 1.2 sendBroadcast stores origin and client (MCP client trimmed, blank as null, none for panel) — f3298c9
+- [x] 1.3 View and shared badge: MCP · client, MCP alone, no badge for panel — f3298c9
+- [x] 1.4 e2e: MCP badge on list and page, none on a panel broadcast; 390 px overflow check — 3a61c99
+- [x] 1.5 Gates and full e2e green: typecheck, lint, unit 994/994 (142 files), e2e 126 passed then broadcast.spec 7/7 after the locator fix — 3a61c99
 
 #### Manual
-- [ ] 1.6 Evidence screenshots (list and page, 1280/390, light/dark) looked at and stored
+- [x] 1.6 Evidence screenshots (list and page, 1280/390, light/dark) looked at and stored: `/mnt/project-files/cockpit/evidence/broadcast-origin-shown/01-list-mcp-after-*.webp`, `02-detail-mcp-after-*.webp` — 3a61c99

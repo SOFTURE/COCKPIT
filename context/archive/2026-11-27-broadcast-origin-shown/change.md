@@ -1,11 +1,12 @@
 ---
 change_id: broadcast-origin-shown
 title: "Broadcast origin recorded and shown"
-status: planned
+status: archived
 roadmap_item: CT-40
 branch: claude/project-thread-9asex1
 created: 2026-11-27
 updated: 2026-11-30
+archived_at: 2026-11-30
 ---
 
 ## Intent
@@ -73,4 +74,10 @@ Findings gathered while recording it (2026-11-27):
 - `origin_client` may only be set on an `mcp` broadcast and never empty (CHECK); `sendBroadcast` trims it and stores a
   blank name as null. CT-40 has no MCP writer: the e2e seeds one MCP broadcast in `e2e/prepare.ts`, as CT-37 seeded
   scheduled tasks before their screen existed.
+
+## Done
+- Migration projects/0013 (`broadcasts.origin` panel/mcp, existing rows panel, no default; `origin_client` only on
+  mcp, never empty); `sendBroadcast` takes `origin`/`originClient` (panel and scheduled tasks pass `panel`); shared
+  `BroadcastOriginBadge` ("MCP · <client>", "MCP" alone, none for the panel) on the list row and the broadcast page;
+  waiting: release
 
