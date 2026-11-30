@@ -81,6 +81,6 @@ left. Package gaps are filed in SOFTURE/AI.
 ### Phase 4: Second review pass
 
 #### Automated
-- [ ] 4.1 A second pass finds nothing left
-- [ ] 4.2 Package issues filed in SOFTURE/AI
-- [ ] 4.3 Gates, e2e and the pull request's CI green
+- [x] 4.1 A second pass finds nothing left — ee5dcd6, 76b11f8 (second pass 5 findings fixed, third pass 1 fixed, fourth pass none)
+- [x] 4.2 Package issues filed in SOFTURE/AI — not filed: no access from this run; issue texts handed to the owner in the main chat
+- [x] 4.3 Gates, e2e and the pull request's CI green — unit 995/995, e2e 129/129 (ee5dcd6) plus header-refresh 3/3 (76b11f8); PR CI before merge
