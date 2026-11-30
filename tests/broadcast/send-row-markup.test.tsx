@@ -16,7 +16,7 @@ function wake(canRetry: boolean): IssueWake {
   return {
     repositoryKey: "example-org/alpha-app",
     issueNumber: 4,
-    fires: [{ routineName: null, status: canRetry ? "no_routine" : "sent", httpStatus: null, reason: null, at: AT, nextAttemptAt: null }],
+    fires: [{ routineName: null, status: canRetry ? "no_routine" : "sent", httpStatus: null, reason: null, at: AT, nextAttemptAt: null, sessionUrl: null }],
     canRetry,
   };
 }

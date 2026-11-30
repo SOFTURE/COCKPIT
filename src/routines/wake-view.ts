@@ -28,6 +28,8 @@ export interface FireView {
   readonly reason: string | null;
   readonly at: Date;
   readonly nextAttemptAt: Date | null;
+  /** The session the fire started, when the provider named one. */
+  readonly sessionUrl: string | null;
 }
 
 export interface IssueWake {
@@ -54,6 +56,7 @@ export function getIssueWake(fires: readonly StoredFire[], repositoryKey: string
       reason: fire.reason,
       at: fire.updatedAt,
       nextAttemptAt: fire.nextAttemptAt,
+      sessionUrl: fire.sessionUrl,
     })),
     canRetry: own.some((fire) => fire.status === "failed" || fire.status === "queued" || fire.status === "no_routine"),
   };

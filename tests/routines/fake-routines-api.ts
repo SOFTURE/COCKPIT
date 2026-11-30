@@ -20,7 +20,7 @@ export function createFakeRoutinesApi(): FakeRoutinesApi {
     },
     fire: (request) => {
       calls.push(request);
-      return Promise.resolve(scripts.get(request.triggerId)?.shift() ?? { ok: true, status: 200 });
+      return Promise.resolve(scripts.get(request.triggerId)?.shift() ?? { ok: true, status: 200, sessionId: null, sessionUrl: null });
     },
   };
 }

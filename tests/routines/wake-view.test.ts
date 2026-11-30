@@ -20,6 +20,7 @@ function fire(values: Partial<StoredFire>): StoredFire {
     reason: null,
     attempts: 1,
     nextAttemptAt: null,
+    sessionUrl: null,
     createdAt: AT,
     updatedAt: AT,
     ...values,

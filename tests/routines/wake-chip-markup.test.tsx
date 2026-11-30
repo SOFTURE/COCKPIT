@@ -25,20 +25,33 @@ function getVisibleText(markup: string): string {
 
 describe("a fire's status markup", () => {
   it("shows only the state of a fired routine and keeps the routine's name in the tooltip", () => {
-    const markup = renderFires([{ routineName: "Coordinator", status: "sent", httpStatus: 200, reason: null, at: AT, nextAttemptAt: null }]);
+    const markup = renderFires([{ routineName: "Coordinator", status: "sent", httpStatus: 200, reason: null, at: AT, nextAttemptAt: null, sessionUrl: null }]);
     expect(getVisibleText(markup)).toBe("Routine fired");
     expect(markup).toContain('title="Coordinator: Routine fired"');
   });
 
   it("keeps the HTTP status and the reason of a failed fire, without the routine's name", () => {
-    const markup = renderFires([{ routineName: "Coordinator", status: "failed", httpStatus: 503, reason: "server_error", at: AT, nextAttemptAt: null }]);
+    const markup = renderFires([{ routineName: "Coordinator", status: "failed", httpStatus: 503, reason: "server_error", at: AT, nextAttemptAt: null, sessionUrl: null }]);
     expect(getVisibleText(markup)).toBe("Fire failed · HTTP 503 · API error");
     expect(markup).toContain('title="Coordinator: Fire failed · HTTP 503 · API error"');
   });
 
   it("reads No routine to fire when the project has no routine", () => {
-    const markup = renderFires([{ routineName: null, status: "no_routine", httpStatus: null, reason: null, at: AT, nextAttemptAt: null }]);
+    const markup = renderFires([{ routineName: null, status: "no_routine", httpStatus: null, reason: null, at: AT, nextAttemptAt: null, sessionUrl: null }]);
     expect(getVisibleText(markup)).toBe("No routine to fire");
     expect(markup).toContain('title="No routine to fire"');
+  });
+
+  it("links the session a fired routine started, named after the routine, and nothing for a fire without one", () => {
+    const markup = renderFires([
+      { routineName: "Coordinator", status: "sent", httpStatus: 200, reason: null, at: AT, nextAttemptAt: null, sessionUrl: "https://claude.example.test/code/session_01Example" },
+      { routineName: "Reviewer", status: "failed", httpStatus: 503, reason: "server_error", at: AT, nextAttemptAt: null, sessionUrl: null },
+    ]);
+    const links = [...markup.matchAll(/<a [^>]*data-fire-session[^>]*>/g)].map((match) => match[0]);
+    expect(links).toHaveLength(1);
+    expect(links[0]).toContain('href="https://claude.example.test/code/session_01Example"');
+    expect(links[0]).toContain('aria-label="Open the session Coordinator started"');
+    expect(links[0]).toContain('rel="noreferrer"');
+    expect(links[0]).toContain('target="_blank"');
   });
 });

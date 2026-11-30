@@ -1,12 +1,13 @@
 // One row of a project's Recent fires card (CT-15), in the theme's list row (CT-18, CT-26): the issue's number and title and the
-// time of its fire on the left, its state as a result badge on top of the right column and Retry under it.
+// time of its fire and the sessions its fires started on the left, its state as a result badge on top of the right column
+// and Retry under it.
 import { ListEntry, ListItem } from "@softure-ai/theme-notion";
 import { ExternalRowLink } from "../shell/external-row-link.tsx";
 import { CircleCheck, CircleDashed, CircleX, Clock, type LucideIcon } from "lucide-react";
 import { fillMessage, type AppMessages } from "../../messages/index.ts";
 import { ResultBadge, type Tone } from "@softure-ai/theme-notion";
 import type { FiredIssue, FiredIssueState } from "./routines-tab.ts";
-import { describeFire, RetryWakeForm } from "./wake-chip.tsx";
+import { describeFire, FireSessionLink, RetryWakeForm } from "./wake-chip.tsx";
 
 const STATE_LOOKS: Readonly<Record<FiredIssueState, { tone: Tone; icon: LucideIcon }>> = {
   fired: { tone: "success", icon: CircleCheck },
@@ -42,8 +43,13 @@ export function FiredIssueRow({ issue, messages, name, retryAction, formatTime }
         href={issue.url}
         linkComponent={ExternalRowLink}
         details={
-          <span className="text-small text-muted-foreground" data-fired-at>
-            {fillMessage(copy.recentFiredAt, { time: formatTime(issue.firedAt) })}
+          <span className="flex min-w-0 flex-wrap items-center gap-x-2">
+            <span className="text-small text-muted-foreground" data-fired-at>
+              {fillMessage(copy.recentFiredAt, { time: formatTime(issue.firedAt) })}
+            </span>
+            {issue.wake.fires.map((fire, index) => (
+              <FireSessionLink key={`${fire.routineName ?? "none"}-${String(index)}`} fire={fire} copy={messages.wake} />
+            ))}
           </span>
         }
         status={

@@ -1,6 +1,7 @@
 // Waking as the screens show it (CT-10): the overview's chip for a project, and the fires of one issue with a Retry.
 import { Button } from "@softure-ai/theme-notion";
-import { CircleCheck, CircleDashed, CircleX, Clock, RotateCw, type LucideIcon } from "lucide-react";
+import { CircleCheck, CircleDashed, CircleX, Clock, ExternalLink, RotateCw, type LucideIcon } from "lucide-react";
+import { Fragment } from "react";
 import { fillMessage, type AppMessages } from "../../messages/index.ts";
 import { ResultBadge, type Tone } from "@softure-ai/theme-notion";
 import type { FireView, IssueWake, ProjectWake } from "./wake-view.ts";
@@ -63,7 +64,27 @@ function FireStatus({ fire, copy, formatTime }: { readonly fire: FireView; reado
   );
 }
 
-/** The fires of one issue as badges, for a row's state slot. */
+/** The session a fire started, as a link that opens it; nothing when the fire names none. */
+export function FireSessionLink({ fire, copy }: { readonly fire: Pick<FireView, "routineName" | "sessionUrl">; readonly copy: Copy }) {
+  if (fire.sessionUrl === null) {
+    return null;
+  }
+  return (
+    <a
+      href={fire.sessionUrl}
+      rel="noreferrer"
+      target="_blank"
+      aria-label={fillMessage(copy.sessionLabel, { routine: fire.routineName ?? copy.removedRoutine })}
+      className="inline-flex min-h-touch-target shrink-0 items-center gap-1 px-1 text-small whitespace-nowrap underline underline-offset-2 md:min-h-7"
+      data-fire-session
+    >
+      <ExternalLink aria-hidden="true" className="size-3.5" />
+      {copy.session}
+    </a>
+  );
+}
+
+/** The fires of one issue as badges, each with the session it started, for a row's state slot. */
 export function IssueFireBadges({ wake, copy, formatTime }: {
   readonly wake: IssueWake;
   readonly copy: Copy;
@@ -72,9 +93,12 @@ export function IssueFireBadges({ wake, copy, formatTime }: {
   return (
     <span className="contents" data-issue-wake={`${wake.repositoryKey}#${String(wake.issueNumber)}`}>
       {wake.fires.map((fire, index) => (
-        <span key={`${fire.routineName ?? "none"}-${String(index)}`} className="inline-flex min-w-0" data-fire={fire.status}>
-          <FireStatus fire={fire} copy={copy} formatTime={formatTime} />
-        </span>
+        <Fragment key={`${fire.routineName ?? "none"}-${String(index)}`}>
+          <span className="inline-flex min-w-0" data-fire={fire.status}>
+            <FireStatus fire={fire} copy={copy} formatTime={formatTime} />
+          </span>
+          <FireSessionLink fire={fire} copy={copy} />
+        </Fragment>
       ))}
     </span>
   );
