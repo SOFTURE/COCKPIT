@@ -1,7 +1,6 @@
-// What a promote control shows after a send: nothing yet, the issue it became, or why nothing was sent.
-export type PromoteFormState =
-  | { readonly status: "idle" }
-  | { readonly status: "sent"; readonly message: string; readonly issueUrl: string; readonly issueNumber: number }
-  | { readonly status: "failed"; readonly message: string };
+// What a promote control shows after a send: the shared state of a confirm-and-send issue control.
+import { INITIAL_ISSUE_FORM_STATE, type IssueFormState } from "../shell/issue-form-state.ts";
 
-export const INITIAL_PROMOTE_FORM_STATE: PromoteFormState = { status: "idle" };
+export type PromoteFormState = IssueFormState;
+
+export const INITIAL_PROMOTE_FORM_STATE: PromoteFormState = INITIAL_ISSUE_FORM_STATE;

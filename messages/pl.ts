@@ -788,6 +788,20 @@ export const pl: AppMessages = {
       firing: "Aktywne: {alerts}",
       openProduction: "Otwórz Produkcję",
       stateNotParsed: "Zapisany stan nie pasuje już do kontraktu.",
+      repair: {
+        button: "Poproś projekt o naprawę",
+        question: "Poprosić {project} o naprawę?",
+        hint: "COCKPIT założy jedno zgłoszenie z etykietą cockpit w {project}, które wymienia powody awarii z dowodami, i uruchomi jego rutyny. Koordynator projektu naprawi go zgodnie z workflow SOFTURE.",
+        send: "Wyślij",
+        sending: "Wysyłanie…",
+        cancel: "Anuluj",
+        sentNow: "Poproszono o naprawę · issue #{number}",
+        alreadySent: "Już poproszono o naprawę · issue #{number}",
+        errors: {
+          not_broken: "Projekt nie jest już zepsuty. Odśwież stronę, aby zobaczyć jego stan.",
+          invalid_request: "Nie udało się odczytać żądania. Odśwież stronę i spróbuj ponownie.",
+        },
+      },
     },
   },
   drift: {

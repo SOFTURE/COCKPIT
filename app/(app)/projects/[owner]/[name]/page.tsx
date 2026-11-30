@@ -2,7 +2,8 @@
 // owner's entries for this project (answered as in the inbox, first when there are any), links to the repository and to its history (FR-11),
 // and its health from observability and its deploy state when it reports them (FR-17), the routines COCKPIT fires
 // after it opens a cockpit issue there (CT-10), and its own settings, today its group (CT-31). A broken project opens on
-// its Error tab, which names every reason with its evidence from the overview's own row (RP-1).
+// its Error tab, which names every reason with its evidence from the overview's own row (RP-1) and asks the project to
+// fix itself with one cockpit issue (RP-2).
 // The sections are tabs with icons and counters (CT-5); the shown tab lives in the address (`?tab=`).
 import { ADMIN_ROLE } from "@softure-ai/auth";
 import { hasRole, requireUser } from "@softure-ai/auth/next";
@@ -22,6 +23,8 @@ import { loadInbox } from "../../../../../src/inbox/load-inbox.ts";
 import { loadOverview } from "../../../../../src/overview/load-overview.ts";
 import { buildErrorReasons } from "../../../../../src/project-page/error-reasons.ts";
 import { ErrorTab } from "../../../../../src/project-page/error-tab.tsx";
+import { loadOpenRepair } from "../../../../../src/project-page/load-open-repair.ts";
+import { RepairForm } from "../../../../../src/project-page/repair-form.tsx";
 import { loadProjectPage } from "../../../../../src/project-page/load-project-page.ts";
 import { buildProjectTabs, type ProjectTabKey } from "../../../../../src/project-page/project-tabs.ts";
 import {
@@ -55,7 +58,7 @@ import {
   setRoutineEnabledAction,
   testRoutineAction,
 } from "../../../routines/actions.ts";
-import { setProjectGroupAction } from "./actions.ts";
+import { askRepairAction, setProjectGroupAction } from "./actions.ts";
 
 const TAB_ICONS = {
   error: STATUS_LOOKS.broken.icon,
@@ -111,6 +114,8 @@ export default async function ProjectPage({ params, searchParams }: {
     hasProduction: health.kind !== "none" || deploy.kind !== "none",
     hasSettings: isAdmin,
   });
+  // The open repair issue only while the Error tab is shown: one forge call, never on the other tabs (RP-2).
+  const openRepair = tabs.current === "error" ? await loadOpenRepair(repository.fullName) : null;
   return (
     <PageLayout
       title={repository.fullName}
@@ -150,6 +155,7 @@ export default async function ProjectPage({ params, searchParams }: {
             copy={{ projectPage: copy, overview: messages.overview, scan: scanCopy }}
             formatTime={formatTime}
             productionHref={tabHref(basePath, "production")}
+            action={<RepairForm copy={copy.errorTab.repair} repositoryKey={repository.key} projectName={repository.fullName} open={openRepair} action={askRepairAction} />}
           />
         ) : null}
         {tabs.current === "waiting" ? (
