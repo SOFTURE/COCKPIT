@@ -234,8 +234,8 @@ test("a broadcast ordered over MCP shows its client next to the sender, on the l
   await expect(badge).toHaveText(`MCP · ${MCP_BROADCAST.client}`);
   await expect(badge).toHaveAttribute("title", "Ordered by an assistant over MCP");
   // The badge stands in the row's identity, on the line of its time, inside the row's box.
-  const details = row.locator("[data-slot=list-entry]").getByText(/^Sent /).first();
-  await expect(details).toContainText(`MCP · ${MCP_BROADCAST.client}`);
+  const details = row.locator("[data-slot=list-entry] span", { has: page.locator("[data-broadcast-origin=mcp]") });
+  await expect(details).toContainText(new RegExp(`0 sent · 0 done · 0 failed · Sent .+ MCP · ${MCP_BROADCAST.client}$`));
   await captureEvidence(page, { name: "01-list-mcp", target: () => row });
 
   await row.getByRole("link", { name: MCP_BROADCAST.title }).click();
