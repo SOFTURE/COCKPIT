@@ -57,7 +57,8 @@ export const answers = projectsSchema.table("answers", {
 export const broadcasts = projectsSchema.table("broadcasts", {
   id: uuid("id").primaryKey(),
   title: text("title").notNull(),
-  body: text("body").notNull(),
+  /** The message of an issue broadcast; null for a workflow broadcast (WD-1). */
+  body: text("body"),
   sentBy: text("sent_by").notNull(),
   sentByName: text("sent_by_name"),
   /** How it was ordered: `panel` or `mcp` (CT-40). */
@@ -65,6 +66,12 @@ export const broadcasts = projectsSchema.table("broadcasts", {
   /** The MCP client's name, when the broadcast came over MCP and the client is known. */
   originClient: text("origin_client"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  /** `issue` or `workflow` (WD-1). */
+  kind: text("kind").notNull(),
+  /** The dispatched workflow file (`.github/workflows/<file>`) of a workflow broadcast. */
+  workflowPath: text("workflow_path"),
+  /** The dispatch's inputs, an object of strings; read through a schema, never trusted as stored. */
+  workflowInputs: jsonb("workflow_inputs").$type<unknown>(),
 });
 
 export const broadcastSends = projectsSchema.table("broadcast_sends", {
@@ -78,6 +85,13 @@ export const broadcastSends = projectsSchema.table("broadcast_sends", {
   issueNumber: integer("issue_number"),
   issueUrl: text("issue_url"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+  /** The ref a dispatch ran on (WD-1). */
+  dispatchRef: text("dispatch_ref"),
+  /** The forge's HTTP status of a failed dispatch. */
+  failureStatus: integer("failure_status"),
+  /** The run a dispatch started, when the forge answered with it. */
+  runId: bigint("run_id", { mode: "number" }),
+  runUrl: text("run_url"),
 });
 
 export const routines = projectsSchema.table("routines", {

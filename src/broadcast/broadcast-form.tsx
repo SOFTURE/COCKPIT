@@ -2,15 +2,36 @@
 
 // Writing a broadcast (CV-1): a title, the message, and the projects it goes to (every watched one picked at first).
 // The form carries the broadcast's id from the page that showed it, so sending it twice is one broadcast. The projects
-// sit in the owner's groups (CT-34) in the shared `ProjectPicker` (CT-38).
-import { Button, Field, FieldError, FieldLabel, Input, Textarea } from "@softure-ai/theme-notion";
-import { useActionState, useId, useState } from "react";
-import type { AppMessages } from "../../messages/index.ts";
+// sit in the owner's groups (CT-34) in the shared `ProjectPicker` (CT-38). A kind switch at the top (WD-1) turns the
+// message into a workflow to dispatch: a select of the watched projects' active workflows (read when the owner first
+// switches), a note naming the picked projects that lack it, and the inputs as `key=value` lines.
+import {
+  Button,
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  Textarea,
+} from "@softure-ai/theme-notion";
+import { useActionState, useId, useState, useTransition } from "react";
+import { fillMessage, type AppMessages } from "../../messages/index.ts";
+import type { BroadcastKind } from "../../modules/projects/broadcasts.ts";
 import type { ProjectGroupSection } from "../projects/group-projects.ts";
 import { ProjectPicker, type PickerProject } from "../shell/project-picker.tsx";
 import { countPicked } from "../shell/project-picks.ts";
 import { INITIAL_BROADCAST_FORM_STATE, type BroadcastFormState } from "./broadcast-form-state.ts";
 import { MAX_BODY_LENGTH, MAX_TITLE_LENGTH } from "./broadcast-limits.ts";
+import { getWorkflowChoices, type ProjectWorkflows } from "./workflow-choices.ts";
+import { MAX_WORKFLOW_INPUTS_LENGTH } from "./workflow-inputs.ts";
 
 export type BroadcastFormProject = PickerProject;
 
@@ -20,27 +41,80 @@ export interface BroadcastFormProps {
   /** The watched projects in the owner's groups, as `groupProjects` lays them out (No group last). */
   readonly sections: readonly ProjectGroupSection<BroadcastFormProject>[];
   readonly action: (previous: BroadcastFormState, formData: FormData) => Promise<BroadcastFormState>;
+  /** Reads every watched project's workflows (WD-1); null when COCKPIT has no forge access. */
+  readonly listWorkflows: () => Promise<ProjectWorkflows[] | null>;
 }
 
 // 44 px on a phone, the theme's 28 px control from md up (as on Settings).
 const CONTROL_SIZE = "md:h-7 md:px-2.5";
 
-export function BroadcastForm({ copy, broadcastId, sections, action }: BroadcastFormProps) {
+type Listing = { readonly status: "idle" | "loading" | "failed" } | { readonly status: "loaded"; readonly projects: readonly ProjectWorkflows[] };
+
+function isKind(value: string): value is BroadcastKind {
+  return value === "issue" || value === "workflow";
+}
+
+export function BroadcastForm({ copy, broadcastId, sections, action, listWorkflows }: BroadcastFormProps) {
   const allKeys = sections.flatMap((section) => section.projects.map((project) => project.key));
   const [state, formAction, isPending] = useActionState(action, INITIAL_BROADCAST_FORM_STATE);
+  const [kind, setKind] = useState<BroadcastKind>("issue");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [workflowPath, setWorkflowPath] = useState<string | null>(null);
+  const [inputs, setInputs] = useState("");
+  const [listing, setListing] = useState<Listing>({ status: "idle" });
+  const [, startListing] = useTransition();
   const [picked, setPickedKeys] = useState<ReadonlySet<string>>(() => new Set(allKeys));
   const titleId = useId();
   const bodyId = useId();
+  const workflowId = useId();
+  const inputsId = useId();
   const resultId = useId();
+
+  /** Switches the kind; the first switch to "Run workflow" reads the projects' workflows. */
+  const switchKind = (value: string) => {
+    if (!isKind(value)) {
+      return;
+    }
+    setKind(value);
+    if (value !== "workflow" || listing.status !== "idle") {
+      return;
+    }
+    setListing({ status: "loading" });
+    startListing(async () => {
+      try {
+        const projects = await listWorkflows();
+        setListing(projects === null ? { status: "failed" } : { status: "loaded", projects });
+      } catch {
+        // The action failed (the server logged why); the form says so and offers no workflow.
+        setListing({ status: "failed" });
+      }
+    });
+  };
 
   // Counted against the projects shown now, so a key left over from an earlier list never counts.
   const pickedCount = countPicked(allKeys, picked);
+  const choices = listing.status === "loaded" ? getWorkflowChoices(listing.projects, picked, workflowPath) : null;
+  const isWorkflowReady = workflowPath !== null && choices !== null && choices.choices.some((choice) => choice.path === workflowPath);
 
   return (
     <form action={formAction} className="grid gap-4" aria-describedby={resultId}>
       <input type="hidden" name="broadcastId" value={broadcastId} />
+      <input type="hidden" name="kind" value={kind} />
+      <Field>
+        <FieldLabel id={`${titleId}-kind`}>{copy.kind.label}</FieldLabel>
+        <Tabs value={kind} onValueChange={switchKind}>
+          <TabsList aria-labelledby={`${titleId}-kind`} size="touch" className="w-full md:w-fit" data-broadcast-kind-switch>
+            <TabsTrigger value="issue" size="touch" className="flex-1 md:flex-none">
+              {copy.kind.message}
+            </TabsTrigger>
+            <TabsTrigger value="workflow" size="touch" className="flex-1 md:flex-none">
+              {copy.kind.workflow}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <FieldDescription data-broadcast-kind-hint>{kind === "workflow" ? copy.workflow.composeHint : copy.kind.messageHint}</FieldDescription>
+      </Field>
       <Field>
         <FieldLabel htmlFor={titleId}>{copy.titleLabel}</FieldLabel>
         <Input
@@ -54,23 +128,84 @@ export function BroadcastForm({ copy, broadcastId, sections, action }: Broadcast
           className="min-h-touch-target md:min-h-0"
         />
       </Field>
-      <Field>
-        <FieldLabel htmlFor={bodyId}>{copy.bodyLabel}</FieldLabel>
-        <Textarea
-          id={bodyId}
-          name="body"
-          value={body}
-          onChange={(event) => setBody(event.target.value)}
-          placeholder={copy.bodyPlaceholder}
-          maxLength={MAX_BODY_LENGTH}
-          rows={6}
-          required
-        />
-      </Field>
+      {kind === "issue" ? (
+        <Field>
+          <FieldLabel htmlFor={bodyId}>{copy.bodyLabel}</FieldLabel>
+          <Textarea
+            id={bodyId}
+            name="body"
+            value={body}
+            onChange={(event) => setBody(event.target.value)}
+            placeholder={copy.bodyPlaceholder}
+            maxLength={MAX_BODY_LENGTH}
+            rows={6}
+            required
+          />
+        </Field>
+      ) : (
+        <>
+          <Field data-broadcast-workflow-field>
+            <FieldLabel htmlFor={workflowId}>{copy.workflow.label}</FieldLabel>
+            {workflowPath === null ? null : <input type="hidden" name="workflow" value={workflowPath} />}
+            {choices === null ? (
+              <p className="text-small text-muted-foreground" role="status">
+                {listing.status === "failed" ? copy.workflow.loadFailed : copy.workflow.loading}
+              </p>
+            ) : choices.choices.length === 0 ? (
+              <p className="text-small text-muted-foreground">{copy.workflow.none}</p>
+            ) : (
+              <Select value={workflowPath ?? ""} onValueChange={setWorkflowPath}>
+                <SelectTrigger id={workflowId} size="touch" className="w-full md:h-8" data-broadcast-workflow-select>
+                  <SelectValue placeholder={copy.workflow.placeholder} />
+                </SelectTrigger>
+                <SelectContent>
+                  {choices.choices.map((choice) => (
+                    <SelectItem key={choice.path} value={choice.path}>
+                      {fillMessage(copy.workflow.option, { name: choice.name, path: choice.path })}
+                      {" · "}
+                      {fillMessage(copy.workflow.inProjects, { count: choice.pickedCount, total: pickedCount })}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            <FieldDescription>{copy.workflow.ref}</FieldDescription>
+            {choices === null || choices.missing.length === 0 ? null : (
+              <p className="text-small text-muted-foreground" data-broadcast-workflow-missing>
+                {fillMessage(copy.workflow.missing, { names: choices.missing.join(", ") })}
+              </p>
+            )}
+            {choices === null || choices.unreadable.length === 0 ? null : (
+              <p className="text-small text-muted-foreground" data-broadcast-workflow-unreadable>
+                {fillMessage(copy.workflow.unreadable, { names: choices.unreadable.join(", ") })}
+              </p>
+            )}
+          </Field>
+          <Field>
+            <FieldLabel htmlFor={inputsId}>{copy.workflow.inputsLabel}</FieldLabel>
+            <Textarea
+              id={inputsId}
+              name="inputs"
+              value={inputs}
+              onChange={(event) => setInputs(event.target.value)}
+              placeholder={copy.workflow.inputsPlaceholder}
+              maxLength={MAX_WORKFLOW_INPUTS_LENGTH}
+              rows={4}
+              className="font-mono"
+            />
+            <FieldDescription>{copy.workflow.inputsHint}</FieldDescription>
+          </Field>
+        </>
+      )}
       <ProjectPicker copy={copy} sections={sections} picked={picked} onPickedChange={setPickedKeys} />
-      <p className="text-small text-muted-foreground">{copy.confirmHint}</p>
+      <p className="text-small text-muted-foreground">{kind === "issue" ? copy.confirmHint : copy.workflow.confirmHint}</p>
       <div>
-        <Button type="submit" size="touch" className={CONTROL_SIZE} disabled={isPending || pickedCount === 0}>
+        <Button
+          type="submit"
+          size="touch"
+          className={CONTROL_SIZE}
+          disabled={isPending || pickedCount === 0 || (kind === "workflow" && !isWorkflowReady)}
+        >
           {isPending ? copy.sending : copy.send}
         </Button>
       </div>

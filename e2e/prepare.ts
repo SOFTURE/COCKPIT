@@ -47,6 +47,7 @@ try {
   const broadcast = await saveBroadcast(handle.db, {
     id: MCP_BROADCAST.id,
     title: MCP_BROADCAST.title,
+    kind: "issue",
     body: MCP_BROADCAST.body,
     sentBy: owner.id,
     sentByName: OWNER_EMAIL,

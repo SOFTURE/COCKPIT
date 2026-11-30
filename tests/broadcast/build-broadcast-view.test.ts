@@ -6,6 +6,7 @@ import { buildBroadcastView } from "../../src/broadcast/build-broadcast-view.ts"
 const BROADCAST: StoredBroadcast = {
   id: "b-1",
   title: "Bump the skills package",
+  kind: "issue",
   body: "Run the doctor.",
   sentBy: "user-1",
   sentByName: "Ada Example",
@@ -26,6 +27,10 @@ function send(repositoryKey: string, values: Partial<StoredSend>): StoredSend {
     issueNumber: 4,
     issueUrl: `https://forge.example.test/${repositoryKey}/issues/4`,
     updatedAt: BROADCAST.createdAt,
+    dispatchRef: null,
+    failureStatus: null,
+    runId: null,
+    runUrl: null,
     ...values,
   };
 }
@@ -54,7 +59,7 @@ describe("buildBroadcastView", () => {
       ["example-org/gamma-app", "failed", "label_missing"],
       ["example-org/delta-app", "sending", null],
     ]);
-    expect(view.counts).toEqual({ sending: 1, sent: 1, done: 1, failed: 1 });
+    expect(view.counts).toEqual({ sending: 1, sent: 1, dispatched: 0, done: 1, failed: 1 });
   });
 
   it("names the refused token and the last try on a failed send only (#85)", () => {
@@ -83,6 +88,32 @@ describe("buildBroadcastView", () => {
       originClient: "Example Assistant",
     });
     expect(buildBroadcastView({ ...BROADCAST, origin: "mcp", originClient: null }, [], [])).toMatchObject({ origin: "mcp", originClient: null });
+  });
+
+  it("shows a workflow broadcast's workflow, no body, and its sends dispatched with their ref and run, or failed with the HTTP status (WD-1)", () => {
+    const dispatchedAt = new Date("2026-11-02T09:01:00Z");
+    const workflow = { path: ".github/workflows/quality.yml", inputs: { scope: "all" } };
+    const view = buildBroadcastView(
+      { id: "b-1", title: "Weekly quality review", kind: "workflow", workflow, sentBy: "user-1", sentByName: null, origin: "panel", originClient: null, createdAt: BROADCAST.createdAt },
+      [
+        send("example-org/alpha-app", { status: "dispatched", issueNumber: null, issueUrl: null, dispatchRef: "main", runUrl: "https://forge.example.test/runs/900", updatedAt: dispatchedAt }),
+        send("example-org/beta-app", { status: "failed", failure: "workflow_rejected", failureStatus: 422, issueNumber: null, issueUrl: null }),
+        send("example-org/gamma-app", { status: "failed", failure: "dispatch_unknown", issueNumber: null, issueUrl: null }),
+      ],
+      [],
+    );
+
+    expect(view).toMatchObject({ kind: "workflow", body: null, workflow });
+    expect(view.sends.map((row) => [row.key, row.state, row.failure, row.failureStatus, row.dispatch])).toEqual([
+      ["example-org/alpha-app", "dispatched", null, null, { ref: "main", at: dispatchedAt, runUrl: "https://forge.example.test/runs/900" }],
+      ["example-org/beta-app", "failed", "workflow_rejected", 422, null],
+      ["example-org/gamma-app", "failed", "dispatch_unknown", null, null],
+    ]);
+    expect(view.counts).toEqual({ sending: 0, sent: 0, dispatched: 1, done: 0, failed: 2 });
+  });
+
+  it("gives an issue broadcast its body and no workflow", () => {
+    expect(buildBroadcastView(BROADCAST, [], [])).toMatchObject({ kind: "issue", body: "Run the doctor.", workflow: null });
   });
 
   it("reads an unknown failure reason as the forge not answering", () => {

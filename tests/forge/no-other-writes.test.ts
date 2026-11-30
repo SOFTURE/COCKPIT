@@ -1,4 +1,5 @@
-// NFR-7: toward watched repositories COCKPIT makes no write other than creating cockpit issues.
+// NFR-7: toward watched repositories COCKPIT makes no write other than creating cockpit issues and dispatching a
+// workflow the owner picked in a broadcast (WD-1).
 import { fakeFetch } from "@softure-ai/testing";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -25,11 +26,12 @@ const EVERY_METHOD: { readonly [K in keyof ForgeClient]: (client: ForgeClient) =
         answeredBy: null,
       }),
     ),
+  dispatchWorkflow: (client) => client.dispatchWorkflow("example-org", "alpha-app", { workflowFile: "quality.yml", ref: "main", inputs: {} }),
   getBudget: (client) => client.getBudget(),
 };
 
 describe("the forge client", () => {
-  it("writes nothing but one cockpit issue, whatever is called", async () => {
+  it("writes nothing but one cockpit issue and one workflow dispatch, whatever is called", async () => {
     const forge = fakeFetch([{ url: /.*/, repeat: true, status: 200, json: {} }]);
     const client = createForgeClient({ token: "test-token", baseUrl: TEST_FORGE_API, fetch: forge.fetch });
 
@@ -38,7 +40,10 @@ describe("the forge client", () => {
     }
 
     const writes = forge.calls.filter((call) => call.method !== "GET");
-    expect(writes.map((call) => `${call.method} ${call.url}`)).toEqual([`POST ${TEST_FORGE_API}/repos/example-org/alpha-app/issues`]);
+    expect(writes.map((call) => `${call.method} ${call.url}`)).toEqual([
+      `POST ${TEST_FORGE_API}/repos/example-org/alpha-app/issues`,
+      `POST ${TEST_FORGE_API}/repos/example-org/alpha-app/actions/workflows/quality.yml/dispatches`,
+    ]);
     expect(writes[0]?.json).toMatchObject({ labels: ["cockpit"] });
   });
 });

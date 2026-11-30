@@ -9,6 +9,7 @@ import { fillMessage, getMessages } from "../../../messages/index.ts";
 import config from "../../../softure.config.ts";
 import { PageLayout } from "../../../src/shell/page-layout.tsx";
 import { BroadcastForm } from "../../../src/broadcast/broadcast-form.tsx";
+import { BroadcastKindBadge } from "../../../src/broadcast/broadcast-kind-badge.tsx";
 import { BroadcastOriginBadge } from "../../../src/broadcast/broadcast-origin-badge.tsx";
 import { DeleteBroadcastButton } from "../../../src/broadcast/delete-broadcast-button.tsx";
 import { loadBroadcasts } from "../../../src/broadcast/load-broadcasts.ts";
@@ -19,7 +20,7 @@ import { loadWatchedRepositories } from "../../../src/projects/load-repositories
 import { PageTabs, TabPanel } from "../../../src/shell/page-tabs.tsx";
 import { pickTab, tabHref } from "../../../src/shell/pick-tab.ts";
 import { SectionCard } from "../../../src/shell/section-card.tsx";
-import { deleteBroadcastAction, sendBroadcastAction } from "./actions.ts";
+import { deleteBroadcastAction, listWorkflowsAction, sendBroadcastAction } from "./actions.ts";
 
 const TAB_KEYS = ["new", "sent"] as const;
 
@@ -58,6 +59,7 @@ export default async function BroadcastPage({ searchParams }: {
                   { collator: createGroupCollator(config.locale) },
                 )}
                 action={sendBroadcastAction}
+                listWorkflows={listWorkflowsAction}
               />
         )}
           </SectionCard>
@@ -78,12 +80,14 @@ export default async function BroadcastPage({ searchParams }: {
                       details={
                         <span className="text-small text-muted-foreground">
                           {fillMessage(copy.summary, {
-                            sent: broadcast.counts.sent + broadcast.counts.sending,
+                            sent: broadcast.counts.sent + broadcast.counts.sending + broadcast.counts.dispatched,
                             done: broadcast.counts.done,
                             failed: broadcast.counts.failed,
                           })}
                           {" · "}
                           {fillMessage(copy.sentAt, { time: formatTime(broadcast.createdAt) })}
+                          {broadcast.workflow === null ? null : " "}
+                          <BroadcastKindBadge copy={copy.kind} workflow={broadcast.workflow} />
                           {broadcast.origin === "panel" ? null : " "}
                           <BroadcastOriginBadge copy={copy.origin} origin={broadcast.origin} client={broadcast.originClient} />
                         </span>

@@ -1,0 +1,144 @@
+// WD-1: a broadcast of the kind "Run workflow" dispatches the picked workflow once in every picked project, through the
+// forge, with no issue; a project that turns the dispatch down shows the HTTP status with a Retry.
+import type { APIRequestContext, Page } from "@playwright/test";
+import { authMessages } from "@softure-ai/auth";
+import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
+import { captureEvidence } from "./capture-evidence.ts";
+import { expectResultBadge } from "./expect-result-badge.ts";
+import { expectSendRowLayout } from "./expect-send-row.ts";
+import { expectTouchTarget } from "./expect-touch-target.ts";
+import { FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
+import { submitRepository } from "./submit-repository.ts";
+import { waitForHydration } from "./wait-for-hydration.ts";
+
+// Shares the database with the other specs: it watches repositories no other spec uses, and sends only to them.
+test.describe.configure({ mode: "serial" });
+
+const OWN_PROJECTS = ["example-org/relay-app", "example-org/relay-web", "example-org/relay-docs"] as const;
+const TITLE = "Weekly quality review";
+
+async function signIn(page: Page, path: string) {
+  await page.goto(path);
+  await submitLogin(page, { copy: authMessages.en, email: OWNER_EMAIL, password: OWNER_PASSWORD });
+}
+
+async function dispatches(request: APIRequestContext, fullName: string) {
+  const answer = await request.get(`http://127.0.0.1:${String(FAKE_FORGE_PORT)}/__dispatches/${fullName}`);
+  return (await answer.json()) as { workflow: string; ref: string; inputs: Record<string, string> }[];
+}
+
+async function createdIssues(request: APIRequestContext, fullName: string) {
+  const answer = await request.get(`http://127.0.0.1:${String(FAKE_FORGE_PORT)}/__issues/${fullName}`);
+  return (await answer.json()) as unknown[];
+}
+
+function projectRow(page: Page, fullName: string) {
+  return page.getByRole("list", { name: "Projects this broadcast went to" }).getByRole("listitem").filter({ hasText: fullName });
+}
+
+/** Clears every pick and picks only this spec's projects; other specs may watch more repositories meanwhile. */
+async function pickOwnProjects(page: Page) {
+  const group = page.getByRole("group", { name: "Projects", exact: true });
+  await group.getByRole("button", { name: "Clear all" }).click();
+  for (const name of OWN_PROJECTS) {
+    const box = group.getByRole("checkbox", { name, exact: true });
+    await box.click();
+    await expect(box).toBeChecked();
+  }
+}
+
+/** Switches the form to "Run workflow" and waits for the projects' workflows. */
+async function switchToWorkflow(page: Page) {
+  const tab = page.getByRole("tab", { name: "Run workflow" });
+  await waitForHydration(tab);
+  await tab.click();
+  await expect(tab).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByLabel("Message")).toHaveCount(0);
+  await expect(page.locator("[data-broadcast-workflow-select]")).toBeVisible();
+}
+
+let detailPath = "";
+
+test("a workflow broadcast dispatches the workflow once per project, with no issue, and a turned-down dispatch shows its status with a retry", async ({ page, request }) => {
+  await signIn(page, "/settings");
+  for (const name of OWN_PROJECTS) {
+    await submitRepository(page, name);
+    await expect(page.getByRole("status").first()).toContainText(`${name} is now watched.`);
+  }
+
+  await page.goto("/broadcast");
+  await switchToWorkflow(page);
+  await page.getByLabel("Title").fill(TITLE);
+  await pickOwnProjects(page);
+  const send = page.getByRole("button", { name: "Send broadcast" });
+  // No workflow picked yet: nothing to send.
+  await expect(send).toBeDisabled();
+
+  await page.locator("[data-broadcast-workflow-select]").click();
+  // The deploy workflow exists in one of the three picked projects; the form says which ones lack it.
+  await page.getByRole("option", { name: /Deploy · \.github\/workflows\/deploy\.yml · 1 of 3 projects/ }).click();
+  await expect(page.locator("[data-broadcast-workflow-missing]")).toHaveText(
+    "Not in: example-org/relay-docs, example-org/relay-web. These projects will fail with a 404 unless you clear them.",
+  );
+  await page.locator("[data-broadcast-workflow-select]").click();
+  await page.getByRole("option", { name: /Quality review · \.github\/workflows\/quality\.yml · 3 of 3 projects/ }).click();
+  await expect(page.locator("[data-broadcast-workflow-missing]")).toHaveCount(0);
+  await page.getByLabel("Inputs").fill("scope=all\nquery=a=b");
+  await captureEvidence(page, { name: "01-compose", target: (current) => current.locator("main") });
+
+  await send.click();
+  await expect(page).toHaveURL(/\/broadcast\/[0-9a-f-]{36}$/);
+  detailPath = new URL(page.url()).pathname;
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITLE);
+  await expect(page.locator("[data-broadcast-kind=workflow]")).toHaveText("Run workflow · quality.yml");
+  // The inputs are stored as jsonb, which keeps no order, so the page lists them by key.
+  await expect(page.locator("[data-workflow-inputs]")).toHaveText("query=a=bscope=all");
+
+  for (const name of ["example-org/relay-app", "example-org/relay-web"]) {
+    const row = projectRow(page, name);
+    await expectResultBadge(page, row, { attribute: ["data-send-state", "dispatched"], tone: "muted", word: "Dispatched" });
+    await expect(row.locator("[data-send-dispatch]")).toContainText("Dispatched on main");
+    await expect(row.getByRole("link", { name: "Open the run" })).toHaveAttribute("href", `http://127.0.0.1:${String(FAKE_FORGE_PORT)}/${name}/actions/runs/7000`);
+    expect(await dispatches(request, name)).toEqual([{ workflow: "quality.yml", ref: "main", inputs: { scope: "all", query: "a=b" }, runId: 7000 }]);
+    expect(await createdIssues(request, name)).toEqual([]);
+  }
+  const rejected = projectRow(page, "example-org/relay-docs");
+  await expectResultBadge(page, rejected, { attribute: ["data-send-state", "failed"], tone: "danger", word: "Failed" });
+  await expect(rejected).toContainText("The forge turned the dispatch down");
+  await expect(rejected).toContainText("HTTP 422");
+  await expectSendRowLayout(page, rejected, { inline: (actions) => actions.getByRole("button", { name: "Retry example-org/relay-docs" }), hasMenu: false });
+  await captureEvidence(page, { name: "02-detail", target: (current) => current.locator("main") });
+
+  // A retry dispatches again and fails again with the same status; the dispatched projects are left alone.
+  await rejected.getByRole("button", { name: "Retry example-org/relay-docs" }).click();
+  await expect(rejected).toContainText("HTTP 422");
+  expect(await dispatches(request, "example-org/relay-app")).toHaveLength(1);
+});
+
+test("the Sent tab shows the workflow broadcast's kind beside its counts", async ({ page }) => {
+  expect(detailPath).toMatch(/^\/broadcast\/[0-9a-f-]{36}$/);
+  await signIn(page, "/broadcast?tab=sent");
+  const row = page.getByRole("list", { name: "Sent broadcasts, newest first" }).getByRole("listitem").filter({ hasText: TITLE });
+  await expect(row.locator("[data-broadcast-kind=workflow]")).toHaveText("Run workflow · quality.yml");
+  await expect(row).toContainText("2 sent · 0 done · 1 failed");
+  await captureEvidence(page, { name: "03-list", target: () => row });
+});
+
+test.describe("on a 390 px phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("the kind switch, the workflow select and the inputs are touch-sized and nothing scrolls sideways", async ({ page }) => {
+    await signIn(page, "/broadcast");
+    await switchToWorkflow(page);
+    for (const control of [page.getByRole("tab", { name: "Message" }), page.getByRole("tab", { name: "Run workflow" }), page.locator("[data-broadcast-workflow-select]")]) {
+      await expectTouchTarget(control);
+    }
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+
+    expect(detailPath).toMatch(/^\/broadcast\/[0-9a-f-]{36}$/);
+    await page.goto(detailPath);
+    await expectTouchTarget(page.getByRole("button", { name: "Retry example-org/relay-docs" }));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  });
+});

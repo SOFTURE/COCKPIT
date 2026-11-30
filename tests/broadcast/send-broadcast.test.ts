@@ -165,6 +165,7 @@ describe("sendBroadcast", () => {
       listCockpitIssues: refused,
       hasLabel: refused,
       createIssue: refused,
+      dispatchWorkflow: () => Promise.resolve({ ok: false as const, kind: "refused" as const, status: 403, acceptedPermissions: null, httpStatus: 403 }),
       getBudget: () => ({ remaining: null, resetAt: null }),
     };
   }
