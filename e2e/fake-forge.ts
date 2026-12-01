@@ -13,6 +13,7 @@
 // `POST /__runs/<owner>/<name>/<id>` starts it (`{ "status": "in_progress" }`) or finishes it with a conclusion (WD-3).
 // Run: `npx tsx e2e/fake-forge.ts` (port FAKE_FORGE_PORT, default 3101).
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { RULES_FILE_PATHS } from "../src/adapters/observability/find-grafana-folder.ts";
 import { createRulesFile, createRuleStatesAnswer, type FixtureRuleState } from "../tests/support/grafana-fixture.ts";
 import { createReleaseBody, deployRun, platformDeployment, platformStatus } from "../tests/support/deploy-fixture.ts";
 import { createStateFixture } from "../tests/support/state-fixture.ts";
@@ -85,8 +86,10 @@ interface FakeRepository {
   readonly pulls?: readonly unknown[];
   /** Releases (`/releases`), newest first; none unless set. */
   readonly releases?: readonly unknown[];
-  /** `ops/grafana/rules.json`, the project's alert rules; none answers 404. */
+  /** The project's alert rules file at `rulesFilePath`; none answers 404 at every known path. */
   readonly rulesFile?: unknown;
+  /** Where the rules file is kept (GH-1); `ops/grafana/rules.json` unless set. */
+  readonly rulesFilePath?: (typeof RULES_FILE_PATHS)[number];
   /** `context/workflow.json`, served raw like the state; none answers 404. */
   readonly workflowFile?: unknown;
   /** Only the second owner's token (E2E_EXTRA_FORGE_TOKEN) reads it; the first token's answer is 404 (CT-6). */
@@ -411,7 +414,10 @@ const PROMOTE_REPOSITORIES: readonly FakeRepository[] = [
   },
 ];
 
-/** The health projects (FR-17): firing, quiet, rules never applied, and no rules file at all. */
+/**
+ * The health projects (FR-17, GH-1): firing, quiet, rules never applied, no rules file and no folder; a rules file at
+ * `grafana/alert-rules.json` (firing), and no rules file but a folder named after the repository (quiet).
+ */
 const HEALTH_REPOSITORIES: readonly FakeRepository[] = [
   {
     fullName: "example-org/upsilon-app",
@@ -442,6 +448,20 @@ const HEALTH_REPOSITORIES: readonly FakeRepository[] = [
     hasState: true,
     refused: {},
     state: createStateFixture({ project: "psi-app", owner_queue: [], active_roadmap: null, open_changes: [] }),
+  },
+  {
+    fullName: "example-org/sigma-health-app",
+    hasState: true,
+    refused: {},
+    state: createStateFixture({ project: "sigma-health-app", owner_queue: [], active_roadmap: null, open_changes: [] }),
+    rulesFilePath: "grafana/alert-rules.json",
+    rulesFile: createRulesFile("sigma-alerts", [{ uid: "sigma-silent", title: "Sigma app silent" }]),
+  },
+  {
+    fullName: "example-org/lambda-health-app",
+    hasState: true,
+    refused: {},
+    state: createStateFixture({ project: "lambda-health-app", owner_queue: [], active_roadmap: null, open_changes: [] }),
   },
 ];
 
@@ -571,8 +591,14 @@ const HARBOR_REPOSITORIES: readonly FakeRepository[] = [
   }),
 ];
 
-/** What the fake Grafana reports: upsilon fires, phi is quiet, chi's rules were never applied. */
+/**
+ * What the fake Grafana reports: upsilon fires, phi is quiet, chi's rules were never applied; sigma fires (one rule
+ * its file does not list), and the folder named after lambda-health-app is quiet.
+ */
 const RULE_STATES: readonly FixtureRuleState[] = [
+  { uid: "sigma-silent", title: "Sigma app silent", state: "inactive", folderUid: "sigma-alerts" },
+  { uid: "sigma-added-by-hand", title: "Sigma app slow", state: "firing", folderUid: "sigma-alerts" },
+  { uid: "lambda-down", title: "Lambda app down", state: "inactive", folderUid: "lambda-health-app" },
   { uid: "upsilon-silent", title: "Upsilon app silent", state: "firing", folderUid: "upsilon-alerts" },
   { uid: "upsilon-errors", title: "Upsilon app logs errors", state: "inactive", folderUid: "upsilon-alerts" },
   { uid: "phi-silent", title: "Phi app silent", state: "inactive", folderUid: "phi-alerts" },
@@ -1395,8 +1421,9 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     send(response, repository.hasState ? 200 : 404, repository.hasState ? state : { message: "Not Found" });
   } else if (rest === "/contents/context/workflow.json") {
     send(response, repository.workflowFile === undefined ? 404 : 200, repository.workflowFile ?? { message: "Not Found" });
-  } else if (rest === "/contents/ops/grafana/rules.json") {
-    send(response, repository.rulesFile === undefined ? 404 : 200, repository.rulesFile ?? { message: "Not Found" });
+  } else if (RULES_FILE_PATHS.some((path) => rest === `/contents/${path}`)) {
+    const isKept = repository.rulesFile !== undefined && rest === `/contents/${repository.rulesFilePath ?? RULES_FILE_PATHS[0]}`;
+    send(response, isKept ? 200 : 404, isKept ? repository.rulesFile : { message: "Not Found" });
   } else if (rest === "/issues" && request.method === "POST") {
     const payload = JSON.parse(await readBody(request)) as { title: string; body: string; labels: string[] };
     const list = createdIssues.get(repository.fullName) ?? [];

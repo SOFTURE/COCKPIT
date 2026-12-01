@@ -1,7 +1,7 @@
 ---
 change_id: health-finds-grafana-folder-by-name
 title: "Health for every project whose rules live in Grafana"
-status: new
+status: planned
 roadmap_item: GH-1
 created: 2026-12-01
 updated: 2026-12-01

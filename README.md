@@ -94,12 +94,21 @@ where things stand. It sends through Resend from `MAIL_FROM` (a sender on a doma
 every digest; `SOFTURE_EMAIL_KEY_SECRET` (`openssl rand -base64 32`, never changed afterwards) keys each recipient in
 the delivery ledger and the opt-outs. Without recipients, a sender or that key secret the digest stays off.
 
-**Health from observability (optional).** With `GRAFANA_URL` and `GRAFANA_TOKEN` (a Grafana service account token
-that may read alert rules) set, the scan also reads each project's health: the project's own alert rules, kept in its
-repository as `ops/grafana/rules.json` and applied with `npx softure-observability grafana apply`, are looked up in
-Grafana; while any of them fires the project shows "Unhealthy" and is broken, otherwise "Healthy". A project without
-that file shows nothing extra; a source that fails shows "Health unknown" with the reason. Unset, no project shows
-health.
+**Health from observability (optional).** With `GRAFANA_URL` and `GRAFANA_TOKEN` set, the scan also reads each
+project's health from its Grafana alert folder, found in this order:
+
+1. a rules file in the project's repository (the `softure-observability` shape, applied with
+   `npx softure-observability grafana apply`), at the first of `ops/grafana/rules.json`, `grafana/alert-rules.json`
+   and `grafana/pl/alert-rules.json` that exists; its `folder.uid` names the folder;
+2. otherwise the folder whose UID is the repository name in kebab case (`MY_APP` → `my-app`), when Grafana holds at
+   least one alert rule in it.
+
+Every rule in the folder counts: while any of them fires the project shows "Unhealthy" and is broken, otherwise
+"Healthy". A project with neither shows nothing extra; a rules file that cannot be read, is invalid or names a folder
+without rules shows "Health unknown" with the reason. The project's Production tab says where the health came from
+(the folder and the file or the name) and links the folder's alerts in Grafana. The token is a Grafana service
+account token with the Viewer role: it reads alert rules and queries data sources, and writes nothing. Unset, no
+project shows health.
 
 **COCKPIT's own telemetry (optional).** With `OTEL_EXPORTER_OTLP_ENDPOINT` (and the gateway's credential in
 `OTEL_EXPORTER_OTLP_HEADERS`) set, the app (`cockpit`), the worker (`cockpit-worker`) and the migrations
@@ -164,7 +173,7 @@ pull request, so a release fails only on what needs the server.
 | `MAIL_FROM`, `DIGEST_AT` | optional variables for the digest | the operator |
 | `MCP_ALLOW_WRITES`, `MCP_DIAGNOSTICS` | optional variables for MCP: `0` turns answering off, `1` turns request logs on | the operator |
 | `GRAFANA_URL` | optional variable: the Grafana the scan reads health from | the operator |
-| `GRAFANA_TOKEN` | optional secret: a Grafana service account token that may read alert rules | the operator |
+| `GRAFANA_TOKEN` | optional secret: a Grafana service account token with the Viewer role (reads alert rules, queries data sources) | the operator |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | optional variable (or secret): the OTLP/HTTP endpoint COCKPIT exports its own telemetry to | the operator |
 | `OTEL_EXPORTER_OTLP_HEADERS` | optional secret: `Authorization=Basic%20<base64 of instance-id:token>` for that endpoint | the operator |
 

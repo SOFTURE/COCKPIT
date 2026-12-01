@@ -1,9 +1,11 @@
 // A project's health as a result badge (FR-17, CT-19): healthy, unhealthy with the number of firing alerts (their titles
 // in the hint), or unknown with the reason. A project without a health source shows nothing.
 import { fillMessage, type AppMessages } from "../../../messages/index.ts";
-import { ResultBadge } from "@softure-ai/theme-notion";
+import { DetailTable, ResultBadge } from "@softure-ai/theme-notion";
+import { ExternalLink } from "lucide-react";
 import { getHealthTone } from "../../status/state-colors.ts";
 import type { HealthView } from "./health-view.ts";
+import type { HealthOrigin } from "./project-health.ts";
 
 type Copy = AppMessages["health"];
 
@@ -33,12 +35,39 @@ export function HealthChip({ health, copy }: { readonly health: HealthView; read
   );
 }
 
+function describeOrigin(copy: Copy, origin: HealthOrigin): string {
+  return origin.source.kind === "file"
+    ? fillMessage(copy.sourceFile, { folder: origin.folderTitle, path: origin.source.path })
+    : fillMessage(copy.sourceName, { folder: origin.folderTitle });
+}
+
+/** Where the health was read (GH-1): the folder and how it was found, with a link to its alerts in Grafana. */
+function HealthOriginTable({ origin, copy }: { readonly origin: HealthOrigin; readonly copy: Copy }) {
+  const value = (
+    <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+      <span data-health-source={origin.source.kind}>{describeOrigin(copy, origin)}</span>
+      <a
+        href={origin.alertsUrl}
+        className="inline-flex shrink-0 items-center gap-1 text-small underline underline-offset-2"
+        rel="noreferrer"
+        target="_blank"
+        data-health-alerts=""
+      >
+        <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
+        {copy.alertsLink}
+      </a>
+    </span>
+  );
+  return <DetailTable label={copy.detailsLabel} rows={[{ key: "health-source", label: copy.source, value }]} />;
+}
+
 /** The health with its explanation in words, for the project page where there is room for it. */
 export function HealthDetails({ health, copy }: { readonly health: HealthView; readonly copy: Copy }) {
   if (health.kind === "none") {
     return null;
   }
   const { hint } = describeHealth(copy, health);
+  const origin = health.kind === "unknown" ? undefined : health.origin;
   return (
     <section aria-label={copy.label} className="grid gap-1" data-health-details={health.kind}>
       <h2 className="text-ui font-semibold">{copy.label}</h2>
@@ -46,6 +75,7 @@ export function HealthDetails({ health, copy }: { readonly health: HealthView; r
         <HealthChip health={health} copy={copy} />
       </div>
       <p className="text-small text-muted-foreground">{hint}</p>
+      {origin === undefined ? null : <HealthOriginTable origin={origin} copy={copy} />}
     </section>
   );
 }

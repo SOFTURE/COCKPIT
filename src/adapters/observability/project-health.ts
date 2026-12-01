@@ -4,11 +4,27 @@ import { z } from "zod";
 
 export const OBSERVABILITY_ADAPTER_ID = "observability";
 
-export const projectHealthSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("healthy"), rules: z.number().int().nonnegative() }),
-  z.object({ kind: z.literal("unhealthy"), firing: z.array(z.string()).min(1) }),
+/** How the project's alert folder was found: its rules file at a known path, or its repository name. */
+export const healthSourceSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("file"), path: z.string().min(1) }),
+  z.object({ kind: z.literal("name") }),
 ]);
 
+/** Where the health was read: optional, because reads stored before GH-1 carry none until the next scan. */
+export const healthOriginSchema = z.object({
+  source: healthSourceSchema,
+  folderTitle: z.string().min(1),
+  /** The folder's alert list in Grafana, built by the scan (only the worker knows `GRAFANA_URL`). */
+  alertsUrl: z.url(),
+});
+
+export const projectHealthSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("healthy"), rules: z.number().int().nonnegative(), origin: healthOriginSchema.optional() }),
+  z.object({ kind: z.literal("unhealthy"), firing: z.array(z.string()).min(1), origin: healthOriginSchema.optional() }),
+]);
+
+export type HealthSource = z.infer<typeof healthSourceSchema>;
+export type HealthOrigin = z.infer<typeof healthOriginSchema>;
 export type ProjectHealth = z.infer<typeof projectHealthSchema>;
 
 export const HEALTH_UNKNOWN_REASONS = [
@@ -22,7 +38,7 @@ export const HEALTH_UNKNOWN_REASONS = [
   "backend_unavailable",
   // The backend answered something that is not a rules list.
   "backend_invalid_answer",
-  // None of the project's rules is in the backend: the file was never applied.
+  // The folder its rules file names holds no rule in the backend: the file was never applied.
   "rules_not_applied",
 ] as const;
 
