@@ -1,5 +1,6 @@
 // A project's deploy state as the deploy adapter reads it (FR-17): the version running in production and the last
-// deploy with its result and verification; and the reason codes of a source that failed.
+// deploy with its result and verification, or the hosting platform that deploys it; and the reason codes of a source
+// that failed.
 import { z } from "zod";
 
 export const DEPLOY_ADAPTER_ID = "deploy";
@@ -14,6 +15,14 @@ export type DeployResult = z.infer<typeof deployResultSchema>;
 
 export const verifyResultSchema = z.enum(["passed", "failed", "skipped", "cancelled"]);
 export type VerifyResult = z.infer<typeof verifyResultSchema>;
+
+export const deployPlatformSchema = z.object({
+  /** The hosting platform's name, from the bot that wrote the forge deployment (`Vercel`, or the login); null unnamed. */
+  name: z.string().min(1).nullable(),
+  /** The live deployment's address on the platform; null when its status names none. */
+  siteUrl: z.string().min(1).nullable(),
+});
+export type DeployPlatform = z.infer<typeof deployPlatformSchema>;
 
 export const deployStateSchema = z.object({
   /** The newest version known to run in production; null when no successful production deploy is known. */
@@ -47,6 +56,12 @@ export const deployStateSchema = z.object({
     })
     .nullable()
     .optional(),
+  /**
+   * Set when a hosting platform deploys the project through its git integration (no deploy workflow): the state comes
+   * from the forge's deployments, versions are short commits, and nothing waits for a release. Optional: reads stored
+   * before it existed lack it.
+   */
+  platform: deployPlatformSchema.optional(),
 });
 
 export type DeployState = z.infer<typeof deployStateSchema>;
@@ -56,6 +71,10 @@ export const DEPLOY_UNKNOWN_REASONS = [
   "runs_unreadable",
   // The forge answered something that is not a list of runs.
   "runs_invalid",
+  // The forge deployments a hosting platform wrote could not be read.
+  "deployments_unreadable",
+  // The forge answered something that is not a list of deployments or their statuses.
+  "deployments_invalid",
 ] as const;
 
 export type DeployUnknownReason = (typeof DEPLOY_UNKNOWN_REASONS)[number];

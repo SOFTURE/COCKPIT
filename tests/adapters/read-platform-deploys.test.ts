@@ -1,0 +1,162 @@
+import { fakeFetch, type FakeFetchRoute } from "@softure-ai/testing";
+import { describe, expect, it } from "vitest";
+import { createDeployAdapter } from "../../src/adapters/deploy/deploy-adapter.ts";
+import { getPlatformName } from "../../src/adapters/deploy/read-platform-deploys.ts";
+import { createForgeClient } from "../../src/forge/client.ts";
+import { TEST_FORGE_API, type ScanAnswer } from "../support/fake-forge-routes.ts";
+import { deployRun, platformDeployment, platformStatus } from "../support/deploy-fixture.ts";
+
+const PROJECT = { owner: "example-org", name: "lambda-site", branch: "main" };
+const BASE = `${TEST_FORGE_API}/repos/example-org/lambda-site`;
+const RUNS_URL = `${BASE}/actions/workflows/deploy.yml/runs?per_page=20`;
+const DEPLOYMENTS_URL = `${BASE}/deployments?per_page=20`;
+const STATUSES_URL = (id: number) => `${BASE}/deployments/${String(id)}/statuses?per_page=1`;
+const LOG_URL = (id: number) => `https://platform.example.test/example-org/lambda-site/${String(id)}`;
+const SITE_URL = (id: number) => `https://lambda-site-${String(id)}.platform.example.test`;
+
+const NOT_FOUND: ScanAnswer = { status: 404, json: { message: "Not Found" } };
+const NOT_FOUND_ELSEWHERE: FakeFetchRoute = { method: "GET", url: /.*/, status: 404, json: { message: "Not Found" }, repeat: true };
+
+function readWith(deployments: ScanAnswer, statuses: Readonly<Record<number, ScanAnswer>> = {}, runs: ScanAnswer = NOT_FOUND) {
+  const routes: FakeFetchRoute[] = [
+    { method: "GET", url: RUNS_URL, ...runs },
+    { method: "GET", url: DEPLOYMENTS_URL, ...deployments },
+    ...Object.entries(statuses).map(([id, answer]): FakeFetchRoute => ({ method: "GET", url: STATUSES_URL(Number(id)), ...answer })),
+    NOT_FOUND_ELSEWHERE,
+  ];
+  const forge = fakeFetch(routes);
+  const client = createForgeClient({ token: "t", baseUrl: TEST_FORGE_API, fetch: forge.fetch });
+  return { forge, read: () => createDeployAdapter().read({ client, project: PROJECT }) };
+}
+
+const statusAnswer = (...statuses: ReturnType<typeof platformStatus>[]): ScanAnswer => ({ json: statuses });
+const success = (id: number, createdAt: string) => statusAnswer(platformStatus({ state: "success", createdAt, logUrl: LOG_URL(id), environmentUrl: SITE_URL(id) }));
+
+describe("the deploy adapter for a site a hosting platform deploys", () => {
+  it("shows the newest successful production deployment as live and last, ignoring previews", async () => {
+    const { forge, read } = readWith(
+      {
+        json: [
+          platformDeployment({ id: 33, sha: "c3c3c3c3c3c3", environment: "Preview", createdAt: "2026-11-30T12:00:00Z" }),
+          platformDeployment({ id: 32, sha: "b2b2b2b2b2b2", createdAt: "2026-11-30T10:00:00Z" }),
+          platformDeployment({ id: 31, sha: "a1a1a1a1a1a1", createdAt: "2026-11-29T10:00:00Z" }),
+        ],
+      },
+      { 32: success(32, "2026-11-30T10:01:00Z") },
+    );
+    await expect(read()).resolves.toEqual({
+      status: "value",
+      value: {
+        production: { version: "b2b2b2b", at: "2026-11-30T10:01:00Z" },
+        last: { result: "passed", version: "b2b2b2b", verify: null, failedStep: null, url: LOG_URL(32), at: "2026-11-30T10:01:00Z" },
+        waiting: null,
+        platform: { name: "Vercel", siteUrl: SITE_URL(32) },
+      },
+    });
+    // It stops at the live deployment: the older one's status is never read.
+    expect(forge.calls.map((call) => call.url)).toEqual([RUNS_URL, DEPLOYMENTS_URL, STATUSES_URL(32)]);
+  });
+
+  it("keeps the earlier deployment live when the newest production deployment failed", async () => {
+    const { read } = readWith(
+      {
+        json: [
+          platformDeployment({ id: 42, sha: "d4d4d4d4d4d4", environment: "Production – lambda-site", createdAt: "2026-11-30T10:00:00Z" }),
+          platformDeployment({ id: 41, sha: "e5e5e5e5e5e5", environment: "production", createdAt: "2026-11-29T10:00:00Z" }),
+        ],
+      },
+      {
+        42: statusAnswer(platformStatus({ state: "failure", createdAt: "2026-11-30T10:02:00Z", logUrl: LOG_URL(42) })),
+        41: success(41, "2026-11-29T10:01:00Z"),
+      },
+    );
+    await expect(read()).resolves.toEqual({
+      status: "value",
+      value: {
+        production: { version: "e5e5e5e", at: "2026-11-29T10:01:00Z" },
+        last: { result: "failed", version: "d4d4d4d", verify: null, failedStep: null, url: LOG_URL(42), at: "2026-11-30T10:02:00Z" },
+        waiting: null,
+        platform: { name: "Vercel", siteUrl: SITE_URL(41) },
+      },
+    });
+  });
+
+  it("shows a building deployment as running with no version live yet", async () => {
+    const { read } = readWith(
+      { json: [platformDeployment({ id: 51, sha: "f6f6f6f6f6f6", creator: "netlify[bot]", createdAt: "2026-11-30T10:00:00Z" })] },
+      { 51: statusAnswer(platformStatus({ state: "in_progress", createdAt: "2026-11-30T10:00:30Z", logUrl: LOG_URL(51) })) },
+    );
+    await expect(read()).resolves.toEqual({
+      status: "value",
+      value: {
+        production: null,
+        last: { result: "running", version: "f6f6f6f", verify: null, failedStep: null, url: LOG_URL(51), at: "2026-11-30T10:00:30Z" },
+        waiting: null,
+        platform: { name: "Netlify", siteUrl: null },
+      },
+    });
+  });
+
+  it("reads at most five statuses when no production deployment succeeded", async () => {
+    const deployments = [60, 61, 62, 63, 64, 65].map((id) => platformDeployment({ id, sha: `${String(id)}aaaaaaaaaa`, createdAt: `2026-11-${String(id - 40)}T10:00:00Z` }));
+    const failed = (id: number) => statusAnswer(platformStatus({ state: "error", createdAt: `2026-11-${String(id - 40)}T10:01:00Z`, logUrl: LOG_URL(id) }));
+    const { forge, read } = readWith({ json: deployments }, { 65: failed(65), 64: failed(64), 63: failed(63), 62: failed(62), 61: failed(61) });
+    const answer = await read();
+    expect(answer).toMatchObject({ status: "value", value: { production: null, last: { result: "failed", version: "65aaaaa" } } });
+    expect(forge.calls).toHaveLength(2 + 5);
+  });
+
+  it("prefers the deploy workflow over platform deployments", async () => {
+    const run = deployRun({ id: 7, event: "release", headBranch: "v1.0.0", createdAt: "2026-11-20T08:00:00Z", htmlUrl: "https://forge.example.test/example-org/lambda-site/actions/runs/7" });
+    const { forge, read } = readWith({ json: [] }, {}, { json: { total_count: 1, workflow_runs: [run] } });
+    await expect(read()).resolves.toMatchObject({ status: "value", value: { production: { version: "v1.0.0" } } });
+    expect(forge.calls.map((call) => call.url)).not.toContain(DEPLOYMENTS_URL);
+  });
+
+  it.each([
+    ["has only previews", { json: [platformDeployment({ id: 70, sha: "abcdefabcdef", environment: "Preview", createdAt: "2026-11-30T10:00:00Z" })] }],
+    ["has none", { json: [] }],
+    ["refuses a token without Deployments read", { status: 403, json: { message: "Resource not accessible by personal access token" } }],
+  ] as const)("is absent when the forge %s", async (_label, answer) => {
+    const { read } = readWith(answer);
+    await expect(read()).resolves.toEqual({ status: "absent" });
+  });
+
+  it.each([
+    ["not a list of deployments", { json: { deployments: "nope" } }, {}, "deployments_invalid"],
+    ["unavailable", { status: 502, json: { message: "Bad gateway" } }, {}, "deployments_unreadable"],
+    [
+      "linking elsewhere than the web",
+      { json: [platformDeployment({ id: 80, sha: "0123456789ab", createdAt: "2026-11-30T10:00:00Z" })] },
+      { 80: statusAnswer({ ...platformStatus({ state: "success", createdAt: "2026-11-30T10:01:00Z" }), log_url: "javascript:alert(1)" }) },
+      "deployments_invalid",
+    ],
+    [
+      "without any link to the deployment",
+      { json: [platformDeployment({ id: 81, sha: "0123456789ab", createdAt: "2026-11-30T10:00:00Z" })] },
+      { 81: statusAnswer(platformStatus({ state: "success", createdAt: "2026-11-30T10:01:00Z" })) },
+      "deployments_invalid",
+    ],
+  ] as const)("is unknown when the deployments are %s", async (_label, deployments, statuses, reason) => {
+    const { read } = readWith(deployments, statuses);
+    await expect(read()).resolves.toEqual({ status: "unknown", reason });
+  });
+
+  it("passes a forge rate limit on, so the scan stops", async () => {
+    const { read } = readWith({ status: 429, json: { message: "slow down" }, headers: { "retry-after": "30" } });
+    await expect(read()).resolves.toEqual({ status: "rate_limited", retryAfterSeconds: 30 });
+  });
+});
+
+describe("getPlatformName", () => {
+  it.each([
+    ["vercel[bot]", "Vercel"],
+    ["netlify[bot]", "Netlify"],
+    ["cloudflare-workers-and-pages[bot]", "Cloudflare Pages"],
+    ["other-host[bot]", "other-host"],
+    ["", null],
+    [null, null],
+  ] as const)("names %s as %s", (login, name) => {
+    expect(getPlatformName(login)).toBe(name);
+  });
+});

@@ -7,6 +7,12 @@ notes. This file lists what each version of the app brings.
 
 The terminal: COCKPIT's views from a shell, installable from npm.
 
+- **Sites a hosting platform deploys show their deploys:** a project without `.github/workflows/deploy.yml` whose
+  hosting platform records deployments on the forge (a platform's git integration) now shows on the Deploys page
+  and its Production tab: the platform's name, the commit of the newest successful production deployment as the
+  version in production with a link to the site, and the newest production deployment's result with a link to it on
+  the platform. Previews are ignored. The forge tokens need `Deployments: read`; without it such a project shows
+  nothing, as before.
 - **A broken project is asked to fix itself (RP-2):** the Error tab's one primary action, "Ask the project to fix
   it", opens a confirmation and then creates one cockpit issue in that project: it lists each broken reason with its
   evidence (run, pull request and doctor links, read times, alert names as plain text), asks for a green main branch,

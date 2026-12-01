@@ -2,12 +2,13 @@
 // the running version large, tinted green while a version is known. "Last deploy" shows its version, its time, a
 // link to its run, and its steps (deploy, verification) as filled badges coloured by state, each with an icon so the
 // state never reads by colour alone. A failed last deploy tints its card red, a running one blue. Unknown shows the
-// reason; a project without a deploy workflow shows nothing.
+// reason; a project without a deploy source shows nothing. A project a hosting platform deploys shows the commit live in
+// production with a link to the site and the platform's name, and its last deployment without a verification step.
 import { Badge, ICON_STROKE_WIDTH } from "@softure-ai/theme-notion";
 import { ChevronRight, CircleDashed, ExternalLink, History, Rocket, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { fillMessage, type AppMessages } from "../../../messages/index.ts";
-import type { DeployResult, DeployState } from "./deploy-state.ts";
+import type { DeployPlatform, DeployResult, DeployState } from "./deploy-state.ts";
 import { getDeployResultLook, getVerifyLook, type StepLook } from "./deploy-step-looks.ts";
 import type { DeployView } from "./deploy-view.ts";
 import { ResultBadge } from "@softure-ai/theme-notion";
@@ -60,7 +61,22 @@ function StepBadge({ look, children, ...attributes }: StepBadgeProps) {
   );
 }
 
-function ProductionCard({ production, copy, formatTime }: { readonly production: DeployState["production"]; readonly copy: Copy; readonly formatTime: FormatTime }) {
+interface CardProps {
+  readonly copy: Copy;
+  readonly formatTime: FormatTime;
+  /** Set when a hosting platform deploys the project (no deploy workflow). */
+  readonly platform: DeployPlatform | undefined;
+}
+
+function PlatformLine({ platform, copy }: { readonly platform: DeployPlatform; readonly copy: Copy }) {
+  return (
+    <p className={HINT} data-deploy-platform={platform.name ?? "unnamed"}>
+      {fillMessage(copy.platform, { platform: platform.name ?? copy.platformUnnamed })}
+    </p>
+  );
+}
+
+function ProductionCard({ production, copy, formatTime, platform }: CardProps & { readonly production: DeployState["production"] }) {
   if (production === null) {
     return (
       <article className={`${CARD} ${CARD_TINTS.plain}`} data-deploy-production="unknown">
@@ -68,29 +84,38 @@ function ProductionCard({ production, copy, formatTime }: { readonly production:
           {copy.production}
         </CardLabel>
         <p className="text-ui font-medium text-muted-foreground">{copy.productionUnknown}</p>
-        <p className={HINT}>{copy.productionUnknownHint}</p>
+        <p className={HINT}>{platform === undefined ? copy.productionUnknownHint : copy.platformProductionUnknownHint}</p>
+        {platform === undefined ? null : <PlatformLine platform={platform} copy={copy} />}
       </article>
     );
   }
+  const siteLink =
+    platform?.siteUrl === undefined || platform.siteUrl === null ? undefined : (
+      <a href={platform.siteUrl} className="inline-flex shrink-0 items-center gap-1 text-small underline underline-offset-2" rel="noreferrer" target="_blank">
+        <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
+        {copy.openSite}
+      </a>
+    );
   return (
     <article className={`${CARD} ${CARD_TINTS.green}`} data-deploy-production="known">
-      <CardLabel icon={Rocket} tone="green">
+      <CardLabel icon={Rocket} tone="green" aside={siteLink}>
         {copy.production}
       </CardLabel>
       <p className={VERSION} data-deploy-version="production">
         {production.version}
       </p>
       <p className={HINT}>{fillMessage(copy.productionSince, { time: formatTime(new Date(production.at)) })}</p>
+      {platform === undefined ? null : <PlatformLine platform={platform} copy={copy} />}
     </article>
   );
 }
 
-function LastDeployCard({ last, copy, formatTime }: { readonly last: DeployState["last"]; readonly copy: Copy; readonly formatTime: FormatTime }) {
+function LastDeployCard({ last, copy, formatTime, platform }: CardProps & { readonly last: DeployState["last"] }) {
   const result = last.result === "failed" && last.failedStep !== null ? fillMessage(copy.failedAt, { step: last.failedStep }) : copy.results[last.result];
   const runLink = (
     <a href={last.url} className="inline-flex shrink-0 items-center gap-1 text-small underline underline-offset-2" rel="noreferrer" target="_blank">
       <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
-      {copy.openRun}
+      {platform === undefined ? copy.openRun : copy.openDeployment}
     </a>
   );
   return (
@@ -110,7 +135,7 @@ function LastDeployCard({ last, copy, formatTime }: { readonly last: DeployState
         <StepBadge look={getDeployResultLook(last.result)} data-deploy-result={last.result}>
           {result}
         </StepBadge>
-        {last.result === "running" ? null : (
+        {last.result === "running" || platform !== undefined ? null : (
           <>
             <ChevronRight aria-hidden="true" strokeWidth={ICON_STROKE_WIDTH} className="size-4 shrink-0 text-muted-foreground" />
             <StepBadge look={getVerifyLook(last.verify)} data-deploy-verify={last.verify ?? "unknown"}>
@@ -141,8 +166,8 @@ export function DeployDetails({ deploy, copy, formatTime }: DetailsProps) {
         </>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
-          <ProductionCard production={deploy.state.production} copy={copy} formatTime={formatTime} />
-          <LastDeployCard last={deploy.state.last} copy={copy} formatTime={formatTime} />
+          <ProductionCard production={deploy.state.production} copy={copy} formatTime={formatTime} platform={deploy.state.platform} />
+          <LastDeployCard last={deploy.state.last} copy={copy} formatTime={formatTime} platform={deploy.state.platform} />
         </div>
       )}
     </section>

@@ -64,8 +64,10 @@ development the link is printed to the server console, and in production an invi
 until `RESEND_API_KEY` and `MAIL_FROM` are set.
 
 The watched repositories are added on the Settings screen and read with a fine-grained forge token (`FORGE_TOKEN`:
-Metadata, Contents and Pull requests read, Issues read and write, Actions read and write, limited to those
-repositories). Actions write is used for one thing only: a "Run workflow" broadcast dispatches the workflow the owner
+Metadata, Contents, Pull requests and Deployments read, Issues read and write, Actions read and write, limited to
+those repositories). Deployments read shows the deploys of a site a hosting platform builds from its repository (no
+`.github/workflows/deploy.yml`): the platform's git integration records each deployment on the forge, and the
+newest successful production one is the version live; without that permission such a site shows no deploys. Actions write is used for one thing only: a "Run workflow" broadcast dispatches the workflow the owner
 picked (`workflow_dispatch`) once in each picked project; without it that dispatch fails with HTTP 403 and the rest of
 COCKPIT keeps working. The
 Repository field on Settings lists the repositories that token can read (organisation and personal alike) and offers
