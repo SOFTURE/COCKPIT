@@ -1,11 +1,12 @@
 ---
 change_id: entry-dialog-header-footer
 title: "The owner entry dialog has a fixed header and footer and a body that reads as steps"
-status: plan_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-3kybo2
 created: 2026-12-01
 updated: 2026-12-01
+archived_at: 2026-12-01
 ---
 
 ## Intent
@@ -44,3 +45,9 @@ The theme has `DialogFooter sticky` but no sticky header: SOFTURE/AI#1576.
 ## Notes
 - Research skipped as a separate investigation: the code was read for readable-inbox the same day; research.md records
   the facts this change relies on.
+
+## Done
+- Merged with all CI jobs green; the next release carries it (release.owner: true).
+- Follow-ups outside COCKPIT: SOFTURE/SKILLS#119 (steps, reason, per-answer outcomes, refs, sweep of open entries),
+  SOFTURE/AI#1576 (theme `DialogHeader sticky`). Once SKILLS ships them, COCKPIT reads the new `owner_queue` fields
+  in its own change.

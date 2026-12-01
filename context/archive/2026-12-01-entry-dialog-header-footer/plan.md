@@ -26,10 +26,10 @@
 ### Phase 1: Shared details dialog and the entry body
 
 #### Automated
-- [ ] 1.1 Entry summary: label prefix, item before a full stop, reference, steps
-- [ ] 1.2 Shared DetailsDialog with sticky header and footer; the entry dialog uses it
-- [ ] 1.3 E2e: header and footer stay while the body scrolls at 390 px; answer from the footer; Polish headings
-- [ ] 1.4 Gates green: typecheck, lint, unit, e2e
+- [x] 1.1 Entry summary: label prefix, item before a full stop, reference, steps — 0c228b5
+- [x] 1.2 Shared DetailsDialog with sticky header and footer; the entry dialog uses it — 0c228b5
+- [x] 1.3 E2e: header and footer stay while the body scrolls at 390 px; answer from the footer; Polish headings — 0c228b5
+- [x] 1.4 Gates green: typecheck, lint, unit, e2e — 0c228b5 (verified by agent: typecheck, lint, 1283 unit tests, e2e inbox/answer/project-page/polish locally; full e2e in PR CI)
 
 #### Manual
-- [ ] 1.5 Screenshots at 1280 and 390 px, light and dark, inspected
+- [x] 1.5 Screenshots at 1280 and 390 px, light and dark, inspected (verified by agent: cockpit/evidence/entry-dialog-header-footer/01-dialog-top, 02-dialog-bottom at 1280/390 light/dark)
