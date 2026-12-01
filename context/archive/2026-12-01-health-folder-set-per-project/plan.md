@@ -33,12 +33,12 @@
 ### Phase 1: Folder set by hand
 
 #### Automated
-- [ ] 1.1 Migration 0019 and the settings read/write, with the migration test on watched projects
-- [ ] 1.2 Resolver: set folder wins over file and name, off reads absent, cleared falls back; scan passes the setting
-- [ ] 1.3 Action: non-admin refused, invalid UID refused with its message, valid one stored
-- [ ] 1.4 Settings card: Source row ("set by hand"), switch and field; view test; copy in both dictionaries
-- [ ] 1.5 E2e: an admin sets a folder and the next scan reads it, turns health off and the chip disappears (1280, 390)
-- [ ] 1.6 Gates green: typecheck, lint, unit, e2e
+- [x] 1.1 Migration 0019 and the settings read/write, with the migration test on watched projects — 2b4ebb1
+- [x] 1.2 Resolver: set folder wins over file and name, off reads absent, cleared falls back; scan passes the setting — 2b4ebb1
+- [x] 1.3 Action: non-admin refused, invalid UID refused with its message, valid one stored — 2b4ebb1
+- [x] 1.4 Settings card: Source row ("set by hand"), switch and field; view test; copy in both dictionaries — 2b4ebb1
+- [x] 1.5 E2e: an admin sets a folder and the next scan reads it, turns health off and the chip disappears (1280, 390) — 2b4ebb1
+- [x] 1.6 Gates green: typecheck, lint, unit, e2e — 2b4ebb1 (verified by agent: unit 1355/1355; e2e health-folder, health, project-settings 10/10)
 
 #### Manual
-- [ ] 1.7 Screenshots at 1280 and 390 px, light and dark, inspected
+- [x] 1.7 Screenshots at 1280 and 390 px, light and dark, inspected — 2b4ebb1 (verified by agent: cockpit/evidence/health-folder-set-per-project/01-health-settings-set, 02-health-settings-off at 1280/390 light/dark)

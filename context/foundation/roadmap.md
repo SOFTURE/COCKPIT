@@ -23,7 +23,7 @@ updated: 2026-12-01
 | ID | Change | Outcome | Depends on | Mode | Status |
 | --- | --- | --- | --- | --- | --- |
 | **GH-1** | `health-finds-grafana-folder-by-name` | every watched project whose alert rules live in Grafana shows its health, wherever its repository keeps the rules file or without one | — | autonomous | done_code (2026-12-01; waiting: release) |
-| **GH-2** | `health-folder-set-per-project` | an admin sets, changes or turns off the Grafana folder a project's health is read from, on the project's Settings | GH-1 | autonomous | ready |
+| **GH-2** | `health-folder-set-per-project` | an admin sets, changes or turns off the Grafana folder a project's health is read from, on the project's Settings | GH-1 | autonomous | done_code (2026-12-01; waiting: release) |
 | **GH-3** | `health-in-mcp-answers` | the MCP overview and project answers carry each project's health as the panel shows it | — | autonomous | done_code (2026-12-01; waiting: release) |
 | **GH-4** | `project-errors-from-logs` | the project page and the MCP project answer show how many ERROR/FATAL log records the project wrote in the last 24 hours, with a link to them in Grafana | GH-1 | autonomous | ready |
 
@@ -157,7 +157,7 @@ incidents or on-call state; a per-project dashboard embed.
 
 ### GH-2: The Grafana folder set by hand per project
 - **Change ID:** `health-folder-set-per-project`
-- **Status:** ready
+- **Status:** done_code (waiting: release)
 - **Outcome:** on a project's Settings an admin sees which Grafana folder its health comes from and how it was found,
   and can set another folder UID or turn health off for the project; clearing the field goes back to GH-1's automatic
   search. The setting is stored per watched repository (one nullable column or a small table, one migration) and wins
@@ -180,7 +180,7 @@ incidents or on-call state; a per-project dashboard embed.
 - **Baseline:** after GH-1 a project whose folder does not follow the convention shows nothing; after: an admin points
   it at its folder in one field.
 - **PRD refs:** FR-17 (F-1)
-- **Input:** context/changes/health-folder-set-per-project/change.md
+- **Input:** context/archive/2026-12-01-health-folder-set-per-project/change.md
 
 ### GH-3: Health in the MCP answers
 - **Change ID:** `health-in-mcp-answers`
@@ -260,6 +260,7 @@ incidents or on-call state; a per-project dashboard embed.
 ## Done
 
 - **GH-1** `health-finds-grafana-folder-by-name`: every watched project whose alert rules live in Grafana shows its health, found by rules file or repository name; archived in `archive/2026-12-01-health-finds-grafana-folder-by-name/`
+- **GH-2** `health-folder-set-per-project`: an admin sets, clears or turns off the Grafana folder a project's health is read from, on its Settings; archived in `archive/2026-12-01-health-folder-set-per-project/`
 
 ## Decisions (auto)
 
