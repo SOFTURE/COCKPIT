@@ -29,8 +29,8 @@ overview's long wording into the table (`buildOverviewDetails`) and give the bad
 ### Phase 1: Shared row, short badges, details table
 
 #### Automated
-- [ ] 1.1 `FoldListRow` and the overview on it, messages en + pl
-- [ ] 1.2 Unit tests for the badge words and tones, the details rows and the shared row
-- [ ] 1.3 e2e updated and green (production build)
-- [ ] 1.4 Screenshots before and after at 1280 and 390, light and dark, inspected and stored as evidence
-- [ ] 1.5 Gates green: typecheck, lint (language scan), test, doctor
+- [x] 1.1 `FoldListRow` and the overview on it, messages en + pl — this commit
+- [x] 1.2 Unit tests for the badge words and tones, the details rows and the shared row (`tests/overview/overview-badges.test.tsx`) — this commit
+- [x] 1.3 e2e updated and green on a production build: overview, ci-from-pull-request, health, drift, grouped-projects, project-page, mcp, polish, no-prefetch (31/31) — this commit
+- [x] 1.4 Screenshots at 1280 and 390, light and dark, inspected and stored as evidence (`cockpit/evidence/project-rows-fold-open/{10-overview-badges,11-overview,12-overview-open,04-overview-pl}-after-{1280,390}-{light,dark}.webp`; before = the owner's screenshot of 2026-12-01) — this commit
+- [x] 1.5 Gates green: typecheck, lint (language scan), test (1219/1219), doctor — this commit

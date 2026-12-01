@@ -1,7 +1,7 @@
 ---
 change_id: project-rows-fold-open
 title: "Project rows show short status badges and fold open to a table of the details"
-status: plan_reviewed
+status: impl_reviewed
 roadmap_item: null
 branch: claude/project-thread-ny2zhm
 created: 2026-12-01
