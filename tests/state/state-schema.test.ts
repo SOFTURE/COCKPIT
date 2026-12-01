@@ -1,11 +1,44 @@
 import { describe, expect, it } from "vitest";
-import { MAX_MISMATCH_LENGTH, parseProjectState, toMismatches } from "../../src/state/state-schema.ts";
+import { MAX_MISMATCH_LENGTH, parseProjectState, toMismatches, type OwnerQueueEntry } from "../../src/state/state-schema.ts";
 import { createStateFixture } from "../support/state-fixture.ts";
+
+const V3_ENTRY: OwnerQueueEntry = {
+  id: "oq-9z8y7x",
+  kind: "step",
+  source: "context/foundation/roadmap.md#Owner decisions and checks",
+  item: "AL-3",
+  since: "2026-11-30",
+  text: "AL-3: set the mail sender domain",
+  title: "Set the mail sender domain",
+  why: "Without the domain no mail goes out.",
+  what: "The domain `mail.example.com` in the mail provider.",
+  steps: ["Add the domain", "Set the DNS records"],
+  answers: { done: "The project checks the domain.", no: "The project stays without mail.", later: "It moves to the later roadmap." },
+  refs: [{ label: "Deployment", path: "docs/deployment.md" }, { label: "Runbook" }],
+  origin: "alpha-v0",
+};
 
 describe("parseProjectState", () => {
   it("reads a version 2 state with its owner-queue entry ids", () => {
     const result = parseProjectState(createStateFixture());
     expect(result.ok && result.value.owner_queue.map((entry) => entry.id)).toEqual(["oq-1a2b3c"]);
+  });
+
+  it("reads a version 3 state with its chat language and the entries' owner fields", () => {
+    const result = parseProjectState(createStateFixture({ schema_version: 3, chat_language: "de", owner_queue: [V3_ENTRY] }));
+    expect(result.ok && result.value.schema_version).toBe(3);
+    expect(result.ok && result.value.chat_language).toBe("de");
+    expect(result.ok && result.value.owner_queue).toEqual([V3_ENTRY]);
+  });
+
+  it("reads a version 3 state whose entries carry no owner fields", () => {
+    const result = parseProjectState(createStateFixture({ schema_version: 3, chat_language: null }));
+    expect(result.ok && result.value.owner_queue.map((entry) => [entry.id, entry.title])).toEqual([["oq-1a2b3c", undefined]]);
+  });
+
+  it("names the path of a version 3 owner field of the wrong type", () => {
+    const result = parseProjectState(createStateFixture({ schema_version: 3, owner_queue: [{ ...V3_ENTRY, answers: { yes: 1 } } as never] }));
+    expect(!result.ok && result.error === "state.invalid" ? result.mismatches : []).toEqual(["owner_queue[0].answers.yes: Invalid input: expected string, received number"]);
   });
 
   it("tolerates keys a newer writer adds", () => {
@@ -19,7 +52,8 @@ describe("parseProjectState", () => {
   it.each([
     ["a missing owner queue", { ...createStateFixture(), owner_queue: undefined }],
     ["an entry without id", createStateFixture({ owner_queue: [{ kind: "word", source: "x", item: null, since: null, text: "t" } as never] })],
-    ["an unknown version", { ...createStateFixture(), schema_version: 3 }],
+    ["an unknown version", { ...createStateFixture(), schema_version: 4 }],
+    ["a version 3 owner field of the wrong type", createStateFixture({ schema_version: 3, owner_queue: [{ ...V3_ENTRY, steps: "one step" } as never] })],
     ["not an object", "state"],
     ["null", null],
   ])("refuses %s as invalid", (_label, value) => {

@@ -15,6 +15,8 @@ describe("an owner entry's summary", () => {
       origin: "alpha-v2",
       steps: ["In the mail provider verify the domain", "Set `MAIL_KEY`"],
       reference: null,
+      why: null,
+      refs: [],
     });
   });
 
@@ -25,6 +27,8 @@ describe("an owner entry's summary", () => {
       origin: null,
       steps: null,
       reference: null,
+      why: null,
+      refs: [],
     });
   });
 
@@ -47,18 +51,20 @@ describe("an owner entry's summary", () => {
   });
 
   it("keeps a prefix that names another item and a text without a clause as they are", () => {
-    expect(getEntrySummary("**BE-4**: approve the plan", "AL-1")).toEqual({ title: "**BE-4**: approve the plan", body: "**BE-4**: approve the plan", origin: null, steps: null, reference: null });
+    expect(getEntrySummary("**BE-4**: approve the plan", "AL-1")).toEqual({ title: "**BE-4**: approve the plan", body: "**BE-4**: approve the plan", origin: null, steps: null, reference: null, why: null, refs: [] });
     expect(getEntrySummary("Start the queued roadmap later", null)).toEqual({
       title: "Start the queued roadmap later",
       body: "Start the queued roadmap later",
       origin: null,
       steps: null,
       reference: null,
+      why: null,
+      refs: [],
     });
   });
 
   it("falls back to the whole text when nothing is left after the prefix", () => {
-    expect(getEntrySummary("**AL-1**: ", "AL-1")).toEqual({ title: "**AL-1**:", body: "**AL-1**:", origin: null, steps: null, reference: null });
+    expect(getEntrySummary("**AL-1**: ", "AL-1")).toEqual({ title: "**AL-1**:", body: "**AL-1**:", origin: null, steps: null, reference: null, why: null, refs: [] });
   });
 
   it("reads a long owner step as a title, numbered steps and a reference", () => {
@@ -99,5 +105,49 @@ describe("an owner entry's summary", () => {
     const summary = getEntrySummary("approve the plan (the short one) (AL-4).", "AL-4");
     expect(summary.body).toBe("Approve the plan (the short one)");
     expect(summary.reference).toBeNull();
+  });
+});
+
+describe("an owner entry's summary with the project's own owner fields (state schema 3)", () => {
+  const text = "**AL-12**: turn the digest on: verify the domain; set `MAIL_KEY` (docs/mail.md) (carried over from alpha-v2)";
+
+  it("prefers the project's title, what, steps, why, refs and origin over what it derives from the text", () => {
+    expect(
+      getEntrySummary(text, "AL-12", {
+        title: "Send the daily digest",
+        why: "Nobody gets mail without it.",
+        what: "The domain `mail.example.com` in the mail provider.",
+        steps: ["Verify the domain", " ", "Store `MAIL_KEY`"],
+        refs: [{ label: "Mail", path: "docs/mail.md" }, { label: "Runbook" }, { label: " " }],
+        origin: "alpha-v1",
+      }),
+    ).toEqual({
+      title: "Send the daily digest",
+      body: "The domain `mail.example.com` in the mail provider.",
+      origin: "alpha-v1",
+      steps: ["Verify the domain", "Store `MAIL_KEY`"],
+      reference: "docs/mail.md",
+      why: "Nobody gets mail without it.",
+      refs: [
+        { label: "Mail", path: "docs/mail.md" },
+        { label: "Runbook", path: null },
+      ],
+    });
+  });
+
+  it("falls back to the derived values for each owner field that is absent or empty", () => {
+    const derived = getEntrySummary(text, "AL-12");
+    expect(getEntrySummary(text, "AL-12", { title: " ", what: "", steps: [], refs: [] })).toEqual(derived);
+    expect(derived.title).toBe("Turn the digest on");
+  });
+
+  it("does not derive steps from the text when the project writes its own what without steps", () => {
+    expect(getEntrySummary(text, "AL-12", { what: "One sentence." }).steps).toBeNull();
+  });
+
+  it("cuts a project's title longer than the row allows at a word", () => {
+    const title = getEntrySummary(text, "AL-12", { title: `Set a ${"very ".repeat(20)}long title` }).title;
+    expect(title.length).toBeLessThanOrEqual(MAX_TITLE_LENGTH);
+    expect(title.endsWith("…")).toBe(true);
   });
 });

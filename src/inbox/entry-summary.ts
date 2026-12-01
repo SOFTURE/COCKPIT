@@ -1,8 +1,18 @@
 // An owner entry's text split for the inbox's compact row and its detail dialog: a short title for the row, the full
 // text without its repeated item ID, the roadmap it was carried over from, its actions as numbered steps when the text
-// is a list of them, and the docs it cites. The text is the project's own line (state.json `owner_queue[].text`), so all
-// of this is derived from it until the projects write a title, steps and references of their own (SOFTURE/SKILLS#118,
-// SOFTURE/SKILLS#119).
+// is a list of them, and the docs it cites. The text is the project's own line (state.json `owner_queue[].text`); a
+// project on state schema version 3 also writes owner fields of its own (`title`, `why`, `what`, `steps`, `refs`,
+// `origin`, SOFTURE/SKILLS#118), which win over what is derived from the text whenever they are present.
+import type { OwnerQueueEntry } from "../state/state-schema.ts";
+
+/** The owner fields a version 3 entry may carry; each one absent (or empty) falls back to the derived value. */
+export type EntryOwnerFields = Pick<OwnerQueueEntry, "title" | "why" | "what" | "steps" | "refs" | "origin">;
+
+/** A document the entry cites: its label, and its path when it names one. */
+export interface EntryReference {
+  readonly label: string;
+  readonly path: string | null;
+}
 
 export interface EntrySummary {
   /** One short line for the row: the entry's first clause, or its opening words cut at a word. */
@@ -15,6 +25,10 @@ export interface EntrySummary {
   readonly steps: readonly string[] | null;
   /** The trailing parenthesis that cites a file (`docs/deployment.md`, Owner steps 13); null when there is none. */
   readonly reference: string | null;
+  /** What the entry unblocks and what waits without it (version 3 `why`); null when the project does not say. */
+  readonly why: string | null;
+  /** The documents the entry cites (version 3 `refs`); empty when the project lists none. */
+  readonly refs: readonly EntryReference[];
 }
 
 /** A title longer than this is cut at a word and ends with "…". */
@@ -111,7 +125,33 @@ function countWords(text: string): number {
   return text.split(/\s+/).filter((word) => word !== "").length;
 }
 
-export function getEntrySummary(text: string, item: string | null): EntrySummary {
+function getOwnText(value: string | undefined): string | null {
+  const trimmed = value?.trim() ?? "";
+  return trimmed === "" ? null : trimmed;
+}
+
+function getOwnSteps(steps: readonly string[] | undefined): readonly string[] | null {
+  const own = (steps ?? []).map((step) => step.trim()).filter((step) => step !== "");
+  return own.length === 0 ? null : own;
+}
+
+export function getEntrySummary(text: string, item: string | null, fields: EntryOwnerFields = {}): EntrySummary {
+  const derived = deriveEntrySummary(text, item);
+  const title = getOwnText(fields.title);
+  return {
+    title: title === null ? derived.title : cutAtWord(title, MAX_TITLE_LENGTH),
+    body: getOwnText(fields.what) ?? derived.body,
+    origin: getOwnText(fields.origin) ?? derived.origin,
+    steps: getOwnSteps(fields.steps) ?? (getOwnText(fields.what) === null ? derived.steps : null),
+    reference: derived.reference,
+    why: getOwnText(fields.why),
+    refs: (fields.refs ?? [])
+      .filter((ref) => ref.label.trim() !== "")
+      .map((ref) => ({ label: ref.label.trim(), path: getOwnText(ref.path) })),
+  };
+}
+
+function deriveEntrySummary(text: string, item: string | null): Omit<EntrySummary, "why" | "refs"> {
   const trimmed = text.trim();
   const originMatch = ORIGIN_PATTERN.exec(trimmed);
   const withoutOrigin = originMatch === null ? trimmed : trimmed.slice(0, originMatch.index).trimEnd();

@@ -54,6 +54,31 @@ test("after a scan the inbox lists the project's entries oldest first with their
   await expect(inboxItem).toContainText(/\d+/);
 });
 
+test("a project on state schema 3 stays in the inbox and its entry shows the project's own title, steps, why and answers", async ({ page }) => {
+  await signIn(page, "/settings");
+  await submitRepository(page, "example-org/schema-three-app");
+  await expect(page.getByRole("status").first()).toContainText("example-org/schema-three-app is now watched.");
+  await scanUntilSettled(page, ["example-org/schema-three-app"]);
+
+  await page.goto("/inbox?project=example-org/schema-three-app");
+  const rows = page.getByRole("list", { name: "Entries waiting for you, oldest first" }).getByRole("listitem");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("ST-2");
+  await expect(rows.first()).toContainText("Set up the schema-three-app mail sender");
+  const dialog = await openEntry(rows.first());
+  await expect(dialog.getByRole("heading", { name: "Set up the schema-three-app mail sender" })).toBeVisible();
+  await expect(dialog.locator("[data-entry-steps] > li")).toHaveText([/Add the domain mail.example.com in the mail provider/, /Copy its DNS records to the zone/]);
+  await expect(dialog.locator("[data-entry-why]")).toContainText("Why it matters");
+  await expect(dialog.locator("[data-entry-why]")).toContainText("The sign-up mail waits for a sender domain.");
+  await expect(dialog.locator("[data-entry-refs] li")).toHaveText(["More in Deployment runbook (docs/deployment.md)"]);
+  await expect(dialog).toContainText("schema-three-v1");
+  await expect(dialog.locator("[data-entry-answers] dd").first()).toHaveText("The project checks the domain and sends a test mail.");
+  // The project's own line stays behind the disclosure, as the project wrote it.
+  await dialog.locator("[data-entry-original] summary").click();
+  await expect(dialog.locator("[data-entry-original] p").first()).toContainText("configure the outbound mail of schema-three-app");
+  await closeEntry(dialog);
+});
+
 test("a project tab shows only that project's entries without repeating its name", async ({ page }) => {
   await signIn(page, "/inbox");
   const tabs = page.getByRole("navigation", { name: "Projects with entries" });
