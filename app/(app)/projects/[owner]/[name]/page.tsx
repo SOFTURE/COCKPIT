@@ -16,6 +16,7 @@ import { DeployDetails } from "../../../../../src/adapters/deploy/deploy-details
 import { loadProjectDeploy } from "../../../../../src/adapters/deploy/load-deploy.ts";
 import { HealthDetails } from "../../../../../src/adapters/observability/health-chip.tsx";
 import { loadProjectHealth } from "../../../../../src/adapters/observability/load-health.ts";
+import { loadProjectLogErrors } from "../../../../../src/adapters/log-errors/load-log-errors.ts";
 import { DriftNotice } from "../../../../../src/drift/drift-flags.tsx";
 import { parseRepositoryName } from "../../../../../src/forge/repository-name.ts";
 import { countWaitingRows } from "../../../../../src/inbox/build-inbox.ts";
@@ -86,11 +87,12 @@ export default async function ProjectPage({ params, searchParams }: {
   if (repository === undefined) {
     notFound();
   }
-  const [page, overview, health, deploy, routines, groups, isAdmin] = await Promise.all([
+  const [page, overview, health, logErrors, deploy, routines, groups, isAdmin] = await Promise.all([
     loadProjectPage(repository),
     // The overview the layout already built (cached per request): the project's status comes from its own row.
     loadInbox().then(loadOverview),
     loadProjectHealth(repository.key),
+    loadProjectLogErrors(repository.key),
     loadProjectDeploy(repository.key),
     loadProjectRoutines(repository.key),
     loadProjectGroups(),
@@ -113,7 +115,7 @@ export default async function ProjectPage({ params, searchParams }: {
     roadmaps: page.state === null ? null : (page.state.activeRoadmap === null ? 0 : 1) + page.state.queued.length,
     changes: page.state === null ? null : page.state.openChanges.length,
     routines: routines.routines.length,
-    hasProduction: health.kind !== "none" || deploy.kind !== "none",
+    hasProduction: health.kind !== "none" || logErrors.kind !== "none" || deploy.kind !== "none",
     hasSettings: isAdmin,
   });
   // The open repair issue only while the Error tab is shown: one forge call, never on the other tabs (RP-2).
@@ -202,7 +204,7 @@ export default async function ProjectPage({ params, searchParams }: {
         {tabs.current === "production" ? (
           <SectionCard id="production" title={copy.productionTitle} description={copy.productionHint}>
             <div className="grid gap-4">
-              <HealthDetails health={health} copy={messages.health} />
+              <HealthDetails health={health} copy={messages.health} logErrors={logErrors} logErrorsCopy={messages.logErrors} />
               <DeployDetails deploy={deploy} copy={messages.deploy} formatTime={formatTime} />
             </div>
           </SectionCard>

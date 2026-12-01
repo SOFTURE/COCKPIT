@@ -14,7 +14,7 @@
 // Run: `npx tsx e2e/fake-forge.ts` (port FAKE_FORGE_PORT, default 3101).
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { RULES_FILE_PATHS } from "../src/adapters/observability/find-grafana-folder.ts";
-import { createRulesFile, createRuleStatesAnswer, type FixtureRuleState } from "../tests/support/grafana-fixture.ts";
+import { createLogCountAnswer, createRulesFile, createRuleStatesAnswer, type FixtureRuleState } from "../tests/support/grafana-fixture.ts";
 import { createReleaseBody, deployRun, platformDeployment, platformStatus } from "../tests/support/deploy-fixture.ts";
 import { createStateFixture } from "../tests/support/state-fixture.ts";
 import {
@@ -23,6 +23,7 @@ import {
   E2E_FORGE_TOKEN,
   E2E_GRAFANA_PATH,
   E2E_GRAFANA_TOKEN,
+  E2E_LOGS_DATASOURCE_UID,
   E2E_ROUTINE_TOKEN,
   E2E_ROUTINES_PATH,
   FAKE_FORGE_PORT,
@@ -612,6 +613,9 @@ const RULE_STATES: readonly FixtureRuleState[] = [
   { uid: "upsilon-errors", title: "Upsilon app logs errors", state: "inactive", folderUid: "upsilon-alerts" },
   { uid: "phi-silent", title: "Phi app silent", state: "inactive", folderUid: "phi-alerts" },
 ];
+
+/** The fake Loki's ERROR/FATAL records of the last 24 hours by `service_namespace` (GH-4); any other has none. */
+const LOG_ERROR_COUNTS: Readonly<Record<string, number>> = { "upsilon-alerts": 12 };
 
 /** Fictional repositories; any other name answers 404, like one outside the token's selection. */
 /** The history's fictional projects (FR-11): one with everything, one whose release and doctor reads are refused. */
@@ -1360,6 +1364,21 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     }
     const folderUid = url.searchParams.get("folder_uid");
     send(response, 200, createRuleStatesAnswer(RULE_STATES.filter((rule) => folderUid === null || rule.folderUid === folderUid)));
+    return;
+  }
+  if (url.pathname === `${E2E_GRAFANA_PATH}/api/ds/query` && request.method === "POST") {
+    if (request.headers.authorization !== `Bearer ${E2E_GRAFANA_TOKEN}`) {
+      send(response, 401, { message: "Unauthorized" });
+      return;
+    }
+    const body = JSON.parse(await readBody(request)) as { queries?: { datasource?: { uid?: string }; expr?: string }[] };
+    const query = body.queries?.[0];
+    if (query?.datasource?.uid !== E2E_LOGS_DATASOURCE_UID) {
+      send(response, 404, { message: "Data source not found" });
+      return;
+    }
+    const namespace = /service_namespace="([^"]+)"/.exec(query.expr ?? "")?.[1] ?? "";
+    send(response, 200, createLogCountAnswer(LOG_ERROR_COUNTS[namespace] ?? null));
     return;
   }
   const distTags = /^\/npm\/-\/package\/([^/]+)\/dist-tags$/.exec(url.pathname);

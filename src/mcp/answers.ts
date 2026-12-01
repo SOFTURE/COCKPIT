@@ -1,12 +1,25 @@
 // What the read tools answer: the values the overview and inbox screens render, as plain JSON (FR-13).
 import { parseRepositoryName } from "../forge/repository-name.ts";
+import type { LogErrorsView } from "../adapters/log-errors/log-errors-view.ts";
 import type { HistoryRow, Inbox, InboxRow } from "../inbox/build-inbox.ts";
 import type { Overview, OverviewRow } from "../overview/build-overview.ts";
 import { err, ok, type Result } from "@softure-ai/core";
 
 export type ProjectLookupError = "mcp.project_invalid" | "mcp.project_unknown";
 
-/** One overview row, with the read time as ISO text and the health the panel shows (FR-17). */
+/** The log errors the Production tab shows (GH-4): `null` without a logs source, the count with its window and link, or unknown. */
+function toLogErrorsAnswer(logErrors: LogErrorsView) {
+  switch (logErrors.kind) {
+    case "none":
+      return null;
+    case "counted":
+      return { kind: "counted" as const, count: logErrors.count, window: `${logErrors.windowHours}h`, link: logErrors.exploreUrl };
+    case "unknown":
+      return { kind: "unknown" as const, reason: logErrors.reason };
+  }
+}
+
+/** One overview row, with the read time as ISO text, the health the panel shows (FR-17) and the log errors (GH-4). */
 export function toProjectAnswer(row: OverviewRow) {
   return {
     project: row.fullName,
@@ -19,6 +32,7 @@ export function toProjectAnswer(row: OverviewRow) {
     qualityReview: row.qualityReview,
     doctor: row.doctor,
     health: row.health,
+    logErrors: toLogErrorsAnswer(row.logErrors),
   };
 }
 

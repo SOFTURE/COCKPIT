@@ -31,6 +31,8 @@ export const E2E_EXTRA_FORGE_TOKEN = "e2e-extra-forge-token";
 /** The fake observability backend (Grafana's rules API, served by the fake forge under /grafana) and its token. */
 export const E2E_GRAFANA_PATH = "/grafana";
 export const E2E_GRAFANA_TOKEN = "e2e-grafana-token";
+/** The fake Loki data source the scan counts log errors in (GH-4). */
+export const E2E_LOGS_DATASOURCE_UID = "e2e-logs";
 /** Signs the digest's unsubscribe links in the e2e; fictional, at least 32 characters. */
 export const E2E_UNSUBSCRIBE_SECRET = "e2e-fictional-unsubscribe-secret-0001";
 /** Keys each recipient (@softure-ai/mailing 0.3): at least 32 characters, fictional. */

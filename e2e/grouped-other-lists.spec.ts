@@ -5,7 +5,8 @@ import { captureEvidence } from "./capture-evidence.ts";
 import { GROUPED_OTHER_REPOSITORIES, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { submitRepository } from "./submit-repository.ts";
-import { waitForHydration } from "./wait-for-hydration.ts";
+import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
+import { submitGroup } from "./submit-group.ts";
 
 // Scan status, Packages and Deploys in the owner's project groups (CT-35), laid out like the Projects page (CT-32): one
 // section per group in name order with its count, No group last, an empty group left out (Hazel has no app with a deploy
@@ -38,33 +39,33 @@ function scanCard(page: Page): Locator {
 }
 
 async function addGroup(page: Page, name: string, owner: string) {
+  await submitGroup(page, name, owner);
   const form = page.getByRole("region", { name: "Project groups" }).getByRole("form", { name: "Project groups" });
-  const nameField = form.getByRole("textbox", { name: "Name", exact: true });
-  await waitForHydration(nameField);
-  await nameField.fill(name);
-  await form.getByRole("textbox", { name: "New projects from", exact: true }).fill(owner);
-  await form.getByRole("button", { name: "Add" }).click();
   await expect(form.locator("[data-group-result]")).toContainText(`The group ${name} was added.`);
 }
 
-/** Hazel before Oak, No group last; the given groups present, the absent ones not shown. */
+/**
+ * Hazel before Oak, No group last; the given groups present, the absent ones not shown. `evaluateAll` does not wait,
+ * so right after a navigation it can read the page before its group sections render: the check runs until it passes.
+ */
 async function expectSectionOrder(scope: Locator, { present, absent }: { readonly present: readonly string[]; readonly absent: readonly string[] }) {
-  const labels = await sectionLabels(scope);
-  for (const group of present) {
-    expect(labels).toContain(`Group: ${group}`);
-  }
-  for (const group of absent) {
-    expect(labels).not.toContain(`Group: ${group}`);
-  }
-  if (present.includes(OAK) && present.includes(HAZEL)) {
-    expect(labels.indexOf(`Group: ${HAZEL}`)).toBeLessThan(labels.indexOf(`Group: ${OAK}`));
-  }
-  expect(labels.at(-1)).toBe("Group: No group");
+  await expect(async () => {
+    const labels = await sectionLabels(scope);
+    for (const group of present) {
+      expect(labels).toContain(`Group: ${group}`);
+    }
+    for (const group of absent) {
+      expect(labels).not.toContain(`Group: ${group}`);
+    }
+    if (present.includes(OAK) && present.includes(HAZEL)) {
+      expect(labels.indexOf(`Group: ${HAZEL}`)).toBeLessThan(labels.indexOf(`Group: ${OAK}`));
+    }
+    expect(labels.at(-1)).toBe("Group: No group");
+  }).toPass();
 }
 
 async function expectNoSideScroll(page: Page) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
+  await expectNoSidewaysScroll(page);
 }
 
 test("Scan status, Packages and Deploys show one section per group, No group last, at 1280 px", async ({ page }) => {
@@ -102,9 +103,9 @@ test("Scan status, Packages and Deploys show one section per group, No group las
   await expect(section(main, OAK).getByRole("region", { name: OAK_DOCS, exact: true })).toBeVisible();
   await expect(section(main, HAZEL).getByRole("region", { name: HAZEL_APP, exact: true })).toBeVisible();
   await expect(section(main, "No group").getByRole("region", { name: STRAY_APP, exact: true })).toBeVisible();
-  const lastScan = await main.getByText(/^(Last scan finished|No scan has finished yet)/).boundingBox();
-  const firstSection = await main.locator("section[aria-label^='Group: ']").first().boundingBox();
-  expect(lastScan !== null && firstSection !== null && lastScan.y < firstSection.y).toBe(true);
+  await expectLayout([main.getByText(/^(Last scan finished|No scan has finished yet)/), main.locator("section[aria-label^='Group: ']").first()], ([lastScan, firstSection]) => {
+    expect(lastScan.y).toBeLessThan(firstSection.y);
+  });
 
   // Deploys: only apps with a deploy workflow; Hazel has none, so no Hazel section.
   await page.goto("/deploys");

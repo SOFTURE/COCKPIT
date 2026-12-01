@@ -15,6 +15,8 @@ export const healthSourceSchema = z.discriminatedUnion("kind", [
 export const healthOriginSchema = z.object({
   source: healthSourceSchema,
   folderTitle: z.string().min(1),
+  /** The folder's uid, the key the projects' logs carry as `service_namespace` (GH-4); absent in reads before GH-4. */
+  folderUid: z.string().min(1).optional(),
   /** The folder's alert list in Grafana, built by the scan (only the worker knows `GRAFANA_URL`). */
   alertsUrl: z.url(),
 });

@@ -42,3 +42,20 @@ export function createRuleStatesAnswer(rules: readonly FixtureRuleState[]) {
     },
   };
 }
+
+/**
+ * `POST /api/ds/query` as Grafana answers an instant Loki count (GH-4): one frame with the time and the value column,
+ * or no frame when no record matched (`count` null).
+ */
+export function createLogCountAnswer(count: number | null, refId = "A") {
+  const frames =
+    count === null
+      ? []
+      : [
+          {
+            schema: { refId, fields: [{ name: "Time", type: "time" }, { name: "Value", type: "number" }] },
+            data: { values: [[1764633600000], [count]] },
+          },
+        ];
+  return { results: { [refId]: { status: 200, frames } } };
+}

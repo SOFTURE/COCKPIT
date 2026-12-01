@@ -7,7 +7,7 @@ import { FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { inboxEntryRows } from "./entry-rows.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { submitRepository } from "./submit-repository.ts";
-import { closeEntry, openEntry } from "./open-entry.ts";
+import { closeEntry, openEntry, sendAnswer } from "./open-entry.ts";
 
 // CT-4: the owner work the package-update routine records reaches the inbox, and a step is settled with "Done".
 // Shares the database with the other specs: it watches a repository no other spec uses and looks only at its rows.
@@ -71,7 +71,7 @@ test("a routine owner step offers Done and Done sends one cockpit issue that con
 
   await dialog.getByRole("button", { name: "Done" }).click();
   await expect(dialog).toContainText("Send Done to example-org/routine-app?");
-  await dialog.getByRole("button", { name: "Send answer" }).click();
+  await sendAnswer(dialog);
   await expect(dialog.getByRole("link", { name: "Done · issue #1" })).toBeVisible();
   await closeEntry(dialog);
   await page.reload();

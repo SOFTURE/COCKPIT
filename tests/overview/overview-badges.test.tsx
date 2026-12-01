@@ -30,6 +30,7 @@ function buildRow(overrides: Partial<OverviewRowData> = {}): OverviewRowData {
     qualityReview: { kind: "none" },
     doctor: { kind: "ok", url: "https://forge.example.test/runs/2" },
     health: { kind: "none" },
+    logErrors: { kind: "none" },
     wake: "on_its_own",
     drift: [],
     ...overrides,

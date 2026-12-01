@@ -6,6 +6,7 @@ import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { expectListEntryRows } from "./expect-list-entry-rows.ts";
 import { closeEntry, openEntry } from "./open-entry.ts";
+import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
 
 // Shares the database with the other specs: it watches a repository no other spec uses and looks only at its rows.
 test.describe.configure({ mode: "serial" });
@@ -115,15 +116,15 @@ test.describe("on a 390 px phone", () => {
       await expect(dialog.getByRole("button", { name: "Close" })).toBeInViewport();
       await expect(dialog.locator("[data-details-footer]").getByRole("button", { name: "Done" })).toBeInViewport();
     }
-    const closeBox = await dialog.getByRole("button", { name: "Close" }).boundingBox();
-    expect(closeBox?.width).toBeGreaterThanOrEqual(44);
+    await expectLayout([dialog.getByRole("button", { name: "Close" })], ([closeBox]) => {
+      expect(closeBox.width).toBeGreaterThanOrEqual(44);
+    });
     await closeEntry(dialog);
   });
 
   test("the inbox rows fit without horizontal scroll", async ({ page }) => {
     await signIn(page, "/inbox");
     await expect(page.getByRole("heading", { name: "Inbox", level: 1 })).toBeVisible();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
   });
 });

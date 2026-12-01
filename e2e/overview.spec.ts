@@ -8,6 +8,7 @@ import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { expectResultBadge } from "./expect-result-badge.ts";
 import { captureEvidence } from "./capture-evidence.ts";
+import { expectNoSidewaysScroll } from "./expect-layout.ts";
 
 // Shares the database with the other specs: it watches repositories no other spec uses and looks only at their rows.
 test.describe.configure({ mode: "serial" });
@@ -105,7 +106,6 @@ test.describe("on a 390 px phone", () => {
   test("the overview fits without horizontal scroll", async ({ page }) => {
     await signIn(page, "/projects");
     await expect(page.getByRole("heading", { name: "Projects", level: 1 })).toBeVisible();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
   });
 });

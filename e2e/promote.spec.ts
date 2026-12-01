@@ -7,6 +7,7 @@ import { expectFoldRowColumn } from "./expect-fold-row-column.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { submitRepository } from "./submit-repository.ts";
+import { expectNoSidewaysScroll } from "./expect-layout.ts";
 
 // Shares the database with the other specs: it watches a repository no other spec uses (later-app).
 test.describe.configure({ mode: "serial" });
@@ -108,7 +109,7 @@ test.describe("on a 390 px phone", () => {
     for (const link of await page.locator("[data-promoted]").all()) {
       await expectTouchTarget(link);
     }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await expectNoSidewaysScroll(page);
     await expectFoldRowColumn(page, itemRow(page, "LT-1"), { hasAction: true });
     await expectFoldRowColumn(page, itemRow(page, "LT-2"), { hasAction: true });
   });

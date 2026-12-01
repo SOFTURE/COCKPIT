@@ -16,7 +16,7 @@ const statesUrl = (folderUid: string) => `${GRAFANA}/api/prometheus/grafana/api/
 const STATES_URL = statesUrl("alpha-alerts");
 const NOT_FOUND: ScanAnswer = { status: 404, json: { message: "Not Found" } };
 const ALPHA_ALERTS_URL = `${GRAFANA}/alerting/list?search=${encodeURIComponent('namespace:"alpha-alerts alerts"')}`;
-const fileOrigin = (path = "ops/grafana/rules.json") => ({ source: { kind: "file", path }, folderTitle: "alpha-alerts alerts", alertsUrl: ALPHA_ALERTS_URL });
+const fileOrigin = (path = "ops/grafana/rules.json") => ({ source: { kind: "file", path }, folderTitle: "alpha-alerts alerts", folderUid: "alpha-alerts", alertsUrl: ALPHA_ALERTS_URL });
 const RULES = createRulesFile("alpha-alerts", [
   { uid: "alpha-silent", title: "Alpha app silent" },
   { uid: "alpha-errors", title: "Alpha app logs errors" },
@@ -159,7 +159,7 @@ describe("the observability adapter", () => {
       value: {
         kind: "unhealthy",
         firing: ["Alpha down"],
-        origin: { source: { kind: "name" }, folderTitle: "alpha-app alerts", alertsUrl: getAlertsUrl(GRAFANA, "alpha-app alerts") },
+        origin: { source: { kind: "name" }, folderTitle: "alpha-app alerts", folderUid: "alpha-app", alertsUrl: getAlertsUrl(GRAFANA, "alpha-app alerts") },
       },
     });
     expect(grafana.calls).toHaveLength(1);
@@ -251,7 +251,7 @@ describe("the observability adapter with a folder set by hand", () => {
       value: {
         kind: "unhealthy",
         firing: ["Omega down"],
-        origin: { source: { kind: "set", folderUid: "omega-alerts" }, folderTitle: "omega-alerts alerts", alertsUrl: getAlertsUrl(GRAFANA, "omega-alerts alerts") },
+        origin: { source: { kind: "set", folderUid: "omega-alerts" }, folderTitle: "omega-alerts alerts", folderUid: "omega-alerts", alertsUrl: getAlertsUrl(GRAFANA, "omega-alerts alerts") },
       },
     });
     expect(forge.calls).toHaveLength(0);

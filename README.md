@@ -112,6 +112,15 @@ without rules shows "Health unknown" with the reason. The project's Production t
 account token with the Viewer role: it reads alert rules and queries data sources, and writes nothing. Unset, no
 project shows health.
 
+**Log errors (optional).** With `GRAFANA_LOGS_DATASOURCE_UID` also set (the UID of the Loki data source the projects
+log to), the scan counts, for each project whose health found a folder, the log records with severity ERROR or FATAL
+of the last 24 hours whose `service_namespace` is that folder's UID, with one instant query through
+`POST /api/ds/query` and the same token:
+`sum(count_over_time({service_namespace="<folder uid>"} | severity_text=~"(?i)error|fatal" [24h]))`. The Production
+tab shows the count in a "Log errors (24 h)" row with a link to the records in Grafana Explore, and the MCP project
+answer carries it as `logErrors`. The count never makes a project broken: the projects' own alert rules stay the one
+health signal. A query that fails shows "Unknown" with the reason; the scan goes on. Unset, nothing is read or shown.
+
 **COCKPIT's own telemetry (optional).** With `OTEL_EXPORTER_OTLP_ENDPOINT` (and the gateway's credential in
 `OTEL_EXPORTER_OTLP_HEADERS`) set, the app (`cockpit`), the worker (`cockpit-worker`) and the migrations
 (`cockpit-migrate`) export logs, traces and metrics through `@softure-ai/observability`, in the namespace `cockpit`
@@ -176,6 +185,7 @@ pull request, so a release fails only on what needs the server.
 | `MCP_ALLOW_WRITES`, `MCP_DIAGNOSTICS` | optional variables for MCP: `0` turns answering off, `1` turns request logs on | the operator |
 | `GRAFANA_URL` | optional variable: the Grafana the scan reads health from | the operator |
 | `GRAFANA_TOKEN` | optional secret: a Grafana service account token with the Viewer role (reads alert rules, queries data sources) | the operator |
+| `GRAFANA_LOGS_DATASOURCE_UID` | optional variable: the Loki data source the scan counts each project's log errors in | the operator |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | optional variable (or secret): the OTLP/HTTP endpoint COCKPIT exports its own telemetry to | the operator |
 | `OTEL_EXPORTER_OTLP_HEADERS` | optional secret: `Authorization=Basic%20<base64 of instance-id:token>` for that endpoint | the operator |
 

@@ -246,6 +246,19 @@ export const pl: AppMessages = {
     sourceSet: "Folder {folder}, ustawiony ręcznie",
     alertsLink: "Alerty w Grafanie",
   },
+  logErrors: {
+    label: "Błędy w logach (24 h)",
+    countHint: "Wpisy logów ERROR lub FATAL z ostatnich 24 godzin: {count}.",
+    unknown: "Nieznane",
+    unknownReasons: {
+      logs_refused: "System obserwowalności odrzucił token COCKPIT (GRAFANA_TOKEN).",
+      logs_unavailable: "System obserwowalności nie odpowiedział.",
+      logs_query_failed: "System obserwowalności odrzucił zapytanie: sprawdź GRAFANA_LOGS_DATASOURCE_UID.",
+      logs_invalid_answer: "System obserwowalności odpowiedział czymś, co nie jest wynikiem zapytania.",
+      other: "Jego źródło logów zawiodło.",
+    },
+    exploreLink: "Pokaż w Grafanie",
+  },
   wake: {
     label: "Budzenie",
     states: {
@@ -654,7 +667,7 @@ export const pl: AppMessages = {
       getOverview: {
         title: "Przegląd",
         description:
-          "Każdy obserwowany projekt pogrupowany według stanu (zepsute, czeka na Ciebie, utknęło, w ruchu, bezczynne) z postępem roadmapy, roadmapami w kolejce, otwartymi zmianami, wpisami czekającymi i bez odpowiedzi, ostatnim wydaniem, CI, przeglądem jakości, doctorem i zdrowiem (brak, zdrowy z liczbą reguł, niezdrowy z tytułami odpalonych alertów albo nieznany z powodem), tak jak pokazuje je ekran przeglądu.",
+          "Każdy obserwowany projekt pogrupowany według stanu (zepsute, czeka na Ciebie, utknęło, w ruchu, bezczynne) z postępem roadmapy, roadmapami w kolejce, otwartymi zmianami, wpisami czekającymi i bez odpowiedzi, ostatnim wydaniem, CI, przeglądem jakości, doctorem i zdrowiem (brak, zdrowy z liczbą reguł, niezdrowy z tytułami odpalonych alertów albo nieznany z powodem) i błędami w logach z 24 h, tak jak pokazuje je ekran przeglądu.",
         example: "Które z moich projektów są teraz zepsute?",
       },
       getInbox: {
@@ -666,7 +679,7 @@ export const pl: AppMessages = {
       getProject: {
         title: "Szczegóły projektu",
         description:
-          "Szczegóły jednego obserwowanego projektu: jego wiersz przeglądu (stan, liczby i zdrowie z tytułami odpalonych alertów) i jego wpisy ze skrzynki. `project` to repozytorium jako `owner/name`.",
+          "Szczegóły jednego obserwowanego projektu: jego wiersz przeglądu (stan, liczby, zdrowie z tytułami odpalonych alertów i błędy w logach z ostatnich 24 godzin) i jego wpisy ze skrzynki. `project` to repozytorium jako `owner/name`.",
         example: "Jak stoi example-org/billing?",
         projectInput: "Obserwowane repozytorium jako owner/name, na przykład example-org/billing.",
       },

@@ -8,7 +8,8 @@ import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { expectListEntryRows } from "./expect-list-entry-rows.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
-import { closeEntry, openEntry } from "./open-entry.ts";
+import { closeEntry, openEntry, sendAnswer } from "./open-entry.ts";
+import { expectNoSidewaysScroll } from "./expect-layout.ts";
 
 // Teammates (FR-16). Shares the database with the other specs: it watches a repository no other spec uses, invites an
 // address no other spec uses, and is the only spec that signs in as the teammate (and removes them at the end).
@@ -121,7 +122,7 @@ test("a teammate sees the same projects, answers an entry, and the issue and the
   const row = entryRow(teammate);
   const dialog = await openEntry(row);
   await dialog.getByRole("group", { name: "Your answer" }).getByRole("button", { name: "Yes" }).click();
-  await dialog.getByRole("button", { name: "Send answer" }).click();
+  await sendAnswer(dialog);
   await expect(dialog.getByRole("link", { name: "Yes · issue #1" })).toBeVisible();
   await closeEntry(dialog);
   await expect(row).toContainText(`by ${TEAMMATE_EMAIL}`);
@@ -187,7 +188,6 @@ test.describe("on a 390 px phone", () => {
   test("the team screen fits without horizontal scroll", async ({ page }) => {
     await signInAs(page, "/settings/team", OWNER_EMAIL, OWNER_PASSWORD);
     await expect(page.getByRole("heading", { name: "Team", level: 1 })).toBeVisible();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
   });
 });

@@ -4,6 +4,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "@softure-ai/testing/playwright";
 import { TOUCH_TARGET_PX } from "./expect-touch-target.ts";
+import { expectNoSidewaysScroll } from "./expect-layout.ts";
 
 const WIDTHS = [
   { width: 1280, height: 900 },
@@ -46,8 +47,7 @@ export async function expectFoldListRow(page: Page, row: Locator, { name, href }
       } else {
         expect(statusBox.y).toBeGreaterThanOrEqual(summaryBox.y + summaryBox.height - TOLERANCE);
         expect(eyeBox.height).toBeGreaterThanOrEqual(TOUCH_TARGET_PX);
-        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-        expect(overflow).toBeLessThanOrEqual(0);
+        await expectNoSidewaysScroll(page);
       }
     }).toPass();
   }
@@ -64,12 +64,17 @@ export async function expectFoldListRow(page: Page, row: Locator, { name, href }
   await expect(table).toBeHidden();
 }
 
-/** Opens the row so its details table is visible. */
+/**
+ * Opens the row so its details table is visible. A click before hydration, or a refresh that re-renders the row
+ * closed, leaves it folded: the row is opened again until its table shows, never toggled shut by a second click.
+ */
 export async function openFoldListRow(row: Locator): Promise<Locator> {
   const table = row.locator("[data-slot=detail-table]");
-  if (!(await table.isVisible())) {
-    await row.locator("[data-row-badges]").click();
-  }
-  await expect(table).toBeVisible();
+  await expect(async () => {
+    if (!(await table.isVisible())) {
+      await row.locator("[data-row-badges]").click();
+    }
+    await expect(table).toBeVisible({ timeout: 5_000 });
+  }).toPass();
   return table;
 }

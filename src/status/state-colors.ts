@@ -34,6 +34,11 @@ export function getHealthTone(kind: "healthy" | "unhealthy" | "unknown"): Tone {
   return kind === "unhealthy" ? "danger" : "muted";
 }
 
+/** The tone of a project's log error count (GH-4): danger above zero; zero and unknown stay quiet. */
+export function getLogErrorsTone(count: number | null): Tone {
+  return count !== null && count > 0 ? "danger" : "muted";
+}
+
 /** The tone of a package's locked version against the newest on npm. */
 export function getPackageVersionTone(state: "current" | "behind"): Tone {
   return state === "current" ? "success" : "warning";

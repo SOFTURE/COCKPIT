@@ -5,6 +5,8 @@ import { expectStateInRightColumn } from "./expect-row-state.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { expectListEntryRows } from "./expect-list-entry-rows.ts";
+import { expectNoSidewaysScroll } from "./expect-layout.ts";
+import { expectTouchTarget } from "./expect-touch-target.ts";
 
 // Shares the database with the other specs: it watches repositories no other spec uses and looks only at their pages.
 test.describe.configure({ mode: "serial" });
@@ -128,14 +130,12 @@ test.describe("on a 390 px phone", () => {
     await signIn(page, FULL);
     await expect(page.getByRole("heading", { name: "example-org/history-full-app", level: 1 })).toBeVisible();
     for (const tab of await tabs(page).getByRole("link").all()) {
-      const box = await tab.boundingBox();
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+      await expectTouchTarget(tab);
     }
     for (const key of ["ci", "quality-review", "merges", "releases", "doctor"]) {
       await page.goto(`${FULL}?tab=${key}`);
       await expect(page.locator(`[data-tab-panel="${key}"]`)).toBeVisible();
-      const overflow = await page.evaluate(() => document.body.scrollWidth - document.documentElement.clientWidth);
-      expect(overflow, `tab ${key}`).toBeLessThanOrEqual(0);
+      await expectNoSidewaysScroll(page);
     }
   });
 });

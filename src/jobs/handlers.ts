@@ -6,7 +6,7 @@ import { mcpAccessJobHandlers } from "@softure-ai/mcp-access/jobs";
 import { securityJobHandlers } from "@softure-ai/security/jobs";
 import { createDeployAdapter } from "../adapters/deploy/deploy-adapter.ts";
 import { createPackagesAdapter } from "../adapters/packages/packages-adapter.ts";
-import { createObservabilityAdapter, getGrafanaSource } from "../adapters/observability/observability-adapter.ts";
+import { createGrafanaAdapters } from "../adapters/log-errors/logs-adapter.ts";
 import { createDigestHandler } from "../digest/digest-handler.ts";
 import { DIGEST_QUEUE } from "../digest/digest-queue.ts";
 import { getDigestSettings } from "../digest/digest-settings.ts";
@@ -26,7 +26,8 @@ export const handlers: JobHandlers = {
   ...mcpAccessJobHandlers,
   [SCAN_QUEUE]: createScanHandler(
     () => getForgeClient(),
-    () => [createObservabilityAdapter(getGrafanaSource(process.env)), createDeployAdapter(), createPackagesAdapter(process.env)],
+    // Health, then the log errors of the folder the health read resolved (GH-4): the order is load-bearing.
+    () => [...createGrafanaAdapters(process.env), createDeployAdapter(), createPackagesAdapter(process.env)],
   ),
   [FIRE_QUEUE]: createFireHandler(() => getWakeDependencies()),
   [SCHEDULED_TASK_QUEUE]: createScheduledTaskHandler(() => getScheduledRunDependencies()),
