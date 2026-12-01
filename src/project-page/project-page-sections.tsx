@@ -12,6 +12,7 @@ import { isDeferredRow } from "../inbox/build-inbox.ts";
 import { InboxRow, type RowWakeProps } from "../inbox/inbox-row.tsx";
 import { groupStatus, type StatusGroup } from "../roadmap/build-roadmap-view.ts";
 import { InlineMarkdown } from "../shell/inline-markdown.tsx";
+import { ItemIdColumns } from "../shell/item-id-columns.tsx";
 import { SectionCard } from "../shell/section-card.tsx";
 import type { ReadFailureDetail } from "../../modules/projects/reads.ts";
 import type { ProjectPage, ProjectPageChange, ProjectPageFailure, ProjectPageItem, ProjectPageQueued, ProjectPageRoadmap } from "./build-project-page.ts";
@@ -44,15 +45,6 @@ const STATUS_ICONS: Readonly<Record<StatusGroup, LucideIcon>> = {
   ready: Circle,
   other: CircleDashed,
 };
-
-/** A roadmap item's ID (`LT-1`) as a grey tag, the same on the project page and the roadmap view. */
-export function ItemIdBadge({ id }: { readonly id: string }) {
-  return (
-    <Badge variant="tag" color="gray" className="font-mono tabular-nums" data-item-id>
-      {id}
-    </Badge>
-  );
-}
 
 /** A roadmap status as a short coloured word with its icon (Notion-style), the same on the project page and the roadmap view. */
 export function StatusPill({ group, children, title, isCount = false }: { readonly group: StatusGroup; readonly children: string; readonly title?: string; readonly isCount?: boolean }) {
@@ -178,9 +170,22 @@ function RoadmapItemRow({ item, copy, statusCopy }: { readonly item: ProjectPage
     <ListItem>
       <ListEntry
         title={
-          <span className="inline-flex min-w-0 items-start gap-2 font-normal">
-            <ItemIdBadge id={item.id} />
-            <span className="min-w-0 break-words">{item.outcome === null ? null : <InlineMarkdown text={item.outcome} />}</span>
+          // The ID in its own column; the detail line starts where the outcome's text starts, never under the ID.
+          <span className="block font-normal">
+            <ItemIdColumns id={item.id} title={item.outcome === null ? null : <InlineMarkdown text={item.outcome} />}>
+              {hasDetails ? (
+                <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-small text-muted-foreground" data-item-details>
+                  {item.detail === null ? null : <span className="min-w-0 break-words">{item.detail}</span>}
+                  {item.since === null ? null : <span>{fillMessage(copy.since, { date: item.since })}</span>}
+                  {item.link === null ? null : (
+                    <ExternalAnchor href={item.link}>
+                      <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
+                      {copy.openChange}
+                    </ExternalAnchor>
+                  )}
+                </span>
+              ) : null}
+            </ItemIdColumns>
           </span>
         }
         data-item={item.id}
@@ -188,20 +193,6 @@ function RoadmapItemRow({ item, copy, statusCopy }: { readonly item: ProjectPage
           <StatusPill group={groupStatus(item.status)} title={copy.stage}>
             {item.stage === item.status ? describeStatus(statusCopy, item.status) : item.stage}
           </StatusPill>
-        }
-        details={
-          hasDetails ? (
-            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-small text-muted-foreground">
-              {item.detail === null ? null : <span className="min-w-0 break-words">{item.detail}</span>}
-              {item.since === null ? null : <span>{fillMessage(copy.since, { date: item.since })}</span>}
-              {item.link === null ? null : (
-                <ExternalAnchor href={item.link}>
-                  <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
-                  {copy.openChange}
-                </ExternalAnchor>
-              )}
-            </div>
-          ) : undefined
         }
       />
     </ListItem>

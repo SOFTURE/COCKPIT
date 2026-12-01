@@ -6,8 +6,9 @@ import { Alert, AlertDescription, AlertTitle, Badge, DetailTable, FoldRow, Statu
 import { CircleCheck, Circle, Hand, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { fillMessage, type AppMessages } from "../../messages/index.ts";
-import { describeStatus, ItemIdBadge, RoadmapProgress, StatusPill } from "../project-page/project-page-sections.tsx";
+import { describeStatus, RoadmapProgress, StatusPill } from "../project-page/project-page-sections.tsx";
 import { InlineMarkdown } from "../shell/inline-markdown.tsx";
+import { ItemIdColumns } from "../shell/item-id-columns.tsx";
 import { SectionCard } from "../shell/section-card.tsx";
 import type { RoadmapView, RoadmapViewItem, StatusGroup } from "./build-roadmap-view.ts";
 import { describeMode, describeOrder } from "./describe-order.ts";
@@ -147,27 +148,21 @@ function ItemRow({ item, copy, known, action }: { readonly item: RoadmapViewItem
         }
         actions={hasAction ? action : undefined}
         summary={
-          // The ID column and the content column (title, status detail, outcome), the same in every row.
-          <span className="grid w-full grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1">
-            <span className="flex h-6 w-16 items-center">
-              <ItemIdBadge id={item.id} />
-            </span>
-            <span className="min-w-0 break-words text-ui-medium leading-6">
-              <InlineMarkdown text={item.title ?? item.outcome ?? item.id} />
-            </span>
+          // The ID column and the content column (title, status detail, outcome), the same in every ID-led row.
+          <ItemIdColumns id={item.id} title={<span className="text-ui-medium"><InlineMarkdown text={item.title ?? item.outcome ?? item.id} /></span>}>
             {item.statusDetail === null ? null : (
-              <span className="col-start-2 min-w-0 break-words text-small" data-status-detail>
+              <span className="min-w-0 break-words text-small" data-status-detail>
                 {prefix === undefined ? null : <span className="text-muted-foreground">{`${prefix}: `}</span>}
                 <InlineMarkdown text={item.statusDetail} />
               </span>
             )}
             {item.title === null || item.outcome === null ? null : (
               // Two lines while closed; the whole outcome once the row is open.
-              <span className="col-start-2 line-clamp-2 min-w-0 break-words text-small text-muted-foreground group-open/fold-row:line-clamp-none" data-outcome>
+              <span className="line-clamp-2 min-w-0 break-words text-small text-muted-foreground group-open/fold-row:line-clamp-none" data-outcome>
                 <InlineMarkdown text={item.outcome} />
               </span>
             )}
-          </span>
+          </ItemIdColumns>
         }
         detailsLabel={fillMessage(copy.itemDetailsLabel, { id: item.id })}
         details={[

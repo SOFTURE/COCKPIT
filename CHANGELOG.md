@@ -278,6 +278,9 @@ The terminal: COCKPIT's views from a shell, installable from npm.
 - **Release:** the command is packed as the standalone npm package `@softure-ai/cockpit` (one bundled file, no
   dependencies, Node 22); CI runs a publish dry run that installs the packed tarball and runs it; the manual
   `publish-cli` workflow publishes it, on the owner's word only (CMP-18).
+- **Lines under a roadmap item line up with its text:** on a project's active roadmap the line with the item's
+  detail, its date and "Open the change" starts where the item's text starts, no longer under its ID tag. The project
+  page and the roadmap view share one ID-column layout for every row led by an item's ID.
 
 ## 0.6.0 (unreleased)
 
