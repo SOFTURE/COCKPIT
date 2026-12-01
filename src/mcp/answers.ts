@@ -6,7 +6,7 @@ import { err, ok, type Result } from "@softure-ai/core";
 
 export type ProjectLookupError = "mcp.project_invalid" | "mcp.project_unknown";
 
-/** One overview row, with the read time as ISO text. */
+/** One overview row, with the read time as ISO text and the health the panel shows (FR-17). */
 export function toProjectAnswer(row: OverviewRow) {
   return {
     project: row.fullName,
@@ -18,6 +18,7 @@ export function toProjectAnswer(row: OverviewRow) {
     ci: row.ci,
     qualityReview: row.qualityReview,
     doctor: row.doctor,
+    health: row.health,
   };
 }
 
