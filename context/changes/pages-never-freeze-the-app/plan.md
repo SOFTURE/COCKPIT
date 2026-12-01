@@ -39,14 +39,14 @@ first approach, a promise streamed into the page, held navigation until the stre
 ### Phase 1: Shared streamed pattern, Actions on it
 
 #### Automated
-- [ ] 1.1 Read cache tests (fresh, stale-while-revalidate, shared read, failure keeps last good) red then green
-- [ ] 1.2 Client read tests (loaded, refused, wrong shape, lost connection) and route schema round trips
-- [ ] 1.3 Actions and Settings read their slow lists from routes; no read server action; gates green
+- [x] 1.1 Read cache tests (fresh, stale-while-revalidate, shared read, failure keeps last good) green, written with the cache (5/5) — 54331b1
+- [x] 1.2 Client read tests (loaded, refused, wrong shape, lost connection) and route schema round trips — 54331b1
+- [x] 1.3 Actions and Settings read their slow lists from routes; no read server action; gates green — 54331b1
 
 ### Phase 2: Every screen streams; guard
 
 #### Automated
-- [ ] 2.1 Each list screen's `loading.tsx` renders the shared page skeleton with a status label
-- [ ] 2.2 Guard test: no `actions.ts` exports a read
-- [ ] 2.3 e2e slow-workflow-list: page and sidebar respond before the list arrives, the list fills in after
-- [ ] 2.4 Gates green; pull request CI green
+- [x] 2.1 Each list screen's `loading.tsx` renders the shared page skeleton with a status label; a test keeps one on every screen that never answers 404 and none above a 404 screen — 54331b1
+- [x] 2.2 Guard test: no server action file exports a read — 54331b1
+- [x] 2.3 e2e slow-workflow-list: the Inbox opens from the sidebar ~0.5 s after Actions loads while the forge holds the list 9 s, the list fills in after; full local e2e 144/144 — 54331b1
+- [ ] 2.4 Gates green (typecheck, lint with language scan, test 1298/1298); pull request CI green
