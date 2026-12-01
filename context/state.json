@@ -4,33 +4,20 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-01T22:21:22Z",
+  "updated_at": "2026-12-01T23:00:38Z",
   "active_roadmap": {
     "slug": "grafana-health",
     "title": "Roadmap grafana-health: every watched project shows its health from Grafana",
     "status": "ready",
     "version": "1",
     "path": "context/foundation/roadmap.md",
-    "done": 2,
+    "done": 3,
     "total": 4,
     "items": [
       {
         "id": "GH-2",
         "change_id": "health-folder-set-per-project",
         "outcome": "an admin sets, changes or turns off the Grafana folder a project's health is read from, on the project's Settings",
-        "status": "ready",
-        "stage": null,
-        "since": null,
-        "detail": null,
-        "prerequisites": [
-          "GH-1"
-        ],
-        "mode": "autonomous"
-      },
-      {
-        "id": "GH-4",
-        "change_id": "project-errors-from-logs",
-        "outcome": "the project page and the MCP project answer show how many ERROR/FATAL log records the project wrote in the last 24 hours, with a link to them in Grafana",
         "status": "ready",
         "stage": null,
         "since": null,
@@ -62,14 +49,6 @@
       "roadmap_item": "GH-2",
       "updated": "2026-12-01",
       "stage": "ready"
-    },
-    {
-      "change_id": "project-errors-from-logs",
-      "title": "Errors from the project's logs",
-      "status": "new",
-      "roadmap_item": "GH-4",
-      "updated": "2026-12-01",
-      "stage": "ready"
     }
   ],
   "owner_queue": [
@@ -79,7 +58,7 @@
       "source": "context/foundation/roadmap.md#At a glance",
       "item": null,
       "since": "2026-12-01",
-      "text": "release: GH-1, GH-3 merged and waiting for a release"
+      "text": "release: GH-1, GH-3, GH-4 merged and waiting for a release"
     },
     {
       "id": "oq-35b197cd6b",

@@ -68,7 +68,7 @@ export async function readHealth({ client, project, grafana }: ReadHealthOptions
     return isByName ? { status: "absent" } : unknown("rules_not_applied");
   }
   const folderTitle = own.find((rule) => rule.folderTitle !== null)?.folderTitle ?? folder.fileTitle ?? folder.folderUid;
-  const origin = { source: folder.source, folderTitle, alertsUrl: getAlertsUrl(grafana.url, folderTitle) };
+  const origin = { source: folder.source, folderTitle, folderUid: folder.folderUid, alertsUrl: getAlertsUrl(grafana.url, folderTitle) };
   const firing = own.filter((rule) => FIRING_STATES.has(rule.state.toLowerCase())).map((rule) => rule.title);
   return {
     status: "value",

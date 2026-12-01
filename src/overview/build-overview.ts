@@ -7,6 +7,7 @@ import type { StoredAdapterRead } from "../../modules/adapters/reads.ts";
 import type { StoredForgeFacts } from "../../modules/overview/facts.ts";
 import type { ProjectRead, ReadStatus } from "../../modules/projects/reads.ts";
 import { getHealthView, type HealthView } from "../adapters/observability/health-view.ts";
+import { getLogErrorsView, type LogErrorsView } from "../adapters/log-errors/log-errors-view.ts";
 import type { StoredRoutine } from "../../modules/projects/routines.ts";
 import { getProjectWake, type ProjectWake } from "../routines/wake-view.ts";
 import type { DoctorResult } from "../doctor/read-doctor.ts";
@@ -60,6 +61,8 @@ export interface OverviewRow {
   readonly doctor: OverviewDoctor;
   /** Health from the project's observability backend (FR-17); `none` when it has no such source. */
   readonly health: HealthView;
+  /** The project's log errors of the last 24 hours (GH-4); shown and answered, never a health signal. */
+  readonly logErrors: LogErrorsView;
   /** Whether COCKPIT wakes the project on its own (CT-10), from the project's routines and their last calls. */
   readonly wake: ProjectWake;
   /** The context's drift against the forge (CT-3); empty when the context is settled. */
@@ -227,6 +230,7 @@ function buildRow(input: BuildOverviewInput, project: OverviewProject, read: Pro
     qualityReview: toRun(facts, facts?.qualityReviewRun),
     doctor,
     health,
+    logErrors: getLogErrorsView(input.adapterReads ?? [], project.key),
     wake: getProjectWake(input.routines ?? [], project.key),
     drift: findContextDrift({ state: read?.state, release: facts?.release }),
   };

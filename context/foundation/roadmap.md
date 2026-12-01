@@ -25,7 +25,7 @@ updated: 2026-12-01
 | **GH-1** | `health-finds-grafana-folder-by-name` | every watched project whose alert rules live in Grafana shows its health, wherever its repository keeps the rules file or without one | — | autonomous | done_code (2026-12-01; waiting: release) |
 | **GH-2** | `health-folder-set-per-project` | an admin sets, changes or turns off the Grafana folder a project's health is read from, on the project's Settings | GH-1 | autonomous | ready |
 | **GH-3** | `health-in-mcp-answers` | the MCP overview and project answers carry each project's health as the panel shows it | — | autonomous | done_code (2026-12-01; waiting: release) |
-| **GH-4** | `project-errors-from-logs` | the project page and the MCP project answer show how many ERROR/FATAL log records the project wrote in the last 24 hours, with a link to them in Grafana | GH-1 | autonomous | ready |
+| **GH-4** | `project-errors-from-logs` | the project page and the MCP project answer show how many ERROR/FATAL log records the project wrote in the last 24 hours, with a link to them in Grafana | GH-1 | autonomous | done_code (2026-12-01; waiting: release) |
 
 ## Order
 
@@ -205,7 +205,7 @@ incidents or on-call state; a per-project dashboard embed.
 
 ### GH-4: Errors from the project's logs
 - **Change ID:** `project-errors-from-logs`
-- **Status:** ready
+- **Status:** done_code (2026-12-01; waiting: release)
 - **Outcome:** with the optional variable `GRAFANA_LOGS_DATASOURCE_UID` set, the scan asks Grafana once per project
   (through `POST /api/ds/query` with the same token) for the number of log records with severity ERROR or FATAL in the
   last 24 hours whose `service_namespace` is the project's key (the folder UID GH-1 resolved, or GH-2's setting), and
@@ -239,7 +239,7 @@ incidents or on-call state; a per-project dashboard embed.
 - **Baseline:** today COCKPIT shows no error signal from a project's logs; after: a 24-hour count per project with a
   link to the records.
 - **PRD refs:** FR-17, NFR-2, NFR-6 (F-1)
-- **Input:** context/changes/project-errors-from-logs/change.md
+- **Input:** context/archive/2026-12-01-project-errors-from-logs/change.md
 
 ## Owner decisions and checks
 
@@ -260,6 +260,7 @@ incidents or on-call state; a per-project dashboard embed.
 ## Done
 
 - **GH-1** `health-finds-grafana-folder-by-name`: every watched project whose alert rules live in Grafana shows its health, found by rules file or repository name; archived in `archive/2026-12-01-health-finds-grafana-folder-by-name/`
+- **GH-4** `project-errors-from-logs`: the Production tab and the MCP answers show each project's ERROR/FATAL log records of the last 24 hours with a link to Grafana Explore; archived in `archive/2026-12-01-project-errors-from-logs/`
 
 ## Decisions (auto)
 

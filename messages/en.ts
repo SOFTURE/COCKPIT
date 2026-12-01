@@ -243,6 +243,19 @@ export const en = {
     sourceName: "Folder {folder}, found by the repository name",
     alertsLink: "Alerts in Grafana",
   },
+  logErrors: {
+    label: "Log errors (24 h)",
+    countHint: "{count} ERROR or FATAL log records in the last 24 hours.",
+    unknown: "Unknown",
+    unknownReasons: {
+      logs_refused: "The observability backend refused COCKPIT's token (GRAFANA_TOKEN).",
+      logs_unavailable: "The observability backend did not answer.",
+      logs_query_failed: "The observability backend rejected the query: check GRAFANA_LOGS_DATASOURCE_UID.",
+      logs_invalid_answer: "The observability backend answered something that is not a query result.",
+      other: "Its logs source failed.",
+    },
+    exploreLink: "Show in Grafana",
+  },
   wake: {
     label: "Wake-up",
     states: {
@@ -651,7 +664,7 @@ export const en = {
       getOverview: {
         title: "Overview",
         description:
-          "Every watched project grouped by status (broken, waiting for you, stalled, moving, idle) with its roadmap progress, queued roadmaps, open changes, waiting and unanswered entries, last release, CI, quality review, doctor and health (none, healthy with its rule count, unhealthy with the firing alert titles, or unknown with the reason), as the overview screen shows them.",
+          "Every watched project grouped by status (broken, waiting for you, stalled, moving, idle) with its roadmap progress, queued roadmaps, open changes, waiting and unanswered entries, last release, CI, quality review, doctor and health (none, healthy with its rule count, unhealthy with the firing alert titles, or unknown with the reason) and log errors of the last 24 hours, as the overview screen shows them.",
         example: "Which of my projects are broken right now?",
       },
       getInbox: {
@@ -663,7 +676,7 @@ export const en = {
       getProject: {
         title: "Project detail",
         description:
-          "One watched project's detail: its overview row (status, numbers and health with any firing alert titles) and its inbox entries. `project` is the repository as `owner/name`.",
+          "One watched project's detail: its overview row (status, numbers, health with any firing alert titles and log errors of the last 24 hours) and its inbox entries. `project` is the repository as `owner/name`.",
         example: "How does example-org/billing stand?",
         projectInput: "The watched repository as owner/name, for example example-org/billing.",
       },

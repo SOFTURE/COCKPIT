@@ -53,7 +53,7 @@ const MCP_VARIABLE_NAMES = ["MCP_ALLOW_WRITES", "MCP_DIAGNOSTICS"];
 
 /** The observability adapter's settings (FR-16): optional, read by the worker's scan only; unset, health stays off. */
 const OBSERVABILITY_SECRET_NAMES = ["GRAFANA_TOKEN"];
-const OBSERVABILITY_VARIABLE_NAMES = ["GRAFANA_URL"];
+const OBSERVABILITY_VARIABLE_NAMES = ["GRAFANA_URL", "GRAFANA_LOGS_DATASOURCE_UID"];
 
 /** Telemetry export (@softure-ai/observability): the gateway's Authorization header is an optional secret; the endpoint
  * an optional variable, also passed as an optional secret so an endpoint stored as a secret still reaches the stack;
