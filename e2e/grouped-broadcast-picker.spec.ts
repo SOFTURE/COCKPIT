@@ -6,6 +6,8 @@ import { expectTouchTarget } from "./expect-touch-target.ts";
 import { FAKE_FORGE_PORT, GROUPED_PICKER_REPOSITORIES, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
+import { expectNoSidewaysScroll } from "./expect-layout.ts";
+import { submitGroup } from "./submit-group.ts";
 
 // The Broadcast project picker in the owner's project groups (CT-34): one fieldset per group in name order, No group
 // last, each with a checkbox that picks or clears that group only (mixed when part of it is picked); Pick all and
@@ -27,12 +29,8 @@ async function signIn(page: Page, path: string) {
 }
 
 async function addGroup(page: Page, name: string, owner: string) {
+  await submitGroup(page, name, owner);
   const form = page.getByRole("region", { name: "Project groups" }).getByRole("form", { name: "Project groups" });
-  const nameField = form.getByRole("textbox", { name: "Name", exact: true });
-  await waitForHydration(nameField);
-  await nameField.fill(name);
-  await form.getByRole("textbox", { name: "New projects from", exact: true }).fill(owner);
-  await form.getByRole("button", { name: "Add" }).click();
   await expect(form.locator("[data-group-result]")).toContainText(`The group ${name} was added.`);
 }
 
@@ -59,6 +57,19 @@ function groupNames(page: Page): Promise<string[]> {
   return picker(page)
     .locator("fieldset[data-group]")
     .evaluateAll((sets) => sets.map((set) => document.getElementById(set.getAttribute("aria-labelledby") ?? "")?.textContent ?? ""));
+}
+
+/**
+ * Rowan before Willow, No group last. `evaluateAll` does not wait, so right after a navigation it can read the picker
+ * before its groups render: the check runs until it passes.
+ */
+async function expectGroupOrder(page: Page) {
+  await expect(async () => {
+    const names = await groupNames(page);
+    expect(names.indexOf(ROWAN)).toBeGreaterThanOrEqual(0);
+    expect(names.indexOf(ROWAN)).toBeLessThan(names.indexOf(WILLOW));
+    expect(names.at(-1)).toBe("No group");
+  }).toPass();
 }
 
 async function createdIssues(request: APIRequestContext, fullName: string) {
@@ -88,10 +99,7 @@ test("the picker shows one fieldset per group, and a group's checkbox picks or c
   await captureEvidence(page, { name: "01-picker-all", target: pickerTarget });
 
   // Groups in name order, No group last, each with its own projects under it.
-  const names = await groupNames(page);
-  expect(names.indexOf(ROWAN)).toBeGreaterThanOrEqual(0);
-  expect(names.indexOf(ROWAN)).toBeLessThan(names.indexOf(WILLOW));
-  expect(names.at(-1)).toBe("No group");
+  await expectGroupOrder(page);
   await expect(groupSet(page, ROWAN).getByRole("listitem")).toHaveText([ROWAN_APP, ROWAN_DOCS]);
   await expect(groupSet(page, WILLOW).getByRole("listitem")).toHaveText([WILLOW_APP]);
   await expect(groupSet(page, "No group").getByRole("checkbox", { name: LOOSE_APP, exact: true })).toHaveCount(1);
@@ -153,9 +161,7 @@ test.describe("on a 390 px phone", () => {
   test("the groups stack with 44 px rows, a group's box still picks its group, and nothing scrolls sideways", async ({ page }) => {
     await signIn(page, "/broadcast");
     await waitForHydration(groupBox(page, ROWAN));
-    const names = await groupNames(page);
-    expect(names.indexOf(ROWAN)).toBeLessThan(names.indexOf(WILLOW));
-    expect(names.at(-1)).toBe("No group");
+    await expectGroupOrder(page);
     await expectTouchTarget(groupSet(page, ROWAN).locator("legend > span").first());
     for (const row of await groupSet(page, ROWAN).getByRole("listitem").all()) {
       await expectTouchTarget(row);
@@ -167,7 +173,6 @@ test.describe("on a 390 px phone", () => {
     await groupBox(page, WILLOW).tap();
     await expect(projectBox(page, WILLOW_APP)).toBeChecked();
 
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
   });
 });

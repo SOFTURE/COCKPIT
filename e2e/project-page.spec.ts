@@ -11,7 +11,8 @@ import { holdScanRefresh } from "./hold-scan-refresh.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { expectListEntryRows } from "./expect-list-entry-rows.ts";
-import { closeEntry, openEntry } from "./open-entry.ts";
+import { closeEntry, openEntry, sendAnswer } from "./open-entry.ts";
+import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
 
 // Shares the database with the other specs: it watches repositories no other spec uses and looks only at their pages.
 test.describe.configure({ mode: "serial" });
@@ -76,21 +77,13 @@ async function expectTab(page: Page, key: string, label: string, count: number |
  */
 async function expectOneRowInset(row: Locator) {
   const summary = row.locator('[data-slot="fold-row-summary"]');
-  const [box, foldRow, bar, details, barPadding] = await Promise.all([
-    row.boundingBox(),
-    row.locator('[data-slot="fold-row-with-actions"]').boundingBox(),
-    summary.boundingBox(),
-    row.getByRole("table").boundingBox(),
-    summary.evaluate((element) => getComputedStyle(element).paddingLeft),
-  ]);
-  if (box === null || foldRow === null || bar === null || details === null) {
-    throw new Error("The opened roadmap item has no layout to measure");
-  }
-  expect(foldRow.x).toBeCloseTo(box.x, 0);
-  expect(foldRow.width).toBeCloseTo(box.width, 0);
-  expect(bar.x).toBeCloseTo(box.x, 0);
-  expect(barPadding).toBe("8px");
-  expect(details.x - box.x).toBeCloseTo(8, 0);
+  await expect.poll(() => summary.evaluate((element) => getComputedStyle(element).paddingLeft)).toBe("8px");
+  await expectLayout([row, row.locator('[data-slot="fold-row-with-actions"]'), summary, row.getByRole("table")], ([box, foldRow, bar, details]) => {
+    expect(foldRow.x).toBeCloseTo(box.x, 0);
+    expect(foldRow.width).toBeCloseTo(box.width, 0);
+    expect(bar.x).toBeCloseTo(box.x, 0);
+    expect(details.x - box.x).toBeCloseTo(8, 0);
+  });
 }
 
 // The project page flow runs as serial steps, each within the default test budget under the CI's four-worker load:
@@ -186,7 +179,7 @@ test("an entry is answered from the Waiting tab, which the reload keeps", async 
   await expect(entry).toContainText("Approve the omicron-app sharing scope");
   const dialog = await openEntry(entry);
   await dialog.getByRole("group", { name: "Your answer" }).getByRole("button", { name: "Later" }).click();
-  await dialog.getByRole("button", { name: "Send answer" }).click();
+  await sendAnswer(dialog);
   await expect(dialog.getByRole("link", { name: "Later · issue #1" })).toBeVisible({ timeout: 10_000 });
   await closeEntry(dialog);
   await expect(entry.getByRole("link", { name: "Later · issue #1" })).toBeVisible();
@@ -330,13 +323,13 @@ test.describe("on a 390 px phone", () => {
   test("the project page fits without horizontal scroll", async ({ page }) => {
     await signIn(page, "/projects/example-org/omicron-app");
     await expect(page.getByRole("heading", { name: "example-org/omicron-app", level: 1 })).toBeVisible();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
     // The tabs are touch-sized on a phone.
     for (const key of ["waiting", "roadmaps", "changes"]) {
-      const box = await tab(page, key).boundingBox();
-      expect(box?.height).toBeGreaterThanOrEqual(44);
-      expect(box?.width).toBeGreaterThanOrEqual(44);
+      await expectLayout([tab(page, key)], ([box]) => {
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        expect(box.width).toBeGreaterThanOrEqual(44);
+      });
     }
   });
 
@@ -344,7 +337,6 @@ test.describe("on a 390 px phone", () => {
     await signIn(page, "/projects/example-org/omicron-app/roadmaps/omicron-v1");
     await expect(page.getByRole("heading", { name: "Omicron v1", level: 1 })).toBeVisible({ timeout: OPEN_FROM_FORGE_MS });
     await page.locator('[data-item="OM-4"]').getByText("Search across notes").click();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
   });
 });

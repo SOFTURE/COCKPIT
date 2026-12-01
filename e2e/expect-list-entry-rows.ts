@@ -14,15 +14,19 @@ export async function expectListEntryRows(page: Page, list: Locator, name: strin
   await expect(list).toHaveAttribute("data-density", "roomy");
   const items = list.locator(":scope > li");
   await expect(items.first()).toBeVisible();
-  const shapes = await items.evaluateAll((elements) =>
-    elements.map((item) => {
-      const [only, ...rest] = Array.from(item.children);
-      return item.getAttribute("data-slot") === "list-item" && rest.length === 0 && only?.getAttribute("data-slot") === "list-entry";
-    }),
-  );
-  expect(shapes.length).toBeGreaterThan(0);
-  expect(shapes, "every item holds exactly one ListEntry").not.toContain(false);
-  await expectArrowLevelWithColumn(items);
+  // `evaluateAll` reads once and does not wait: the header's refresh can re-render the list between reads, so the
+  // checks run until they pass.
+  await expect(async () => {
+    const shapes = await items.evaluateAll((elements) =>
+      elements.map((item) => {
+        const [only, ...rest] = Array.from(item.children);
+        return item.getAttribute("data-slot") === "list-item" && rest.length === 0 && only?.getAttribute("data-slot") === "list-entry";
+      }),
+    );
+    expect(shapes.length).toBeGreaterThan(0);
+    expect(shapes, "every item holds exactly one ListEntry").not.toContain(false);
+    await expectArrowLevelWithColumn(items);
+  }).toPass();
 }
 
 /**

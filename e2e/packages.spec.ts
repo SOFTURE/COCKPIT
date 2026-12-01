@@ -10,6 +10,7 @@ import { scanUntilSettled } from "./scan-until-settled.ts";
 import { expectListEntryRows } from "./expect-list-entry-rows.ts";
 import { expectResultBadge } from "./expect-result-badge.ts";
 import { holdScanRefresh } from "./hold-scan-refresh.ts";
+import { expectNoSidewaysScroll } from "./expect-layout.ts";
 
 // CT-1: the nightly package updates of every watched project, from the fake forge's pull requests, runs and files
 // and its fake npm registry (e2e/fake-forge.ts). Shares the database with the other specs: it watches repositories no
@@ -41,6 +42,8 @@ test("the Packages page shows each project's last update, held packages and vers
     await expect(page.getByRole("status").first()).toContainText(`${name} is now watched.`);
   }
   await scanUntilSettled(page, PROJECTS);
+  // The rows are read; from here other specs' scans must not refresh the page under its open tooltip (#169).
+  await holdScanRefresh(page);
 
   await page.goto("/");
   await openFromSidebar(page, { link: "Packages", path: "/packages", heading: "Packages" });
@@ -95,6 +98,5 @@ test("the Packages page fits a phone at 390 px", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await signIn(page, "/packages");
   await expect(card(page, "example-org/packages-held-app")).toBeVisible();
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
+  await expectNoSidewaysScroll(page);
 });

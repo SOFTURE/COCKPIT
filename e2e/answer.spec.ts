@@ -5,7 +5,9 @@ import { E2E_FORGE_TOKEN, FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD } from ".
 import { inboxEntryRows } from "./entry-rows.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
-import { closeEntry, openEntry } from "./open-entry.ts";
+import { closeEntry, openEntry, sendAnswer } from "./open-entry.ts";
+import { expectNoSidewaysScroll } from "./expect-layout.ts";
+import { expectTouchTarget } from "./expect-touch-target.ts";
 
 // Shares the database with the other specs: it watches repositories no other spec uses and looks only at their rows.
 test.describe.configure({ mode: "serial" });
@@ -45,7 +47,7 @@ test("an answer with a note becomes one cockpit issue and the entry shows sent w
   await dialog.getByRole("group", { name: "Your answer" }).getByRole("button", { name: "Yes" }).click();
   await dialog.getByLabel("Note (optional)").fill("Ship it with the yearly plan.");
   await expect(dialog).toContainText("Send Yes to example-org/theta-app?");
-  await dialog.getByRole("button", { name: "Send answer" }).click();
+  await sendAnswer(dialog);
 
   // The page refreshes with the answer: the dialog and then the row show the issue it became.
   await expect(dialog.getByRole("link", { name: "Yes · issue #1" })).toBeVisible();
@@ -110,7 +112,7 @@ test("a project without the cockpit label shows why and the entry stays unanswer
   const row = entryRow(page, "Confirm the iota-app import format");
   const dialog = await openEntry(row);
   await dialog.getByRole("button", { name: "Later" }).click();
-  await dialog.getByRole("button", { name: "Send answer" }).click();
+  await sendAnswer(dialog);
 
   await expect(dialog.getByRole("status").last()).toContainText("The project has no cockpit label, so no issue was created.");
   await page.reload();
@@ -128,7 +130,7 @@ test("an answer turns done once its issue is closed, even after the issue lost t
   const row = entryRow(page, "Approve the closure-app retention policy");
   const dialog = await openEntry(row);
   await dialog.getByRole("group", { name: "Your answer" }).getByRole("button", { name: "Yes" }).click();
-  await dialog.getByRole("button", { name: "Send answer" }).click();
+  await sendAnswer(dialog);
   await expect(dialog.getByRole("link", { name: "Yes · issue #1" })).toBeVisible();
 
   // The owner takes the cockpit label off and closes the issue: the labelled list no longer holds it (#166).
@@ -156,19 +158,17 @@ test.describe("on a 390 px phone", () => {
     await signIn(page, "/inbox");
     const row = entryRow(page, "Confirm the iota-app import format");
     const details = row.getByRole("button", { name: "Details and answer" });
-    expect((await details.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await expectTouchTarget(details);
     const dialog = await openEntry(row);
     const choices = dialog.getByRole("group", { name: "Your answer" }).getByRole("button");
     await expect(choices).toHaveCount(3);
-    for (const box of await Promise.all((await choices.all()).map((button) => button.boundingBox()))) {
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    for (const choice of await choices.all()) {
+      await expectTouchTarget(choice);
     }
     await choices.first().click();
     for (const name of ["Send answer", "Back"]) {
-      const box = await dialog.getByRole("button", { name }).boundingBox();
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+      await expectTouchTarget(dialog.getByRole("button", { name }));
     }
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
   });
 });

@@ -16,6 +16,7 @@ import { openFromSidebar } from "./open-from-sidebar.ts";
 import { pressScanNow } from "./press-scan-now.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
+import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
 
 // Shares the database with the other specs: it watches repositories no other spec uses, and sends only to them.
 test.describe.configure({ mode: "serial" });
@@ -248,14 +249,14 @@ test.describe("on a 390 px phone", () => {
     ]) {
       await expectTouchTarget(control);
     }
-    const formBox = await page.locator("form").filter({ has: page.locator("[data-broadcast-workflow-select]") }).boundingBox();
-    expect((formBox?.x ?? 0) + (formBox?.width ?? Infinity)).toBeLessThanOrEqual(390);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    await expectLayout([page.locator("form").filter({ has: page.locator("[data-broadcast-workflow-select]") })], ([formBox]) => {
+      expect(formBox.x + formBox.width).toBeLessThanOrEqual(390);
+    });
+    await expectNoSidewaysScroll(page);
 
     expect(detailPath).toMatch(/^\/actions\/[0-9a-f-]{36}$/);
     await page.goto(detailPath);
     await expectTouchTarget(page.getByRole("button", { name: "Retry example-org/relay-docs" }));
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
   });
 });

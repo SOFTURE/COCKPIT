@@ -11,6 +11,7 @@ import { submitRepository } from "./submit-repository.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
 import { expectListEntryRows } from "./expect-list-entry-rows.ts";
 import { expectResultBadge } from "./expect-result-badge.ts";
+import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
 
 // Shares the database with the other specs: it watches repositories no other spec uses, and sends only to them.
 test.describe.configure({ mode: "serial" });
@@ -275,17 +276,13 @@ test("a sent broadcast is deleted from the list only after its confirmation dial
   // The trash can sits inside the row's box (the list item that lights on hover), in the right column; the theme's arrow
   // follows the column (CT-26).
   const trash = row.getByRole("button", { name: "Delete Run the doctor" });
-  const rowBox = await row.boundingBox();
-  const trashBox = await trash.boundingBox();
-  const arrowBox = await row.locator("[data-slot=list-entry-arrow]").boundingBox();
-  expect(rowBox && trashBox && arrowBox).toBeTruthy();
-  if (rowBox && trashBox && arrowBox) {
+  await expectLayout([row, trash, row.locator("[data-slot=list-entry-arrow]")], ([rowBox, trashBox, arrowBox]) => {
     expect(trashBox.x).toBeGreaterThanOrEqual(rowBox.x);
     expect(trashBox.x + trashBox.width).toBeLessThanOrEqual(rowBox.x + rowBox.width);
     expect(trashBox.y).toBeGreaterThanOrEqual(rowBox.y);
     expect(trashBox.y + trashBox.height).toBeLessThanOrEqual(rowBox.y + rowBox.height);
     expect(arrowBox.x).toBeGreaterThanOrEqual(trashBox.x + trashBox.width);
-  }
+  });
 
   // Cancel closes the confirmation dialog and keeps the broadcast.
   await row.getByRole("button", { name: "Delete Run the doctor" }).click();
@@ -323,8 +320,7 @@ test.describe("on a 390 px phone", () => {
     ]) {
       await expectTouchTarget(control);
     }
-    const overflow = async () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(await overflow()).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
     for (const tab of await page.getByRole("navigation", { name: "Broadcast sections" }).getByRole("link").all()) {
       await expectTouchTarget(tab);
     }
@@ -332,7 +328,7 @@ test.describe("on a 390 px phone", () => {
     await page.goto("/broadcast?tab=sent");
     const remove = page.getByRole("button", { name: `Delete ${TITLE}` });
     await expectTouchTarget(remove);
-    expect(await overflow()).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
 
     await page.getByRole("list", { name: "Sent broadcasts, newest first" }).getByRole("link").filter({ hasText: TITLE }).click();
     const retry = page.getByRole("button", { name: "Retry example-org/herald-docs" });
@@ -345,13 +341,11 @@ test.describe("on a 390 px phone", () => {
     await menuButton.tap();
     const item = page.getByRole("menu").getByRole("menuitem", { name: "Retry the fire" });
     await expectTouchTarget(item);
-    const itemBox = await item.boundingBox();
-    expect(itemBox).not.toBeNull();
-    if (itemBox !== null) {
+    await expectLayout([item], ([itemBox]) => {
       expect(itemBox.x).toBeGreaterThanOrEqual(0);
       expect(itemBox.x + itemBox.width).toBeLessThanOrEqual(390);
-    }
-    expect(await overflow()).toBeLessThanOrEqual(0);
+    });
+    await expectNoSidewaysScroll(page);
     // The retry is a server action: wait for its answer before reading the row again.
     const retried = page.waitForResponse((response) => response.request().method() === "POST" && response.request().headers()["next-action"] !== undefined);
     await item.tap();
@@ -360,6 +354,6 @@ test.describe("on a 390 px phone", () => {
     // Still no routine in that project, so the fire stays retryable and the row keeps its menu.
     await expect(projectRow(page, "example-org/herald-web").locator("[data-fire]")).toHaveAttribute("data-fire", "no_routine");
     await expect(projectRow(page, "example-org/herald-web").locator("[data-slot=row-actions-menu-trigger]")).toHaveCount(1);
-    expect(await overflow()).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
   });
 });
