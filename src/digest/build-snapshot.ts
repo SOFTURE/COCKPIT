@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { StoredAdapterRead } from "../../modules/adapters/reads.ts";
 import type { StoredForgeFacts } from "../../modules/overview/facts.ts";
 import type { ProjectRead } from "../../modules/projects/reads.ts";
-import { buildInbox, type InboxAnswer } from "../inbox/build-inbox.ts";
+import { buildInbox, isWaitingRow, type InboxAnswer } from "../inbox/build-inbox.ts";
 import { buildOverview, countUnansweredByProject } from "../overview/build-overview.ts";
 import { BROKEN_REASONS, type BrokenReason } from "../status/project-status.ts";
 
@@ -77,7 +77,7 @@ export function buildSnapshot(input: BuildSnapshotInput): DigestSnapshot {
       doneItems: getDoneItems(readsByKey.get(project.key)?.state),
       release: row?.release?.version ?? null,
       openEntries: inbox.rows
-        .filter((inboxRow) => inboxRow.projectKey === project.key && inboxRow.answer.kind === "open")
+        .filter((inboxRow) => inboxRow.projectKey === project.key && isWaitingRow(inboxRow))
         .map((inboxRow) => ({ id: inboxRow.entry.id, text: inboxRow.entry.text })),
       brokenReasons: [...(row?.brokenReasons ?? [])] as BrokenReason[],
     };

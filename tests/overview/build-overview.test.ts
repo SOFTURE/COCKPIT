@@ -332,11 +332,13 @@ describe("buildOverview CI from the last merged pull request (CT-7)", () => {
 });
 
 describe("countUnansweredByProject", () => {
-  it("counts only open entries per project", () => {
+  it("counts only entries waiting for an answer per project, as the inbox and the sidebar do", () => {
     expect(
       countUnansweredByProject([
         { projectKey: "a", answer: { kind: "open" } },
-        { projectKey: "a", answer: { kind: "sent" } },
+        { projectKey: "a", answer: { kind: "sent", answer: "yes", issueNumber: 1, issueUrl: "https://forge.example.test/issues/1", answeredBy: null } },
+        { projectKey: "a", answer: { kind: "sending", answer: "no" } },
+        { projectKey: "a", answer: { kind: "deferred", issueNumber: 2, issueUrl: null } },
         { projectKey: "b", answer: { kind: "open" } },
         { projectKey: "b", answer: { kind: "open" } },
       ]),

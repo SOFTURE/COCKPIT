@@ -1,7 +1,7 @@
-// The inbox's tabs: "All" and one per project with entries (waiting or later), each a link that keeps the shown tab
+// The inbox's tabs: "All" and one per project with entries (waiting, answered or put off), each a link that keeps the shown tab
 // in the address (`?project=owner/name`). A project tab carries a short code instead of `owner/name`.
 import type { InboxRow } from "./build-inbox.ts";
-import { isDeferredRow } from "./build-inbox.ts";
+import { isWaitingRow } from "./build-inbox.ts";
 
 export const ALL_TAB_KEY = "all";
 
@@ -19,7 +19,7 @@ export interface InboxTab {
   /** The short code of a project tab; null for All, whose label comes from the messages. */
   readonly label: string | null;
   readonly projectName: string | null;
-  /** Entries waiting for an answer (later ones not counted). */
+  /** Entries waiting for an answer (`isWaitingRow`); answered and put-off ones are not counted. */
   readonly count: number;
   readonly href: string;
 }
@@ -62,7 +62,7 @@ export function getProjectTabLabels(fullNames: readonly string[]): ReadonlyMap<s
 export function buildInboxTabs(input: InboxTabsInput): InboxTabs {
   const waitingByProject = new Map<string, number>();
   for (const row of input.rows) {
-    waitingByProject.set(row.projectName, (waitingByProject.get(row.projectName) ?? 0) + (isDeferredRow(row) ? 0 : 1));
+    waitingByProject.set(row.projectName, (waitingByProject.get(row.projectName) ?? 0) + (isWaitingRow(row) ? 1 : 0));
   }
   const labels = getProjectTabLabels([...waitingByProject.keys()]);
   const projectTabs = [...waitingByProject.entries()]

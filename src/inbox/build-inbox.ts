@@ -84,7 +84,10 @@ export interface InboxRow {
 
 export interface Inbox {
   readonly rows: readonly InboxRow[];
+  /** Entries nobody has answered yet: the one count every "waiting" counter shows (`countWaitingRows`). */
   readonly unansweredCount: number;
+  /** Entries answered through a cockpit issue that the project still lists until it settles them. */
+  readonly answeredCount: number;
   /** Entries the owner put off (`deferred`), listed last in `rows`. */
   readonly deferredCount: number;
   /** Newest first. */
@@ -142,8 +145,41 @@ function getDeferredIssueNumber(text: string): number | null {
   return match?.[1] === undefined ? null : Number(match[1]);
 }
 
+/**
+ * Where an entry belongs, the one definition every inbox counter and list uses: `waiting` (nobody answered it yet),
+ * `answered` (its cockpit issue is being created, sent or done, and the project still lists the entry until it settles
+ * it) or `deferred` (put off the older way, `(later: #N)`). Only `waiting` counts as waiting for the owner.
+ */
+export type InboxSection = "waiting" | "answered" | "deferred";
+
+export function getInboxSection(row: Pick<InboxRow, "answer">): InboxSection {
+  switch (row.answer.kind) {
+    case "open":
+      return "waiting";
+    case "deferred":
+      return "deferred";
+    case "sending":
+    case "sent":
+    case "done":
+      return "answered";
+  }
+}
+
+export function isWaitingRow(row: Pick<InboxRow, "answer">): boolean {
+  return getInboxSection(row) === "waiting";
+}
+
+export function isAnsweredRow(row: InboxRow): boolean {
+  return getInboxSection(row) === "answered";
+}
+
 export function isDeferredRow(row: InboxRow): boolean {
-  return row.answer.kind === "deferred";
+  return getInboxSection(row) === "deferred";
+}
+
+/** How many of `rows` wait for the owner's answer: the number the sidebar, the tabs and every heading show. */
+export function countWaitingRows(rows: readonly Pick<InboxRow, "answer">[]): number {
+  return rows.filter(isWaitingRow).length;
 }
 
 /** `YYYY-MM-DD` of `date` in `timeZone`. */
@@ -307,7 +343,8 @@ export function buildInbox(sources: readonly InboxSource[], now: Date, timeZone:
   history.sort((left, right) => right.answeredAt.getTime() - left.answeredAt.getTime());
   return {
     rows,
-    unansweredCount: rows.filter((row) => row.answer.kind === "open").length,
+    unansweredCount: countWaitingRows(rows),
+    answeredCount: rows.filter(isAnsweredRow).length,
     deferredCount: rows.filter(isDeferredRow).length,
     history,
   };

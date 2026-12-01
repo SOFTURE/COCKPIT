@@ -119,6 +119,9 @@ export const pl: AppMessages = {
     historyHint: "Odpowiedzi, których wpis zniknął z kolejki projektu.",
     deferred: "Odłożone",
     deferredIssue: "Zgłoszenie #{number}",
+    answeredTitle: "Odpowiedziane, czeka na projekt",
+    answeredLabel: "Wpisy z Twoją odpowiedzią, które projekt jeszcze pokazuje",
+    answeredHint: "Twoja odpowiedź jest w issue cockpit projektu. Wpis zniknie, gdy projekt go rozliczy; nie liczy się jako czekający.",
     deferredTitle: "Odłożone",
     deferredLabel: "Wpisy odłożone na później, od najstarszego",
     deferredHint: "Odpowiedź brzmiała Później, a projekt trzyma je otwarte. Nie liczą się jako czekające; można odpowiedzieć ponownie w każdej chwili.",
@@ -644,7 +647,7 @@ export const pl: AppMessages = {
       getOverview: {
         title: "Przegląd",
         description:
-          "Każdy obserwowany projekt pogrupowany według stanu (zepsute, czeka na Ciebie, utknęło, w ruchu, bezczynne) z postępem roadmapy, roadmapami w kolejce, otwartymi zmianami, wpisami czekającymi i bez odpowiedzi, ostatnim wydaniem, CI, przeglądem jakości i doctorem, tak jak pokazuje je ekran przeglądu.",
+          "Każdy obserwowany projekt pogrupowany według stanu (zepsute, czeka na Ciebie, utknęło, w ruchu, bezczynne) z postępem roadmapy, roadmapami w kolejce, otwartymi zmianami, wpisami czekającymi i bez odpowiedzi, ostatnim wydaniem, CI, przeglądem jakości, doctorem i zdrowiem (brak, zdrowy z liczbą reguł, niezdrowy z tytułami odpalonych alertów albo nieznany z powodem), tak jak pokazuje je ekran przeglądu.",
         example: "Które z moich projektów są teraz zepsute?",
       },
       getInbox: {
@@ -656,7 +659,7 @@ export const pl: AppMessages = {
       getProject: {
         title: "Szczegóły projektu",
         description:
-          "Szczegóły jednego obserwowanego projektu: jego wiersz przeglądu (stan i liczby) i jego wpisy ze skrzynki. `project` to repozytorium jako `owner/name`.",
+          "Szczegóły jednego obserwowanego projektu: jego wiersz przeglądu (stan, liczby i zdrowie z tytułami odpalonych alertów) i jego wpisy ze skrzynki. `project` to repozytorium jako `owner/name`.",
         example: "Jak stoi example-org/billing?",
         projectInput: "Obserwowane repozytorium jako owner/name, na przykład example-org/billing.",
       },

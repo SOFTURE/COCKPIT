@@ -10,6 +10,7 @@ import { clientAddressHeaders, expect, submitLogin, test } from "@softure-ai/tes
 import { MCP_PATH } from "../cli/call-tool.ts";
 import { CLI_BIN_FILE, packCli } from "../scripts/pack-cli.ts";
 import { E2E_PORT, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
+import { inboxEntryRows } from "./entry-rows.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { READ_TIME, scanUntilSettled } from "./scan-until-settled.ts";
 
@@ -147,7 +148,7 @@ test("the terminal prints the same overview, inbox and project as the screens", 
   const [, text, kind, item, , age, answer] = readRow(inbox.stdout, PROJECT);
   expect([text, kind, item, answer]).toEqual(["Confirm the terminal-app export columns", "Step", "TM-4", "open"]);
   await page.goto("/inbox");
-  const entry = page.getByRole("list", { name: "Entries waiting for you, oldest first" }).getByRole("listitem").filter({ hasText: "Confirm the terminal-app export columns" });
+  const entry = inboxEntryRows(page).filter({ hasText: "Confirm the terminal-app export columns" });
   await expect(entry).toContainText(String(age));
 
   const detail = await runCockpit(["project", PROJECT, "--json"], env);

@@ -4,8 +4,55 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-01T19:48:09Z",
-  "active_roadmap": null,
+  "updated_at": "2026-12-01T21:53:56Z",
+  "active_roadmap": {
+    "slug": "grafana-health",
+    "title": "Roadmap grafana-health: every watched project shows its health from Grafana",
+    "status": "ready",
+    "version": "1",
+    "path": "context/foundation/roadmap.md",
+    "done": 1,
+    "total": 4,
+    "items": [
+      {
+        "id": "GH-1",
+        "change_id": "health-finds-grafana-folder-by-name",
+        "outcome": "every watched project whose alert rules live in Grafana shows its health, wherever its repository keeps the rules file or without one",
+        "status": "ready",
+        "stage": null,
+        "since": null,
+        "detail": null,
+        "prerequisites": [],
+        "mode": "autonomous"
+      },
+      {
+        "id": "GH-2",
+        "change_id": "health-folder-set-per-project",
+        "outcome": "an admin sets, changes or turns off the Grafana folder a project's health is read from, on the project's Settings",
+        "status": "ready",
+        "stage": null,
+        "since": null,
+        "detail": null,
+        "prerequisites": [
+          "GH-1"
+        ],
+        "mode": "autonomous"
+      },
+      {
+        "id": "GH-4",
+        "change_id": "project-errors-from-logs",
+        "outcome": "the project page and the MCP project answer show how many ERROR/FATAL log records the project wrote in the last 24 hours, with a link to them in Grafana",
+        "status": "ready",
+        "stage": null,
+        "since": null,
+        "detail": null,
+        "prerequisites": [
+          "GH-1"
+        ],
+        "mode": "autonomous"
+      }
+    ]
+  },
   "queued": [
     {
       "slug": "later",
@@ -18,34 +65,86 @@
       "items": []
     }
   ],
-  "open_changes": [],
+  "open_changes": [
+    {
+      "change_id": "health-finds-grafana-folder-by-name",
+      "title": "Health for every project whose rules live in Grafana",
+      "status": "new",
+      "roadmap_item": "GH-1",
+      "updated": "2026-12-01",
+      "stage": "ready"
+    },
+    {
+      "change_id": "health-folder-set-per-project",
+      "title": "The Grafana folder set by hand per project",
+      "status": "new",
+      "roadmap_item": "GH-2",
+      "updated": "2026-12-01",
+      "stage": "ready"
+    },
+    {
+      "change_id": "project-errors-from-logs",
+      "title": "Errors from the project's logs",
+      "status": "new",
+      "roadmap_item": "GH-4",
+      "updated": "2026-12-01",
+      "stage": "ready"
+    }
+  ],
   "owner_queue": [
+    {
+      "id": "oq-3c5069a147",
+      "kind": "word",
+      "source": "context/foundation/roadmap.md#At a glance",
+      "item": null,
+      "since": "2026-12-01",
+      "text": "release: GH-3 merged and waiting for a release"
+    },
+    {
+      "id": "oq-35b197cd6b",
+      "kind": "decision",
+      "source": "context/foundation/roadmap.md#Owner decisions and checks",
+      "item": "GH-1",
+      "since": "2026-12-01",
+      "text": "**GH-1** Create a Grafana token for COCKPIT and store it as the secret `GRAFANA_TOKEN`",
+      "title": "Create a Grafana token for COCKPIT and store it as the secret `GRAFANA_TOKEN`",
+      "why": "without the token the scan never asks Grafana, so no project shows health or log errors (GH-1..GH-4 only work with it); it reverses the earlier \"no\" on CMP-21 (#220)",
+      "steps": [
+        "In Grafana Cloud open Administration → Users and access → Service accounts → Add service account: name `cockpit-health`, role Viewer (it reads alert rules and queries data sources, changes nothing).",
+        "In that account choose Add service account token, with no expiry or one year out, and copy the token (`glsa_…`).",
+        "In GitHub, the COCKPIT repository → Settings → Environments → `production` → Environment secrets: add `GRAFANA_TOKEN` with that token.",
+        "In the same environment, Environment variables: check that `GRAFANA_URL` holds your Grafana's address (no trailing slash); add it when missing.",
+        "Once GH-4 is merged, add the variable `GRAFANA_LOGS_DATASOURCE_UID` there with the UID of your Grafana's Loki logs data source (Connections → Data sources → the logs source → the UID in its address).",
+        "Give the word to deploy; after it the agent checks the first scan (project health, the worker log)."
+      ],
+      "answers": {
+        "done": "after the deploy the agent checks the scan and closes the entry with its evidence",
+        "no": "health from Grafana stays off; the code waits, ready",
+        "later": "the entry stays in the queue; the items still merge into master"
+      },
+      "refs": [
+        {
+          "label": "Health from observability",
+          "path": "README.md"
+        }
+      ]
+    },
     {
       "id": "oq-fa24ed88ed",
       "kind": "decision",
       "source": "context/foundation/roadmaps/roadmap-later.md#Owner decisions and checks",
       "item": "CMP-12",
-      "since": "2026-11-26",
+      "since": "2026-12-01",
       "text": "**CMP-12**: turn the digest on: in Resend verify the sending domain and create an API key; in the `production` environment set the secrets `RESEND_API_KEY` and `MAILING_UNSUBSCRIBE_SECRET` (`openssl rand -base64 32`) and `DIGEST_RECIPIENTS` (`SOFTURE_EMAIL_KEY_SECRET` is already set), and the variables `MAIL_FROM` and optionally `DIGEST_AT`; after the following deploy the run checks the first digest and its unsubscribe link (README, \"The digest in production\"). Today these secrets are empty (deploy run 45375144586). (carried over from cockpit-v2)",
       "origin": "cockpit-v2"
     },
     {
-      "id": "oq-ae222de59b",
+      "id": "oq-0d9835a120",
       "kind": "decision",
       "source": "context/foundation/roadmaps/roadmap-later.md#Owner decisions and checks",
-      "item": "CMP-18",
-      "since": "2026-11-26",
-      "text": "**CMP-18**: to publish the CLI, store a granular npm token (read and write on the `@softure-ai` scope) as `NPM_TOKEN` in the `npm` environment and give the word to publish `@softure-ai/cockpit` 0.7.0 (`publish-cli` has never run) (carried over from cockpit-v2)",
-      "origin": "cockpit-v2"
-    },
-    {
-      "id": "oq-dc2f215cab",
-      "kind": "decision",
-      "source": "context/foundation/roadmaps/roadmap-later.md#Owner decisions and checks",
-      "item": "CMP-21",
-      "since": "2026-11-26",
-      "text": "**CMP-21** (optional): to show health from observability, set the variable `GRAFANA_URL` and the secret `GRAFANA_TOKEN` (a Grafana service account that may read alert rules) in the `production` environment; today `GRAFANA_TOKEN` is empty (carried over from cockpit-v2)",
-      "origin": "cockpit-v2"
+      "item": null,
+      "since": "2026-12-01",
+      "text": "Publish the CLI: run `publish-cli` (Actions, publish-cli, Run workflow, branch `master`) to publish `@softure-ai/cockpit` 0.7.0; the owner gave the word and stored `NPM_TOKEN` in #218, but the agent's dispatch of the workflow was refused by its harness, so the run needs the owner's click (follows the settled CMP-18 entry). A version already on npm stops the run before it publishes."
     }
   ],
   "last_release": {

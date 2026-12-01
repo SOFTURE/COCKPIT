@@ -2,6 +2,7 @@ import type { Browser, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { expect, openPageAsNewClient, submitLogin, test } from "@softure-ai/testing/playwright";
 import { expectStateInRightColumn } from "./expect-row-state.ts";
+import { inboxEntryRows } from "./entry-rows.ts";
 import { FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD, TEAMMATE_EMAIL, TEAMMATE_PASSWORD } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
@@ -44,7 +45,7 @@ async function sendInvitation(page: Page, email: string) {
 }
 
 function entryRow(page: Page) {
-  return page.getByRole("list", { name: "Entries waiting for you, oldest first" }).getByRole("listitem").filter({ hasText: ENTRY_TEXT });
+  return inboxEntryRows(page).filter({ hasText: ENTRY_TEXT });
 }
 
 test("the owner sees the team and invites an address, which stays pending", async ({ page }) => {

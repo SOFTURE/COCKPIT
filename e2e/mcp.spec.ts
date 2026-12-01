@@ -2,6 +2,7 @@ import type { APIRequestContext, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
 import { FAKE_FORGE_PORT, MCP_BROADCAST, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
+import { inboxEntryRows } from "./entry-rows.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
@@ -93,7 +94,7 @@ test("an assistant with a read token reads the same inbox, overview and project 
   expect(entries.map((entry) => entry.text)).toEqual(["Choose the sigma-app storage plan", "Release sigma-app after SG-3"]);
 
   await page.goto("/inbox");
-  const rows = page.getByRole("list", { name: "Entries waiting for you, oldest first" }).getByRole("listitem").filter({ hasText: PROJECT });
+  const rows = inboxEntryRows(page).filter({ hasText: PROJECT });
   await expect(rows).toHaveCount(2);
   for (const [index, entry] of entries.entries()) {
     await expect(rows.nth(index)).toContainText(entry.text);
@@ -240,7 +241,7 @@ test("an assistant with a write token answers an entry as the inbox does: one is
   expect(issues[0]?.body).toContain("> Take the hosted one.");
 
   await page.goto("/inbox");
-  const row = page.getByRole("list", { name: "Entries waiting for you, oldest first" }).getByRole("listitem").filter({ hasText: "Pick the tau-app search engine" });
+  const row = inboxEntryRows(page).filter({ hasText: "Pick the tau-app search engine" });
   await expect(row).toContainText("Sent");
   await expect(row.getByRole("link", { name: "Yes · issue #1" })).toBeVisible();
 });

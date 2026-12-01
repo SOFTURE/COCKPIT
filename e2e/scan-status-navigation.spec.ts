@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
+import { holdScanRefresh } from "./hold-scan-refresh.ts";
 import { pressScanNow } from "./press-scan-now.ts";
 
 /** Longer than Scan status's 2-second refresh: an answer this slow made every refresh replace the one before. */
@@ -35,6 +36,9 @@ test("after Scan now the sidebar still leaves Scan status when the next page ans
   test.setTimeout(60_000);
   await signIn(page, "/scan-status");
   await pressScanNow(page);
+  // Other specs' scans end while the slow navigation runs; the header's scan-end refresh would add a request of its own
+  // to /projects that this count is not about (seen as 4 under CI load). Scan status's own refresh still runs.
+  await holdScanRefresh(page);
   await slowDownNavigationsTo(page, "/projects");
   let requests = 0;
   page.on("request", (request) => {

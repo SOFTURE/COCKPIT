@@ -5,7 +5,7 @@
 // the same dialog (the app's `DetailsDialog`): a fixed header with the entry's facts and title, the body with what to do,
 // where it comes from and what each answer does, and a fixed footer with the answer form.
 import { Button, ListEntry, ListItem } from "@softure-ai/theme-notion";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { DetailsDialog } from "../shell/details-dialog.tsx";
 
 // 44 px on a phone, the theme's 28 px control from md up (as the answer buttons).
@@ -34,9 +34,24 @@ export interface InboxEntryDialogProps {
   readonly closeLabel: string;
 }
 
+/**
+ * The entries whose dialog is open. Answering moves a row from "Waiting for you" to the answered list, which mounts it
+ * anew; the new row opens its dialog again from here, so the owner sees the answer's issue where they sent it.
+ */
+const openEntryKeys = new Set<string>();
+
 export function InboxEntryDialog(props: InboxEntryDialogProps) {
   const { entryKey, title, openLabel, details, status, detailsLabel, actions, dialogFacts, dialogTitle, dialogDescription, dialogBody, dialogFooter, closeLabel } = props;
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(() => openEntryKeys.has(entryKey));
+  useEffect(() => {
+    if (!isOpen) {
+      return undefined;
+    }
+    openEntryKeys.add(entryKey);
+    return () => {
+      openEntryKeys.delete(entryKey);
+    };
+  }, [isOpen, entryKey]);
   const opener =
     detailsLabel === null ? null : (
       <Button type="button" variant="outline" size="touch" className={CONTROL_SIZE} onClick={() => setIsOpen(true)} data-entry-details="">
