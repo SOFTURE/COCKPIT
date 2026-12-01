@@ -84,6 +84,8 @@ const ROUTES = [
   "/projects/example-org/omicron-app/history?tab=merges",
   "/projects/example-org/omicron-app/history?tab=doctor",
   "/broadcast?tab=sent",
+  "/actions",
+  "/actions?tab=runs",
   "/settings/team?tab=invite",
   "/projects/example-org/omicron-app/roadmaps/omicron-v1",
   "/projects/example-org/kappa-app",

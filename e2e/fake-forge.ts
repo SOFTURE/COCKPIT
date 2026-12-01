@@ -13,7 +13,7 @@
 // Run: `npx tsx e2e/fake-forge.ts` (port FAKE_FORGE_PORT, default 3101).
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { createRulesFile, createRuleStatesAnswer, type FixtureRuleState } from "../tests/support/grafana-fixture.ts";
-import { createReleaseBody, deployRun } from "../tests/support/deploy-fixture.ts";
+import { createReleaseBody, deployRun, platformDeployment, platformStatus } from "../tests/support/deploy-fixture.ts";
 import { createStateFixture } from "../tests/support/state-fixture.ts";
 import {
   E2E_EXTRA_FORGE_TOKEN,
@@ -91,6 +91,10 @@ interface FakeRepository {
   readonly ownerToken?: "extra";
   /** The runs of `.github/workflows/deploy.yml`; none answers 404 (no deploy workflow). */
   readonly deployRuns?: readonly unknown[];
+  /** The deployments a hosting platform records (`/deployments`), newest first; none answers 404. */
+  readonly platformDeployments?: readonly unknown[];
+  /** Each deployment's statuses (`/deployments/<id>/statuses`), newest first, by deployment id. */
+  readonly platformStatuses?: Readonly<Record<string, readonly unknown[]>>;
   /** Text files served through the contents API (base64), by path. */
   readonly files?: Readonly<Record<string, string>>;
   /** JSON files served raw through the contents API (as `getJsonFile` asks for them), by path. */
@@ -487,6 +491,30 @@ const DEPLOY_REPOSITORIES: readonly FakeRepository[] = [
     hasState: true,
     refused: {},
     state: createStateFixture({ project: "omega-docs", owner_queue: [], active_roadmap: null, open_changes: [] }),
+  },
+  // A site a hosting platform deploys (no deploy workflow): the newest production deployment failed, the one before
+  // it is live; a newer preview is ignored.
+  {
+    fullName: "example-org/omega-site",
+    hasState: true,
+    refused: {},
+    state: createStateFixture({ project: "omega-site", owner_queue: [], active_roadmap: null, open_changes: [] }),
+    platformDeployments: [
+      platformDeployment({ id: 9003, sha: "c3c3c3c3c3c3c3", environment: "Preview", createdAt: "2026-11-30T12:00:00Z" }),
+      platformDeployment({ id: 9002, sha: "b2b2b2b2b2b2b2", createdAt: "2026-11-30T10:00:00Z" }),
+      platformDeployment({ id: 9001, sha: "a1a1a1a1a1a1a1", createdAt: "2026-11-29T10:00:00Z" }),
+    ],
+    platformStatuses: {
+      "9002": [platformStatus({ state: "failure", createdAt: "2026-11-30T10:02:00Z", logUrl: "https://platform.example.test/example-org/omega-site/9002" })],
+      "9001": [
+        platformStatus({
+          state: "success",
+          createdAt: "2026-11-29T10:01:00Z",
+          logUrl: "https://platform.example.test/example-org/omega-site/9001",
+          environmentUrl: "https://omega-site-9001.platform.example.test",
+        }),
+      ],
+    },
   },
 ];
 
@@ -1405,6 +1433,10 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   } else if (/^\/actions\/runs\/\d+\/jobs$/.test(rest)) {
     const jobs = repository.jobs?.[rest.split("/")[3] ?? ""] ?? [];
     send(response, 200, { total_count: jobs.length, jobs });
+  } else if (rest === "/deployments" && repository.platformDeployments !== undefined) {
+    send(response, 200, repository.platformDeployments);
+  } else if (/^\/deployments\/\d+\/statuses$/.test(rest) && repository.platformStatuses !== undefined) {
+    send(response, 200, repository.platformStatuses[rest.split("/")[2] ?? ""] ?? []);
   } else if (rest === "/actions/workflows/deploy.yml/runs" && repository.deployRuns !== undefined) {
     send(response, 200, { total_count: repository.deployRuns.length, workflow_runs: repository.deployRuns });
   } else if (rest.startsWith("/contents/") && repository.rawFiles?.[decodeURIComponent(rest.slice("/contents/".length))] !== undefined) {

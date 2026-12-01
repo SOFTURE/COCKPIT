@@ -25,7 +25,7 @@ function render(locale: "en" | "pl" = "en"): string {
   return renderToStaticMarkup(
     // The field's "?" hint is a theme tooltip, which needs the provider the app shell gives.
     <TooltipProvider>
-      <BroadcastForm copy={getMessages(locale).broadcast} broadcastId="b-1" sections={sections} action={() => Promise.resolve(INITIAL_BROADCAST_FORM_STATE)} listWorkflows={() => Promise.resolve([])} />
+      <BroadcastForm copy={getMessages(locale).broadcast} broadcastId="b-1" sections={sections} action={() => Promise.resolve(INITIAL_BROADCAST_FORM_STATE)} />
     </TooltipProvider>,
   );
 }
@@ -73,6 +73,14 @@ describe("BroadcastForm's grouped picker", () => {
       expect(html).toContain(`title="${project.fullName}"`);
       expect(html).toContain(`>${project.fullName}</label>`);
     }
+  });
+
+  it("writes a message only: no kind switch and no workflow field, which live on Actions", () => {
+    const html = render();
+    expect(html).not.toContain("data-broadcast-kind-switch");
+    expect(html).not.toContain("data-broadcast-workflow-field");
+    expect(html).toContain('name="body"');
+    expect(html).toContain(">Send broadcast</button>");
   });
 
   it("speaks Polish", () => {

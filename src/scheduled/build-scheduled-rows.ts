@@ -4,6 +4,7 @@
 // sending never made one).
 import type { StoredSend } from "../../modules/projects/broadcasts.ts";
 import type { ScheduledTaskRepeat, StoredScheduledTask } from "../../modules/projects/scheduled-tasks.ts";
+import { getBroadcastPath } from "../broadcast/broadcast-path.ts";
 
 /** How far a run got: failed somewhere, still sending, every send made, or nothing sent at all. */
 export type RunResult =
@@ -85,7 +86,7 @@ export function buildDoneRow(task: StoredScheduledTask, sendsByBroadcast: Readon
     runAt: task.runAt,
     sentAt: task.sentAt ?? task.claimedAt ?? task.runAt,
     result: getRunResult(task, sends),
-    href: task.broadcastId !== null && sends.length > 0 ? `/broadcast/${task.broadcastId}` : null,
+    href: task.broadcastId !== null && sends.length > 0 ? getBroadcastPath("issue", task.broadcastId) : null,
   };
 }
 

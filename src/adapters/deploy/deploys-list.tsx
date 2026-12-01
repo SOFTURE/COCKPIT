@@ -4,7 +4,8 @@
 // app with new required secrets is marked: its deploy will stop at the secret check. Secret values are never readable,
 // so the page asks to check each name is set, never says it is missing. Lines with their own links or "?" sit above
 // the row's link. The apps sit in the owner's project groups, as on the Projects page (CT-35); a group with no app
-// that has a deploy workflow gets no section.
+// that has a deploy source gets no section. An app a hosting platform deploys (no deploy workflow) shows the
+// platform's name instead of the release, the commit live in production, and no release or secrets lines.
 import { AppLink } from "../../shell/app-link.tsx";
 import { Badge, ListEntry, ListItem } from "@softure-ai/theme-notion";
 import { TriangleAlert } from "lucide-react";
@@ -44,14 +45,29 @@ function LastResult({ state, copy }: { readonly state: DeployState; readonly cop
   );
 }
 
-function Versions({ state, copy, formatTime }: { readonly state: DeployState; readonly copy: ListCopy; readonly formatTime: (date: Date) => string }) {
+function SourceBadge({ state, copy }: { readonly state: DeployState; readonly copy: ListCopy }) {
+  if (state.platform !== undefined) {
+    // A hosting platform deploys every push: its name stands where an app's last release would.
+    const name = state.platform.name;
+    return (
+      <Badge variant="tag" color="gray" className="max-w-full truncate" data-deploy-platform={name ?? "unnamed"}>
+        {name === null ? copy.deploys.platformUnnamed : fillMessage(copy.deploys.platform, { platform: name })}
+      </Badge>
+    );
+  }
   const release = state.waiting?.release ?? null;
+  return (
+    <Badge variant="tag" color="gray" className="max-w-full truncate" data-deploy-release={release ?? "none"}>
+      {release === null ? copy.deploys.noRelease : fillMessage(copy.deploys.lastRelease, { tag: release })}
+    </Badge>
+  );
+}
+
+function Versions({ state, copy, formatTime }: { readonly state: DeployState; readonly copy: ListCopy; readonly formatTime: (date: Date) => string }) {
   const last = state.last;
   return (
     <div className="relative flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-      <Badge variant="tag" color="gray" className="max-w-full truncate" data-deploy-release={release ?? "none"}>
-        {release === null ? copy.deploys.noRelease : fillMessage(copy.deploys.lastRelease, { tag: release })}
-      </Badge>
+      <SourceBadge state={state} copy={copy} />
       <Badge variant="tag" color={state.production === null ? "gray" : "green"} className="max-w-full truncate" data-deploy-production={state.production === null ? "unknown" : "known"}>
         {state.production === null ? copy.deploys.productionUnknown : fillMessage(copy.deploys.production, { version: state.production.version })}
       </Badge>
@@ -141,7 +157,7 @@ function Row({ row, copy, formatTime }: { readonly row: DeployRow; readonly copy
         details={
           <>
             <Versions state={state} copy={copy} formatTime={formatTime} />
-            {state.waiting === undefined || state.waiting === null ? (
+            {state.platform !== undefined ? null : state.waiting === undefined || state.waiting === null ? (
               <p className="text-small text-muted-foreground">{copy.deploys.notReadYet}</p>
             ) : (
               <>
