@@ -1,5 +1,6 @@
-// Broadcast (CV-1): write one word for many projects, see every broadcast sent so far with how far it got, and delete
-// one from the list. "New" and "Sent" are tabs (CT-21; the shown tab lives in the address, `?tab=`).
+// Broadcast (CV-1): write one word for many projects, see every message broadcast sent so far with how far it got, and
+// delete one from the list. "New" and "Sent" are tabs (CT-21; the shown tab lives in the address, `?tab=`). Running a
+// workflow is its own page, Actions (`app/(app)/actions/page.tsx`).
 import { requireUser } from "@softure-ai/auth/next";
 import { List, ListEntry, ListItem } from "@softure-ai/theme-notion";
 import { AppLink } from "../../../src/shell/app-link.tsx";
@@ -10,7 +11,7 @@ import config from "../../../softure.config.ts";
 import { PageLayout } from "../../../src/shell/page-layout.tsx";
 import { BroadcastForm } from "../../../src/broadcast/broadcast-form.tsx";
 import { getBroadcastSummary } from "../../../src/broadcast/broadcast-summary.ts";
-import { BroadcastKindBadge } from "../../../src/broadcast/broadcast-kind-badge.tsx";
+import { getBroadcastPath } from "../../../src/broadcast/broadcast-path.ts";
 import { BroadcastOriginBadge } from "../../../src/broadcast/broadcast-origin-badge.tsx";
 import { DeleteBroadcastButton } from "../../../src/broadcast/delete-broadcast-button.tsx";
 import { loadBroadcasts } from "../../../src/broadcast/load-broadcasts.ts";
@@ -21,7 +22,7 @@ import { loadWatchedRepositories } from "../../../src/projects/load-repositories
 import { PageTabs, TabPanel } from "../../../src/shell/page-tabs.tsx";
 import { pickTab, tabHref } from "../../../src/shell/pick-tab.ts";
 import { SectionCard } from "../../../src/shell/section-card.tsx";
-import { deleteBroadcastAction, listWorkflowsAction, sendBroadcastAction } from "./actions.ts";
+import { deleteBroadcastAction, sendBroadcastAction } from "./actions.ts";
 
 const TAB_KEYS = ["new", "sent"] as const;
 
@@ -30,7 +31,8 @@ export default async function BroadcastPage({ searchParams }: {
 }) {
   await requireUser();
   const copy = getMessages(config.locale).broadcast;
-  const [repositories, groups, broadcasts, query] = await Promise.all([loadWatchedRepositories(), loadProjectGroups(), loadBroadcasts(), searchParams]);
+  const [repositories, groups, allBroadcasts, query] = await Promise.all([loadWatchedRepositories(), loadProjectGroups(), loadBroadcasts(), searchParams]);
+  const broadcasts = allBroadcasts.filter((broadcast) => broadcast.kind === "issue");
   const formatTime = createTimeFormatter(config.locale, config.timezone);
   const current = pickTab(TAB_KEYS, typeof query.tab === "string" ? query.tab : undefined, "new");
   return (
@@ -60,7 +62,6 @@ export default async function BroadcastPage({ searchParams }: {
                   { collator: createGroupCollator(config.locale) },
                 )}
                 action={sendBroadcastAction}
-                listWorkflows={listWorkflowsAction}
               />
         )}
           </SectionCard>
@@ -76,15 +77,13 @@ export default async function BroadcastPage({ searchParams }: {
                   <ListItem key={broadcast.id}>
                     <ListEntry
                       title={broadcast.title}
-                      href={`/broadcast/${broadcast.id}`}
+                      href={getBroadcastPath(broadcast.kind, broadcast.id)}
                       linkComponent={AppLink}
                       details={
                         <span className="text-small text-muted-foreground">
                           {getBroadcastSummary(copy, broadcast)}
                           {" · "}
                           {fillMessage(copy.sentAt, { time: formatTime(broadcast.createdAt) })}
-                          {broadcast.workflow === null ? null : " "}
-                          <BroadcastKindBadge copy={copy.kind} workflow={broadcast.workflow} />
                           {broadcast.origin === "panel" ? null : " "}
                           <BroadcastOriginBadge copy={copy.origin} origin={broadcast.origin} client={broadcast.originClient} />
                         </span>

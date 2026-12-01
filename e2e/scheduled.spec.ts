@@ -68,7 +68,7 @@ async function openSheetOnPhone(page: Page) {
   await expect.poll(async () => Math.round((await sheet.boundingBox())?.x ?? -1)).toBe(0);
 }
 
-test("the sidebar item after Broadcast opens the page, marked as the current page, at 1280 and 390 px", async ({ page }) => {
+test("the sidebar item after Broadcast and Actions opens the page, marked as the current page, at 1280 and 390 px", async ({ page }) => {
   await signIn(page, "/inbox");
   for (const size of WIDTHS) {
     await page.setViewportSize(size);
@@ -76,7 +76,8 @@ test("the sidebar item after Broadcast opens the page, marked as the current pag
     await openSheetOnPhone(page);
     const navigation = page.locator('[data-sidebar="sidebar"]:visible').getByRole("list", { name: "Main" });
     const labels = await navigation.getByRole("link").allInnerTexts();
-    expect(labels.indexOf("Scheduled tasks")).toBe(labels.indexOf("Broadcast") + 1);
+    expect(labels.indexOf("Scheduled tasks")).toBe(labels.indexOf("Actions") + 1);
+    expect(labels.indexOf("Actions")).toBe(labels.indexOf("Broadcast") + 1);
     const item = navigation.getByRole("link", { name: "Scheduled tasks" });
     if (size.width < MOBILE_BREAKPOINT_PX) {
       await expectTouchTarget(item);
