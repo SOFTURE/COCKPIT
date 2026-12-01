@@ -4,7 +4,7 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-01T13:54:02Z",
+  "updated_at": "2026-12-01T19:32:45Z",
   "active_roadmap": null,
   "queued": [
     {
@@ -27,15 +27,6 @@
       "item": "CMP-12",
       "since": "2026-11-26",
       "text": "**CMP-12**: turn the digest on: in Resend verify the sending domain and create an API key; in the `production` environment set the secrets `RESEND_API_KEY` and `MAILING_UNSUBSCRIBE_SECRET` (`openssl rand -base64 32`) and `DIGEST_RECIPIENTS` (`SOFTURE_EMAIL_KEY_SECRET` is already set), and the variables `MAIL_FROM` and optionally `DIGEST_AT`; after the following deploy the run checks the first digest and its unsubscribe link (README, \"The digest in production\"). Today these secrets are empty (deploy run 45375144586). (carried over from cockpit-v2)",
-      "origin": "cockpit-v2"
-    },
-    {
-      "id": "oq-ae222de59b",
-      "kind": "decision",
-      "source": "context/foundation/roadmaps/roadmap-later.md#Owner decisions and checks",
-      "item": "CMP-18",
-      "since": "2026-11-26",
-      "text": "**CMP-18**: to publish the CLI, store a granular npm token (read and write on the `@softure-ai` scope) as `NPM_TOKEN` in the `npm` environment and give the word to publish `@softure-ai/cockpit` 0.7.0 (`publish-cli` has never run) (carried over from cockpit-v2)",
       "origin": "cockpit-v2"
     },
     {
@@ -64,6 +55,14 @@
       "since": "2026-11-26",
       "text": "**CT-10**: before the release that carries CT-10, set the secret `ROUTINE_TOKEN_SECRET` (`openssl rand -base64 32`; never change it afterwards, or every stored routine token has to be pasted again) in the `production` environment; then, per project, set up its COCKPIT command routine (`routines/cockpit-command.md` of `@softure-ai/skills` 0.40), paste the fire URL and token on the project's Routines tab and press Test (carried over from cockpit-v4)",
       "origin": "cockpit-v4"
+    },
+    {
+      "id": "oq-0d9835a120",
+      "kind": "decision",
+      "source": "context/foundation/roadmaps/roadmap-later.md#Owner decisions and checks",
+      "item": null,
+      "since": "2026-12-01",
+      "text": "Publish the CLI: run `publish-cli` (Actions, publish-cli, Run workflow, branch `master`) to publish `@softure-ai/cockpit` 0.7.0; the owner gave the word and stored `NPM_TOKEN` in #218, but the agent's dispatch of the workflow was refused by its harness, so the run needs the owner's click (follows the settled CMP-18 entry). A version already on npm stops the run before it publishes."
     }
   ],
   "last_release": {
