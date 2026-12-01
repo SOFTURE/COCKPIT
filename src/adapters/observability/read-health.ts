@@ -1,56 +1,77 @@
-// The observability adapter's read (FR-17): the project's own Grafana alert rules, kept as code in its repository
-// (`ops/grafana/rules.json`, applied by `softure-observability grafana apply`), say what unhealthy means for it.
-// The project is unhealthy while any of them fires. Without a configured backend or without the file the project
-// has no health source and shows nothing extra.
-import { parseGrafanaRulesFile } from "@softure-ai/observability/node";
+// A project's health from its Grafana alert folder: the folder its rules file names (at one of the known paths), or
+// else the folder named after the repository. Every rule in the folder counts; the project is unhealthy while any of
+// them fires. Without a configured backend, or with neither a file nor a folder by name, the project has no health
+// source and shows nothing extra.
 import type { AdapterContext, AdapterRead } from "../contract.ts";
+import { findRulesFile, getFolderUidByName } from "./find-grafana-folder.ts";
 import { getGrafanaRuleStates, type GrafanaRuleState, type GrafanaSource } from "./grafana-rules.ts";
-import type { HealthUnknownReason, ProjectHealth } from "./project-health.ts";
-
-/** Where a project keeps its alert rules, as the `@softure-ai/observability` README names it. */
-export const RULES_FILE_PATH = "ops/grafana/rules.json";
+import type { HealthSource, HealthUnknownReason, ProjectHealth } from "./project-health.ts";
 
 const FIRING_STATES = new Set(["firing", "alerting"]);
+
+const BACKEND_REASONS = { refused: "backend_refused", unavailable: "backend_unavailable", invalid_answer: "backend_invalid_answer" } as const;
 
 export interface ReadHealthOptions extends AdapterContext {
   /** Null while the operator has not configured a backend: nothing is read. */
   readonly grafana: GrafanaSource | null;
 }
 
+interface FolderToRead {
+  readonly source: HealthSource;
+  readonly folderUid: string;
+  /** The title a rules file gives its folder; Grafana's own title wins when it answers one. */
+  readonly fileTitle: string | null;
+  /** Rule uids a rules file lists: they match a rule Grafana answers without its folder. */
+  readonly ruleUids: ReadonlySet<string>;
+}
+
 function unknown(reason: HealthUnknownReason): AdapterRead<ProjectHealth> {
   return { status: "unknown", reason };
 }
 
-function belongsToProject(rule: GrafanaRuleState, folderUid: string, ruleUids: ReadonlySet<string>): boolean {
-  return (rule.uid !== null && ruleUids.has(rule.uid)) || rule.folderUid === folderUid;
+function isInFolder(rule: GrafanaRuleState, folder: FolderToRead): boolean {
+  return rule.folderUid === null ? rule.uid !== null && folder.ruleUids.has(rule.uid) : rule.folderUid === folder.folderUid;
+}
+
+/** The folder's alert list in Grafana, filtered by the folder (the alert list's `namespace:` search). */
+export function getAlertsUrl(grafanaUrl: string, folderTitle: string): string {
+  const root = grafanaUrl.replace(/\/+$/, "");
+  const namespace = /\s/.test(folderTitle) ? `"${folderTitle.replaceAll('"', "")}"` : folderTitle;
+  return `${root}/alerting/list?search=${encodeURIComponent(`namespace:${namespace}`)}`;
 }
 
 export async function readHealth({ client, project, grafana }: ReadHealthOptions): Promise<AdapterRead<ProjectHealth>> {
   if (grafana === null) {
     return { status: "absent" };
   }
-  const file = await client.getJsonFile(project.owner, project.name, RULES_FILE_PATH, project.branch);
-  if (!file.ok) {
-    if (file.kind === "rate_limited") {
-      return { status: "rate_limited", retryAfterSeconds: file.retryAfterSeconds };
-    }
-    return file.kind === "not_found" ? { status: "absent" } : unknown(file.kind === "invalid_answer" ? "rules_invalid" : "rules_unreadable");
+  const search = await findRulesFile({ client, project });
+  if (search.kind === "rate_limited") {
+    return { status: "rate_limited", retryAfterSeconds: search.retryAfterSeconds };
   }
-  const parsed = parseGrafanaRulesFile(file.value);
-  if (!parsed.isValid) {
-    return unknown("rules_invalid");
+  if (search.kind === "failed") {
+    return unknown(search.reason);
   }
-  const { folder, rules } = parsed.value;
-  const states = await getGrafanaRuleStates(grafana, folder.uid);
+  const folder: FolderToRead =
+    search.kind === "found"
+      ? { source: { kind: "file", path: search.file.path }, folderUid: search.file.folderUid, fileTitle: search.file.folderTitle, ruleUids: search.file.ruleUids }
+      : { source: { kind: "name" }, folderUid: getFolderUidByName(project.name), fileTitle: null, ruleUids: new Set() };
+  const isByName = folder.source.kind === "name";
+
+  const states = await getGrafanaRuleStates(grafana, folder.folderUid);
   if (!states.ok) {
-    const reasons = { refused: "backend_refused", unavailable: "backend_unavailable", invalid_answer: "backend_invalid_answer" } as const;
-    return unknown(reasons[states.kind]);
+    // Without an answer COCKPIT cannot tell that a project without a rules file has a folder at all.
+    return isByName ? { status: "absent" } : unknown(BACKEND_REASONS[states.kind]);
   }
-  const ruleUids = new Set(rules.map((rule) => rule.uid));
-  const own = states.rules.filter((rule) => belongsToProject(rule, folder.uid, ruleUids));
+  // Grafana before 11.4 ignores the folder filter, so the folder is checked here again.
+  const own = states.rules.filter((rule) => isInFolder(rule, folder));
   if (own.length === 0) {
-    return unknown("rules_not_applied");
+    return isByName ? { status: "absent" } : unknown("rules_not_applied");
   }
+  const folderTitle = own.find((rule) => rule.folderTitle !== null)?.folderTitle ?? folder.fileTitle ?? folder.folderUid;
+  const origin = { source: folder.source, folderTitle, alertsUrl: getAlertsUrl(grafana.url, folderTitle) };
   const firing = own.filter((rule) => FIRING_STATES.has(rule.state.toLowerCase())).map((rule) => rule.title);
-  return { status: "value", value: firing.length > 0 ? { kind: "unhealthy", firing } : { kind: "healthy", rules: own.length } };
+  return {
+    status: "value",
+    value: firing.length > 0 ? { kind: "unhealthy", firing, origin } : { kind: "healthy", rules: own.length, origin },
+  };
 }
