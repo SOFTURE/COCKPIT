@@ -97,13 +97,12 @@ tests.
 
 **Layout rule (binding, every item).** No new component where the theme or COCKPIT has one; the CT-25..CT-35 rule
 holds (one component, applied app-wide; no screen less tidy than today's). Health keeps its places: the overview chip
-(`HealthChip`) and the Production tab's health block (`HealthDetails`). GH-1 adds one quiet `DetailRow` "Źródło" /
-"Source" under health on the Production tab (the folder title and how it was found: rules file at `<path>` or by name)
-and an external link "Alerty w Grafanie" / "Alerts in Grafana" to the folder's alert list. GH-4 adds one `DetailRow`
-"Błędy w logach (24 h)" / "Log errors (24 h)" in the same block, with the count, the tone `danger` above zero, and a link
-"Pokaż w Grafanie" / "Show in Grafana" to Explore with the query; it never changes the overview chip or the project's
+(`HealthChip`) and the Production tab's health block (`HealthDetails`). GH-1 adds one quiet `DetailRow` "Source" under health on the Production tab (the folder title and how it was found: rules file at `<path>` or by name)
+and an external link "Alerts in Grafana" to the folder's alert list. GH-4 adds one `DetailRow`
+"Log errors (24 h)" in the same block, with the count, the tone `danger` above zero, and a link
+"Show in Grafana" to Explore with the query; it never changes the overview chip or the project's
 status. GH-2 adds one `Field` in the project's Settings section, beside the group select, with the same row anatomy.
-Theme tokens only. Evidence per UI item: screenshots at 1280 and 390 px, light and dark, stored with
+Copy in both dictionaries (`messages/en.ts`, `messages/pl.ts`). Theme tokens only. Evidence per UI item: screenshots at 1280 and 390 px, light and dark, stored with
 `softure-evidence`, never in git.
 
 **Test rule (every item).** Each item names its tests below (unit, view and e2e against the fake forge and the Grafana
@@ -244,18 +243,18 @@ incidents or on-call state; a per-project dashboard embed.
 
 ## Owner decisions and checks
 
-- [ ] **GH-1** Utwórz token Grafany dla COCKPIT i wpisz go jako sekret `GRAFANA_TOKEN`
-  - why: bez tokenu skan nie pyta Grafany, więc żaden projekt nie pokazuje zdrowia ani błędów z logów (GH-1..GH-4 działają dopiero z nim); zmienia wcześniejsze „nie” na CMP-21 (#220)
+- [ ] **GH-1** Create a Grafana token for COCKPIT and store it as the secret `GRAFANA_TOKEN`
+  - why: without the token the scan never asks Grafana, so no project shows health or log errors (GH-1..GH-4 only work with it); it reverses the earlier "no" on CMP-21 (#220)
   - steps:
-    1. W Grafana Cloud otwórz Administration → Users and access → Service accounts → Add service account: nazwa `cockpit-health`, rola Viewer (czyta reguły alertów i odpytuje źródła danych, nic nie zmienia).
-    2. W tym koncie wybierz Add service account token, bez daty wygaśnięcia albo z datą za rok, i skopiuj token (`glsa_…`).
-    3. W GitHubie, repozytorium COCKPIT → Settings → Environments → `production` → Environment secrets: dodaj `GRAFANA_TOKEN` z tym tokenem.
-    4. W tym samym środowisku, Environment variables: sprawdź, że jest `GRAFANA_URL` z adresem Twojej Grafany (bez ukośnika na końcu); jeśli nie ma, dodaj ją.
-    5. Po scaleniu GH-4 dodaj tam zmienną `GRAFANA_LOGS_DATASOURCE_UID` z UID źródła logów Loki Twojej Grafany (Connections → Data sources → źródło logów → UID w adresie).
-    6. Daj słowo na wdrożenie; po nim agent sprawdza pierwszy skan (zdrowie projektów, log workera).
-  - done: po wdrożeniu agent sprawdza skan i zamyka wpis z dowodem
-  - no: zdrowie z Grafany zostaje wyłączone, kod czeka gotowy
-  - later: wpis zostaje w kolejce, a pozycje i tak wchodzą do master
+    1. In Grafana Cloud open Administration → Users and access → Service accounts → Add service account: name `cockpit-health`, role Viewer (it reads alert rules and queries data sources, changes nothing).
+    2. In that account choose Add service account token, with no expiry or one year out, and copy the token (`glsa_…`).
+    3. In GitHub, the COCKPIT repository → Settings → Environments → `production` → Environment secrets: add `GRAFANA_TOKEN` with that token.
+    4. In the same environment, Environment variables: check that `GRAFANA_URL` holds your Grafana's address (no trailing slash); add it when missing.
+    5. Once GH-4 is merged, add the variable `GRAFANA_LOGS_DATASOURCE_UID` there with the UID of your Grafana's Loki logs data source (Connections → Data sources → the logs source → the UID in its address).
+    6. Give the word to deploy; after it the agent checks the first scan (project health, the worker log).
+  - done: after the deploy the agent checks the scan and closes the entry with its evidence
+  - no: health from Grafana stays off; the code waits, ready
+  - later: the entry stays in the queue; the items still merge into master
   - refs: `README.md` (Health from observability)
 
 ## Done
