@@ -6,6 +6,8 @@ import { GROUPED_LIST_REPOSITORIES, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtur
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
+import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
+import { submitGroup } from "./submit-group.ts";
 
 // The projects list and Settings' watched list in the owner's project groups (CT-32): one section per group in name
 // order with its count, No group last, every row keeping its status; a project moved on its Settings tab (CT-31) moves
@@ -50,12 +52,8 @@ function watchedCard(page: Page): Locator {
 }
 
 async function addGroup(page: Page, name: string, owner: string) {
+  await submitGroup(page, name, owner);
   const form = page.getByRole("region", { name: "Project groups" }).getByRole("form", { name: "Project groups" });
-  const nameField = form.getByRole("textbox", { name: "Name", exact: true });
-  await waitForHydration(nameField);
-  await nameField.fill(name);
-  await form.getByRole("textbox", { name: "New projects from", exact: true }).fill(owner);
-  await form.getByRole("button", { name: "Add" }).click();
   await expect(form.locator("[data-group-result]")).toContainText(`The group ${name} was added.`);
 }
 
@@ -87,9 +85,9 @@ test("the projects list and the watched list show one section per group, No grou
   expect(labels.indexOf(`Group: ${ELM}`)).toBeGreaterThanOrEqual(0);
   expect(labels.indexOf(`Group: ${ELM}`)).toBeLessThan(labels.indexOf(`Group: ${FIR}`));
   expect(labels.at(-1)).toBe("Group: No group");
-  const lastScan = await main.getByText(/^(Last scan finished|No scan has finished yet)/).boundingBox();
-  const firstSection = await main.locator("section[aria-label^='Group: ']").first().boundingBox();
-  expect(lastScan !== null && firstSection !== null && lastScan.y < firstSection.y).toBe(true);
+  await expectLayout([main.getByText(/^(Last scan finished|No scan has finished yet)/), main.locator("section[aria-label^='Group: ']").first()], ([lastScan, firstSection]) => {
+    expect(lastScan.y).toBeLessThan(firstSection.y);
+  });
   // Each heading: the group's name, then its count.
   await expect(section(page, ELM).getByRole("heading", { level: 2 })).toHaveText(`${ELM}2`);
   await expect(section(page, FIR).getByRole("heading", { level: 2 })).toHaveText(`${FIR}1`);
@@ -142,15 +140,16 @@ test.describe("on a 390 px phone", () => {
     expect(labels.indexOf(`Group: ${ELM}`)).toBeLessThan(labels.indexOf(`Group: ${FIR}`));
     expect(labels.at(-1)).toBe("Group: No group");
     // 24 px between sections, 4 px between a heading and its list.
-    const [elm, fir] = await Promise.all([section(page, ELM).boundingBox(), section(page, FIR).boundingBox()]);
-    const heading = await section(page, ELM).getByRole("heading", { level: 2 }).boundingBox();
-    const list = await section(page, ELM).getByRole("list").boundingBox();
-    expect(heading !== null && list !== null && Math.round(list.y - (heading.y + heading.height))).toBe(4);
-    if (elm !== null && fir !== null && labels.indexOf(`Group: ${FIR}`) === labels.indexOf(`Group: ${ELM}`) + 1) {
-      expect(Math.round(fir.y - (elm.y + elm.height))).toBe(24);
-    }
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    await expectLayout(
+      [section(page, ELM), section(page, FIR), section(page, ELM).getByRole("heading", { level: 2 }), section(page, ELM).getByRole("list")],
+      ([elm, fir, heading, list]) => {
+        expect(Math.round(list.y - (heading.y + heading.height))).toBe(4);
+        if (labels.indexOf(`Group: ${FIR}`) === labels.indexOf(`Group: ${ELM}`) + 1) {
+          expect(Math.round(fir.y - (elm.y + elm.height))).toBe(24);
+        }
+      },
+    );
+    await expectNoSidewaysScroll(page);
   });
 });
 

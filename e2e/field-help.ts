@@ -14,8 +14,15 @@ export async function expectFieldHelp(page: Page, { button, text, describes }: {
   readonly describes: Locator;
 }): Promise<void> {
   await waitForHydration(button);
-  await button.click();
-  await expect(page.getByRole("tooltip")).toHaveText(text);
+  // A re-render (the header's refresh at the end of another spec's scan) closes an open tooltip: the button is pressed
+  // again only while no tooltip is open, so a press never closes the one it opened.
+  const tooltip = page.getByRole("tooltip");
+  await expect(async () => {
+    if ((await tooltip.count()) === 0) {
+      await button.click();
+    }
+    await expect(tooltip).toHaveText(text, { timeout: 2_000 });
+  }).toPass();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("tooltip")).toHaveCount(0);
   await expect(describes).toHaveAccessibleDescription(text);

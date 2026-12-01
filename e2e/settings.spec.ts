@@ -4,6 +4,7 @@ import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
 import { expectFieldHelp } from "./field-help.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
+import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
 
 // The Settings screen as grouped cards: each section a region with its heading and its actions as buttons.
 async function openSettings(page: Page) {
@@ -62,15 +63,13 @@ test("a click on the \"?\" keeps the hint open when hover opened it during the p
 test("the account actions line up in one column on a desktop", async ({ page }) => {
   await openSettings(page);
   const account = page.getByRole("region", { name: "Account" });
-  const boxes = await Promise.all(
-    [account.getByRole("link", { name: "Change password" }), account.getByRole("link", { name: "Manage tokens" }), account.getByRole("button", { name: "Log out" })].map(
-      async (action) => action.boundingBox(),
-    ),
+  await expectLayout(
+    [account.getByRole("link", { name: "Change password" }), account.getByRole("link", { name: "Manage tokens" }), account.getByRole("button", { name: "Log out" })],
+    (boxes) => {
+      expect(new Set(boxes.map((box) => box.height)).size).toBe(1);
+      expect(new Set(boxes.map((box) => Math.round(box.x + box.width))).size).toBe(1);
+    },
   );
-  const heights = boxes.map((box) => box?.height);
-  const rightEdges = boxes.map((box) => (box === null ? null : Math.round(box.x + box.width)));
-  expect(new Set(heights).size).toBe(1);
-  expect(new Set(rightEdges).size).toBe(1);
 });
 
 test("log out signs the owner out", async ({ page }) => {
@@ -86,7 +85,6 @@ test.describe("on a 390 px phone", () => {
   test("the cards fit the screen without a horizontal scroll", async ({ page }) => {
     await openSettings(page);
     await expect(page.getByRole("region", { name: "Account" })).toBeVisible();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
   });
 });

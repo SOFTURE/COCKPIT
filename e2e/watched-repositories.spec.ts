@@ -5,6 +5,7 @@ import { expectStateInRightColumn } from "./expect-row-state.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { submitRepository, waitForRepositoryList } from "./submit-repository.ts";
 import { expectListEntryRows } from "./expect-list-entry-rows.ts";
+import { expectNoSidewaysScroll } from "./expect-layout.ts";
 
 // The tests share one database, so they run in order.
 test.describe.configure({ mode: "serial" });
@@ -105,7 +106,6 @@ test.describe("on a 390 px phone", () => {
 
   test("the settings screen has no horizontal scroll", async ({ page }) => {
     await openSettings(page);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
   });
 });
