@@ -4,7 +4,7 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-01T19:48:03Z",
+  "updated_at": "2026-12-01T20:02:41Z",
   "active_roadmap": null,
   "queued": [
     {
@@ -36,15 +36,6 @@
       "item": "CMP-18",
       "since": "2026-12-01",
       "text": "**CMP-18**: to publish the CLI, store a granular npm token (read and write on the `@softure-ai` scope) as `NPM_TOKEN` in the `npm` environment and give the word to publish `@softure-ai/cockpit` 0.7.0 (`publish-cli` has never run) (carried over from cockpit-v2)",
-      "origin": "cockpit-v2"
-    },
-    {
-      "id": "oq-bd2e9a47a3",
-      "kind": "decision",
-      "source": "context/foundation/roadmaps/roadmap-later.md#Owner decisions and checks",
-      "item": "CMP-20",
-      "since": "2026-12-01",
-      "text": "**CMP-20**: to invite teammates, run `npx softure-deploy run --host=<ssh alias> grant-role --email=<owner> --role=admin --commit`; the invitation mail needs the digest's mail settings above (carried over from cockpit-v2)",
       "origin": "cockpit-v2"
     }
   ],
