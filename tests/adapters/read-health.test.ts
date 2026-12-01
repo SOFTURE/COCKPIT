@@ -230,6 +230,57 @@ describe("the observability adapter", () => {
   });
 });
 
+// GH-2: an admin's setting wins over the rules file and the name; off reads nothing; cleared falls back to GH-1.
+describe("the observability adapter with a folder set by hand", () => {
+  function readSet(routes: { forge: FakeFetchRoute[]; grafana: FakeFetchRoute[] }, healthFolder: { folderUid: string | null; isOff: boolean }) {
+    const forge = fakeFetch(routes.forge);
+    const grafana = fakeFetch(routes.grafana);
+    const adapter = createObservabilityAdapter(getGrafanaSource({ GRAFANA_URL: GRAFANA, GRAFANA_TOKEN }, grafana.fetch));
+    const client = createForgeClient({ token: "t", baseUrl: TEST_FORGE_API, fetch: forge.fetch });
+    return { forge, grafana, read: () => adapter.read({ client, project: { ...PROJECT, healthFolder } }) };
+  }
+  const OMEGA_RULES = createRuleStatesAnswer([
+    { uid: "o1", title: "Omega down", state: "firing", folderUid: "omega-alerts" },
+    { uid: "o2", title: "Omega slow", state: "inactive", folderUid: "omega-alerts" },
+  ]);
+
+  it("reads the folder set by hand without reading the rules file, which it wins over", async () => {
+    const { forge, grafana, read } = readSet({ forge: rulesFile({ json: RULES }), grafana: [{ method: "GET", url: statesUrl("omega-alerts"), json: OMEGA_RULES }] }, { folderUid: "omega-alerts", isOff: false });
+    await expect(read()).resolves.toEqual({
+      status: "value",
+      value: {
+        kind: "unhealthy",
+        firing: ["Omega down"],
+        origin: { source: { kind: "set", folderUid: "omega-alerts" }, folderTitle: "omega-alerts alerts", alertsUrl: getAlertsUrl(GRAFANA, "omega-alerts alerts") },
+      },
+    });
+    expect(forge.calls).toHaveLength(0);
+    expect(grafana.calls.map((call) => call.url)).toEqual([statesUrl("omega-alerts")]);
+  });
+
+  it("is unknown when the folder set by hand holds no rule, or when the backend fails for it", async () => {
+    const empty = readSet({ forge: [], grafana: [{ method: "GET", url: statesUrl("omega-alerts"), json: createRuleStatesAnswer([]) }] }, { folderUid: "omega-alerts", isOff: false });
+    await expect(empty.read()).resolves.toEqual({ status: "unknown", reason: "folder_empty" });
+    const refused = readSet({ forge: [], grafana: [{ method: "GET", url: statesUrl("omega-alerts"), status: 401, json: { message: "Unauthorized" } }] }, { folderUid: "omega-alerts", isOff: false });
+    await expect(refused.read()).resolves.toEqual({ status: "unknown", reason: "backend_refused" });
+  });
+
+  it("reads nothing when health is off, whatever folder is set", async () => {
+    for (const folderUid of [null, "omega-alerts"]) {
+      const { forge, grafana, read } = readSet({ forge: [], grafana: [] }, { folderUid, isOff: true });
+      await expect(read()).resolves.toEqual({ status: "absent" });
+      expect(forge.calls).toHaveLength(0);
+      expect(grafana.calls).toHaveLength(0);
+    }
+  });
+
+  it("falls back to the rules file when the folder is cleared", async () => {
+    const { grafana, read } = readSet({ forge: rulesFile({ json: RULES }), grafana: ruleStates({ json: createRuleStatesAnswer([{ uid: "alpha-silent", title: "Alpha app silent", state: "inactive", folderUid: "alpha-alerts" }]) }) }, { folderUid: null, isOff: false });
+    await expect(read()).resolves.toEqual({ status: "value", value: { kind: "healthy", rules: 1, origin: fileOrigin() } });
+    expect(grafana.calls[0]?.url).toBe(STATES_URL);
+  });
+});
+
 describe("the Grafana folder of a repository", () => {
   it.each([
     ["alpha-app", "alpha-app"],

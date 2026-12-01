@@ -97,6 +97,8 @@ the delivery ledger and the opt-outs. Without recipients, a sender or that key s
 **Health from observability (optional).** With `GRAFANA_URL` and `GRAFANA_TOKEN` set, the scan also reads each
 project's health from its Grafana alert folder, found in this order:
 
+0. a folder UID an admin set by hand on the project's Settings tab, which wins over the two below; the same tab can
+   turn health off for the project, and an empty field goes back to the automatic search;
 1. a rules file in the project's repository (the `softure-observability` shape, applied with
    `npx softure-observability grafana apply`), at the first of `ops/grafana/rules.json`, `grafana/alert-rules.json`
    and `grafana/pl/alert-rules.json` that exists; its `folder.uid` names the folder;

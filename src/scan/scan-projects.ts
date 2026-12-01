@@ -10,6 +10,7 @@ import type { Queryable } from "@softure-ai/db";
 import { recordAdapterRead, type StoredAdapterResult } from "../../modules/adapters/reads.ts";
 import { findAnswersAwaitingClosure, recordAnswerIssueClosed } from "../../modules/projects/answers.ts";
 import { findRepositories, type WatchedRepository } from "../../modules/projects/queries.ts";
+import { findHealthFolderSettings, type HealthFolderSetting } from "../../modules/projects/health-folder.ts";
 import { recordForgeFacts } from "../../modules/overview/facts.ts";
 import { recordRead, type IssuesStatus, type ReadFailureDetail, type ReadStatus } from "../../modules/projects/reads.ts";
 import type { ProjectAdapter } from "../adapters/contract.ts";
@@ -145,7 +146,11 @@ async function readAnswerClosures(
   return ok({ kind: "read", closures });
 }
 
-async function scanProject(options: ScanProjectsOptions, repository: WatchedRepository): Promise<Result<ProjectOutcome>> {
+async function scanProject(
+  options: ScanProjectsOptions,
+  repository: WatchedRepository,
+  healthFolder: HealthFolderSetting | undefined,
+): Promise<Result<ProjectOutcome>> {
   const [owner = "", name = ""] = repository.fullName.split("/");
   const file = await options.client.getJsonFile(owner, name, STATE_FILE_PATH, repository.defaultBranch);
   if (!file.ok && file.kind === "rate_limited") {
@@ -168,7 +173,7 @@ async function scanProject(options: ScanProjectsOptions, repository: WatchedRepo
   }
   const adapterResults: { readonly adapter: string; readonly result: StoredAdapterResult }[] = [];
   for (const adapter of options.adapters ?? []) {
-    const read = await adapter.read({ client: options.client, project: { owner, name, branch: repository.defaultBranch } });
+    const read = await adapter.read({ client: options.client, project: { owner, name, branch: repository.defaultBranch, healthFolder } });
     if (read.status === "rate_limited") {
       return ok({ kind: "rate_limited", seconds: read.retryAfterSeconds ?? DEFAULT_RETRY_SECONDS });
     }
@@ -274,6 +279,11 @@ async function scanAll(options: ScanProjectsOptions): Promise<Result<ScanOutcome
   if (!repositories.ok) {
     return repositories;
   }
+  // Where each project's health is read from, as an admin set it (GH-2): read once per run, it wins at this scan.
+  const healthFolders = await findHealthFolderSettings(options.db);
+  if (!healthFolders.ok) {
+    return healthFolders;
+  }
   let read = 0;
   let failed = 0;
   let skipped = 0;
@@ -284,7 +294,7 @@ async function scanAll(options: ScanProjectsOptions): Promise<Result<ScanOutcome
     if (waitSeconds !== null) {
       return ok({ kind: "retry_later", seconds: waitSeconds, summary: { read, failed } });
     }
-    const outcome = await scanProject(options, repository);
+    const outcome = await scanProject(options, repository, healthFolders.value.get(repository.key));
     if (!outcome.ok) {
       if (await isNoLongerWatched(options.db, repository.key)) {
         // Removed while the scan ran: its rows hang off the repository, so the write failed; the rest go on.

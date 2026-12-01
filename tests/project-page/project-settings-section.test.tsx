@@ -1,9 +1,11 @@
 // A project's Settings tab (CT-31): the group select's options in the order every grouped surface uses, No group
-// last, the project's group selected (No group when it has none or its group is gone), and the link to the groups.
+// last, the project's group selected (No group when it has none or its group is gone), and the link to the groups; and
+// the Health card (GH-2): its Source row, the "Read health" switch and the "Grafana folder" field.
 import { TooltipProvider } from "@softure-ai/theme-notion";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { getMessages } from "../../messages/index.ts";
+import type { HealthFolderSetting } from "../../modules/projects/health-folder.ts";
 import { buildProjectGroupOptions, NO_GROUP_VALUE, toGroupIdField } from "../../src/project-page/project-group-options.ts";
 import { ProjectSettingsSection } from "../../src/project-page/project-settings-section.tsx";
 import { createGroupCollator } from "../../src/projects/group-projects.ts";
@@ -16,7 +18,9 @@ const GROUPS = [
 ];
 const SAVE = () => Promise.resolve({ ok: true, message: "" });
 
-function render(groupId: number | null, groups = GROUPS): string {
+const AUTOMATIC: HealthFolderSetting = { folderUid: null, isOff: false };
+
+function render(groupId: number | null, groups = GROUPS, health: { setting: HealthFolderSetting; source: string } = { setting: AUTOMATIC, source: "Folder alpha-app alerts, found by the repository name" }): string {
   return renderToStaticMarkup(
     <TooltipProvider>
       <ProjectSettingsSection
@@ -26,6 +30,7 @@ function render(groupId: number | null, groups = GROUPS): string {
         collator={COLLATOR}
         copy={getMessages("en").projectSettings}
         action={SAVE}
+        health={{ ...health, action: SAVE }}
       />
     </TooltipProvider>,
   );
@@ -69,5 +74,23 @@ describe("ProjectSettingsSection", () => {
 
   it("asks to add groups in Settings when none is defined", () => {
     expect(render(null, [])).toMatch(/href="\/settings#project-groups-heading"[^>]*>Add groups in Settings</);
+  });
+
+  it("shows a Health card with the source, a switch on, and an empty folder field that reads Automatic", () => {
+    const markup = render(1);
+    expect(markup).toContain(">Health</h2>");
+    expect(markup).toMatch(/data-detail="health-setting-source".*Source.*Folder alpha-app alerts, found by the repository name/s);
+    expect(markup).toMatch(/role="switch" aria-checked="true"[^>]*aria-label="Read health"/);
+    expect(markup).toMatch(/<input[^>]*placeholder="Automatic"[^>]*aria-label="Grafana folder" name="folderUid" value=""/);
+    expect(markup).toContain(">Save</button>");
+  });
+
+  it("shows a folder set by hand in the field, its source set by hand, and the switch off when health is off", () => {
+    const set = render(1, GROUPS, { setting: { folderUid: "omega-alerts", isOff: false }, source: "Folder omega alerts, set by hand" });
+    expect(set).toMatch(/<input[^>]*value="omega-alerts"/);
+    expect(set).toContain("Folder omega alerts, set by hand");
+    const off = render(1, GROUPS, { setting: { folderUid: "omega-alerts", isOff: true }, source: "Off: this project shows no health." });
+    expect(off).toMatch(/aria-checked="false"/);
+    expect(off).toContain(">Off</label>");
   });
 });

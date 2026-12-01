@@ -4,6 +4,7 @@ import { claimAnswer, findAnswers, markAnswerSent, type NewAnswer } from "../../
 import { claimSend, findSends, markSendDispatched, saveBroadcast } from "../../modules/projects/broadcasts.ts";
 import { deleteRepository, insertRepository } from "../../modules/projects/queries.ts";
 import { findAdapterReads } from "../../modules/adapters/reads.ts";
+import { setRepositoryHealthFolder } from "../../modules/projects/health-folder.ts";
 import { findForgeFacts } from "../../modules/overview/facts.ts";
 import { findReads } from "../../modules/projects/reads.ts";
 import type { AdapterRead, ProjectAdapter } from "../../src/adapters/contract.ts";
@@ -566,6 +567,34 @@ describe("scanProjects", () => {
       { key: "example-org/beta-app", adapter: "observability", status: "absent", readAt: TEST_START },
       { key: "example-org/gamma-app", adapter: "observability", status: "unknown", reason: "backend_unavailable", readAt: TEST_START },
     ]);
+  });
+
+  it("gives each adapter the project's health folder setting, read at this scan (GH-2)", async () => {
+    const asked: Record<string, unknown> = {};
+    const adapter: ProjectAdapter = {
+      id: "observability",
+      read: ({ project }) => {
+        asked[project.name] = project.healthFolder;
+        return Promise.resolve({ status: "absent" });
+      },
+    };
+    const set = await setRepositoryHealthFolder(context.db, "example-org/alpha-app", { folderUid: "alpha-folder", isOff: false });
+    const off = await setRepositoryHealthFolder(context.db, "example-org/beta-app", { folderUid: null, isOff: true });
+    expect(set.ok && off.ok).toBe(true);
+    const forge = fakeFetch(
+      ["alpha-app", "beta-app", "gamma-app"].flatMap((name) =>
+        scanRoutes(`example-org/${name}`, { state: { json: createStateFixture({ project: name }) }, issues: { json: [] }, ...NO_FACTS }),
+      ),
+    );
+    const client = createForgeClient({ token: "t", baseUrl: TEST_FORGE_API, fetch: forge.fetch });
+
+    await scanProjects({ db: context.db, client, clock: context.clock, adapters: [adapter] });
+
+    expect(asked).toEqual({
+      "alpha-app": { folderUid: "alpha-folder", isOff: false },
+      "beta-app": { folderUid: null, isOff: true },
+      "gamma-app": { folderUid: null, isOff: false },
+    });
   });
 
   it("stops at an adapter's forge rate limit and records nothing for that project", async () => {

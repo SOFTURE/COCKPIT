@@ -35,10 +35,16 @@ export function HealthChip({ health, copy }: { readonly health: HealthView; read
   );
 }
 
-function describeOrigin(copy: Copy, origin: HealthOrigin): string {
-  return origin.source.kind === "file"
-    ? fillMessage(copy.sourceFile, { folder: origin.folderTitle, path: origin.source.path })
-    : fillMessage(copy.sourceName, { folder: origin.folderTitle });
+/** The folder and how it was found, in words (also on the project's Settings, GH-2). */
+export function describeOrigin(copy: Copy, origin: HealthOrigin): string {
+  switch (origin.source.kind) {
+    case "set":
+      return fillMessage(copy.sourceSet, { folder: origin.folderTitle });
+    case "file":
+      return fillMessage(copy.sourceFile, { folder: origin.folderTitle, path: origin.source.path });
+    case "name":
+      return fillMessage(copy.sourceName, { folder: origin.folderTitle });
+  }
 }
 
 /** Where the health was read (GH-1): the folder and how it was found, with a link to its alerts in Grafana. */
