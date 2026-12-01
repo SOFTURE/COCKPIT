@@ -25,8 +25,16 @@ async function signIn(page: Page, path: string) {
   await submitLogin(page, { copy: authMessages.en, email: OWNER_EMAIL, password: OWNER_PASSWORD });
 }
 
-function sectionLabels(scope: Locator): Promise<string[]> {
+function readSectionLabels(scope: Locator): Promise<string[]> {
   return scope.locator("section[aria-label^='Group: ']").evaluateAll((sections) => sections.map((section) => section.getAttribute("aria-label") ?? ""));
+}
+
+// `evaluateAll` does not wait, so right after a navigation it can read the list before its group sections render.
+// Poll until this spec's groups and No group are all there, then return the labels in page order.
+async function sectionLabels(scope: Locator): Promise<string[]> {
+  const expected = [`Group: ${ELM}`, `Group: ${FIR}`, "Group: No group"];
+  await expect.poll(() => readSectionLabels(scope)).toEqual(expect.arrayContaining(expected));
+  return readSectionLabels(scope);
 }
 
 function section(scope: Locator | Page, group: string): Locator {
