@@ -1,7 +1,7 @@
 ---
 change_id: health-folder-set-per-project
 title: "The Grafana folder set by hand per project"
-status: new
+status: plan_reviewed
 roadmap_item: GH-2
 created: 2026-12-01
 updated: 2026-12-01
