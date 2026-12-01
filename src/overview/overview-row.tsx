@@ -3,16 +3,16 @@
 // drift on top of the right column, then the eye that opens the project. Opened, one table with every detail the badges
 // leave out (FR-7): the roadmap and its progress, the numbers, the release, the doctor's codes, health, waking, the
 // runs with their times and links, and when the state was read.
-import { Badge, ResultBadge, type DetailRow } from "@softure-ai/theme-notion";
+import { Badge, ResultBadge } from "@softure-ai/theme-notion";
 import { fillMessage, type AppMessages } from "../../messages/index.ts";
 import { DriftChips } from "../drift/drift-flags.tsx";
-import { WakeChip } from "../routines/wake-chip.tsx";
+import { getWakeTone, WakeChip } from "../routines/wake-chip.tsx";
 import { describeHealth, HealthChip } from "../adapters/observability/health-chip.tsx";
-import { FoldListRow } from "../shell/fold-list-row.tsx";
+import { FoldListRow, type ToneDetailRow } from "../shell/fold-list-row.tsx";
 import { ProjectStatusBadge } from "../status/project-status-badge.tsx";
-import { getDoctorTone } from "../status/state-colors.ts";
+import { getDoctorTone, getHealthTone } from "../status/state-colors.ts";
 import type { OverviewDoctor, OverviewRow as OverviewRowData, OverviewRun } from "./build-overview.ts";
-import { getReleaseBadge, getRoadmapBadge, getRunBadge, getWaitingBadge, type ShortBadge } from "./describe-overview-badges.ts";
+import { getReleaseBadge, getRoadmapBadge, getRunBadge, getRunBadgeTone, getWaitingBadge, type ShortBadge } from "./describe-overview-badges.ts";
 import { describeDoctor, describeRelease, describeRoadmap, describeRun, describeRunSource } from "./describe-overview-row.ts";
 
 type Copy = AppMessages["overview"];
@@ -67,8 +67,8 @@ function DoctorDetail({ copy, doctor }: { readonly copy: Copy; readonly doctor: 
   );
 }
 
-/** The opened row's table: the full wording of every badge, with the run and doctor links. */
-export function buildOverviewDetails(row: OverviewRowData, { copy, healthCopy, wakeCopy }: OverviewRowCopy, formatTime: FormatTime): DetailRow[] {
+/** The opened row's table: the full wording of every badge, with the run and doctor links, each state in its badge's tone. */
+export function buildOverviewDetails(row: OverviewRowData, { copy, healthCopy, wakeCopy }: OverviewRowCopy, formatTime: FormatTime): ToneDetailRow[] {
   const labels = copy.details;
   const { numbers } = row;
   const roadmap = numbers?.activeRoadmap ?? null;
@@ -78,6 +78,7 @@ export function buildOverviewDetails(row: OverviewRowData, { copy, healthCopy, w
       key: "roadmap",
       label: labels.roadmap,
       value: numbers === null ? copy.noState : `${describeRoadmap(copy, roadmap)}${roadmap === null || roadmap.title === null ? "" : ` · ${roadmap.title}`}`,
+      tone: numbers === null ? "muted" : getRoadmapBadge(copy, roadmap).tone,
     },
     { key: "queued", label: labels.queued, value: numbers === null ? null : String(numbers.queued) },
     { key: "open-changes", label: labels.openChanges, value: numbers === null ? null : String(numbers.openChanges) },
@@ -85,13 +86,24 @@ export function buildOverviewDetails(row: OverviewRowData, { copy, healthCopy, w
       key: "waiting",
       label: labels.waiting,
       value: numbers === null ? null : fillMessage(labels.waitingValue, { waiting: numbers.waiting, unanswered: numbers.unanswered }),
+      tone: numbers === null ? undefined : getWaitingBadge(copy, numbers).tone,
     },
-    { key: "release", label: labels.release, value: describeRelease(copy, row.release) },
-    { key: "doctor", label: labels.doctor, value: <DoctorDetail copy={copy} doctor={row.doctor} /> },
-    { key: "health", label: labels.health, value: health === null ? null : `${health.text} · ${health.hint}` },
-    { key: "wake", label: labels.wake, value: `${wakeCopy.states[row.wake]} · ${wakeCopy.hints[row.wake]}` },
-    { key: "ci", label: labels.ci, value: <RunDetail copy={copy} label={copy.ci} run={row.ci} formatTime={formatTime} /> },
-    { key: "quality-review", label: labels.qualityReview, value: <RunDetail copy={copy} label={copy.qualityReview} run={row.qualityReview} formatTime={formatTime} /> },
+    { key: "release", label: labels.release, value: describeRelease(copy, row.release), tone: getReleaseBadge(copy, row.release).tone },
+    { key: "doctor", label: labels.doctor, value: <DoctorDetail copy={copy} doctor={row.doctor} />, tone: getDoctorTone(row.doctor) },
+    {
+      key: "health",
+      label: labels.health,
+      value: health === null ? null : `${health.text} · ${health.hint}`,
+      tone: row.health.kind === "none" ? undefined : getHealthTone(row.health.kind),
+    },
+    { key: "wake", label: labels.wake, value: `${wakeCopy.states[row.wake]} · ${wakeCopy.hints[row.wake]}`, tone: getWakeTone(row.wake) },
+    { key: "ci", label: labels.ci, value: <RunDetail copy={copy} label={copy.ci} run={row.ci} formatTime={formatTime} />, tone: getRunBadgeTone(row.ci) },
+    {
+      key: "quality-review",
+      label: labels.qualityReview,
+      value: <RunDetail copy={copy} label={copy.qualityReview} run={row.qualityReview} formatTime={formatTime} />,
+      tone: getRunBadgeTone(row.qualityReview),
+    },
     { key: "read", label: labels.read, value: row.readAt === null ? copy.neverRead : formatTime(row.readAt) },
   ];
 }
