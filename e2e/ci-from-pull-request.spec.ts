@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
+import { openFoldListRow } from "./expect-fold-list-row.ts";
 import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
@@ -27,7 +28,9 @@ test("a project whose checks run on pull requests only shows its last merged pul
   // The overview: the CI chip says the result, links the run and names the pull request it comes from.
   await page.goto("/projects");
   const row = page.locator(`[data-project="${PROJECT}"]`);
-  await expect(row).toContainText("CI failed");
+  await expect(row.locator('[data-run-chip="failed"]')).toHaveText("CI failed");
+  // The run and its pull request are linked in the opened row's details.
+  await openFoldListRow(row);
   await expect(row.getByRole("link", { name: "from PR #12" })).toHaveAttribute("href", PULL_URL);
   await expect(row.getByRole("link", { name: /^CI failed/ })).toHaveAttribute("href", "https://forge.example.test/runs/pr-checks-1201");
   await expect(row).toContainText("The CI of its last merged pull request, PR #12, failed (its main branch has no CI run).");
