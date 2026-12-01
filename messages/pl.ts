@@ -83,6 +83,8 @@ export const pl: AppMessages = {
     dialogFile: "Plik",
     dialogOrigin: "Przeniesione z",
     dialogAdded: "Dodano",
+    dialogReference: "Więcej w",
+    dialogOriginal: "Wpis tak, jak zapisał go projekt",
     dialogOriginalText: "Projekt zapisuje ten wpis własnymi słowami (zwykle po angielsku); COCKPIT pokazuje je bez zmian.",
     kindHints: {
       word: "Projekt czeka na Twoje słowo, zanim pójdzie dalej.",
@@ -91,10 +93,10 @@ export const pl: AppMessages = {
       secret: "Sekret, który możesz ustawić tylko Ty; odpowiedz Zrobione, gdy będzie ustawiony.",
     },
     answerMeanings: {
-      yes: "Tak: projekt wykona wpis; to, co nadal możesz zrobić tylko Ty, wróci jako nowy wpis.",
-      done: "Zrobione: potwierdzasz, że to zrobione; projekt to sprawdzi i zamknie wpis.",
-      no: "Nie: projekt odrzuci wpis i zapisze, co z tego wynika.",
-      later: "Później: projekt przeniesie pozycję na swoją roadmapę „later” jako nową pozycję, a wpis zniknie z tej listy.",
+      yes: "Projekt wykona wpis; to, co nadal możesz zrobić tylko Ty, wróci jako nowy wpis.",
+      done: "Potwierdzasz, że to zrobione; projekt to sprawdzi i zamknie wpis.",
+      no: "Projekt odrzuci wpis i zapisze, co z tego wynika.",
+      later: "Projekt przeniesie pozycję na swoją roadmapę „later” jako nową pozycję, a wpis zniknie z tej listy.",
     },
     answerBecomesIssue: "Twoja odpowiedź staje się jednym zgłoszeniem z etykietą cockpit w {project}, na które projekt reaguje.",
     secretHint: "COCKPIT nigdy nie prosi o sekret ani go nie przechowuje: podaj go tam, gdzie wskazuje projekt.",
