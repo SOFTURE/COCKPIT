@@ -21,6 +21,7 @@ export const en = {
     projectsEmpty: "No projects watched yet",
     projectsNoGroup: "No group",
     signedInAs: "Signed in as {email}",
+    pageLoading: "Loading the page…",
   },
   refresh: {
     groupLabel: "Refresh of every project",

@@ -23,6 +23,7 @@ export const pl: AppMessages = {
     projectsEmpty: "Nie obserwujesz jeszcze żadnego projektu",
     projectsNoGroup: "Bez grupy",
     signedInAs: "Zalogowano jako {email}",
+    pageLoading: "Wczytywanie strony…",
   },
   refresh: {
     groupLabel: "Odświeżanie wszystkich projektów",

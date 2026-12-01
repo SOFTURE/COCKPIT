@@ -48,7 +48,7 @@ const SERVER_ENV = {
   ROUTINE_TOKEN_SECRET: E2E_ROUTINE_TOKEN_SECRET,
 };
 const POLISH_SPEC = /polish\.spec\.ts$/;
-const SLOW_LIST_SPEC = /slow-repository-list\.spec\.ts$/;
+const SLOW_LIST_SPEC = /slow-(repository|workflow)-list\.spec\.ts$/;
 const REFRESH_SPEC = /header-refresh\.spec\.ts$/;
 
 export default defineConfig({
@@ -68,7 +68,8 @@ export default defineConfig({
     { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: [POLISH_SPEC, SLOW_LIST_SPEC, REFRESH_SPEC] },
     // The same build with APP_LOCALE=pl: no English copy may show (CV-3).
     { name: "polish", use: { ...devices["Desktop Chrome"], baseURL: POLISH_ORIGIN }, testMatch: POLISH_SPEC },
-    // The same build whose forge lists the token's repositories slowly: Settings before the list arrives (#55).
+    // The same build whose forge lists the token's repositories and the workflows slowly: Settings before the list arrives
+    // (#55), Actions and the sidebar before the workflows arrive.
     { name: "slow-list", use: { ...devices["Desktop Chrome"], baseURL: SLOW_LIST_ORIGIN }, testMatch: SLOW_LIST_SPEC },
     // The same build on a database whose scans only the header's Refresh queues: it waits for the queue to go idle.
     { name: "refresh", use: { ...devices["Desktop Chrome"], baseURL: REFRESH_ORIGIN }, testMatch: REFRESH_SPEC },

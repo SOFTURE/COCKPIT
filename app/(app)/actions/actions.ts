@@ -1,10 +1,10 @@
 "use server";
 
-// The Actions screen's actions (WD-1, moved out of Broadcast): list the watched projects' workflows for the form, and
-// run one workflow in the picked projects. A run is stored as a broadcast of the kind `workflow`, so Retry and delete
-// are Broadcast's own (`app/(app)/broadcast/actions.ts`). Each checks the signed-in member first.
+// The Actions screen's action (WD-1, moved out of Broadcast): run one workflow in the picked projects. The form's
+// workflow list comes from its own route (`app/api/workflows`), never through an action. A run
+// is stored as a broadcast of the kind `workflow`, so Retry and delete are Broadcast's own
+// (`app/(app)/broadcast/actions.ts`). It checks the signed-in member first.
 import { requireUser } from "@softure-ai/auth/next";
-import { createLogger } from "@softure-ai/observability";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -13,10 +13,8 @@ import config from "../../../softure.config.ts";
 import type { BroadcastFormState } from "../../../src/broadcast/broadcast-form-state.ts";
 import { MAX_TITLE_LENGTH } from "../../../src/broadcast/broadcast-limits.ts";
 import { ACTIONS_PAGE, getBroadcastPath } from "../../../src/broadcast/broadcast-path.ts";
-import { readWorkflowListing } from "../../../src/broadcast/load-workflow-listing.ts";
 import { readChosenWorkflow } from "../../../src/broadcast/read-chosen-workflow.ts";
 import { sendFromPanel } from "../../../src/broadcast/send-from-panel.ts";
-import type { ProjectWorkflows } from "../../../src/broadcast/workflow-choices.ts";
 import {
   checkWorkflowInputs,
   getSubmittedInputs,
@@ -40,27 +38,8 @@ const runFormSchema = z.object({
   projects: z.array(z.string().min(1).max(200)).max(500),
 });
 
-const logger = createLogger("actions");
-
 function getInputsMessage(copy: ReturnType<typeof getMessages>["broadcast"], error: WorkflowInputError): string {
   return error.kind === "too_many" ? copy.inputErrors.too_many : fillMessage(copy.inputErrors[error.kind], { key: error.key });
-}
-
-/** Every watched project's active workflows, read from the forge when the run form opens (WD-1). */
-export async function listWorkflowsAction(): Promise<ProjectWorkflows[] | null> {
-  const user = await requireUser();
-  const client = getForgeClient();
-  if (client === null) {
-    return null;
-  }
-  const repositories = await loadWatchedRepositories();
-  const listing = await readWorkflowListing(client, repositories);
-  logger.info("workflows listed for a run", {
-    user_id: user.id,
-    projects: listing.length,
-    unreadable: listing.filter((project) => project.workflows === null).length,
-  });
-  return listing;
 }
 
 /** Runs the picked workflow once in each picked project, then opens the run's page. */

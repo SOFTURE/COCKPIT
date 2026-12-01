@@ -3,26 +3,26 @@
 // workflow is its own page, Actions (`app/(app)/actions/page.tsx`).
 import { requireUser } from "@softure-ai/auth/next";
 import { List, ListEntry, ListItem } from "@softure-ai/theme-notion";
-import { AppLink } from "../../../src/shell/app-link.tsx";
+import { AppLink } from "../../../../src/shell/app-link.tsx";
 import { randomUUID } from "node:crypto";
 import { Megaphone, Send } from "lucide-react";
-import { fillMessage, getMessages } from "../../../messages/index.ts";
-import config from "../../../softure.config.ts";
-import { PageLayout } from "../../../src/shell/page-layout.tsx";
-import { BroadcastForm } from "../../../src/broadcast/broadcast-form.tsx";
-import { getBroadcastSummary } from "../../../src/broadcast/broadcast-summary.ts";
-import { getBroadcastPath } from "../../../src/broadcast/broadcast-path.ts";
-import { BroadcastOriginBadge } from "../../../src/broadcast/broadcast-origin-badge.tsx";
-import { DeleteBroadcastButton } from "../../../src/broadcast/delete-broadcast-button.tsx";
-import { loadBroadcasts } from "../../../src/broadcast/load-broadcasts.ts";
-import { createTimeFormatter } from "../../../src/projects/format-time.ts";
-import { createGroupCollator, groupProjects } from "../../../src/projects/group-projects.ts";
-import { loadProjectGroups } from "../../../src/projects/load-project-groups.ts";
-import { loadWatchedRepositories } from "../../../src/projects/load-repositories.ts";
-import { PageTabs, TabPanel } from "../../../src/shell/page-tabs.tsx";
-import { pickTab, tabHref } from "../../../src/shell/pick-tab.ts";
-import { SectionCard } from "../../../src/shell/section-card.tsx";
-import { deleteBroadcastAction, sendBroadcastAction } from "./actions.ts";
+import { fillMessage, getMessages } from "../../../../messages/index.ts";
+import config from "../../../../softure.config.ts";
+import { PageLayout } from "../../../../src/shell/page-layout.tsx";
+import { BroadcastForm } from "../../../../src/broadcast/broadcast-form.tsx";
+import { getBroadcastSummary } from "../../../../src/broadcast/broadcast-summary.ts";
+import { getBroadcastPath } from "../../../../src/broadcast/broadcast-path.ts";
+import { BroadcastOriginBadge } from "../../../../src/broadcast/broadcast-origin-badge.tsx";
+import { DeleteBroadcastButton } from "../../../../src/broadcast/delete-broadcast-button.tsx";
+import { loadBroadcasts } from "../../../../src/broadcast/load-broadcasts.ts";
+import { createTimeFormatter } from "../../../../src/projects/format-time.ts";
+import { createGroupCollator, groupProjects } from "../../../../src/projects/group-projects.ts";
+import { loadProjectGroups } from "../../../../src/projects/load-project-groups.ts";
+import { loadWatchedRepositories } from "../../../../src/projects/load-repositories.ts";
+import { PageTabs, TabPanel } from "../../../../src/shell/page-tabs.tsx";
+import { pickTab, tabHref } from "../../../../src/shell/pick-tab.ts";
+import { SectionCard } from "../../../../src/shell/section-card.tsx";
+import { deleteBroadcastAction, sendBroadcastAction } from "../actions.ts";
 
 const TAB_KEYS = ["new", "sent"] as const;
 

@@ -1,7 +1,7 @@
 "use client";
 
 // Running a workflow (WD-1..WD-3, on the Actions page): a title, a select of the watched projects' active workflows
-// (read once the form is on screen), a note naming the picked projects that lack it, one typed field per declared input
+// (read from their own route once the form is on screen: the form is usable at once, only the workflow field waits), a note naming the picked projects that lack it, one typed field per declared input
 // (WD-2), and the projects in the shared `ProjectPicker`. Only workflows whose file takes `workflow_dispatch` are
 // offered. The form carries the run's id from the page that showed it, so sending it twice is one run.
 import {
@@ -17,17 +17,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@softure-ai/theme-notion";
-import { useActionState, useEffect, useId, useState, useTransition } from "react";
+import { useActionState, useId, useState } from "react";
 import { fillMessage, type AppMessages } from "../../messages/index.ts";
 import { FORM_CONTROL_SIZE } from "../broadcast/broadcast-form.tsx";
 import { INITIAL_BROADCAST_FORM_STATE, type BroadcastFormState } from "../broadcast/broadcast-form-state.ts";
 import { MAX_TITLE_LENGTH } from "../broadcast/broadcast-limits.ts";
 import { getWorkflowChoices, type ProjectWorkflows } from "../broadcast/workflow-choices.ts";
+import { WORKFLOW_LISTING_URL, workflowListingAnswerSchema } from "../broadcast/workflow-listing-route.ts";
 import { hasMissingRequired, WorkflowInputFields } from "../broadcast/workflow-input-fields.tsx";
 import { getWorkflowInputFields } from "../broadcast/workflow-inputs.ts";
 import type { ProjectGroupSection } from "../projects/group-projects.ts";
+import { PendingField } from "../shell/pending-field.tsx";
 import { ProjectPicker, type PickerProject } from "../shell/project-picker.tsx";
 import { countPicked } from "../shell/project-picks.ts";
+import { useClientRead } from "../shell/use-client-read.ts";
 
 export interface WorkflowRunFormProps {
   readonly copy: AppMessages["broadcast"];
@@ -36,37 +39,30 @@ export interface WorkflowRunFormProps {
   /** The watched projects in the owner's groups, as `groupProjects` lays them out (No group last). */
   readonly sections: readonly ProjectGroupSection<PickerProject>[];
   readonly action: (previous: BroadcastFormState, formData: FormData) => Promise<BroadcastFormState>;
-  /** Reads every watched project's workflows; null when COCKPIT has no forge access. */
-  readonly listWorkflows: () => Promise<ProjectWorkflows[] | null>;
 }
 
 type Listing = { readonly status: "loading" | "failed" } | { readonly status: "loaded"; readonly projects: readonly ProjectWorkflows[] };
 
-export function WorkflowRunForm({ copy, actionsCopy, runId, sections, action, listWorkflows }: WorkflowRunFormProps) {
+/** The projects' workflows, read from their route once the form is on screen; no forge access reads as failed. */
+function useListing(): Listing {
+  const read = useClientRead(WORKFLOW_LISTING_URL, workflowListingAnswerSchema);
+  if (read.status !== "loaded") {
+    return read;
+  }
+  return read.value.projects === null ? { status: "failed" } : { status: "loaded", projects: read.value.projects };
+}
+
+export function WorkflowRunForm({ copy, actionsCopy, runId, sections, action }: WorkflowRunFormProps) {
   const allKeys = sections.flatMap((section) => section.projects.map((project) => project.key));
   const [state, formAction, isPending] = useActionState(action, INITIAL_BROADCAST_FORM_STATE);
   const [title, setTitle] = useState("");
   const [workflowPath, setWorkflowPath] = useState<string | null>(null);
   const [inputValues, setInputValues] = useState<Readonly<Record<string, string>>>({});
-  const [listing, setListing] = useState<Listing>({ status: "loading" });
-  const [, startListing] = useTransition();
+  const listing = useListing();
   const [picked, setPickedKeys] = useState<ReadonlySet<string>>(() => new Set(allKeys));
   const titleId = useId();
   const workflowId = useId();
   const resultId = useId();
-
-  // The projects' workflows are read once, when the form is first on screen.
-  useEffect(() => {
-    startListing(async () => {
-      try {
-        const projects = await listWorkflows();
-        setListing(projects === null ? { status: "failed" } : { status: "loaded", projects });
-      } catch {
-        // The action failed (the server logged why); the form says so and offers no workflow.
-        setListing({ status: "failed" });
-      }
-    });
-  }, [listWorkflows]);
 
   // Counted against the projects shown now, so a key left over from an earlier list never counts.
   const pickedCount = countPicked(allKeys, picked);
@@ -100,9 +96,11 @@ export function WorkflowRunForm({ copy, actionsCopy, runId, sections, action, li
       <Field data-broadcast-workflow-field>
         <FieldLabel htmlFor={workflowId}>{copy.workflow.label}</FieldLabel>
         {workflowPath === null ? null : <input type="hidden" name="workflow" value={workflowPath} />}
-        {choices === null ? (
+        {listing.status === "loading" ? (
+          <PendingField label={copy.workflow.loading} />
+        ) : choices === null ? (
           <p className="text-small text-muted-foreground" role="status">
-            {listing.status === "failed" ? copy.workflow.loadFailed : copy.workflow.loading}
+            {copy.workflow.loadFailed}
           </p>
         ) : choices.choices.length === 0 ? (
           <p className="text-small text-muted-foreground">{copy.workflow.none}</p>
