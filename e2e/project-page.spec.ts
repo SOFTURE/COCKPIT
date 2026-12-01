@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
 import { captureEvidence } from "./capture-evidence.ts";
+import { expectLinesUnderTitle } from "./expect-id-columns.ts";
 import { expectFoldRowColumn } from "./expect-fold-row-column.ts";
 import { expectStateInRightColumn } from "./expect-row-state.ts";
 import { FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
@@ -137,6 +138,8 @@ test("the Roadmaps tab has its own address and shows the items in order and the 
   await expect(items.nth(2)).toContainText("waits for an upstream fix");
   await expect(items.nth(0).getByRole("link", { name: "Open the change" })).toHaveAttribute("href", `${FORGE}/example-org/omicron-app/tree/main/context/changes/omicron-om-4`);
   await expect(items.nth(1).getByRole("link")).toHaveCount(0);
+  // The detail line with "Open the change" starts where the item's text starts, not under its ID (both widths).
+  await expectLinesUnderTitle(page, items.nth(0), { lines: 1 });
   // CT-19: each list keeps its state on top of the right column.
   await expectStateInRightColumn(page, items.nth(0), "implement 2/3");
   await expectListEntryRows(page, page.getByRole("list", { name: "Roadmap items, in roadmap order" }), "29-project-items");
@@ -252,6 +255,8 @@ test("a roadmap opens inside COCKPIT, parsed from its file: items with status, d
   await expect(search).toContainText("Which index fits the note volume?");
   await expect(search.getByRole("link", { name: "OM-3" })).toHaveAttribute("href", "#item-OM-3");
   await expectOneRowInset(search);
+  // The status detail and the outcome start where the title starts, not under the ID (both widths).
+  await expectLinesUnderTitle(page, search, { lines: 2 });
   await captureEvidence(page, { name: "01-roadmap-items", target: (current) => current.locator("[aria-labelledby=roadmap-items]") });
   // CT-25: the status sits in the FoldRow's right column (beside the bar at 1280 px, under it at 390 px).
   await expectFoldRowColumn(page, search, { hasAction: false });
