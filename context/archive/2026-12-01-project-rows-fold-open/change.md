@@ -1,11 +1,12 @@
 ---
 change_id: project-rows-fold-open
 title: "Project rows show short status badges and fold open to a table of the details"
-status: impl_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-ny2zhm
 created: 2026-12-01
 updated: 2026-12-01
+archived_at: 2026-12-01
 ---
 
 ## Intent
@@ -57,3 +58,4 @@ the colours no longer tell done from not done.
 - Unlinked change: no roadmap is active; the coordinator records the app-wide rollout (other lists on `FoldListRow`)
   as roadmap items of their own.
 - Frame skipped: the owner described the outcome with a screenshot; the problem is not in doubt.
+- Archived 2026-12-01: project rows on the Projects list show short coloured badges and fold open to a details table, on the shared `FoldListRow`.
