@@ -1,11 +1,12 @@
 ---
 change_id: pages-never-freeze-the-app
 title: "No screen freezes the app while its slow data loads"
-status: plan_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-i0ktyx
 created: 2026-12-01
 updated: 2026-12-01
+archived_at: 2026-12-01
 ---
 
 ## Intent
@@ -40,6 +41,8 @@ answer arrived after 0.06 s, the click committed after 9 s). So slow reads move 
 - Research skipped: the cause is fully shown by the four files named under Context and the Settings pattern; the
   findings are recorded there.
 - Frame skipped: the observation, its cause and the owner's wanted outcome are explicit.
+- Archived 2026-12-01: slow reads moved off the page render onto client reads from their own routes, list screens got
+  a loading boundary; Actions and the sidebar respond before a slow workflow list arrives.
 
 ## Decisions (auto)
 - Shared pieces: `useClientRead` (the client part reads its slow data from its own route once on screen, narrowed by a
@@ -56,3 +59,8 @@ answer arrived after 0.06 s, the click committed after 9 s). So slow reads move 
 - The workflow listing is cached per set of watched projects for 2 minutes; a run re-reads the picked workflow
   before dispatching, so a stale list never dispatches a removed workflow.
 - A guard test fails when an `actions.ts` exports a read (a name starting with list, load, read, get or fetch).
+
+## Done
+The Actions run form and the Settings Repository field read their slow lists from their own routes (cached), every
+list screen shows a page skeleton at once, and guards keep reads out of server actions and boundaries off 404 screens.
+Shows on the next deploy (the owner's word). Follow-ups: SOFTURE/AI#1575 (TabBar links), SOFTURE/COCKPIT#214.

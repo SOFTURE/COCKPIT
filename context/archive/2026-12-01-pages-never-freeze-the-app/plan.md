@@ -49,4 +49,4 @@ first approach, a promise streamed into the page, held navigation until the stre
 - [x] 2.1 Each list screen's `loading.tsx` renders the shared page skeleton with a status label; a test keeps one on every screen that never answers 404 and none above a 404 screen — 54331b1
 - [x] 2.2 Guard test: no server action file exports a read — 54331b1
 - [x] 2.3 e2e slow-workflow-list: the Inbox opens from the sidebar ~0.5 s after Actions loads while the forge holds the list 9 s, the list fills in after; full local e2e 144/144 — 54331b1
-- [ ] 2.4 Gates green (typecheck, lint with language scan, test 1298/1298); pull request CI green
+- [x] 2.4 Gates green (typecheck, lint with language scan, test 1298/1298); pull request CI green (PR #215) — 54331b1
