@@ -25,7 +25,9 @@ async function signIn(page: Page, path: string) {
   await submitLogin(page, { copy: authMessages.en, email: OWNER_EMAIL, password: OWNER_PASSWORD });
 }
 
-function sectionLabels(scope: Locator): Promise<string[]> {
+/** The section labels in page order, read once the list has rendered its last section (No group) under CI load. */
+async function sectionLabels(scope: Locator): Promise<string[]> {
+  await expect(scope.locator("section[aria-label='Group: No group']")).toBeVisible();
   return scope.locator("section[aria-label^='Group: ']").evaluateAll((sections) => sections.map((section) => section.getAttribute("aria-label") ?? ""));
 }
 
