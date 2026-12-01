@@ -4,7 +4,7 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-01T19:52:53Z",
+  "updated_at": "2026-12-01T20:08:23Z",
   "active_roadmap": null,
   "queued": [
     {
@@ -27,15 +27,6 @@
       "item": "CMP-12",
       "since": "2026-11-26",
       "text": "**CMP-12**: turn the digest on: in Resend verify the sending domain and create an API key; in the `production` environment set the secrets `RESEND_API_KEY` and `MAILING_UNSUBSCRIBE_SECRET` (`openssl rand -base64 32`) and `DIGEST_RECIPIENTS` (`SOFTURE_EMAIL_KEY_SECRET` is already set), and the variables `MAIL_FROM` and optionally `DIGEST_AT`; after the following deploy the run checks the first digest and its unsubscribe link (README, \"The digest in production\"). Today these secrets are empty (deploy run 45375144586). (carried over from cockpit-v2)",
-      "origin": "cockpit-v2"
-    },
-    {
-      "id": "oq-bd2e9a47a3",
-      "kind": "decision",
-      "source": "context/foundation/roadmaps/roadmap-later.md#Owner decisions and checks",
-      "item": "CMP-20",
-      "since": "2026-11-26",
-      "text": "**CMP-20**: to invite teammates, run `npx softure-deploy run --host=<ssh alias> grant-role --email=<owner> --role=admin --commit`; the invitation mail needs the digest's mail settings above (carried over from cockpit-v2)",
       "origin": "cockpit-v2"
     },
     {
