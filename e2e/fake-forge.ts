@@ -1037,7 +1037,15 @@ const FAKE_REPOSITORIES: readonly FakeRepository[] = [
       project: "eta-app",
       owner_queue: [
         { id: "oq-eta-1", kind: "decision", source: "context/foundation/roadmap.md", item: "ET-4", since: "2026-11-02", text: "Approve the eta-app release plan" },
-        { id: "oq-eta-2", kind: "secret", source: "context/foundation/roadmap.md", item: null, since: "2026-11-15", text: "Set the eta-app mail provider key" },
+        {
+          id: "oq-eta-2",
+          kind: "secret",
+          source: "context/foundation/roadmap.md",
+          item: null,
+          since: "2026-11-15",
+          text:
+            "Owner step: set the eta-app mail provider key: create a send-only key in the mail provider, store it as `MAIL_KEY` in the production environment, run `npm run mail:check -- --to=<your address>`, and delete the old key afterwards (`docs/mail.md`, Owner steps 4)",
+        },
       ],
     }),
   },

@@ -145,7 +145,17 @@ test("every screen speaks Polish after a scan, with Polish dates", async ({ page
   if (evidenceDir === undefined) {
     return;
   }
+  // Four screens and three dialogs at two widths in two themes take longer than one test's default.
+  test.setTimeout(240_000);
   await mkdir(evidenceDir, { recursive: true });
+  // A long owner step for the details dialog's evidence (entry-dialog-header-footer): watched only when evidence is taken.
+  await page.goto("/settings");
+  await submitRepository(page, "example-org/eta-app", pl.repositories);
+  await page.goto("/scan-status");
+  await page.getByRole("button", { name: pl.scan.scanNow }).click();
+  await expect(
+    page.getByRole("region", { name: pl.scan.projectsHeading, exact: true }).getByRole("listitem").filter({ hasText: "example-org/eta-app" }),
+  ).toContainText(/\d{1,2} \p{L}{3} \d{4}, \d{2}:\d{2}/u, { timeout: 10_000 });
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     for (const colorScheme of ["light", "dark"] as const) {
@@ -160,6 +170,12 @@ test("every screen speaks Polish after a scan, with Polish dates", async ({ page
       const entryDialog = await openEntry(page.getByRole("list", { name: pl.inbox.listLabel }).getByRole("listitem").first());
       await page.screenshot({ path: path.join(evidenceDir, `inbox-dialog-after-${String(width)}-${colorScheme}.png`) });
       await closeEntry(entryDialog);
+      await page.goto("/inbox?project=example-org/eta-app");
+      const longDialog = await openEntry(page.getByRole("list", { name: pl.inbox.listLabel }).getByRole("listitem").filter({ hasText: "mail provider key" }));
+      await page.screenshot({ path: path.join(evidenceDir, `long-entry-dialog-top-${String(width)}-${colorScheme}.png`) });
+      await longDialog.evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
+      await page.screenshot({ path: path.join(evidenceDir, `long-entry-dialog-bottom-${String(width)}-${colorScheme}.png`) });
+      await closeEntry(longDialog);
     }
   }
 });

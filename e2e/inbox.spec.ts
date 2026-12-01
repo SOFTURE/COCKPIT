@@ -31,8 +31,22 @@ test("after a scan the inbox lists the project's entries oldest first with their
   await expect(rows.nth(1)).toContainText("Secret");
   await expect(rows.nth(1)).not.toContainText("never asks for or stores a secret");
   // The row is compact; the secret hint sits in the details dialog with the whole entry.
+  await expect(rows.nth(1)).toContainText("Set the eta-app mail provider key");
   const secret = await openEntry(rows.nth(1));
   await expect(secret).toContainText("never asks for or stores a secret");
+  // The details dialog: the title without the "Owner step" label, the actions as numbered steps, the cited doc apart,
+  // the project's own line behind a disclosure, and the answers in the footer.
+  await expect(secret.getByRole("heading", { name: "Set the eta-app mail provider key" })).toBeVisible();
+  await expect(secret.locator("[data-entry-steps] > li")).toHaveText([
+    /Create a send-only key in the mail provider/,
+    /Store it as MAIL_KEY in the production environment/,
+    /Run npm run mail:check/,
+    /Delete the old key afterwards/,
+  ]);
+  await expect(secret.locator("[data-entry-reference]")).toHaveText("More in docs/mail.md, Owner steps 4");
+  await expect(secret.locator("[data-entry-original] p").first()).toBeHidden();
+  await expect(secret.locator("[data-details-footer]").getByRole("group", { name: "Your answer" })).toBeVisible();
+  await expect(secret.locator("[data-entry-answers] dt")).toHaveText(["Done", "No", "Later"]);
   await closeEntry(secret);
   await expectListEntryRows(page, page.getByRole("list", { name: "Entries waiting for you, oldest first" }), "12-inbox");
 
@@ -61,6 +75,25 @@ test("a project tab shows only that project's entries without repeating its name
 
 test.describe("on a 390 px phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("the details dialog keeps its header and its answers in view while its body scrolls", async ({ page }) => {
+    await signIn(page, "/inbox?project=example-org/eta-app");
+    const rows = page.getByRole("list", { name: "Entries waiting for you, oldest first" }).getByRole("listitem");
+    const dialog = await openEntry(rows.filter({ hasText: "Set the eta-app mail provider key" }));
+    await dialog.locator("[data-entry-original] summary").click();
+    // The body is taller than the screen: scroll to its end, then to its start.
+    const isScrollable = await dialog.evaluate((element) => element.scrollHeight > element.clientHeight);
+    expect(isScrollable).toBe(true);
+    for (const top of [Number.MAX_SAFE_INTEGER, 0]) {
+      await dialog.evaluate((element, scrollTop) => element.scrollTo({ top: scrollTop }), top);
+      await expect(dialog.locator("[data-details-header]").getByRole("heading", { name: "Set the eta-app mail provider key" })).toBeInViewport();
+      await expect(dialog.getByRole("button", { name: "Close" })).toBeInViewport();
+      await expect(dialog.locator("[data-details-footer]").getByRole("button", { name: "Done" })).toBeInViewport();
+    }
+    const closeBox = await dialog.getByRole("button", { name: "Close" }).boundingBox();
+    expect(closeBox?.width).toBeGreaterThanOrEqual(44);
+    await closeEntry(dialog);
+  });
 
   test("the inbox rows fit without horizontal scroll", async ({ page }) => {
     await signIn(page, "/inbox");
