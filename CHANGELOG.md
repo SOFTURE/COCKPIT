@@ -7,6 +7,10 @@ notes. This file lists what each version of the app brings.
 
 The terminal: COCKPIT's views from a shell, installable from npm.
 
+- **A readable inbox:** an entry is a compact row (the item and a short title, then the project, the kind, the day it
+  was added with its age and the source file) that opens a dialog with the whole entry, where it comes from (project,
+  roadmap, file and section, the roadmap it was carried over from), what each answer leads to, and the answer buttons.
+  The same row serves the project page's Waiting tab.
 - **A broken project is asked to fix itself (RP-2):** the Error tab's one primary action, "Ask the project to fix
   it", opens a confirmation and then creates one cockpit issue in that project: it lists each broken reason with its
   evidence (run, pull request and doctor links, read times, alert names as plain text), asks for a green main branch,

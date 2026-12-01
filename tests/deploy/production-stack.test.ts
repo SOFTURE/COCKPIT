@@ -217,12 +217,16 @@ describe("the production stack", () => {
     expect((DEPLOY_CONFIG as { publicPaths?: unknown }).publicPaths).toEqual([...PUBLIC_PATHS]);
   });
 
+  it("writes every deploy run into its tag's release, so readers see the version in production", () => {
+    expect(DEPLOY_WORKFLOW).toMatch(/\n {2}report:\n {4}needs: \[build, deploy\]\n {4}if: \$\{\{ always\(\) && needs\.build\.result == 'success' \}\}\n {4}permissions:\n {6}contents: write\n {4}uses: SOFTURE\/AI\/\.github\/workflows\/deploy-report\.yml@[0-9a-f]{40}\n {4}with:\n {6}tag: \$\{\{ github\.event\.release\.tag_name \|\| inputs\.tag \}\}\n/);
+  });
+
   it("pins the deploy CLI, its tools image and every SOFTURE/AI workflow to the @softure-ai/deploy version the lockfile resolves", () => {
     const version = getLockedDeployVersion(LOCKFILE);
     expect(SERVER_SCRIPT).toContain(`DEPLOY_CLI="@softure-ai/deploy@${version}"`);
     expect(SERVER_SCRIPT).toContain(`TOOLS_IMAGE="softure-deploy-tools:${version}-pg16"`);
     const pins = [...`${DEPLOY_WORKFLOW}\n${RELEASE_WORKFLOW}`.matchAll(/uses: SOFTURE\/AI\/\S+@([0-9a-f]{40})/g)].map((match) => match[1]);
-    expect(pins.length).toBe(3);
+    expect(pins.length).toBe(4);
     expect(new Set(pins)).toEqual(new Set([DEPLOY_TAG_COMMITS[version]]));
   });
 

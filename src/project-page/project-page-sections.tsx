@@ -310,13 +310,15 @@ export function ChangesSection({ changes, copy }: { readonly changes: readonly P
   );
 }
 
-export function EntriesSection({ page, copy, inboxCopy, answerAction, wake }: {
+export function EntriesSection({ page, copy, inboxCopy, answerAction, wake, formatDay }: {
   readonly page: ProjectPage;
   readonly copy: Copy;
   readonly inboxCopy: AppMessages["inbox"];
   readonly answerAction: AnswerFormProps["action"];
   /** Shows each answered entry's routine fires with a Retry (CT-10). */
   readonly wake?: RowWakeProps;
+  /** An entry's `since` day in the app's locale. */
+  readonly formatDay?: (day: string) => string;
 }) {
   const waiting = page.entries.filter((row) => !isDeferredRow(row));
   const deferred = page.entries.filter(isDeferredRow);
@@ -332,7 +334,7 @@ export function EntriesSection({ page, copy, inboxCopy, answerAction, wake }: {
           {waiting.length === 0 ? null : (
             <List aria-label={copy.entriesLabel} density="roomy">
               {waiting.map((row) => (
-                <InboxRow key={row.entry.id} row={row} copy={inboxCopy} answerAction={answerAction} showProject={false} wake={wake} />
+                <InboxRow key={row.entry.id} row={row} copy={inboxCopy} answerAction={answerAction} showProject={false} wake={wake} formatDay={formatDay} />
               ))}
             </List>
           )}
@@ -346,7 +348,7 @@ export function EntriesSection({ page, copy, inboxCopy, answerAction, wake }: {
               </h3>
               <List aria-label={inboxCopy.deferredLabel} density="roomy">
                 {deferred.map((row) => (
-                  <InboxRow key={row.entry.id} row={row} copy={inboxCopy} answerAction={answerAction} showProject={false} />
+                  <InboxRow key={row.entry.id} row={row} copy={inboxCopy} answerAction={answerAction} showProject={false} formatDay={formatDay} />
                 ))}
               </List>
             </section>

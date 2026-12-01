@@ -11,7 +11,7 @@ import { MCP_PATH } from "../cli/call-tool.ts";
 import { CLI_BIN_FILE, packCli } from "../scripts/pack-cli.ts";
 import { E2E_PORT, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
-import { READ_AT, scanUntilSettled } from "./scan-until-settled.ts";
+import { READ_TIME, scanUntilSettled } from "./scan-until-settled.ts";
 
 // Runs the real binary against the running app. Shares the database with the other specs: it watches a repository
 // no other spec uses and looks only at its rows.
@@ -128,13 +128,18 @@ test("the terminal prints the same overview, inbox and project as the screens", 
   await page.goto("/projects");
   const screenRow = page.locator(`[data-project="${PROJECT}"]`);
   await expect(screenRow).toContainText(`${String(roadmap)} · Terminal v1`);
-  await expect(screenRow).toContainText(`Queued ${String(queued)}`);
-  await expect(screenRow).toContainText(`Changes ${String(changes)}`);
+  // The screen's row keeps the numbers in its details table (the owner's word, 2026-12-01).
+  await expect(screenRow.locator('[data-detail="queued"] td')).toHaveText(String(queued));
+  await expect(screenRow.locator('[data-detail="open-changes"] td')).toHaveText(String(changes));
   await expect(screenRow).toContainText(`Waiting ${String(waiting)}`);
   expect(chips).toHaveLength(5);
   for (const chip of chips) {
     // Another spec's scan can read this repository again and move its read time; the chip says "Read" all the same.
-    await expect(screenRow).toContainText(chip.startsWith("Read ") ? READ_AT : chip);
+    if (chip.startsWith("Read ")) {
+      await expect(screenRow.locator('[data-detail="read"] td')).toHaveText(READ_TIME);
+    } else {
+      await expect(screenRow).toContainText(chip);
+    }
   }
 
   const inbox = await runCockpit(["inbox"], env);
