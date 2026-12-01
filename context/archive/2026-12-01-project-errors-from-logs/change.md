@@ -1,10 +1,11 @@
 ---
 change_id: project-errors-from-logs
 title: "Errors from the project's logs"
-status: planned
+status: archived
 roadmap_item: GH-4
 created: 2026-12-01
 updated: 2026-12-01
+archived_at: 2026-12-01
 ---
 
 ## Intent
@@ -71,3 +72,7 @@ Findings of the roadmap run (2026-12-01, master 64d1617):
 
 ## Notes
 - `frame` skipped: the roadmap item already settled what to build (the owner asked for errors per project); research found no cheaper path.
+- Archived 2026-12-01: the scan counts each project's ERROR/FATAL log records of the last 24 hours in the folder its health read resolved; the Production tab shows the count with a link to Grafana Explore and MCP answers `logErrors`.
+
+## Done
+- With `GRAFANA_LOGS_DATASOURCE_UID` set, the Production tab shows "Log errors (24 h)" with the count (danger above zero) and a link to the records in Grafana Explore; `get_overview` and `get_project` answer `logErrors`. Owner step: the variable `GRAFANA_LOGS_DATASOURCE_UID` (step 5 of the GH-1 owner entry).

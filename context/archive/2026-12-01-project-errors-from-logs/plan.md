@@ -48,13 +48,13 @@
 ### Phase 1: Log errors read, shown and answered
 
 #### Automated
-- [ ] 1.1 Query body, Explore link and answer mapping (count, zero, no series, refused, unavailable, failed, invalid)
-- [ ] 1.2 Logs adapter: reads only a project with a resolved folder; unset variable reads nothing; unreachable stop shared
-- [ ] 1.3 Production block row "Log errors (24 h)" with tone and link; tab shown when only logs report; copy in both dictionaries
-- [ ] 1.4 MCP `logErrors` in the overview and project answers
-- [ ] 1.5 Deploy: compose, deploy.yml comment, dry run, production-stack test, README, .env.example
-- [ ] 1.6 E2e: a project with 12 errors shows "12" and the link; one with none shows 0 without danger
-- [ ] 1.7 Gates green: typecheck, lint, unit, e2e
+- [x] 1.1 Query body, Explore link and answer mapping (count, zero, no series, refused, unavailable, failed, invalid) — 9f51eaa
+- [x] 1.2 Logs adapter: reads only a project with a resolved folder; unset variable reads nothing; unreachable stop shared — 9f51eaa
+- [x] 1.3 Production block row "Log errors (24 h)" with tone and link; tab shown when only logs report; copy in both dictionaries — 9f51eaa
+- [x] 1.4 MCP `logErrors` in the overview and project answers — 9f51eaa
+- [x] 1.5 Deploy: compose, deploy.yml comment, dry run, production-stack test, README, .env.example — 9f51eaa
+- [x] 1.6 E2e: a project with 12 errors shows "12" and the link; one with none shows 0 without danger — 9f51eaa
+- [x] 1.7 Gates green: typecheck, lint, unit, e2e — 9f51eaa (verified by agent: unit 1367/1367, lint, typecheck; e2e health, mcp and project-page specs 21/21 locally; full e2e in PR CI)
 
 #### Manual
-- [ ] 1.8 Screenshots at 1280 and 390 px, light and dark, inspected
+- [x] 1.8 Screenshots at 1280 and 390 px, light and dark, inspected — 9f51eaa (verified by agent: cockpit/evidence/project-errors-from-logs/01-log-errors-after at 1280/390 light/dark)
