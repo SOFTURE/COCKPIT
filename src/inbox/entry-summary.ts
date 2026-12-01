@@ -65,7 +65,9 @@ export function getEntrySummary(text: string, item: string | null): EntrySummary
   const trimmed = text.trim();
   const originMatch = ORIGIN_PATTERN.exec(trimmed);
   const withoutOrigin = originMatch === null ? trimmed : trimmed.slice(0, originMatch.index).trimEnd();
-  const { text: body, qualifier } = stripItemPrefix(withoutOrigin, item);
+  const { text: prefixless, qualifier } = stripItemPrefix(withoutOrigin, item);
+  // The item named again at the end (`… (RMA-5)`) is on the row already.
+  const body = item === null ? prefixless : prefixless.replace(new RegExp(`\\s*\\(${item.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\)$`), "");
   const clause = getFirstClause(body)?.trim() ?? null;
   const base = clause !== null && countWords(clause) >= MIN_CLAUSE_WORDS ? clause : body;
   const title = cutAtWord(capitalize(qualifier === "" ? base : `${base} ${qualifier}`), MAX_TITLE_LENGTH);

@@ -16,6 +16,14 @@ describe("an owner entry's summary", () => {
     });
   });
 
+  it("drops the item named again at the end of the text", () => {
+    expect(getEntrySummary("after the batch's deploy, a free draft of a reel shows the other colours (RM-5)", "RM-5")).toEqual({
+      title: "After the batch's deploy",
+      body: "After the batch's deploy, a free draft of a reel shows the other colours",
+      origin: null,
+    });
+  });
+
   it("keeps a qualifier after the item in the title", () => {
     expect(getEntrySummary("**AL-21** (optional): to show health from monitoring, set `HEALTH_URL`", "AL-21").title).toBe(
       "To show health from monitoring (optional)",

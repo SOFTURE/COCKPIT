@@ -61,3 +61,15 @@ describe("a compact inbox row", () => {
     expect(getRowPart(markup, "identity")).toContain("data-entry-title");
   });
 });
+
+describe("the same compact row on the project page", () => {
+  it.each(["word", "decision", "step", "secret"] as const)("renders a %s entry without the project, with Details and answer, never the answer buttons", (kind) => {
+    const data = { ...row({ kind: "open" }), entry: { ...row({ kind: "open" }).entry, kind } };
+    const markup = renderToStaticMarkup(<InboxRow row={data} copy={COPY} answerAction={() => Promise.resolve(INITIAL_ANSWER_FORM_STATE)} showProject={false} />);
+    expect(getRowPart(markup, "identity")).toContain("data-entry-title");
+    expect(countText(getRowPart(markup, "identity"), "example-org/alpha-app")).toBe(0);
+    expect(countText(getRowPart(markup, "side"), "Details and answer")).toBe(1);
+    expect(markup).not.toContain(COPY.answerGroup);
+    expect(countText(markup, COPY.secretHint)).toBe(0);
+  });
+});
