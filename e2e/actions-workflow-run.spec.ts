@@ -1,4 +1,6 @@
-// WD-1: a broadcast of the kind "Run workflow" dispatches the picked workflow once in every picked project, through the
+// Actions (moved out of Broadcast, 2026-12-01): its own page in the sidebar right under Broadcast, with a Run tab and a
+// Runs tab; Broadcast keeps messages only, and an old `/broadcast/<id>` link of a run lands on `/actions/<id>`.
+// WD-1: a workflow run dispatches the picked workflow once in every picked project, through the
 // forge, with no issue; a project that turns the dispatch down shows the HTTP status with a Retry. WD-2: only workflows
 // that take `workflow_dispatch` are offered, with one typed field per declared input, sent only where declared. WD-3:
 // each dispatch shows the run it started, refreshed by the scan: running, then its conclusion once the run finished.
@@ -10,6 +12,7 @@ import { expectResultBadge } from "./expect-result-badge.ts";
 import { expectSendRowLayout } from "./expect-send-row.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
 import { FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
+import { openFromSidebar } from "./open-from-sidebar.ts";
 import { pressScanNow } from "./press-scan-now.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
@@ -36,7 +39,7 @@ async function createdIssues(request: APIRequestContext, fullName: string) {
 }
 
 function projectRow(page: Page, fullName: string) {
-  return page.getByRole("list", { name: "Projects this broadcast went to" }).getByRole("listitem").filter({ hasText: fullName });
+  return page.getByRole("list", { name: "Projects this workflow ran in" }).getByRole("listitem").filter({ hasText: fullName });
 }
 
 /** Presses Scan now until the broadcast's page shows what `check` expects; other specs' scans may run meanwhile. */
@@ -63,30 +66,34 @@ async function pickOwnProjects(page: Page) {
   }
 }
 
-/** Switches the form to "Run workflow" and waits for the projects' workflows. */
-async function switchToWorkflow(page: Page) {
-  const tab = page.getByRole("tab", { name: "Run workflow" });
-  await waitForHydration(tab);
-  await tab.click();
-  await expect(tab).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByLabel("Message")).toHaveCount(0);
-  await expect(page.locator("[data-broadcast-workflow-select]")).toBeVisible();
+/** Waits until the run form has read the projects' workflows. */
+async function waitForWorkflows(page: Page) {
+  const select = page.locator("[data-broadcast-workflow-select]");
+  await waitForHydration(page.getByLabel("Title"));
+  await expect(select).toBeVisible();
 }
 
 let detailPath = "";
 
-test("a workflow broadcast dispatches the workflow once per project, with no issue, and a turned-down dispatch shows its status with a retry", async ({ page, request }) => {
+test("a workflow run dispatches the workflow once per project, with no issue, and a turned-down dispatch shows its status with a retry", async ({ page, request }) => {
   await signIn(page, "/settings");
   for (const name of OWN_PROJECTS) {
     await submitRepository(page, name);
     await expect(page.getByRole("status").first()).toContainText(`${name} is now watched.`);
   }
 
-  await page.goto("/broadcast");
-  await switchToWorkflow(page);
+  await openFromSidebar(page, { link: "Actions", path: "/actions", heading: "Actions" });
+  // The sidebar lists Actions right under Broadcast.
+  const main = page.getByRole("list", { name: "Main" }).getByRole("link");
+  await expect(main).toContainText(["Inbox", "Broadcast", "Actions", "Scheduled tasks"]);
+  const tabs = page.getByRole("navigation", { name: "Action sections" });
+  await expect(tabs.getByRole("link", { name: /^Run$/ })).toHaveAttribute("aria-current", "page");
+  await expect(tabs.getByRole("link", { name: /^Runs/ })).toHaveAttribute("href", "/actions?tab=runs");
+  await expect(page.getByLabel("Message")).toHaveCount(0);
+  await waitForWorkflows(page);
   await page.getByLabel("Title").fill(TITLE);
   await pickOwnProjects(page);
-  const send = page.getByRole("button", { name: "Send broadcast" });
+  const send = page.getByRole("button", { name: "Run workflow" });
   // No workflow picked yet: nothing to send.
   await expect(send).toBeDisabled();
 
@@ -127,9 +134,10 @@ test("a workflow broadcast dispatches the workflow once per project, with no iss
   await captureEvidence(page, { name: "01-compose", target: (current) => current.locator("main") });
 
   await send.click();
-  await expect(page).toHaveURL(/\/broadcast\/[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/actions\/[0-9a-f-]{36}$/);
   detailPath = new URL(page.url()).pathname;
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITLE);
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Actions" })).toHaveAttribute("href", "/actions");
   await expect(page.locator("[data-broadcast-kind=workflow]")).toHaveText("Run workflow · quality.yml");
   // The inputs are stored as jsonb, which keeps no order, so the page lists them by key.
   await expect(page.locator("[data-workflow-inputs]")).toHaveText("dry_run=truelevel=thoroughscope=all");
@@ -165,7 +173,7 @@ test("a workflow broadcast dispatches the workflow once per project, with no iss
 });
 
 test("the scan shows each dispatch's run: running, then its conclusion once the run finished", async ({ page, request }) => {
-  expect(detailPath).toMatch(/^\/broadcast\/[0-9a-f-]{36}$/);
+  expect(detailPath).toMatch(/^\/actions\/[0-9a-f-]{36}$/);
   for (const name of ["example-org/relay-app", "example-org/relay-web"]) {
     const start = await request.post(`http://127.0.0.1:${String(FAKE_FORGE_PORT)}/__runs/${name}/7000`, { data: { status: "in_progress" } });
     expect(start.ok()).toBe(true);
@@ -193,23 +201,40 @@ test("the scan shows each dispatch's run: running, then its conclusion once the 
   await captureEvidence(page, { name: "04-runs", target: (current) => current.locator("main") });
 });
 
-test("the Sent tab shows the workflow broadcast's kind beside its counts", async ({ page }) => {
-  expect(detailPath).toMatch(/^\/broadcast\/[0-9a-f-]{36}$/);
-  await signIn(page, "/broadcast?tab=sent");
-  const row = page.getByRole("list", { name: "Sent broadcasts, newest first" }).getByRole("listitem").filter({ hasText: TITLE });
+test("the Runs tab lists the run with its workflow and counts, and Broadcast shows neither the run nor a kind switch", async ({ page }) => {
+  expect(detailPath).toMatch(/^\/actions\/[0-9a-f-]{36}$/);
+  await signIn(page, "/actions?tab=runs");
+  const row = page.getByRole("list", { name: "Workflow runs, newest first" }).getByRole("listitem").filter({ hasText: TITLE });
   await expect(row.locator("[data-broadcast-kind=workflow]")).toHaveText("Run workflow · quality.yml");
-  // A workflow broadcast counts its runs: one failed run and one failed dispatch, one run still running.
+  // A run counts its runs: one failed run and one failed dispatch, one run still running.
   await expect(row).toContainText("0 passed · 1 running · 2 failed");
+  await expect(row.getByRole("link", { name: TITLE })).toHaveAttribute("href", detailPath);
   await captureEvidence(page, { name: "03-list", target: () => row });
+
+  await page.goto("/broadcast?tab=sent");
+  await expect(page.getByRole("heading", { name: "Broadcast", level: 1 })).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(TITLE);
+  await page.goto("/broadcast");
+  await expect(page.getByLabel("Message")).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Run workflow" })).toHaveCount(0);
+  await expect(page.locator("[data-broadcast-kind-switch]")).toHaveCount(0);
+});
+
+test("an old Broadcast link to a run lands on its Actions page", async ({ page }) => {
+  expect(detailPath).toMatch(/^\/actions\/[0-9a-f-]{36}$/);
+  const id = detailPath.slice("/actions/".length);
+  await signIn(page, `/broadcast/${id}`);
+  await expect(page).toHaveURL((url) => url.pathname === detailPath);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITLE);
 });
 
 test.describe("on a 390 px phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test("the kind switch, the workflow select and the typed inputs are touch-sized and nothing scrolls sideways", async ({ page }) => {
-    await signIn(page, "/broadcast");
-    await switchToWorkflow(page);
-    for (const control of [page.getByRole("tab", { name: "Message" }), page.getByRole("tab", { name: "Run workflow" }), page.locator("[data-broadcast-workflow-select]")]) {
+  test("the workflow select and the typed inputs are touch-sized and nothing scrolls sideways", async ({ page }) => {
+    await signIn(page, "/actions");
+    await waitForWorkflows(page);
+    for (const control of [page.getByRole("button", { name: "Run workflow" }), page.locator("[data-broadcast-workflow-select]")]) {
       await expectTouchTarget(control);
     }
     // A picked workflow's long label is cut inside the select, never widening the form past the screen.
@@ -228,7 +253,7 @@ test.describe("on a 390 px phone", () => {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
 
-    expect(detailPath).toMatch(/^\/broadcast\/[0-9a-f-]{36}$/);
+    expect(detailPath).toMatch(/^\/actions\/[0-9a-f-]{36}$/);
     await page.goto(detailPath);
     await expectTouchTarget(page.getByRole("button", { name: "Retry example-org/relay-docs" }));
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);

@@ -20,6 +20,9 @@ function isRedirectOnly(source: string): boolean {
   return /redirect\(/.test(source) && !/<\w/.test(source);
 }
 
+/** Shared screen bodies that render through PageLayout themselves; a page may render one of them instead. */
+const LAYOUT_WRAPPERS = [{ name: "BroadcastDetail", file: path.join(import.meta.dirname, "../../src/broadcast/broadcast-detail.tsx") }];
+
 const pages = findPages(APP_DIR)
   .map((file) => ({ name: path.relative(APP_DIR, file), source: readFileSync(file, "utf8") }))
   .filter((page) => !isRedirectOnly(page.source));
@@ -29,8 +32,13 @@ describe("the screens inside the app shell", () => {
     expect(pages.length).toBeGreaterThanOrEqual(10);
   });
 
+  it.each(LAYOUT_WRAPPERS)("the shared $name renders through PageLayout", ({ file }) => {
+    expect(readFileSync(file, "utf8")).toMatch(/<PageLayout[\s>]/);
+  });
+
   it.each(pages)("$name renders through PageLayout", ({ source }) => {
-    expect(source).toMatch(/<PageLayout[\s>]/);
+    const wrappers = LAYOUT_WRAPPERS.map((wrapper) => wrapper.name).join("|");
+    expect(source).toMatch(new RegExp(`<(PageLayout|${wrappers})[\\s>]`));
     expect(source).not.toMatch(/\bPageHeader\b/);
   });
 
