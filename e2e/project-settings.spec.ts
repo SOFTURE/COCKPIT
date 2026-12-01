@@ -8,6 +8,7 @@ import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
 import { expectLayout } from "./expect-layout.ts";
+import { submitGroup } from "./submit-group.ts";
 
 // A project's Settings tab (CT-31): the last tab, never the default, whose group select saves at once ("Saved"), moves
 // the project between the owner's groups (Settings counts it), goes back to the stored group on a refusal, and is a
@@ -51,11 +52,7 @@ function settingsGroupRow(page: Page, name: string): Locator {
 }
 
 async function addGroup(page: Page, name: string) {
-  const form = page.getByRole("region", { name: "Project groups" }).getByRole("form", { name: "Project groups" });
-  const nameField = form.getByRole("textbox", { name: "Name", exact: true });
-  await waitForHydration(nameField);
-  await nameField.fill(name);
-  await form.getByRole("button", { name: "Add" }).click();
+  await submitGroup(page, name);
   await expect(settingsGroupRow(page, name)).toBeVisible();
 }
 

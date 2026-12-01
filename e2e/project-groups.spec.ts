@@ -8,6 +8,7 @@ import { GROUP_OWNER_REPOSITORIES, OWNER_EMAIL, OWNER_PASSWORD } from "./fixture
 import { submitRepository } from "./submit-repository.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
 import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
+import { submitGroup } from "./submit-group.ts";
 
 // Project groups on Settings (CT-30): add, the duplicate field error, rename and delete from the row menu, the counts
 // of the projects that joined through "New projects from", and focus back on the row menu after each dialog. The
@@ -36,12 +37,7 @@ function groupRow(page: Page, name: string): Locator {
 }
 
 async function addGroup(page: Page, name: string, owner = "") {
-  const form = groupsCard(page).getByRole("form", { name: "Project groups" });
-  const nameField = form.getByRole("textbox", { name: "Name", exact: true });
-  await waitForHydration(nameField);
-  await nameField.fill(name);
-  await form.getByRole("textbox", { name: "New projects from", exact: true }).fill(owner);
-  await form.getByRole("button", { name: "Add" }).click();
+  await submitGroup(page, name, owner);
 }
 
 async function openRowMenu(page: Page, name: string): Promise<Locator> {

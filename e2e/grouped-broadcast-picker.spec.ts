@@ -7,6 +7,7 @@ import { FAKE_FORGE_PORT, GROUPED_PICKER_REPOSITORIES, OWNER_EMAIL, OWNER_PASSWO
 import { submitRepository } from "./submit-repository.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
 import { expectNoSidewaysScroll } from "./expect-layout.ts";
+import { submitGroup } from "./submit-group.ts";
 
 // The Broadcast project picker in the owner's project groups (CT-34): one fieldset per group in name order, No group
 // last, each with a checkbox that picks or clears that group only (mixed when part of it is picked); Pick all and
@@ -28,12 +29,8 @@ async function signIn(page: Page, path: string) {
 }
 
 async function addGroup(page: Page, name: string, owner: string) {
+  await submitGroup(page, name, owner);
   const form = page.getByRole("region", { name: "Project groups" }).getByRole("form", { name: "Project groups" });
-  const nameField = form.getByRole("textbox", { name: "Name", exact: true });
-  await waitForHydration(nameField);
-  await nameField.fill(name);
-  await form.getByRole("textbox", { name: "New projects from", exact: true }).fill(owner);
-  await form.getByRole("button", { name: "Add" }).click();
   await expect(form.locator("[data-group-result]")).toContainText(`The group ${name} was added.`);
 }
 

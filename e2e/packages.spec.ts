@@ -42,6 +42,8 @@ test("the Packages page shows each project's last update, held packages and vers
     await expect(page.getByRole("status").first()).toContainText(`${name} is now watched.`);
   }
   await scanUntilSettled(page, PROJECTS);
+  // The rows are read; from here other specs' scans must not refresh the page under its open tooltip (#169).
+  await holdScanRefresh(page);
 
   await page.goto("/");
   await openFromSidebar(page, { link: "Packages", path: "/packages", heading: "Packages" });

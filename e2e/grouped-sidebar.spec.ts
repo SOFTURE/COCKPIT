@@ -8,6 +8,7 @@ import { scanUntilSettled } from "./scan-until-settled.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
 import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
+import { submitGroup } from "./submit-group.ts";
 
 // The sidebar's project links in the owner's project groups (CT-33): one label per group in name order, No group last,
 // every link keeping its status icon and its active state; on a phone inside the sheet, 44 px links, the account
@@ -58,12 +59,8 @@ async function openSheetOnPhone(page: Page) {
 }
 
 async function addGroup(page: Page, name: string, owner: string) {
+  await submitGroup(page, name, owner);
   const form = page.getByRole("region", { name: "Project groups" }).getByRole("form", { name: "Project groups" });
-  const nameField = form.getByRole("textbox", { name: "Name", exact: true });
-  await waitForHydration(nameField);
-  await nameField.fill(name);
-  await form.getByRole("textbox", { name: "New projects from", exact: true }).fill(owner);
-  await form.getByRole("button", { name: "Add" }).click();
   await expect(form.locator("[data-group-result]")).toContainText(`The group ${name} was added.`);
 }
 
