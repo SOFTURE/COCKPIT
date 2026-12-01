@@ -10,6 +10,7 @@ function row(projectName: string, id: string, deferred = false): InboxRow {
     ageDays: null,
     answer: deferred ? { kind: "deferred", issueNumber: 7, issueUrl: null } : { kind: "open" },
     previousAnswer: null,
+    sourceTitle: null,
   };
 }
 

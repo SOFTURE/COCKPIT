@@ -30,6 +30,7 @@ function row(answer: AnswerState, text = "Approve the alpha-app pricing page", w
     ageDays: 5,
     answer,
     previousAnswer: null,
+    sourceTitle: null,
     wake,
   };
 }

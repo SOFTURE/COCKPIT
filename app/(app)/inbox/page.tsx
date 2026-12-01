@@ -13,7 +13,7 @@ import { InboxRow } from "../../../src/inbox/inbox-row.tsx";
 import { isDeferredRow } from "../../../src/inbox/build-inbox.ts";
 import { ALL_TAB_KEY, buildInboxTabs } from "../../../src/inbox/inbox-tabs.ts";
 import { loadInbox } from "../../../src/inbox/load-inbox.ts";
-import { createTimeFormatter } from "../../../src/projects/format-time.ts";
+import { createStampDateFormatter, createTimeFormatter } from "../../../src/projects/format-time.ts";
 import { loadScanStatus } from "../../../src/scan/scan-status.ts";
 import { SectionCard } from "../../../src/shell/section-card.tsx";
 import { EmptyState } from "../../../src/shell/empty-page.tsx";
@@ -29,6 +29,7 @@ export default async function InboxPage({ searchParams }: {
   const copy = messages.inbox;
   const [inbox, scan, query] = await Promise.all([loadInbox(), loadScanStatus(), searchParams]);
   const formatTime = createTimeFormatter(config.locale, config.timezone);
+  const formatDay = createStampDateFormatter(config.locale, config.timezone);
   const wake = { copy: messages.wake, retryAction: retryIssueWakeAction, formatTime };
   const requested = query.project;
   const tabs = buildInboxTabs({ basePath: "/inbox", requested: typeof requested === "string" ? requested : undefined, rows: inbox.rows });
@@ -71,7 +72,7 @@ export default async function InboxPage({ searchParams }: {
         <SectionCard id="waiting-heading" title={copy.waitingTitle} count={waiting.length} description={waitingDescription}>
           <List aria-label={copy.listLabel} density="roomy">
             {waiting.map((row) => (
-              <InboxRow key={`${row.projectKey}:${row.entry.id}`} row={row} copy={copy} answerAction={answerEntryAction} showProject={shownProject === null} wake={wake} />
+              <InboxRow key={`${row.projectKey}:${row.entry.id}`} row={row} copy={copy} answerAction={answerEntryAction} showProject={shownProject === null} wake={wake} formatDay={formatDay} />
             ))}
           </List>
         </SectionCard>
@@ -80,7 +81,7 @@ export default async function InboxPage({ searchParams }: {
         <SectionCard id="deferred-heading" title={copy.deferredTitle} count={deferred.length} description={copy.deferredHint}>
           <List aria-label={copy.deferredLabel} density="roomy">
             {deferred.map((row) => (
-              <InboxRow key={`${row.projectKey}:${row.entry.id}`} row={row} copy={copy} answerAction={answerEntryAction} showProject={shownProject === null} />
+              <InboxRow key={`${row.projectKey}:${row.entry.id}`} row={row} copy={copy} answerAction={answerEntryAction} showProject={shownProject === null} formatDay={formatDay} />
             ))}
           </List>
         </SectionCard>

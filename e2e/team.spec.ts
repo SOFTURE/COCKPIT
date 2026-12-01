@@ -7,6 +7,7 @@ import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { expectListEntryRows } from "./expect-list-entry-rows.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
+import { closeEntry, openEntry } from "./open-entry.ts";
 
 // Teammates (FR-16). Shares the database with the other specs: it watches a repository no other spec uses, invites an
 // address no other spec uses, and is the only spec that signs in as the teammate (and removes them at the end).
@@ -117,9 +118,11 @@ test("a teammate sees the same projects, answers an entry, and the issue and the
   const teammate = await openAs(browser, "/inbox", TEAMMATE_EMAIL, TEAMMATE_PASSWORD);
   await expect(teammate.getByRole("list", { name: "No group", exact: true }).getByRole("link", { name: REPOSITORY })).toBeVisible();
   const row = entryRow(teammate);
-  await row.getByRole("group", { name: "Your answer" }).getByRole("button", { name: "Yes" }).click();
-  await row.getByRole("button", { name: "Send answer" }).click();
-  await expect(row.getByRole("link", { name: "Yes · issue #1" })).toBeVisible();
+  const dialog = await openEntry(row);
+  await dialog.getByRole("group", { name: "Your answer" }).getByRole("button", { name: "Yes" }).click();
+  await dialog.getByRole("button", { name: "Send answer" }).click();
+  await expect(dialog.getByRole("link", { name: "Yes · issue #1" })).toBeVisible();
+  await closeEntry(dialog);
   await expect(row).toContainText(`by ${TEAMMATE_EMAIL}`);
 
   const created = await request.get(`http://127.0.0.1:${String(FAKE_FORGE_PORT)}/__issues/${REPOSITORY}`);

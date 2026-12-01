@@ -9,6 +9,7 @@ import { holdScanRefresh } from "./hold-scan-refresh.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { expectListEntryRows } from "./expect-list-entry-rows.ts";
+import { closeEntry, openEntry } from "./open-entry.ts";
 
 // Shares the database with the other specs: it watches repositories no other spec uses and looks only at their pages.
 test.describe.configure({ mode: "serial" });
@@ -179,9 +180,12 @@ test("an entry is answered from the Waiting tab, which the reload keeps", async 
   const entry = page.getByRole("list", { name: "Entries of this project waiting for you" }).getByRole("listitem");
   await expect(entry).toHaveCount(1);
   await expect(entry).toContainText("Approve the omicron-app sharing scope");
-  await entry.getByRole("group", { name: "Your answer" }).getByRole("button", { name: "Later" }).click();
-  await entry.getByRole("button", { name: "Send answer" }).click();
-  await expect(entry.getByRole("link", { name: "Later · issue #1" })).toBeVisible({ timeout: 10_000 });
+  const dialog = await openEntry(entry);
+  await dialog.getByRole("group", { name: "Your answer" }).getByRole("button", { name: "Later" }).click();
+  await dialog.getByRole("button", { name: "Send answer" }).click();
+  await expect(dialog.getByRole("link", { name: "Later · issue #1" })).toBeVisible({ timeout: 10_000 });
+  await closeEntry(dialog);
+  await expect(entry.getByRole("link", { name: "Later · issue #1" })).toBeVisible();
   await page.reload();
   await expect(tab(page, "waiting")).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("list", { name: "Entries of this project waiting for you" }).getByRole("listitem")).toContainText("Sent");
