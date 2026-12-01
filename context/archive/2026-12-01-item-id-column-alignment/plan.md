@@ -31,7 +31,7 @@ project page's `RoadmapItemRow` puts its detail line in that body instead of `Li
 ### Phase 1: One ID column for ID-led rows
 
 #### Automated
-- [ ] 1.1 `ItemIdColumns` shared component with unit test; used by the project page and the roadmap view
-- [ ] 1.2 e2e measures the line alignment at 1280 and 390 px on both pages
-- [ ] 1.3 Screenshots before and after at 1280 and 390, light and dark, inspected and stored as evidence
-- [ ] 1.4 Gates green: typecheck, lint (language scan), test, doctor
+- [x] 1.1 `ItemIdColumns` shared component with unit test (`tests/shell/item-id-columns.test.tsx` 4/4); used by the project page and the roadmap view — a8a657f
+- [x] 1.2 e2e measures the line alignment at 1280 and 390 px on both pages (production build; `e2e/project-page.spec.ts` 12/12) — a8a657f
+- [x] 1.3 Screenshots before and after at 1280 and 390, light and dark, inspected and stored as evidence (`cockpit/evidence/item-id-column-alignment/01-project-items-{before,after}-{1280,390}-{light,dark}.webp`, `02-roadmap-items-…`) — a8a657f
+- [x] 1.4 Gates green: typecheck, lint (language scan), test (1215/1215), doctor — a8a657f

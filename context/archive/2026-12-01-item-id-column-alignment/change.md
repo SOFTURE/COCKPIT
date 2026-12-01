@@ -1,11 +1,12 @@
 ---
 change_id: item-id-column-alignment
 title: "Lines under a roadmap item start where its text starts, not under its ID"
-status: plan_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-bnkobl
 created: 2026-12-01
 updated: 2026-12-01
+archived_at: 2026-12-01
 ---
 
 ## Intent
