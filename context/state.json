@@ -4,7 +4,7 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-01T13:54:02Z",
+  "updated_at": "2026-12-01T19:30:53Z",
   "active_roadmap": null,
   "queued": [
     {
@@ -55,15 +55,6 @@
       "since": "2026-11-26",
       "text": "**CMP-21** (optional): to show health from observability, set the variable `GRAFANA_URL` and the secret `GRAFANA_TOKEN` (a Grafana service account that may read alert rules) in the `production` environment; today `GRAFANA_TOKEN` is empty (carried over from cockpit-v2)",
       "origin": "cockpit-v2"
-    },
-    {
-      "id": "oq-648f9700d0",
-      "kind": "decision",
-      "source": "context/foundation/roadmaps/roadmap-later.md#Owner decisions and checks",
-      "item": "CT-10",
-      "since": "2026-11-26",
-      "text": "**CT-10**: before the release that carries CT-10, set the secret `ROUTINE_TOKEN_SECRET` (`openssl rand -base64 32`; never change it afterwards, or every stored routine token has to be pasted again) in the `production` environment; then, per project, set up its COCKPIT command routine (`routines/cockpit-command.md` of `@softure-ai/skills` 0.40), paste the fire URL and token on the project's Routines tab and press Test (carried over from cockpit-v4)",
-      "origin": "cockpit-v4"
     }
   ],
   "last_release": {
