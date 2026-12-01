@@ -95,3 +95,47 @@ export function deployRun(run: FixtureDeployRun) {
     updated_at: run.createdAt,
   };
 }
+
+export interface FixturePlatformDeployment {
+  readonly id: number;
+  readonly sha: string;
+  /** `Production` unless set; previews are `Preview`. */
+  readonly environment?: string;
+  /** The bot that wrote it; `vercel[bot]` unless set, null for none. */
+  readonly creator?: string | null;
+  readonly createdAt: string;
+}
+
+/** A deployment a hosting platform's git integration records on the forge (`GET /deployments`). */
+export function platformDeployment(deployment: FixturePlatformDeployment) {
+  const creator = deployment.creator === undefined ? "vercel[bot]" : deployment.creator;
+  return {
+    id: deployment.id,
+    sha: deployment.sha,
+    ref: "main",
+    environment: deployment.environment ?? "Production",
+    creator: creator === null ? null : { login: creator, type: "Bot" },
+    created_at: deployment.createdAt,
+    updated_at: deployment.createdAt,
+  };
+}
+
+export interface FixturePlatformStatus {
+  readonly state: "success" | "failure" | "error" | "pending" | "in_progress" | "queued" | "inactive";
+  readonly createdAt: string;
+  /** The platform's page of the deployment. */
+  readonly logUrl?: string | null;
+  /** The deployed site. */
+  readonly environmentUrl?: string | null;
+}
+
+/** A deployment status as the forge lists it (`GET /deployments/{id}/statuses`). */
+export function platformStatus(status: FixturePlatformStatus) {
+  return {
+    state: status.state,
+    log_url: status.logUrl ?? "",
+    target_url: status.logUrl ?? "",
+    environment_url: status.environmentUrl ?? "",
+    created_at: status.createdAt,
+  };
+}

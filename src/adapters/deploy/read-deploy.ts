@@ -1,13 +1,15 @@
 // The deploy adapter's read (FR-17): the runs of the project's deploy workflow (`.github/workflows/deploy.yml`,
 // written by `softure-deploy init`) and the deployment history its release reports keep in the GitHub Releases. Both
 // are forge reads (Actions and Contents read); nothing touches the project's servers. A project without the workflow,
-// or whose workflow never ran, has no deploy source and shows nothing extra. What waits for the next deploy comes
+// or whose workflow never ran, is read from the forge deployments a hosting platform writes
+// (`read-platform-deploys.ts`), and shows nothing extra without them. What waits for the next deploy comes
 // from three more reads (`read-waiting.ts`).
 import { z } from "zod";
 import type { ForgeClient } from "../../forge/client.ts";
 import { summarizeRun } from "../../forge/runs.ts";
 import type { AdapterContext, AdapterProject, AdapterRead } from "../contract.ts";
 import { DEPLOY_WORKFLOW_FILE, type DeployResult, type DeployState, type VerifyResult } from "./deploy-state.ts";
+import { readPlatformDeploys } from "./read-platform-deploys.ts";
 import { readWaiting } from "./read-waiting.ts";
 import { parseDeploymentRows, type DeploymentRow } from "./release-report.ts";
 
@@ -128,7 +130,7 @@ export async function readDeploy({ client, project }: AdapterContext): Promise<A
   );
   if (!runs.ok) {
     if (runs.kind === "not_found") {
-      return { status: "absent" };
+      return readPlatformDeploys(client, project);
     }
     if (runs.kind === "rate_limited") {
       return { status: "rate_limited", retryAfterSeconds: runs.retryAfterSeconds };
@@ -138,7 +140,7 @@ export async function readDeploy({ client, project }: AdapterContext): Promise<A
   const newest = [...runs.value.workflow_runs].sort(byNewest((run) => run.created_at));
   const last = newest[0];
   if (last === undefined) {
-    return { status: "absent" };
+    return readPlatformDeploys(client, project);
   }
   const releases = await getReleases(client, project);
   const reported = getReportedDeployments(releases);

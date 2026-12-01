@@ -1,14 +1,14 @@
 ---
 project: "COCKPIT"
-version: 4
+version: 5
 status: accepted
 context_type: greenfield
 created: 2026-11-20
-updated: 2026-11-30
+updated: 2026-12-01
 source: shape-notes.md (session 1)
 ---
 
-# PRD v4: one place to see every SOFTURE project and answer what waits for the owner
+# PRD v5: one place to see every SOFTURE project and answer what waits for the owner
 
 ## Summary
 - Problem: the owner of several autonomous SOFTURE projects (seven today) reviews every repository by hand,
@@ -280,6 +280,9 @@ Acceptance:
   health and the project status becomes broken.
 - Given a project with a deploy workflow, then its page shows the version in production and whether the last
   deploy and its verification passed.
+- Given a project without a deploy workflow whose hosting platform records deployments on the forge, then its page
+  and the Deploys page show the platform, the commit of the newest successful production deployment as the version
+  in production, and the newest production deployment's result with a link to it (v5).
 - Given a project without either source, then nothing extra shows and its status is computed as before.
 - Given a source fails to answer, then that value shows as unknown with the reason and the scan continues.
 
@@ -292,7 +295,7 @@ Acceptance:
 - NFR-4: Every screen meets WCAG 2.2 AA in light and dark mode.
 - NFR-5: COCKPIT's forge access is limited to the watched repositories and the permissions Metadata: read,
   Contents: read, Issues: read and write, Pull requests: read, Actions: read and write (write only to dispatch a
-  workflow the owner picked, v4); the documentation lists them and why.
+  workflow the owner picked, v4), Deployments: read (v5); the documentation lists them and why.
 - NFR-6: Secrets (forge access, database, mail) never appear in logs, pages, issues or errors.
 - NFR-7: Toward watched repositories COCKPIT makes no write other than creating cockpit issues and dispatching a
   workflow the owner picked in a broadcast (v4); a test fails on any other writing request.
@@ -344,6 +347,8 @@ Acceptance:
   failure codes come from the forge; both from `@softure-ai/skills` 0.24.0 (SOFTURE/SKILLS#48 closed).
 - v4 2026-11-30: a broadcast can dispatch a workflow the owner picked (#180, ordered by the owner); NFR-5 adds
   Actions: write and NFR-7 allows that one more write. Slices in `roadmaps/roadmap-workflow-dispatch.md` (promoted to `roadmap.md` on 2026-11-30, #190; closed in `archive/2026-11-30-roadmap-3.md`).
+- v5 2026-12-01: sites a hosting platform deploys show their deploys from the forge deployments (FR-17 acceptance,
+  owner's ask in the project chat); NFR-5 adds Deployments: read. Change `hosted-site-deploys`.
 
 ## Decisions (auto)
 - Input check 6/6 (problem with evidence, primary person, first flow, core rule, no-gos, success signal with a
