@@ -77,6 +77,7 @@ export const pl: AppMessages = {
     details: "Szczegóły i decyzja",
     closeDialog: "Zamknij",
     dialogWhat: "Co trzeba zrobić",
+    dialogWhy: "Dlaczego to ważne",
     dialogWhere: "Skąd to jest",
     dialogAnswers: "Co oznacza Twoja odpowiedź",
     dialogProject: "Projekt",

@@ -1052,6 +1052,33 @@ const FAKE_REPOSITORIES: readonly FakeRepository[] = [
     }),
   },
   { fullName: "example-org/epsilon-app", hasState: true, state: { schema_version: 2, project: "epsilon-app" }, refused: {} },
+  // #212: a project on skills 0.43.0 writes state schema version 3, with the owner fields on its entry (inbox.spec.ts).
+  {
+    fullName: "example-org/schema-three-app",
+    hasState: true,
+    refused: {},
+    state: createStateFixture({
+      schema_version: 3,
+      chat_language: "en",
+      project: "schema-three-app",
+      owner_queue: [
+        {
+          id: "oq-schema-three-1",
+          kind: "step",
+          source: "context/foundation/roadmap.md#Owner decisions and checks",
+          item: "ST-2",
+          since: "2026-11-28",
+          text: "**ST-2**: owner step: configure the outbound mail of schema-three-app in the provider",
+          title: "Set up the schema-three-app mail sender",
+          why: "The sign-up mail waits for a sender domain.",
+          steps: ["Add the domain `mail.example.com` in the mail provider", "Copy its DNS records to the zone"],
+          answers: { done: "The project checks the domain and sends a test mail." },
+          refs: [{ label: "Deployment runbook", path: "docs/deployment.md" }],
+          origin: "schema-three-v1",
+        },
+      ],
+    }),
+  },
   {
     fullName: "example-org/theta-app",
     hasState: true,

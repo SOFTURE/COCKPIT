@@ -76,6 +76,7 @@ export const en = {
     details: "Details and answer",
     closeDialog: "Close",
     dialogWhat: "What to do",
+    dialogWhy: "Why it matters",
     dialogWhere: "Where it comes from",
     dialogAnswers: "What your answer does",
     dialogProject: "Project",
