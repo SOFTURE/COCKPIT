@@ -105,7 +105,7 @@ test("the projects for the project page are watched and read", async ({ page }) 
 test("a project page opens from the overview on its Waiting tab, with tabs that carry icons and counters", async ({ page }) => {
   await signIn(page, "/projects");
   // The overview links to the page.
-  await page.locator('[data-project="example-org/omicron-app"]').getByRole("link", { name: "example-org/omicron-app" }).click();
+  await page.locator('[data-project="example-org/omicron-app"]').getByRole("link", { name: "example-org/omicron-app", exact: true }).click();
   await expect(page.getByRole("heading", { name: "example-org/omicron-app", level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open the repository" })).toHaveAttribute("href", `${FORGE}/example-org/omicron-app`);
 

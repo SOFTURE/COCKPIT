@@ -11,7 +11,6 @@ const ROOT = path.resolve(import.meta.dirname, "../..");
 
 /** Every file that renders list rows, one per list screen or row kind. */
 const ROW_FILES = [
-  "src/overview/overview-row.tsx",
   "src/inbox/inbox-entry-dialog.tsx",
   "src/inbox/answered-earlier-row.tsx",
   "src/broadcast/send-row.tsx",

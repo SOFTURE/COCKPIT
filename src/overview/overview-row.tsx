@@ -1,93 +1,136 @@
-// One project of the overview in the theme's list row (CT-19, CT-26): the whole row opens the project; its name, why it is
-// broken, the numbers behind the status as property chips (FR-7) and the read time on the left; its status and any
-// context drift on top of the right column. Results among the chips (doctor, health, waking, CI, quality review) are
-// result badges in the one colour map; the chip line sits above the row's link, so the run and pull request links
-// inside the chips stay their own.
-import { Badge, ListEntry, ListItem } from "@softure-ai/theme-notion";
+// One project of the overview as the app's folding row (`FoldListRow`, the owner's word 2026-12-01): closed, its name,
+// why it is broken and one line of very short result badges whose colour says done or not; its status and any context
+// drift on top of the right column, then the eye that opens the project. Opened, one table with every detail the badges
+// leave out (FR-7): the roadmap and its progress, the numbers, the release, the doctor's codes, health, waking, the
+// runs with their times and links, and when the state was read.
+import { Badge, ResultBadge, type DetailRow } from "@softure-ai/theme-notion";
 import { fillMessage, type AppMessages } from "../../messages/index.ts";
 import { DriftChips } from "../drift/drift-flags.tsx";
 import { WakeChip } from "../routines/wake-chip.tsx";
-import { HealthChip } from "../adapters/observability/health-chip.tsx";
-import { AppLink } from "../shell/app-link.tsx";
-import { ResultBadge } from "@softure-ai/theme-notion";
+import { describeHealth, HealthChip } from "../adapters/observability/health-chip.tsx";
+import { FoldListRow } from "../shell/fold-list-row.tsx";
 import { ProjectStatusBadge } from "../status/project-status-badge.tsx";
-import { getDoctorTone, getRunTone } from "../status/state-colors.ts";
+import { getDoctorTone } from "../status/state-colors.ts";
 import type { OverviewDoctor, OverviewRow as OverviewRowData, OverviewRun } from "./build-overview.ts";
+import { getReleaseBadge, getRoadmapBadge, getRunBadge, getWaitingBadge, type ShortBadge } from "./describe-overview-badges.ts";
 import { describeDoctor, describeRelease, describeRoadmap, describeRun, describeRunSource } from "./describe-overview-row.ts";
 
 type Copy = AppMessages["overview"];
 type FormatTime = (date: Date) => string;
 
-const CHIP_LINK_CLASS = "underline-offset-2 hover:underline";
+const LINK_CLASS = "underline underline-offset-2";
 
-function RunChip({ copy, label, run, formatTime }: { readonly copy: Copy; readonly label: string; readonly run: OverviewRun; readonly formatTime: FormatTime }) {
+export interface OverviewRowCopy {
+  readonly copy: Copy;
+  readonly healthCopy: AppMessages["health"];
+  readonly wakeCopy: AppMessages["wake"];
+  readonly driftCopy: AppMessages["drift"];
+}
+
+function RunDetail({ copy, label, run, formatTime }: { readonly copy: Copy; readonly label: string; readonly run: OverviewRun; readonly formatTime: FormatTime }) {
   const text = describeRun(copy, label, run, formatTime);
+  if (run.kind !== "run") {
+    return text;
+  }
   const source = describeRunSource(copy, run);
   return (
-    <ResultBadge tone={getRunTone(run)} title={source === null ? text : copy.runFromPullRequestHint} data-run-chip={run.kind === "run" ? run.result : run.kind}>
-      <>
-        {run.kind === "run" ? (
-          <a href={run.url} rel="noreferrer" target="_blank" className={CHIP_LINK_CLASS}>
-            {text}
+    <span>
+      <a href={run.url} rel="noreferrer" target="_blank" className={LINK_CLASS}>
+        {text}
+      </a>
+      {run.pullRequest === null || source === null ? null : (
+        <>
+          {" · "}
+          <a href={run.pullRequest.url} rel="noreferrer" target="_blank" className={LINK_CLASS} title={copy.runFromPullRequestHint}>
+            {source}
           </a>
-        ) : (
-          text
-        )}
-        {run.kind === "run" && run.pullRequest !== null && source !== null ? (
-          <>
-            {" · "}
-            <a href={run.pullRequest.url} rel="noreferrer" target="_blank" className={CHIP_LINK_CLASS}>
-              {source}
-            </a>
-          </>
-        ) : null}
-      </>
-    </ResultBadge>
+        </>
+      )}
+    </span>
   );
 }
 
-function DoctorChip({ copy, doctor }: { readonly copy: Copy; readonly doctor: OverviewDoctor }) {
+function DoctorDetail({ copy, doctor }: { readonly copy: Copy; readonly doctor: OverviewDoctor }) {
   const { text, hint } = describeDoctor(copy, doctor);
   const url = "url" in doctor ? doctor.url : null;
   return (
-    <ResultBadge tone={getDoctorTone(doctor)} title={hint} data-doctor={doctor.kind}>
+    <span className="grid gap-0.5">
       {url === null ? (
-        text
+        <span>{text}</span>
       ) : (
-        <a href={url} rel="noreferrer" target="_blank" className={CHIP_LINK_CLASS}>
+        <a href={url} rel="noreferrer" target="_blank" className={LINK_CLASS}>
           {text}
         </a>
       )}
-    </ResultBadge>
+      {hint === undefined ? null : <span className="text-small text-muted-foreground">{hint}</span>}
+    </span>
   );
 }
 
-function NumberChips({ row, copy }: { readonly row: OverviewRowData; readonly copy: Copy }) {
+/** The opened row's table: the full wording of every badge, with the run and doctor links. */
+export function buildOverviewDetails(row: OverviewRowData, { copy, healthCopy, wakeCopy }: OverviewRowCopy, formatTime: FormatTime): DetailRow[] {
+  const labels = copy.details;
   const { numbers } = row;
-  if (numbers === null) {
-    return (
-      <Badge variant="tag" color="gray">
-        {copy.noState}
-      </Badge>
-    );
-  }
-  const roadmap = numbers.activeRoadmap;
+  const roadmap = numbers?.activeRoadmap ?? null;
+  const health = row.health.kind === "none" ? null : describeHealth(healthCopy, row.health);
+  return [
+    {
+      key: "roadmap",
+      label: labels.roadmap,
+      value: numbers === null ? copy.noState : `${describeRoadmap(copy, roadmap)}${roadmap === null || roadmap.title === null ? "" : ` · ${roadmap.title}`}`,
+    },
+    { key: "queued", label: labels.queued, value: numbers === null ? null : String(numbers.queued) },
+    { key: "open-changes", label: labels.openChanges, value: numbers === null ? null : String(numbers.openChanges) },
+    {
+      key: "waiting",
+      label: labels.waiting,
+      value: numbers === null ? null : fillMessage(labels.waitingValue, { waiting: numbers.waiting, unanswered: numbers.unanswered }),
+    },
+    { key: "release", label: labels.release, value: describeRelease(copy, row.release) },
+    { key: "doctor", label: labels.doctor, value: <DoctorDetail copy={copy} doctor={row.doctor} /> },
+    { key: "health", label: labels.health, value: health === null ? null : `${health.text} · ${health.hint}` },
+    { key: "wake", label: labels.wake, value: `${wakeCopy.states[row.wake]} · ${wakeCopy.hints[row.wake]}` },
+    { key: "ci", label: labels.ci, value: <RunDetail copy={copy} label={copy.ci} run={row.ci} formatTime={formatTime} /> },
+    { key: "quality-review", label: labels.qualityReview, value: <RunDetail copy={copy} label={copy.qualityReview} run={row.qualityReview} formatTime={formatTime} /> },
+    { key: "read", label: labels.read, value: row.readAt === null ? copy.neverRead : formatTime(row.readAt) },
+  ];
+}
+
+function ShortBadges({ row, copy, healthCopy, wakeCopy }: { readonly row: OverviewRowData } & OverviewRowCopy) {
+  const { numbers } = row;
+  const doctor = describeDoctor(copy, row.doctor);
+  const ci = getRunBadge(copy, copy.ci, row.ci);
+  const qualityReview = getRunBadge(copy, copy.qualityReview, row.qualityReview);
   return (
     <>
-      <Badge variant="tag" color="blue" title={roadmap?.title ?? copy.roadmap} className="max-w-full truncate">
-        {`${describeRoadmap(copy, roadmap)}${roadmap === null || roadmap.title === null ? "" : ` · ${roadmap.title}`}`}
-      </Badge>
-      <Badge variant="tag" color="gray">
-        {fillMessage(copy.queued, { count: numbers.queued })}
-      </Badge>
-      <Badge variant="tag" color="gray">
-        {fillMessage(copy.openChanges, { count: numbers.openChanges })}
-      </Badge>
-      <Badge variant="tag" color={numbers.unanswered > 0 ? "orange" : "gray"}>
-        {fillMessage(copy.waiting, { count: numbers.waiting })}
-      </Badge>
+      {numbers === null ? (
+        <Badge variant="tag" color="gray">
+          {copy.noState}
+        </Badge>
+      ) : (
+        <>
+          <ResultBadge {...badgeProps(getRoadmapBadge(copy, numbers.activeRoadmap))} data-roadmap={numbers.activeRoadmap === null ? "none" : "active"} />
+          <ResultBadge {...badgeProps(getWaitingBadge(copy, numbers))} data-waiting={numbers.unanswered > 0 ? "unanswered" : "answered"} />
+        </>
+      )}
+      <ResultBadge {...badgeProps(getReleaseBadge(copy, row.release))} data-release={row.release === null ? "none" : "released"} />
+      <ResultBadge tone={getDoctorTone(row.doctor)} title={doctor.hint} data-doctor={row.doctor.kind}>
+        {row.doctor.kind === "missing" ? copy.doctorMissingShort : doctor.text}
+      </ResultBadge>
+      <HealthChip health={row.health} copy={healthCopy} />
+      <WakeChip wake={row.wake} copy={wakeCopy} />
+      <ResultBadge {...badgeProps(ci)} data-run-chip={runKey(row.ci)} />
+      <ResultBadge {...badgeProps(qualityReview)} data-run-chip={runKey(row.qualityReview)} />
     </>
   );
+}
+
+function badgeProps(badge: ShortBadge) {
+  return { tone: badge.tone, children: badge.text };
+}
+
+function runKey(run: OverviewRun): string {
+  return run.kind === "run" ? run.result : run.kind;
 }
 
 export function OverviewRow({
@@ -97,53 +140,33 @@ export function OverviewRow({
   wakeCopy,
   driftCopy,
   formatTime,
-}: {
+}: OverviewRowCopy & {
   readonly row: OverviewRowData;
-  readonly copy: Copy;
-  readonly healthCopy: AppMessages["health"];
-  readonly wakeCopy: AppMessages["wake"];
-  readonly driftCopy: AppMessages["drift"];
   readonly formatTime: FormatTime;
 }) {
+  const all = { copy, healthCopy, wakeCopy, driftCopy };
   return (
-    <ListItem>
-      <ListEntry
-        title={row.fullName}
-        href={`/projects/${row.fullName}`}
-        linkComponent={AppLink}
-        data-project={row.fullName}
-        status={
-          <>
-            <ProjectStatusBadge status={row.status} copy={copy} />
-            <DriftChips drift={row.drift} copy={driftCopy} />
-          </>
-        }
-        details={
-          <>
-            {row.brokenReasons.map((reason) => (
-              <p key={reason} className="text-small text-muted-foreground">
-                {reason === "ci_failed" && row.ci.kind === "run" && row.ci.pullRequest !== null
-                  ? fillMessage(copy.ciFailedFromPullRequest, { number: row.ci.pullRequest.number })
-                  : copy.brokenReasons[reason]}
-              </p>
-            ))}
-            <div className="relative flex min-w-0 flex-wrap items-center gap-1.5" data-row-chips="">
-              <NumberChips row={row} copy={copy} />
-              <Badge variant="tag" color="gray">
-                {describeRelease(copy, row.release)}
-              </Badge>
-              <DoctorChip copy={copy} doctor={row.doctor} />
-              <HealthChip health={row.health} copy={healthCopy} />
-              <WakeChip wake={row.wake} copy={wakeCopy} />
-              <RunChip copy={copy} label={copy.ci} run={row.ci} formatTime={formatTime} />
-              <RunChip copy={copy} label={copy.qualityReview} run={row.qualityReview} formatTime={formatTime} />
-            </div>
-            <p className="text-small text-muted-foreground">
-              {row.readAt === null ? copy.neverRead : fillMessage(copy.readAt, { time: formatTime(row.readAt) })}
-            </p>
-          </>
-        }
-      />
-    </ListItem>
+    <FoldListRow
+      name={row.fullName}
+      href={`/projects/${row.fullName}`}
+      openLabel={fillMessage(copy.openProject, { project: row.fullName })}
+      detailsLabel={fillMessage(copy.detailsLabel, { project: row.fullName })}
+      details={buildOverviewDetails(row, all, formatTime)}
+      attributes={{ "data-project": row.fullName }}
+      status={
+        <span className="flex flex-wrap items-center justify-end gap-2">
+          <ProjectStatusBadge status={row.status} copy={copy} />
+          <DriftChips drift={row.drift} copy={driftCopy} />
+        </span>
+      }
+      notes={row.brokenReasons.map((reason) => (
+        <span key={reason} className="block text-small text-muted-foreground" data-broken-reason={reason}>
+          {reason === "ci_failed" && row.ci.kind === "run" && row.ci.pullRequest !== null
+            ? fillMessage(copy.ciFailedFromPullRequest, { number: row.ci.pullRequest.number })
+            : copy.brokenReasons[reason]}
+        </span>
+      ))}
+      badges={<ShortBadges row={row} {...all} />}
+    />
   );
 }
