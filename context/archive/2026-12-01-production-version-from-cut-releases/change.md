@@ -1,11 +1,12 @@
 ---
 change_id: production-version-from-cut-releases
 title: "The deploys page names the version in production for a release cut by the release workflow"
-status: impl_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-s324za
 created: 2026-12-01
 updated: 2026-12-01
+archived_at: 2026-12-01
 ---
 
 ## Intent
