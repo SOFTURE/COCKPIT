@@ -7,7 +7,7 @@ import type { HealthView } from "./health-view.ts";
 
 type Copy = AppMessages["health"];
 
-function describeHealth(copy: Copy, health: Exclude<HealthView, { kind: "none" }>): { readonly text: string; readonly hint: string } {
+export function describeHealth(copy: Copy, health: Exclude<HealthView, { kind: "none" }>): { readonly text: string; readonly hint: string } {
   switch (health.kind) {
     case "healthy":
       return { text: copy.healthy, hint: fillMessage(copy.healthyHint, { count: health.rules }) };

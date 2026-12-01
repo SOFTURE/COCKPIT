@@ -64,16 +64,24 @@ function getRunTime(run: DeployRun): string {
   return run.updated_at ?? run.created_at;
 }
 
-/** The tag a run deployed when the forge names it: a run started by a published release runs on its tag. */
-function getRunTag(run: DeployRun): string | null {
-  return run.event === "release" && run.head_branch !== undefined && run.head_branch !== null && run.head_branch !== "" ? run.head_branch : null;
+/**
+ * The tag a run deployed when the forge names it. A run started by a published release runs on its tag. A run started
+ * by hand or by a cut release (`deploy-cut-release.yml` dispatches the deploy on the new tag) names its ref, a branch or
+ * a tag: only a ref that is one of the project's release tags is a version, never a branch.
+ */
+function getRunTag(run: DeployRun, releaseTags: ReadonlySet<string>): string | null {
+  const ref = run.head_branch ?? "";
+  if (ref === "") {
+    return null;
+  }
+  return run.event === "release" || releaseTags.has(ref) ? ref : null;
 }
 
 function byNewest<T>(time: (value: T) => string): (left: T, right: T) => number {
   return (left, right) => time(right).localeCompare(time(left));
 }
 
-function getProduction(runs: readonly DeployRun[], reported: readonly ReportedDeployment[]): DeployState["production"] {
+function getProduction(runs: readonly DeployRun[], reported: readonly ReportedDeployment[], releaseTags: ReadonlySet<string>): DeployState["production"] {
   const fromReports = reported
     .filter((row) => row.outcome === "deployed" && (row.environment === null || row.environment === PRODUCTION))
     .map((row) => ({ version: row.tag, at: row.at }));
@@ -81,7 +89,7 @@ function getProduction(runs: readonly DeployRun[], reported: readonly ReportedDe
   const fromRuns = runs
     .filter((run) => run.status === "completed" && run.conclusion === "success" && !reportedRunIds.has(run.id))
     .flatMap((run) => {
-      const tag = getRunTag(run);
+      const tag = getRunTag(run, releaseTags);
       return tag === null ? [] : [{ version: tag, at: getRunTime(run) }];
     });
   return [...fromReports, ...fromRuns].sort(byNewest((candidate) => candidate.at))[0] ?? null;
@@ -91,7 +99,7 @@ function toVerify(row: ReportedDeployment | undefined): VerifyResult | null {
   return row?.verify ?? null;
 }
 
-function getLastDeploy(run: DeployRun, reported: readonly ReportedDeployment[]): DeployState["last"] {
+function getLastDeploy(run: DeployRun, reported: readonly ReportedDeployment[], releaseTags: ReadonlySet<string>): DeployState["last"] {
   const row = reported.find((candidate) => candidate.runId === run.id);
   const summary = summarizeRun({
     id: run.id,
@@ -107,7 +115,7 @@ function getLastDeploy(run: DeployRun, reported: readonly ReportedDeployment[]):
   const result: DeployResult = summary.result;
   return {
     result,
-    version: row?.tag ?? getRunTag(run),
+    version: row?.tag ?? getRunTag(run, releaseTags),
     verify: result === "running" ? null : toVerify(row),
     failedStep: result === "failed" ? (row?.failedStep ?? null) : null,
     url: run.html_url,
@@ -136,10 +144,11 @@ export async function readDeploy({ client, project }: AdapterContext): Promise<A
   }
   const releases = await getReleases(client, project);
   const reported = getReportedDeployments(releases);
-  const production = getProduction(newest, reported);
+  const releaseTags = new Set(releases.map((release) => release.tag_name));
+  const production = getProduction(newest, reported, releaseTags);
   const waiting = await readWaiting({ client, project, releaseTag: getReleaseTag(releases), productionTag: production?.version ?? null });
   if (!waiting.ok) {
     return { status: "rate_limited", retryAfterSeconds: waiting.retryAfterSeconds };
   }
-  return { status: "value", value: { production, last: getLastDeploy(last, reported), waiting: waiting.value } };
+  return { status: "value", value: { production, last: getLastDeploy(last, reported, releaseTags), waiting: waiting.value } };
 }

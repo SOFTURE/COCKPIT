@@ -71,6 +71,24 @@ describe("the deploy adapter", () => {
     });
   });
 
+  it("names the release tag a passed run started on that tag deployed, as a cut release dispatches it", async () => {
+    const run = deployRun({ id: 32, event: "workflow_dispatch", headBranch: "v2026.11.30-2", createdAt: "2026-11-30T19:51:00Z", htmlUrl: RUN_URL(32) });
+    const { read } = readWith(runsAnswer(run), releasesAnswer({ tag: "v2026.11.30-2", body: "Notes only." }));
+    await expect(read()).resolves.toMatchObject({
+      status: "value",
+      value: {
+        production: { version: "v2026.11.30-2", at: "2026-11-30T19:51:00Z" },
+        last: { result: "passed", version: "v2026.11.30-2" },
+      },
+    });
+  });
+
+  it("never takes a branch a run was started on for the deployed version", async () => {
+    const run = deployRun({ id: 33, event: "workflow_dispatch", headBranch: "main", createdAt: "2026-11-30T19:51:00Z", htmlUrl: RUN_URL(33) });
+    const { read } = readWith(runsAnswer(run), releasesAnswer({ tag: "v2.0.0", body: "Notes only." }));
+    await expect(read()).resolves.toMatchObject({ status: "value", value: { production: null, last: { result: "passed", version: null } } });
+  });
+
   it("reads a failed redeploy from its report row while production keeps the earlier deploy", async () => {
     const runs = runsAnswer(
       deployRun({ id: 501, event: "release", headBranch: "v1.4.0", createdAt: "2026-11-10T09:00:00Z", htmlUrl: RUN_URL(501) }),

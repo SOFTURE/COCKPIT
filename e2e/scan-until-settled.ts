@@ -1,8 +1,8 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@softure-ai/testing/playwright";
 
-/** What a project's row on the overview says once a scan read it. */
-export const READ_AT = /Read \w{3} \d+, \d{4}/;
+/** A read time as the screens print it ("Dec 1, 2026, 8:57 AM"). */
+export const READ_TIME = /^\w{3} \d+, \d{4}/;
 
 /** What a project's row on Scan status says once a scan checked it: its "Read" badge says the rest (CT-24). */
 export const CHECKED_AT = /Checked \w{3} \d+, \d{4}/;

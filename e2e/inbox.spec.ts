@@ -5,6 +5,7 @@ import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { expectListEntryRows } from "./expect-list-entry-rows.ts";
+import { closeEntry, openEntry } from "./open-entry.ts";
 
 // Shares the database with the other specs: it watches a repository no other spec uses and looks only at its rows.
 test.describe.configure({ mode: "serial" });
@@ -28,7 +29,11 @@ test("after a scan the inbox lists the project's entries oldest first with their
   await expect(rows.nth(0)).toContainText("ET-4");
   await expect(rows.nth(0)).toContainText(/\d+ days/);
   await expect(rows.nth(1)).toContainText("Secret");
-  await expect(rows.nth(1)).toContainText("never asks for or stores a secret");
+  await expect(rows.nth(1)).not.toContainText("never asks for or stores a secret");
+  // The row is compact; the secret hint sits in the details dialog with the whole entry.
+  const secret = await openEntry(rows.nth(1));
+  await expect(secret).toContainText("never asks for or stores a secret");
+  await closeEntry(secret);
   await expectListEntryRows(page, page.getByRole("list", { name: "Entries waiting for you, oldest first" }), "12-inbox");
 
   const inboxItem = page.getByRole("list", { name: "Main" }).getByRole("listitem").filter({ hasText: "Inbox" });
