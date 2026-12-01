@@ -1,7 +1,7 @@
 ---
 change_id: project-errors-from-logs
 title: "Errors from the project's logs"
-status: new
+status: planned
 roadmap_item: GH-4
 created: 2026-12-01
 updated: 2026-12-01
@@ -68,3 +68,6 @@ Findings of the roadmap run (2026-12-01, master 64d1617):
 - `messages/en.ts` and `messages/pl.ts` are shared: add keys only inside this item's own block.
 - No real names of watched projects, people or hosts in the repository (AGENTS.md, open source).
 - Read-only toward Grafana: no write call to it.
+
+## Notes
+- `frame` skipped: the roadmap item already settled what to build (the owner asked for errors per project); research found no cheaper path.
