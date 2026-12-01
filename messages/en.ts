@@ -651,7 +651,7 @@ export const en = {
       getOverview: {
         title: "Overview",
         description:
-          "Every watched project grouped by status (broken, waiting for you, stalled, moving, idle) with its roadmap progress, queued roadmaps, open changes, waiting and unanswered entries, last release, CI, quality review and doctor, as the overview screen shows them.",
+          "Every watched project grouped by status (broken, waiting for you, stalled, moving, idle) with its roadmap progress, queued roadmaps, open changes, waiting and unanswered entries, last release, CI, quality review, doctor and health (none, healthy with its rule count, unhealthy with the firing alert titles, or unknown with the reason), as the overview screen shows them.",
         example: "Which of my projects are broken right now?",
       },
       getInbox: {
@@ -663,7 +663,7 @@ export const en = {
       getProject: {
         title: "Project detail",
         description:
-          "One watched project's detail: its overview row (status and numbers) and its inbox entries. `project` is the repository as `owner/name`.",
+          "One watched project's detail: its overview row (status, numbers and health with any firing alert titles) and its inbox entries. `project` is the repository as `owner/name`.",
         example: "How does example-org/billing stand?",
         projectInput: "The watched repository as owner/name, for example example-org/billing.",
       },

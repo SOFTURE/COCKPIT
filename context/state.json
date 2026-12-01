@@ -4,14 +4,14 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-01T22:01:58Z",
+  "updated_at": "2026-12-01T22:21:22Z",
   "active_roadmap": {
     "slug": "grafana-health",
     "title": "Roadmap grafana-health: every watched project shows its health from Grafana",
     "status": "ready",
     "version": "1",
     "path": "context/foundation/roadmap.md",
-    "done": 1,
+    "done": 2,
     "total": 4,
     "items": [
       {
@@ -25,17 +25,6 @@
         "prerequisites": [
           "GH-1"
         ],
-        "mode": "autonomous"
-      },
-      {
-        "id": "GH-3",
-        "change_id": "health-in-mcp-answers",
-        "outcome": "the MCP overview and project answers carry each project's health as the panel shows it",
-        "status": "ready",
-        "stage": null,
-        "since": null,
-        "detail": null,
-        "prerequisites": [],
         "mode": "autonomous"
       },
       {
@@ -75,14 +64,6 @@
       "stage": "ready"
     },
     {
-      "change_id": "health-in-mcp-answers",
-      "title": "Health in the MCP answers",
-      "status": "new",
-      "roadmap_item": "GH-3",
-      "updated": "2026-12-01",
-      "stage": "ready"
-    },
-    {
       "change_id": "project-errors-from-logs",
       "title": "Errors from the project's logs",
       "status": "new",
@@ -93,12 +74,12 @@
   ],
   "owner_queue": [
     {
-      "id": "oq-bb4e2b6340",
+      "id": "oq-3c5069a147",
       "kind": "word",
       "source": "context/foundation/roadmap.md#At a glance",
       "item": null,
       "since": "2026-12-01",
-      "text": "release: GH-1 merged and waiting for a release"
+      "text": "release: GH-1, GH-3 merged and waiting for a release"
     },
     {
       "id": "oq-35b197cd6b",

@@ -24,7 +24,7 @@ updated: 2026-12-01
 | --- | --- | --- | --- | --- | --- |
 | **GH-1** | `health-finds-grafana-folder-by-name` | every watched project whose alert rules live in Grafana shows its health, wherever its repository keeps the rules file or without one | — | autonomous | done_code (2026-12-01; waiting: release) |
 | **GH-2** | `health-folder-set-per-project` | an admin sets, changes or turns off the Grafana folder a project's health is read from, on the project's Settings | GH-1 | autonomous | ready |
-| **GH-3** | `health-in-mcp-answers` | the MCP overview and project answers carry each project's health as the panel shows it | — | autonomous | ready |
+| **GH-3** | `health-in-mcp-answers` | the MCP overview and project answers carry each project's health as the panel shows it | — | autonomous | done_code (2026-12-01; waiting: release) |
 | **GH-4** | `project-errors-from-logs` | the project page and the MCP project answer show how many ERROR/FATAL log records the project wrote in the last 24 hours, with a link to them in Grafana | GH-1 | autonomous | ready |
 
 ## Order
@@ -184,7 +184,7 @@ incidents or on-call state; a per-project dashboard embed.
 
 ### GH-3: Health in the MCP answers
 - **Change ID:** `health-in-mcp-answers`
-- **Status:** ready
+- **Status:** done_code (2026-12-01; waiting: release)
 - **Outcome:** `get_overview` and `get_project` answer each project's `health` as the panel shows it: `none`, `healthy`
   (with the rule count), `unhealthy` (with the firing rule titles) or `unknown` (with the reason code), plus the source
   once GH-1 stores it. The tool descriptions in `messages/*` mention health. Titles of firing rules come from Grafana:
@@ -201,7 +201,7 @@ incidents or on-call state; a per-project dashboard embed.
 - **Baseline:** today the MCP answers carry no health (memory: "CMP-21 health not in MCP answers"); after: both read
   tools do.
 - **PRD refs:** FR-13, FR-17 (F-1)
-- **Input:** context/changes/health-in-mcp-answers/change.md
+- **Input:** context/archive/2026-12-01-health-in-mcp-answers/change.md
 
 ### GH-4: Errors from the project's logs
 - **Change ID:** `project-errors-from-logs`
