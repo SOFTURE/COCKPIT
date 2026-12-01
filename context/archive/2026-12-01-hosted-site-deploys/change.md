@@ -1,7 +1,8 @@
 ---
 change_id: hosted-site-deploys
 title: "Sites deployed by a hosting platform show their deploys"
-status: impl_reviewed
+status: archived
+archived_at: 2026-12-01
 roadmap_item: null
 branch: claude/project-thread-krnq0d
 created: 2026-12-01
@@ -47,3 +48,4 @@ Findings (2026-12-01, master ee6d691):
 
 ## Notes
 - frame skipped: the owner named the outcome; research found the forge already holds the data.
+- Archived 2026-12-01: sites a hosting platform deploys show the deployment live in production and their last deployment on the Deploys page and the Production tab, from the forge deployments.

@@ -36,10 +36,10 @@
 ### Phase 1: Platform deploys
 
 #### Automated
-- [ ] 1.1 Platform read: live = newest successful production deployment, failed newer one, previews ignored, workflow wins, refused is absent, rate limit, invalid answer, https links only
-- [ ] 1.2 View: Deploys row and Production cards for a platform state with exact text and links
-- [ ] 1.3 E2e: a platform-deployed project on the Deploys page and its Production tab, at 1280 and 390 px
-- [ ] 1.4 Gates green: typecheck, lint, unit, e2e
+- [x] 1.1 Platform read: live = newest successful production deployment, failed newer one, previews ignored, workflow wins, refused is absent, rate limit, invalid answer, https links only — 1851a45
+- [x] 1.2 View: Deploys row and Production cards for a platform state with exact text and links — 1851a45
+- [x] 1.3 E2e: a platform-deployed project on the Deploys page and its Production tab, at 1280 and 390 px — 1851a45
+- [x] 1.4 Gates green: typecheck, lint, unit, e2e — 1851a45 (verified by agent: typecheck, lint, 1235 unit, full e2e 142 passed)
 
 #### Manual
-- [ ] 1.5 Screenshots at 1280 and 390 px, light and dark, of the Deploys page and the Production tab inspected (evidence store)
+- [x] 1.5 Screenshots at 1280 and 390 px, light and dark, of the Deploys page and the Production tab inspected (evidence store) — 1851a45 (verified by agent: cockpit/evidence/hosted-site-deploys/01-production-tab, 02-deploys-row at 1280/390 light/dark)
