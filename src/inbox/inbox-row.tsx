@@ -110,13 +110,20 @@ function getAnswerSide({ row, copy, answerAction, wake }: InboxRowProps): Answer
   }
 }
 
-/** Each answer's name and what it starts, in the order of the answer buttons. */
-function getAnswerMeanings(copy: InboxRowProps["copy"], kind: InboxRowData["entry"]["kind"]): readonly (readonly [string, string])[] {
-  const yes = kind === "step" || kind === "secret" ? copy.answerMeanings.done : copy.answerMeanings.yes;
+/**
+ * Each answer's name and what it starts, in the order of the answer buttons: the project's own sentence for this entry
+ * (state schema 3 `answers`) when it writes one, else COCKPIT's general meaning of that answer.
+ */
+function getAnswerMeanings(copy: InboxRowProps["copy"], entry: InboxRowData["entry"]): readonly (readonly [string, string])[] {
+  const { kind } = entry;
+  const own = entry.answers ?? {};
+  const pick = (value: string | undefined, fallback: string) => (value === undefined || value.trim() === "" ? fallback : value);
+  const isDone = kind === "step" || kind === "secret";
+  const yes = isDone ? pick(own.done ?? own.yes, copy.answerMeanings.done) : pick(own.yes ?? own.done, copy.answerMeanings.yes);
   return [
     [getAnswerLabel(copy, kind, "yes"), yes],
-    [getAnswerLabel(copy, kind, "no"), copy.answerMeanings.no],
-    [getAnswerLabel(copy, kind, "later"), copy.answerMeanings.later],
+    [getAnswerLabel(copy, kind, "no"), pick(own.no, copy.answerMeanings.no)],
+    [getAnswerLabel(copy, kind, "later"), pick(own.later, copy.answerMeanings.later)],
   ];
 }
 
@@ -129,7 +136,7 @@ export function InboxRow(props: InboxRowProps) {
   const { entry, previousAnswer } = row;
   const side = getAnswerSide(props);
   const text = row.answer.kind === "deferred" ? stripDeferralMarker(entry.text) : entry.text;
-  const summary = getEntrySummary(text, entry.item);
+  const summary = getEntrySummary(text, entry.item, entry);
   const age = describeAge(copy, row.ageDays);
   const added = entry.since === null ? age : fillMessage(copy.entryAge, { date: formatDay(entry.since.slice(0, 10)), age });
   const sourceFile = getSourceLabel(entry.source);
@@ -229,7 +236,18 @@ export function InboxRow(props: InboxRowProps) {
                 ))}
               </ol>
             )}
-            {summary.reference === null ? null : (
+            {summary.refs.length === 0 ? null : (
+              <ul className="grid gap-1 text-small text-muted-foreground" data-entry-refs="">
+                {summary.refs.map((ref) => (
+                  <li key={`${ref.label}:${ref.path ?? ""}`} className="break-words">
+                    {`${copy.dialogReference} `}
+                    <span className="text-foreground">{ref.label}</span>
+                    {ref.path === null ? null : <span className="font-mono text-code">{` (${ref.path})`}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {summary.refs.length > 0 || summary.reference === null ? null : (
               <p className="text-small text-muted-foreground" data-entry-reference="">
                 {`${copy.dialogReference} `}
                 <InlineMarkdown text={summary.reference} />
@@ -251,6 +269,14 @@ export function InboxRow(props: InboxRowProps) {
               </div>
             </details>
           </section>
+          {summary.why === null ? null : (
+            <section className={DIALOG_SECTION} data-entry-why="">
+              <h3 className={DIALOG_HEADING}>{copy.dialogWhy}</h3>
+              <p className="break-words whitespace-pre-line">
+                <InlineMarkdown text={summary.why} />
+              </p>
+            </section>
+          )}
           <section className={DIALOG_SECTION}>
             <h3 className={DIALOG_HEADING}>{copy.dialogWhere}</h3>
             <dl className={DEFINITION_LIST}>
@@ -266,7 +292,7 @@ export function InboxRow(props: InboxRowProps) {
             <section className={DIALOG_SECTION}>
               <h3 className={DIALOG_HEADING}>{copy.dialogAnswers}</h3>
               <dl className={DEFINITION_LIST} data-entry-answers="">
-                {getAnswerMeanings(copy, entry.kind).map(([label, meaning]) => (
+                {getAnswerMeanings(copy, entry).map(([label, meaning]) => (
                   <div key={label} className="contents">
                     <dt className="font-medium">{label}</dt>
                     <dd className="min-w-0 text-muted-foreground">{meaning}</dd>
