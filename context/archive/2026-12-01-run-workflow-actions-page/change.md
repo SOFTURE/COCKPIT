@@ -1,11 +1,12 @@
 ---
 change_id: run-workflow-actions-page
 title: "Running a workflow has its own Actions page, apart from broadcasts"
-status: plan_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-u77r4x
 created: 2026-12-01
 updated: 2026-12-01
+archived_at: 2026-12-01
 ---
 
 ## Intent
@@ -37,3 +38,7 @@ changed here (the file is in a watched project, not in COCKPIT).
 - Tests: navigation order; the path of a broadcast by kind; e2e: the sidebar opens Actions, the run form sends and
   lands on `/actions/<id>`, the runs list shows it, Broadcast shows no kind switch and no workflow run, an old
   `/broadcast/<id>` link redirects, 390 px touch targets and no sideways scroll; Polish copy on the new routes.
+
+## Notes
+- Frame skipped: the owner named the outcome and asked only to move the mode.
+- Archived 2026-12-01: running a workflow is its own Actions page under Broadcast, with its own runs list; Broadcast keeps messages only.

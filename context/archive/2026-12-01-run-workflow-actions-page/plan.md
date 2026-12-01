@@ -29,10 +29,10 @@
 ### Phase 1: Actions page
 
 #### Automated
-- [ ] 1.1 Paths and navigation: `getBroadcastPath` by kind, Actions after Broadcast
-- [ ] 1.2 Actions page: Run form, Runs list, run detail; Broadcast message-only; old links redirect
-- [ ] 1.3 E2e: workflow spec on Actions, Broadcast without the kind switch, Polish routes, 390 px
-- [ ] 1.4 Gates green: typecheck, lint, unit, e2e
+- [x] 1.1 Paths and navigation: `getBroadcastPath` by kind, Actions after Broadcast — 50faaec
+- [x] 1.2 Actions page: Run form, Runs list, run detail; Broadcast message-only; old links redirect — 50faaec
+- [x] 1.3 E2e: workflow spec on Actions, Broadcast without the kind switch, Polish routes, 390 px — 50faaec
+- [x] 1.4 Gates green: typecheck, lint, unit, e2e; unit 1226/1226, e2e 133/133 locally (2 nav-order specs fixed and re-run) — 50faaec
 
 #### Manual
-- [ ] 1.5 Screenshots of Actions (Run, Runs, detail) at 1280 and 390 px, light and dark, inspected
+- [x] 1.5 Screenshots of Actions (Run, Runs, detail) at 1280 and 390 px, light and dark, inspected: project files `cockpit/evidence/run-workflow-actions-page/{01-compose,02-detail,03-list,04-runs}-after-{1280,390}-{light,dark}.webp` — 50faaec
