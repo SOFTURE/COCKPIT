@@ -39,3 +39,4 @@
 - [x] 1.3 Gates green: typecheck, lint (language scan), test (pre-push) — 85835cf
 - [x] 1.4 Full suite on a fresh database with 4 workers: master before the change 2 of 3 green (polish, team red); 9ce9459 5 of 5 green; after the group fix 2 of 3 (packages tooltip, #169, fixed in 85835cf); 85835cf 4 of 4 green (146/146 each). The 6-worker runs on this 4-core machine saturate it (14 to 19 tests hit the 30 s budget); they surfaced the group-form race, fixed in 85835cf, and are not a pass criterion — 85835cf
 - [x] 1.5 Pull request CI green on 9ce9459 (gates, e2e both passes, deploy-dry-run, cli-package, context-doctor); re-checked on the final head before merge — 9ce9459
+- [x] 1.6 After merging master (with #228): grouped-projects.spec.ts on the shared helpers; rebuilt; full suite 3 of 3 green on a fresh database with 4 workers (147/147 each) — 6ca66eb
