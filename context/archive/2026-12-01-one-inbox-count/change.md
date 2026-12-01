@@ -1,11 +1,12 @@
 ---
 change_id: one-inbox-count
 title: "Every inbox counter counts the same entries: those still waiting for an answer"
-status: impl_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-ph2qvu
 created: 2026-12-01
 updated: 2026-12-01
+archived_at: 2026-12-01
 ---
 
 ## Intent

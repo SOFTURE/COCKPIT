@@ -25,7 +25,7 @@
 ### Phase 1: One definition of waiting
 
 #### Automated
-- [x] 1.1 Shared classification and counts in build-inbox — HEAD
-- [x] 1.2 Every counter and list uses it; answered group on the inbox and the project page — HEAD
-- [x] 1.3 E2e: sidebar, tabs and heading agree after an answer; answered rows in their group — HEAD
-- [x] 1.4 Gates green: typecheck, lint, unit, e2e — HEAD (verified by agent: vitest 1316 passed; playwright 147 passed)
+- [x] 1.1 Shared classification and counts in build-inbox — d6c2304
+- [x] 1.2 Every counter and list uses it; answered group on the inbox and the project page — d6c2304
+- [x] 1.3 E2e: sidebar, tabs and heading agree after an answer; answered rows in their group — d6c2304
+- [x] 1.4 Gates green: typecheck, lint, unit, e2e — d6c2304 (verified by agent: vitest 1316 passed; playwright 147 passed)
