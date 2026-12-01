@@ -1,11 +1,12 @@
 ---
 change_id: ultra-stable-e2e
 title: "Every e2e spec waits for the rendered state it checks, so the suite is green on every run"
-status: planned
+status: archived
 roadmap_item: null
 branch: claude/project-thread-ug93cv
 created: 2026-12-01
 updated: 2026-12-01
+archived_at: 2026-12-01
 ---
 
 ## Intent

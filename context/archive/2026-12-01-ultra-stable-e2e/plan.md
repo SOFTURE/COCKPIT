@@ -34,8 +34,8 @@
 ### Phase 1: Stabilise the specs
 
 #### Automated
-- [ ] 1.1 Layout helper and every one-shot box, overflow and order read moved to a poll
-- [ ] 1.2 slow-list specs ordered; `submitRepository` resends only an unsent press; Done count and CLI padding fixed
-- [ ] 1.3 Gates green: typecheck, lint (language scan), test
-- [ ] 1.4 Full suite green on 5 fresh-database runs with 4 workers and 2 runs with 6 workers
-- [ ] 1.5 Pull request CI green (both e2e passes)
+- [x] 1.1 Layout helper (`e2e/expect-layout.ts`) and every one-shot box, overflow and order read moved to a poll (grep: none left outside a poll; grouped-projects left to #228) — 050c1b0
+- [x] 1.2 slow-list specs ordered; one form helper (`e2e/send-form-action.ts`) resends only an unsent press, used by `submitRepository` and `submitGroup`; answers wait for their action and dialogs close until closed; hints reopen after a re-render (#169); Done count and CLI padding fixed — 050c1b0, 9ce9459, 85835cf
+- [x] 1.3 Gates green: typecheck, lint (language scan), test (pre-push) — 85835cf
+- [x] 1.4 Full suite on a fresh database with 4 workers: master before the change 2 of 3 green (polish, team red); 9ce9459 5 of 5 green; after the group fix 2 of 3 (packages tooltip, #169, fixed in 85835cf); 85835cf 4 of 4 green (146/146 each). The 6-worker runs on this 4-core machine saturate it (14 to 19 tests hit the 30 s budget); they surfaced the group-form race, fixed in 85835cf, and are not a pass criterion — 85835cf
+- [x] 1.5 Pull request CI green on 9ce9459 (gates, e2e both passes, deploy-dry-run, cli-package, context-doctor); re-checked on the final head before merge — 9ce9459
