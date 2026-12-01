@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildInbox, type InboxAnswer, type InboxSource } from "../../src/inbox/build-inbox.ts";
+import { buildInbox, countWaitingRows, getInboxSection, type InboxAnswer, type InboxSource } from "../../src/inbox/build-inbox.ts";
 import { formatAnswerMarker } from "../../src/inbox/answer-marker.ts";
 import type { OwnerQueueEntry } from "../../src/state/state-schema.ts";
 import { createStateFixture } from "../support/state-fixture.ts";
@@ -69,6 +69,10 @@ describe("buildInbox", () => {
     ]);
     expect(inbox.rows[0]?.answer).toEqual({ kind: "sent", answer: "yes", issueNumber: 4, issueUrl: "https://forge.example.test/issues/4", answeredBy: null });
     expect(inbox.unansweredCount).toBe(1);
+    // The answered entries the project still lists are counted apart, never as waiting.
+    expect(inbox.answeredCount).toBe(2);
+    expect(inbox.rows.map(getInboxSection)).toEqual(["answered", "answered", "waiting"]);
+    expect(countWaitingRows(inbox.rows)).toBe(inbox.unansweredCount);
   });
 
   it("lists the owner work the package-update routine records, and keeps a step's kind with its answer in the history", () => {
@@ -107,7 +111,7 @@ describe("buildInbox", () => {
   });
 
   it("is empty for projects without a stored state", () => {
-    expect(buildInbox([{ key: "x/y", fullName: "x/y", state: null, issues: [] }], NOW, ZONE)).toEqual({ rows: [], unansweredCount: 0, deferredCount: 0, history: [] });
+    expect(buildInbox([{ key: "x/y", fullName: "x/y", state: null, issues: [] }], NOW, ZONE)).toEqual({ rows: [], unansweredCount: 0, answeredCount: 0, deferredCount: 0, history: [] });
   });
 
   it("builds 200 entries over 30 projects quickly (NFR-1)", () => {
@@ -307,5 +311,22 @@ describe("buildInbox's source roadmap", () => {
       ["oq-2", "Roadmap later"],
       ["oq-3", null],
     ]);
+  });
+});
+
+describe("getInboxSection", () => {
+  const answer = { kind: "sent", answer: "yes", issueNumber: 3, issueUrl: "https://forge.example.test/issues/3", answeredBy: null } as const;
+
+  it("puts an unanswered entry in waiting, an answered one in answered and a put-off one in deferred", () => {
+    expect(getInboxSection({ answer: { kind: "open" } })).toBe("waiting");
+    expect(getInboxSection({ answer: { kind: "sending", answer: "no" } })).toBe("answered");
+    expect(getInboxSection({ answer })).toBe("answered");
+    expect(getInboxSection({ answer: { ...answer, kind: "done" } })).toBe("answered");
+    expect(getInboxSection({ answer: { kind: "deferred", issueNumber: 3, issueUrl: null } })).toBe("deferred");
+  });
+
+  it("counts only the waiting entries, zero for none", () => {
+    expect(countWaitingRows([])).toBe(0);
+    expect(countWaitingRows([{ answer: { kind: "open" } }, { answer }, { answer: { kind: "deferred", issueNumber: 3, issueUrl: null } }, { answer: { kind: "open" } }])).toBe(2);
   });
 });

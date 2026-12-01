@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
 import { FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
+import { inboxEntryRows } from "./entry-rows.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { closeEntry, openEntry } from "./open-entry.ts";
@@ -44,7 +45,7 @@ async function captureInbox(page: Page, name: string) {
 }
 
 function entryRow(page: Page, text: string) {
-  return page.getByRole("list", { name: "Entries waiting for you, oldest first" }).getByRole("listitem").filter({ hasText: text });
+  return inboxEntryRows(page).filter({ hasText: text });
 }
 
 // Watching and reading the repository is a step of its own, so the answer runs within the default test budget under the

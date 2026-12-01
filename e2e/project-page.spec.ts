@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
 import { captureEvidence } from "./capture-evidence.ts";
+import { projectEntryRows } from "./entry-rows.ts";
 import { expectLinesUnderTitle } from "./expect-id-columns.ts";
 import { expectFoldRowColumn } from "./expect-fold-row-column.ts";
 import { expectStateInRightColumn } from "./expect-row-state.ts";
@@ -180,7 +181,7 @@ test("an entry is answered from the Waiting tab, which the reload keeps", async 
   // The entry answers exactly as in the inbox (FR-5), from the Waiting tab, which the reload keeps.
   await openTab(page, "waiting");
   await expect(page).toHaveURL(/\?tab=waiting$/);
-  const entry = page.getByRole("list", { name: "Entries of this project waiting for you" }).getByRole("listitem");
+  const entry = projectEntryRows(page);
   await expect(entry).toHaveCount(1);
   await expect(entry).toContainText("Approve the omicron-app sharing scope");
   const dialog = await openEntry(entry);
@@ -191,8 +192,8 @@ test("an entry is answered from the Waiting tab, which the reload keeps", async 
   await expect(entry.getByRole("link", { name: "Later · issue #1" })).toBeVisible();
   await page.reload();
   await expect(tab(page, "waiting")).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("list", { name: "Entries of this project waiting for you" }).getByRole("listitem")).toContainText("Sent");
-  await expectStateInRightColumn(page, page.getByRole("list", { name: "Entries of this project waiting for you" }).getByRole("listitem"), "Sent");
+  await expect(projectEntryRows(page)).toContainText("Sent");
+  await expectStateInRightColumn(page, projectEntryRows(page), "Sent");
 });
 
 test("a project without an active roadmap says so", async ({ page }) => {
@@ -226,7 +227,7 @@ test("a roadmap opens inside COCKPIT, parsed from its file: items with status, d
   // What waits for the owner is the tab that opens first.
   await expect(tab(page, "waiting")).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("region").first()).toHaveAccessibleName("Waiting for you");
-  await expect(page.getByRole("list", { name: "Entries of this project waiting for you" })).toContainText("from roadmap.md");
+  await expect(projectEntryRows(page)).toContainText("from roadmap.md");
   await openTab(page, "roadmaps");
   await page.getByRole("region", { name: "Active roadmap" }).getByRole("link", { name: "Open the roadmap" }).click();
   await expect(page).toHaveURL(/\/roadmaps\/omicron-v1$/, { timeout: OPEN_FROM_FORGE_MS });

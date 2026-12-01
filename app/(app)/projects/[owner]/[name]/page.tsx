@@ -18,7 +18,7 @@ import { HealthDetails } from "../../../../../src/adapters/observability/health-
 import { loadProjectHealth } from "../../../../../src/adapters/observability/load-health.ts";
 import { DriftNotice } from "../../../../../src/drift/drift-flags.tsx";
 import { parseRepositoryName } from "../../../../../src/forge/repository-name.ts";
-import { isDeferredRow } from "../../../../../src/inbox/build-inbox.ts";
+import { countWaitingRows } from "../../../../../src/inbox/build-inbox.ts";
 import { loadInbox } from "../../../../../src/inbox/load-inbox.ts";
 import { loadOverview } from "../../../../../src/overview/load-overview.ts";
 import { buildErrorReasons } from "../../../../../src/project-page/error-reasons.ts";
@@ -107,7 +107,7 @@ export default async function ProjectPage({ params, searchParams }: {
     basePath,
     requested: typeof requested === "string" ? requested : undefined,
     brokenReasons: errorReasons.length,
-    entries: page.entries.filter((row) => !isDeferredRow(row)).length,
+    entries: countWaitingRows(page.entries),
     roadmaps: page.state === null ? null : (page.state.activeRoadmap === null ? 0 : 1) + page.state.queued.length,
     changes: page.state === null ? null : page.state.openChanges.length,
     routines: routines.routines.length,

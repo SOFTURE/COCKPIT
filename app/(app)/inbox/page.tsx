@@ -1,5 +1,5 @@
 // The inbox (FR-4): every entry waiting for the owner across the watched projects, oldest first, answered in place
-// (FR-5), and the answers whose entry has left its project's queue. The entries are grouped into tabs: All and one per
+// (FR-5), the answered ones the project still lists, and the answers whose entry has left its project's queue. The entries are grouped into tabs: All and one per
 // project with a short code (`?project=owner/name`); inside a project tab the rows drop the project name.
 import { requireUser } from "@softure-ai/auth/next";
 import { List } from "@softure-ai/theme-notion";
@@ -10,7 +10,7 @@ import config from "../../../softure.config.ts";
 import { PageLayout } from "../../../src/shell/page-layout.tsx";
 import { AnsweredEarlierRow } from "../../../src/inbox/answered-earlier-row.tsx";
 import { InboxRow } from "../../../src/inbox/inbox-row.tsx";
-import { isDeferredRow } from "../../../src/inbox/build-inbox.ts";
+import { getInboxSection } from "../../../src/inbox/build-inbox.ts";
 import { ALL_TAB_KEY, buildInboxTabs } from "../../../src/inbox/inbox-tabs.ts";
 import { loadInbox } from "../../../src/inbox/load-inbox.ts";
 import { createStampDateFormatter, createTimeFormatter } from "../../../src/projects/format-time.ts";
@@ -36,8 +36,10 @@ export default async function InboxPage({ searchParams }: {
   const shownProject = tabs.current === ALL_TAB_KEY ? null : tabs.current;
   const isShown = (projectName: string): boolean => shownProject === null || projectName === shownProject;
   const rows = inbox.rows.filter((row) => isShown(row.projectName));
-  const waiting = rows.filter((row) => !isDeferredRow(row));
-  const deferred = rows.filter(isDeferredRow);
+  // One definition of "waiting" for the tabs, this heading and the sidebar badge (getInboxSection).
+  const waiting = rows.filter((row) => getInboxSection(row) === "waiting");
+  const answered = rows.filter((row) => getInboxSection(row) === "answered");
+  const deferred = rows.filter((row) => getInboxSection(row) === "deferred");
   const history = inbox.history.filter((answer) => isShown(answer.projectName));
   const lastScan = scan.lastSucceededAt === null ? copy.neverScanned : fillMessage(copy.lastScan, { time: formatTime(scan.lastSucceededAt) });
   const waitingDescription =
@@ -72,6 +74,15 @@ export default async function InboxPage({ searchParams }: {
         <SectionCard id="waiting-heading" title={copy.waitingTitle} count={waiting.length} description={waitingDescription}>
           <List aria-label={copy.listLabel} density="roomy">
             {waiting.map((row) => (
+              <InboxRow key={`${row.projectKey}:${row.entry.id}`} row={row} copy={copy} answerAction={answerEntryAction} showProject={shownProject === null} wake={wake} formatDay={formatDay} />
+            ))}
+          </List>
+        </SectionCard>
+      )}
+      {answered.length === 0 ? null : (
+        <SectionCard id="answered-heading" title={copy.answeredTitle} count={answered.length} description={copy.answeredHint}>
+          <List aria-label={copy.answeredLabel} density="roomy">
+            {answered.map((row) => (
               <InboxRow key={`${row.projectKey}:${row.entry.id}`} row={row} copy={copy} answerAction={answerEntryAction} showProject={shownProject === null} wake={wake} formatDay={formatDay} />
             ))}
           </List>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { InboxRow } from "../../src/inbox/build-inbox.ts";
+import { countWaitingRows, type InboxRow } from "../../src/inbox/build-inbox.ts";
 import { buildInboxTabs, getProjectTabLabels } from "../../src/inbox/inbox-tabs.ts";
 
 function row(projectName: string, id: string, deferred = false): InboxRow {
@@ -55,6 +55,23 @@ describe("buildInboxTabs", () => {
       { key: "example-org/SAMPLE_SITE", label: "SS", projectName: "example-org/SAMPLE_SITE", count: 1, href: "/inbox?project=example-org/SAMPLE_SITE" },
     ]);
     expect(result.current).toBe("all");
+  });
+
+  it("counts an answered entry the project still lists as not waiting, so the All tab matches the sidebar", () => {
+    const answered: InboxRow = {
+      ...row("example-org/ORDER_TRACKER", "f3"),
+      answer: { kind: "sent", answer: "yes", issueNumber: 9, issueUrl: "https://forge.example.test/issues/9", answeredBy: null },
+    };
+    const sending: InboxRow = { ...row("example-org/SAMPLE_SITE", "a2"), answer: { kind: "sending", answer: "no" } };
+    const all = [...rows, answered, sending];
+    const result = buildInboxTabs({ basePath: "/inbox", requested: undefined, rows: all });
+    expect(result.tabs.map((tab) => [tab.key, tab.count])).toEqual([
+      ["all", 3],
+      ["example-org/ORDER_TRACKER", 2],
+      ["example-org/ROUTE_PLAN", 0],
+      ["example-org/SAMPLE_SITE", 1],
+    ]);
+    expect(result.tabs[0]?.count).toBe(countWaitingRows(all));
   });
 
   it("shows the requested project when it has a tab", () => {
