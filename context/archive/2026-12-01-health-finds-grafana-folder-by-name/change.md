@@ -1,10 +1,11 @@
 ---
 change_id: health-finds-grafana-folder-by-name
 title: "Health for every project whose rules live in Grafana"
-status: planned
+status: archived
 roadmap_item: GH-1
 created: 2026-12-01
 updated: 2026-12-01
+archived_at: 2026-12-01
 ---
 
 ## Intent
@@ -78,3 +79,6 @@ Findings of the roadmap run (2026-12-01, master 64d1617):
 - `messages/en.ts` and `messages/pl.ts` are shared: add keys only inside this item's own block.
 - No real names of watched projects, people or hosts in the repository (AGENTS.md, open source).
 - Read-only toward Grafana: no write call to it.
+
+## Notes
+Archived 2026-12-01: the scan finds each project's Grafana folder by rules file (three known paths) or by the kebab-case repository name and shows the source with a link to its alerts.

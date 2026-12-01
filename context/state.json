@@ -4,27 +4,16 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-01T21:14:07Z",
+  "updated_at": "2026-12-01T22:01:58Z",
   "active_roadmap": {
     "slug": "grafana-health",
     "title": "Roadmap grafana-health: every watched project shows its health from Grafana",
     "status": "ready",
     "version": "1",
     "path": "context/foundation/roadmap.md",
-    "done": 0,
+    "done": 1,
     "total": 4,
     "items": [
-      {
-        "id": "GH-1",
-        "change_id": "health-finds-grafana-folder-by-name",
-        "outcome": "every watched project whose alert rules live in Grafana shows its health, wherever its repository keeps the rules file or without one",
-        "status": "ready",
-        "stage": null,
-        "since": null,
-        "detail": null,
-        "prerequisites": [],
-        "mode": "autonomous"
-      },
       {
         "id": "GH-2",
         "change_id": "health-folder-set-per-project",
@@ -78,14 +67,6 @@
   ],
   "open_changes": [
     {
-      "change_id": "health-finds-grafana-folder-by-name",
-      "title": "Health for every project whose rules live in Grafana",
-      "status": "new",
-      "roadmap_item": "GH-1",
-      "updated": "2026-12-01",
-      "stage": "ready"
-    },
-    {
       "change_id": "health-folder-set-per-project",
       "title": "The Grafana folder set by hand per project",
       "status": "new",
@@ -111,6 +92,14 @@
     }
   ],
   "owner_queue": [
+    {
+      "id": "oq-bb4e2b6340",
+      "kind": "word",
+      "source": "context/foundation/roadmap.md#At a glance",
+      "item": null,
+      "since": "2026-12-01",
+      "text": "release: GH-1 merged and waiting for a release"
+    },
     {
       "id": "oq-35b197cd6b",
       "kind": "decision",

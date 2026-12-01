@@ -36,11 +36,11 @@
 ### Phase 1: Folder resolution, source and the Source row
 
 #### Automated
-- [ ] 1.1 Folder resolution: known paths in order, kebab-case name fallback
-- [ ] 1.2 Health from every rule of the folder, with its source, folder title and alert link
-- [ ] 1.3 Source row and Grafana link on the Production tab; copy in both dictionaries; README
-- [ ] 1.4 E2e: a file at grafana/alert-rules.json and a project without a file both show health
-- [ ] 1.5 Gates green: typecheck, lint, unit, e2e
+- [x] 1.1 Folder resolution: known paths in order, kebab-case name fallback — 28f65e7
+- [x] 1.2 Health from every rule of the folder, with its source, folder title and alert link — 28f65e7
+- [x] 1.3 Source row and Grafana link on the Production tab; copy in both dictionaries; README — 28f65e7
+- [x] 1.4 E2e: a file at grafana/alert-rules.json and a project without a file both show health — 28f65e7
+- [x] 1.5 Gates green: typecheck, lint, unit, e2e — 28f65e7 (verified by agent: unit 1333/1333, e2e 148/148)
 
 #### Manual
-- [ ] 1.6 Screenshots at 1280 and 390 px, light and dark, inspected
+- [x] 1.6 Screenshots at 1280 and 390 px, light and dark, inspected — 28f65e7 (verified by agent: cockpit/evidence/health-finds-grafana-folder-by-name/01-source-file, 02-source-name at 1280/390 light/dark)
