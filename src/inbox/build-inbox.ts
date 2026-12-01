@@ -78,6 +78,8 @@ export interface InboxRow {
   readonly previousAnswer: PreviousAnswer | null;
   /** The routine fires of the answer's issue (CT-10); absent or null when none are recorded. */
   readonly wake?: IssueWake | null;
+  /** The title of the roadmap the entry's source file holds, as the project's state names it; null when unknown. */
+  readonly sourceTitle: string | null;
 }
 
 export interface Inbox {
@@ -100,6 +102,33 @@ export interface InboxSource {
 const storedIssueSchema = z.object({ number: z.number(), state: z.enum(["open", "closed"]), body: z.string(), url: z.string() });
 
 const DAY_MS = 86_400_000;
+
+const roadmapTitleSchema = z.object({ path: z.string(), title: z.string().nullable() });
+const roadmapTitlesSchema = z.object({
+  active_roadmap: z.unknown().optional(),
+  queued: z.array(z.unknown()).optional(),
+});
+
+/** Each roadmap file the state lists (the active one and the queued ones) with its title, read defensively. */
+export function getRoadmapTitles(state: unknown): ReadonlyMap<string, string> {
+  const parsed = roadmapTitlesSchema.safeParse(state);
+  if (!parsed.success) {
+    return new Map();
+  }
+  const titles = new Map<string, string>();
+  for (const value of [parsed.data.active_roadmap, ...(parsed.data.queued ?? [])]) {
+    const roadmap = roadmapTitleSchema.safeParse(value);
+    if (roadmap.success && roadmap.data.title !== null && roadmap.data.title.trim() !== "") {
+      titles.set(roadmap.data.path, roadmap.data.title.trim());
+    }
+  }
+  return titles;
+}
+
+/** The source's file: `path/file.md#Heading` → `path/file.md`. */
+function getSourceFile(source: string): string {
+  return source.split("#")[0] ?? source;
+}
 
 /**
  * The project's own record of a "later" answer kept in the entry text: `(later: #N)`, also with more words before the
@@ -238,7 +267,9 @@ export function buildInbox(sources: readonly InboxSource[], now: Date, timeZone:
     const markerAnswers = getMarkerAnswers(issues, claimed);
     const entries = getStoredEntries(source.state);
     const issueUrls = new Map(issues.map((issue) => [issue.number, issue.url]));
+    const roadmapTitles = getRoadmapTitles(source.state);
     for (const entry of entries) {
+      const sourceTitle = roadmapTitles.get(getSourceFile(entry.source)) ?? null;
       const deferredIssue = getDeferredIssueNumber(entry.text);
       if (deferredIssue !== null) {
         rows.push({
@@ -248,6 +279,7 @@ export function buildInbox(sources: readonly InboxSource[], now: Date, timeZone:
           ageDays: getAgeDays(entry.since, today),
           answer: { kind: "deferred", issueNumber: deferredIssue, issueUrl: issueUrls.get(deferredIssue) ?? null },
           previousAnswer: null,
+          sourceTitle,
         });
         continue;
       }
@@ -261,6 +293,7 @@ export function buildInbox(sources: readonly InboxSource[], now: Date, timeZone:
         ageDays: getAgeDays(entry.since, today),
         answer: current === undefined ? (markerAnswers.get(entry.id) ?? { kind: "open" }) : toAnswerState(current, closed),
         previousAnswer: current === undefined ? getPreviousAnswer(ownAnswers, entry) : null,
+        sourceTitle,
       });
     }
     if (source.state !== null) {

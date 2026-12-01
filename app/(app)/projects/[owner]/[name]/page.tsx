@@ -165,6 +165,7 @@ export default async function ProjectPage({ params, searchParams }: {
             inboxCopy={messages.inbox}
             answerAction={answerEntryAction}
             wake={{ copy: messages.wake, retryAction: retryIssueWakeAction, formatTime }}
+            formatDay={createStampDateFormatter(config.locale, config.timezone)}
           />
         ) : null}
         {(tabs.current === "roadmaps" || tabs.current === "changes") && page.state === null ? (

@@ -289,3 +289,23 @@ describe("buildInbox with COCKPIT's answers", () => {
     ]);
   });
 });
+
+describe("buildInbox's source roadmap", () => {
+  it("names the roadmap an entry's source file holds, active or queued, and null for any other file", () => {
+    const queued = { slug: "later", title: "Roadmap later", status: "waiting", path: "context/foundation/roadmaps/roadmap-later.md", start_condition: null, done: 0, total: 0, items: [] };
+    const state = createStateFixture({
+      queued: [queued],
+      owner_queue: [
+        { ...entry("oq-1", "2026-11-18"), source: "context/foundation/roadmap.md#Owner decisions and checks" },
+        { ...entry("oq-2", "2026-11-18"), source: "context/foundation/roadmaps/roadmap-later.md#Owner decisions and checks" },
+        { ...entry("oq-3", "2026-11-18"), source: "context/changes/alpha/change.md#Done" },
+      ],
+    });
+    const inbox = buildInbox([{ key: "example-org/alpha-app", fullName: "example-org/alpha-app", state, issues: [] }], NOW, ZONE);
+    expect(inbox.rows.map((row) => [row.entry.id, row.sourceTitle])).toEqual([
+      ["oq-1", "Alpha v1"],
+      ["oq-2", "Roadmap later"],
+      ["oq-3", null],
+    ]);
+  });
+});

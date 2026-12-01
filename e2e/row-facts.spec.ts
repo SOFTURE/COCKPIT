@@ -8,6 +8,7 @@ import { CHECKED_AT, scanUntilSettled } from "./scan-until-settled.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { expectListEntryRows } from "./expect-list-entry-rows.ts";
 import { expectResultBadge } from "./expect-result-badge.ts";
+import { closeEntry, openEntry } from "./open-entry.ts";
 
 // CT-24: every list row says each fact once, and the right column holds only state (badges) and controls. One
 // fictional project carries every moved fact: an answered entry, a put-off one, an answer whose entry left the queue,
@@ -31,8 +32,11 @@ function region(page: Page, name: string) {
 
 async function answer(page: Page, text: string, button: string) {
   const row = page.getByRole("list", { name: "Entries waiting for you, oldest first" }).getByRole("listitem").filter({ hasText: text });
-  await row.getByRole("group", { name: "Your answer" }).getByRole("button", { name: button }).click();
-  await row.getByRole("button", { name: "Send answer" }).click();
+  const dialog = await openEntry(row);
+  await dialog.getByRole("group", { name: "Your answer" }).getByRole("button", { name: button }).click();
+  await dialog.getByRole("button", { name: "Send answer" }).click();
+  await expect(dialog.locator("[data-answer-state]")).toBeVisible();
+  await closeEntry(dialog);
   await expect(row.locator("[data-answer-state]")).toBeVisible();
 }
 
