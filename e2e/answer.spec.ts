@@ -4,7 +4,7 @@ import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
 import { E2E_FORGE_TOKEN, FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
-import { closeEntry, openEntry } from "./open-entry.ts";
+import { closeEntry, openEntry, sendAnswer } from "./open-entry.ts";
 import { expectNoSidewaysScroll } from "./expect-layout.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
 
@@ -46,7 +46,7 @@ test("an answer with a note becomes one cockpit issue and the entry shows sent w
   await dialog.getByRole("group", { name: "Your answer" }).getByRole("button", { name: "Yes" }).click();
   await dialog.getByLabel("Note (optional)").fill("Ship it with the yearly plan.");
   await expect(dialog).toContainText("Send Yes to example-org/theta-app?");
-  await dialog.getByRole("button", { name: "Send answer" }).click();
+  await sendAnswer(dialog);
 
   // The page refreshes with the answer: the dialog and then the row show the issue it became.
   await expect(dialog.getByRole("link", { name: "Yes · issue #1" })).toBeVisible();
@@ -69,7 +69,7 @@ test("a project without the cockpit label shows why and the entry stays unanswer
   const row = entryRow(page, "Confirm the iota-app import format");
   const dialog = await openEntry(row);
   await dialog.getByRole("button", { name: "Later" }).click();
-  await dialog.getByRole("button", { name: "Send answer" }).click();
+  await sendAnswer(dialog);
 
   await expect(dialog.getByRole("status").last()).toContainText("The project has no cockpit label, so no issue was created.");
   await page.reload();
@@ -87,7 +87,7 @@ test("an answer turns done once its issue is closed, even after the issue lost t
   const row = entryRow(page, "Approve the closure-app retention policy");
   const dialog = await openEntry(row);
   await dialog.getByRole("group", { name: "Your answer" }).getByRole("button", { name: "Yes" }).click();
-  await dialog.getByRole("button", { name: "Send answer" }).click();
+  await sendAnswer(dialog);
   await expect(dialog.getByRole("link", { name: "Yes · issue #1" })).toBeVisible();
 
   // The owner takes the cockpit label off and closes the issue: the labelled list no longer holds it (#166).

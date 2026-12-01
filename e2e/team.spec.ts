@@ -7,7 +7,7 @@ import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { expectListEntryRows } from "./expect-list-entry-rows.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
-import { closeEntry, openEntry } from "./open-entry.ts";
+import { closeEntry, openEntry, sendAnswer } from "./open-entry.ts";
 import { expectNoSidewaysScroll } from "./expect-layout.ts";
 
 // Teammates (FR-16). Shares the database with the other specs: it watches a repository no other spec uses, invites an
@@ -121,7 +121,7 @@ test("a teammate sees the same projects, answers an entry, and the issue and the
   const row = entryRow(teammate);
   const dialog = await openEntry(row);
   await dialog.getByRole("group", { name: "Your answer" }).getByRole("button", { name: "Yes" }).click();
-  await dialog.getByRole("button", { name: "Send answer" }).click();
+  await sendAnswer(dialog);
   await expect(dialog.getByRole("link", { name: "Yes · issue #1" })).toBeVisible();
   await closeEntry(dialog);
   await expect(row).toContainText(`by ${TEAMMATE_EMAIL}`);

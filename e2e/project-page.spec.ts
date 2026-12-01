@@ -10,7 +10,7 @@ import { holdScanRefresh } from "./hold-scan-refresh.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { expectListEntryRows } from "./expect-list-entry-rows.ts";
-import { closeEntry, openEntry } from "./open-entry.ts";
+import { closeEntry, openEntry, sendAnswer } from "./open-entry.ts";
 import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
 
 // Shares the database with the other specs: it watches repositories no other spec uses and looks only at their pages.
@@ -178,7 +178,7 @@ test("an entry is answered from the Waiting tab, which the reload keeps", async 
   await expect(entry).toContainText("Approve the omicron-app sharing scope");
   const dialog = await openEntry(entry);
   await dialog.getByRole("group", { name: "Your answer" }).getByRole("button", { name: "Later" }).click();
-  await dialog.getByRole("button", { name: "Send answer" }).click();
+  await sendAnswer(dialog);
   await expect(dialog.getByRole("link", { name: "Later · issue #1" })).toBeVisible({ timeout: 10_000 });
   await closeEntry(dialog);
   await expect(entry.getByRole("link", { name: "Later · issue #1" })).toBeVisible();
