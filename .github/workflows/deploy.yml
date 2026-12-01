@@ -24,7 +24,7 @@ on:
         type: string
         required: true
 
-# The ceiling of the jobs: `build` pushes to GHCR, `deploy` sets its own (read only).
+# The ceiling of the jobs: `build` pushes to GHCR, `deploy` (read only) and `report` set their own.
 permissions:
   contents: read
   packages: write
@@ -116,3 +116,15 @@ jobs:
           # Variables for verify only, e.g. the key a `webBotAuth` route signs with: a secret holding a JSON object such as
           # {"WEB_BOT_AUTH_PRIVATE_KEY": "<base64 seed>"}. Unset passes nothing.
           verify-env: ${{ secrets.DEPLOY_VERIFY_ENV }}
+
+  # Writes the pipeline status and a deployment row into the tag's GitHub Release (deploy-report.yml, DF-10), whatever
+  # the deploy did: COCKPIT reads the version in production from these rows. The only job that may edit a release. A
+  # failed report never turns the run red.
+  report:
+    needs: [build, deploy]
+    if: ${{ always() && needs.build.result == 'success' }}
+    permissions:
+      contents: write
+    uses: SOFTURE/AI/.github/workflows/deploy-report.yml@ed3227cd311b8a14d0cc5af04280bb7bd893983c
+    with:
+      tag: ${{ github.event.release.tag_name || inputs.tag }}
