@@ -5,6 +5,7 @@ import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { captureEvidence } from "./capture-evidence.ts";
+import { expectNoSidewaysScroll } from "./expect-layout.ts";
 
 // FR-17: the deploy state from the projects' deploy workflow runs and release reports (e2e/fake-forge.ts). Shares
 // the database with the other specs: it watches repositories no other spec uses and looks only at their pages.
@@ -84,8 +85,8 @@ test("a site a hosting platform deploys shows the deployment live in production 
   // On a 390 px phone the row and the cards fit without a horizontal scroll.
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(row.locator('[data-deploy-production="known"]')).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  await expectNoSidewaysScroll(page);
   await page.goto(`/projects/${SITE}?tab=production`);
   await expect(page.locator('[data-deploy-version="production"]')).toHaveText("a1a1a1a");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  await expectNoSidewaysScroll(page);
 });

@@ -7,6 +7,7 @@ import { GROUPED_SIDEBAR_REPOSITORIES, OWNER_EMAIL, OWNER_PASSWORD } from "./fix
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
+import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
 
 // The sidebar's project links in the owner's project groups (CT-33): one label per group in name order, No group last,
 // every link keeping its status icon and its active state; on a phone inside the sheet, 44 px links, the account
@@ -70,22 +71,25 @@ async function expectGroupsInOrder(page: Page) {
   await expect(groupLinks(page, MAPLE)).toHaveText([MAPLE_APP, MAPLE_DOCS].map((name) => new RegExp(name)));
   await expect(groupLinks(page, PINE)).toHaveText([new RegExp(PINE_APP)]);
   await expect(groupLinks(page, "No group").filter({ hasText: LOOSE_APP })).toHaveCount(1);
-  const labels = await groupLabels(page);
-  expect(labels).not.toContain("Projects");
-  expect(labels.indexOf(MAPLE)).toBeGreaterThanOrEqual(0);
-  expect(labels.indexOf(MAPLE)).toBeLessThan(labels.indexOf(PINE));
-  expect(labels.at(-1)).toBe("No group");
-  // Each group's list is labelled with its name and sits right under its label.
-  const lists = await sidebar(page)
-    .locator('[data-sidebar="group"]')
-    .evaluateAll((groups) =>
-      groups.flatMap((group) => {
-        const label = group.querySelector('[data-sidebar="group-label"]');
-        const menu = group.querySelector('[data-sidebar="menu"]');
-        return label === null ? [] : [{ label: label.textContent ?? "", list: menu?.getAttribute("aria-label") ?? null }];
-      }),
-    );
-  expect(lists.every(({ label, list }) => label === list)).toBe(true);
+  // `evaluateAll` does not wait: the sidebar's refresh can re-render it between reads, so the reads run until they pass.
+  await expect(async () => {
+    const labels = await groupLabels(page);
+    expect(labels).not.toContain("Projects");
+    expect(labels.indexOf(MAPLE)).toBeGreaterThanOrEqual(0);
+    expect(labels.indexOf(MAPLE)).toBeLessThan(labels.indexOf(PINE));
+    expect(labels.at(-1)).toBe("No group");
+    // Each group's list is labelled with its name and sits right under its label.
+    const lists = await sidebar(page)
+      .locator('[data-sidebar="group"]')
+      .evaluateAll((groups) =>
+        groups.flatMap((group) => {
+          const label = group.querySelector('[data-sidebar="group-label"]');
+          const menu = group.querySelector('[data-sidebar="menu"]');
+          return label === null ? [] : [{ label: label.textContent ?? "", list: menu?.getAttribute("aria-label") ?? null }];
+        }),
+      );
+    expect(lists.every(({ label, list }) => label === list)).toBe(true);
+  }).toPass();
 }
 
 test("the sidebar shows one label per project group, No group last, at 1280 px", async ({ page }) => {
@@ -125,14 +129,14 @@ test.describe("on a 390 px phone", () => {
       await expectTouchTarget(link);
     }
     // The groups scroll inside the sidebar; the footer stays on the 844 px screen.
-    const footer = await page.locator('[data-sidebar="footer"]:visible').boundingBox();
-    expect(footer !== null && footer.y + footer.height <= 844).toBe(true);
+    await expectLayout([page.locator('[data-sidebar="footer"]:visible')], ([footer]) => {
+      expect(footer.y + footer.height).toBeLessThanOrEqual(844);
+    });
 
     await groupLinks(page, PINE).filter({ hasText: PINE_APP }).click();
     // The sheet stays open over the project page it opened; its link is now the active one.
     await expect(page).toHaveURL(new RegExp(`/projects/${PINE_APP}$`));
     await expect(groupLinks(page, PINE).filter({ hasText: PINE_APP })).toHaveAttribute("aria-current", "page");
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
   });
 });

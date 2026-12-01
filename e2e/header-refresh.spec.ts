@@ -5,6 +5,7 @@ import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { pressScanNow } from "./press-scan-now.ts";
 import { CHECKED_AT } from "./scan-until-settled.ts";
 import { submitRepository } from "./submit-repository.ts";
+import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
 
 // Runs on its own server and database (the `refresh` project): no other spec queues scans there, so the header's
 // Refresh can wait for the scan queue to go idle.
@@ -65,10 +66,10 @@ test("the header fits a phone: the menu on the left, the refresh on the right, n
   const menu = page.getByRole("main").getByRole("button", { name: "Toggle sidebar" });
   await expect(refresh).toBeVisible();
   await expect(menu).toBeVisible();
-  const [menuBox, refreshBox] = await Promise.all([menu.boundingBox(), refresh.boundingBox()]);
-  expect(menuBox !== null && refreshBox !== null && menuBox.x < refreshBox.x).toBe(true);
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBe(0);
+  await expectLayout([menu, refresh], ([menuBox, refreshBox]) => {
+    expect(menuBox.x).toBeLessThan(refreshBox.x);
+  });
+  await expectNoSidewaysScroll(page);
 });
 
 // On this database no other spec queues scans, so once the scan Scan now queued is over, nothing should refresh the page.

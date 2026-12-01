@@ -104,7 +104,7 @@ function withoutReadTimes(output: string): string {
 /** The cells of the table line that starts with `first`, split on the two-space column gap. */
 function readRow(output: string, first: string): string[] {
   const line = output.split("\n").find((candidate) => candidate.startsWith(first)) ?? "";
-  return line.split(/ {2,}/);
+  return line.trimEnd().split(/ {2,}/);
 }
 
 test("the terminal prints the same overview, inbox and project as the screens", async ({ page }) => {
@@ -164,7 +164,8 @@ test("the terminal prints the same overview, inbox and project as the screens", 
     withoutReadTimes(output)
       .split("\n")
       .filter((line) => line.startsWith(PROJECT))
-      .map((line) => line.split(/ {2,}/));
+      // The last column is padded to its widest cell too: trailing spaces are padding, not content.
+      .map((line) => line.trimEnd().split(/ {2,}/));
   for (const args of [["overview"], ["inbox"]]) {
     const fromCheckout = await runCockpit(args, env);
     const fromPackage = await runCockpit(args, env, packedBin);

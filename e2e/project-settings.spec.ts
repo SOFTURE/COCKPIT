@@ -7,6 +7,7 @@ import { holdScanRefresh } from "./hold-scan-refresh.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
+import { expectLayout } from "./expect-layout.ts";
 
 // A project's Settings tab (CT-31): the last tab, never the default, whose group select saves at once ("Saved"), moves
 // the project between the owner's groups (Settings counts it), goes back to the stored group on a refusal, and is a
@@ -156,16 +157,10 @@ test("the group select is a full-width touch target under its title on a phone",
   await signIn(page, `/projects/${PROJECT}?tab=settings`);
   await waitForHydration(groupSelect(page));
   await expectTouchTarget(groupSelect(page));
-  const card = await groupCard(page).getByRole("listitem").boundingBox();
-  const select = await groupSelect(page).boundingBox();
-  const title = await groupCard(page).getByRole("heading", { name: "Group", level: 3 }).boundingBox();
-  expect(card).not.toBeNull();
-  expect(select).not.toBeNull();
-  expect(title).not.toBeNull();
-  if (card !== null && select !== null && title !== null) {
+  await expectLayout([groupCard(page).getByRole("listitem"), groupSelect(page), groupCard(page).getByRole("heading", { name: "Group", level: 3 })], ([card, select, title]) => {
     expect(select.y).toBeGreaterThanOrEqual(title.y + title.height);
     expect(select.width).toBeGreaterThanOrEqual(card.width - 1);
-  }
+  });
   await pickGroup(page, CEDAR);
   await expect(groupCard(page).locator("[data-settings-row-status]")).toHaveText("Saved");
   await expectSettingsCount(page, CEDAR, "1 project");

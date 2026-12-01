@@ -9,6 +9,7 @@ import { expectTouchTarget } from "./expect-touch-target.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD, SCHEDULED_REPOSITORIES, SCHEDULED_TASKS } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
+import { expectLayout } from "./expect-layout.ts";
 
 // The Scheduled tasks page (CT-37): the sidebar item after Broadcast, the Scheduled tab soonest first and the Done tab
 // newest first, Run now and Delete in a row's menu, a done row opening its broadcast, the empty state. Then the task
@@ -212,10 +213,10 @@ test("New task opens an empty dialog starting tomorrow 08:00, and Schedule adds 
       await expectTouchTarget(dialog.getByRole("button", { name: "Schedule" }));
       await expectTouchTarget(dialog.getByRole("button", { name: "Monday 08:00" }));
       // Primary first on a phone, both full width.
-      const schedule = await dialog.getByRole("button", { name: "Schedule" }).boundingBox();
-      const cancel = await dialog.locator("[data-slot=dialog-footer]").getByRole("button", { name: "Cancel" }).boundingBox();
-      expect((schedule?.y ?? 0) < (cancel?.y ?? 0)).toBe(true);
-      expect(Math.round(schedule?.width ?? 0)).toBe(Math.round(cancel?.width ?? -1));
+      await expectLayout([dialog.getByRole("button", { name: "Schedule" }), dialog.locator("[data-slot=dialog-footer]").getByRole("button", { name: "Cancel" })], ([schedule, cancel]) => {
+        expect(schedule.y).toBeLessThan(cancel.y);
+        expect(Math.round(schedule.width)).toBe(Math.round(cancel.width));
+      });
     }
     await fillTask(dialog, { title, prompt: "Check the code quality.\nFile what you find." });
     await expect(dialog.getByText(/^Selected: 2 of \d+$/)).toBeVisible();
@@ -224,7 +225,8 @@ test("New task opens an empty dialog starting tomorrow 08:00, and Schedule adds 
     // The theme's form dialog (theme-notion 0.41.0): 672 px wide from `md`, its footer sticky at the bottom edge.
     await expect(footer).toHaveAttribute("data-sticky", "true");
     if (size.width >= MOBILE_BREAKPOINT_PX) {
-      expect(Math.round((await dialog.boundingBox())?.width ?? 0)).toBe(672);
+      // The dialog zooms in as it opens: its width is read until the animation is over.
+      await expect.poll(async () => Math.round((await dialog.boundingBox())?.width ?? 0)).toBe(672);
     }
     await dialog.evaluate((element) => element.scrollTo(0, element.scrollHeight));
     await expect.poll(async () => {
@@ -360,11 +362,13 @@ async function checkWeeklyTask(page: Page, size: (typeof WIDTHS)[number]) {
     await expectTouchTarget(choice.locator("div").filter({ has: page.getByRole("radio", { name: "Daily" }) }));
   }
   // One row: "No" and "Daily" always share their top edge; the weekday's choice joins them unless it does not fit.
-  const tops = await choice.getByRole("radio").evaluateAll((radios) => radios.map((radio) => Math.round(radio.getBoundingClientRect().top)));
-  expect(tops[0]).toBe(tops[1]);
-  if (size.width >= MOBILE_BREAKPOINT_PX) {
-    expect(new Set(tops).size).toBe(1);
-  }
+  await expect(async () => {
+    const tops = await choice.getByRole("radio").evaluateAll((radios) => radios.map((radio) => Math.round(radio.getBoundingClientRect().top)));
+    expect(tops[0]).toBe(tops[1]);
+    if (size.width >= MOBILE_BREAKPOINT_PX) {
+      expect(new Set(tops).size).toBe(1);
+    }
+  }).toPass();
   await choice.getByText(`Weekly on ${weekday}`, { exact: true }).click();
   await expect(choice.getByRole("radio", { name: `Weekly on ${weekday}` })).toBeChecked();
   await dialog.getByRole("button", { name: "Schedule" }).click();
@@ -382,7 +386,8 @@ async function checkWeeklyTask(page: Page, size: (typeof WIDTHS)[number]) {
   const doneLink = page.getByRole("link", { name: /^Done\s*\d+$/ });
   const doneBefore = Number((await doneLink.innerText()).replace(/\D/g, ""));
   await (await openMenu(page, title)).getByRole("menuitem", { name: "Run now" }).click();
-  await expect(page.getByRole("link", { name: new RegExp(`^Done\\s*${String(doneBefore + 1)}$`) })).toBeVisible();
+  // The other width's test runs its own task at the same time, so the count may grow by more than this run.
+  await expect.poll(async () => Number((await doneLink.innerText()).replace(/\D/g, ""))).toBeGreaterThan(doneBefore);
   await expect(row(scheduledList(page), title)).toHaveCount(1);
   await expect(row(scheduledList(page), title).locator("[data-planned-time]")).toContainText(planned);
 

@@ -235,7 +235,7 @@ test("a routine is managed from its row menu at 1280 px: keyboard, Test, a new t
   await page.keyboard.press("ArrowDown");
   await expect(menu.getByRole("menuitem", { name: "Delete" })).toBeFocused();
   await expect(menu.getByRole("separator")).toHaveCount(1);
-  expect(await menu.locator("[data-row-action]").evaluateAll((items) => items.map((item) => item.getAttribute("data-row-action")))).toEqual(["test", "replace-token", "delete"]);
+  await expect.poll(() => menu.locator("[data-row-action]").evaluateAll((items) => items.map((item) => item.getAttribute("data-row-action")))).toEqual(["test", "replace-token", "delete"]);
   await expect(menu.getByRole("menuitem", { name: "Delete" })).toHaveAttribute("data-variant", "destructive");
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
@@ -317,7 +317,7 @@ test("a routine is managed from its row menu at 390 px: keyboard, Test, a new to
   await page.keyboard.press("ArrowDown");
   await expect(menu.getByRole("menuitem", { name: "Delete" })).toBeFocused();
   await expect(menu.getByRole("separator")).toHaveCount(1);
-  expect(await menu.locator("[data-row-action]").evaluateAll((items) => items.map((item) => item.getAttribute("data-row-action")))).toEqual(["test", "replace-token", "delete"]);
+  await expect.poll(() => menu.locator("[data-row-action]").evaluateAll((items) => items.map((item) => item.getAttribute("data-row-action")))).toEqual(["test", "replace-token", "delete"]);
   await expect(menu.getByRole("menuitem", { name: "Delete" })).toHaveAttribute("data-variant", "destructive");
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);

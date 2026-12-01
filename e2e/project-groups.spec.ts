@@ -7,6 +7,7 @@ import { holdScanRefresh } from "./hold-scan-refresh.ts";
 import { GROUP_OWNER_REPOSITORIES, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
+import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
 
 // Project groups on Settings (CT-30): add, the duplicate field error, rename and delete from the row menu, the counts
 // of the projects that joined through "New projects from", and focus back on the row menu after each dialog. The
@@ -171,10 +172,13 @@ test.describe("on a 390 px phone", () => {
     ]) {
       await expectTouchTarget(control);
     }
-    const [nameBox, ownerBox, addBox] = await Promise.all(
-      ["Name", "New projects from"].map((name) => form.getByRole("textbox", { name, exact: true }).boundingBox()).concat(form.getByRole("button", { name: "Add" }).boundingBox()),
+    await expectLayout(
+      [form.getByRole("textbox", { name: "Name", exact: true }), form.getByRole("textbox", { name: "New projects from", exact: true }), form.getByRole("button", { name: "Add" })],
+      ([nameBox, ownerBox, addBox]) => {
+        expect(nameBox.y).toBeLessThan(ownerBox.y);
+        expect(ownerBox.y).toBeLessThan(addBox.y);
+      },
     );
-    expect(nameBox && ownerBox && addBox && nameBox.y < ownerBox.y && ownerBox.y < addBox.y).toBe(true);
 
     await addGroup(page, "Phone side projects");
     await expect(groupRow(page, "Phone side projects")).toContainText("0 projects");
@@ -196,7 +200,6 @@ test.describe("on a 390 px phone", () => {
     await confirm.getByRole("button", { name: "Delete" }).click();
     await expect(groupRow(page, "Phone hobby")).toHaveCount(0);
 
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
   });
 });

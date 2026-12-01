@@ -3,6 +3,7 @@
 // where the column may wrap under what the row is, and the page never scrolls sideways.
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "@softure-ai/testing/playwright";
+import { expectNoSidewaysScroll } from "./expect-layout.ts";
 
 const WIDTHS = [
   { width: 1280, height: 900 },
@@ -37,8 +38,7 @@ export async function expectSideHoldsStateAndControls(page: Page, row: Locator):
     await expect(row.locator("[data-slot=list-entry-status]").locator("button, a")).toHaveCount(0);
     await expect(row.locator("[data-slot=list-entry-actions]").locator('[data-slot="badge"], [data-slot="result-badge"], [data-slot="status"]')).toHaveCount(0);
     await expect(row.locator("[data-slot=list-entry-side]").locator("a")).toHaveCount(0);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow, `sideways scroll at ${String(size.width)} px`).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
   }
   if (original !== null) {
     await page.setViewportSize(original);

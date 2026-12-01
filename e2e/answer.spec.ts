@@ -5,6 +5,8 @@ import { E2E_FORGE_TOKEN, FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD } from ".
 import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { closeEntry, openEntry } from "./open-entry.ts";
+import { expectNoSidewaysScroll } from "./expect-layout.ts";
+import { expectTouchTarget } from "./expect-touch-target.ts";
 
 // Shares the database with the other specs: it watches repositories no other spec uses and looks only at their rows.
 test.describe.configure({ mode: "serial" });
@@ -113,19 +115,17 @@ test.describe("on a 390 px phone", () => {
     await signIn(page, "/inbox");
     const row = entryRow(page, "Confirm the iota-app import format");
     const details = row.getByRole("button", { name: "Details and answer" });
-    expect((await details.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+    await expectTouchTarget(details);
     const dialog = await openEntry(row);
     const choices = dialog.getByRole("group", { name: "Your answer" }).getByRole("button");
     await expect(choices).toHaveCount(3);
-    for (const box of await Promise.all((await choices.all()).map((button) => button.boundingBox()))) {
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    for (const choice of await choices.all()) {
+      await expectTouchTarget(choice);
     }
     await choices.first().click();
     for (const name of ["Send answer", "Back"]) {
-      const box = await dialog.getByRole("button", { name }).boundingBox();
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+      await expectTouchTarget(dialog.getByRole("button", { name }));
     }
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
   });
 });

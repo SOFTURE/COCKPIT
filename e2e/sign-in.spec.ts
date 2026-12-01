@@ -1,6 +1,7 @@
 import { authMessages } from "@softure-ai/auth";
 import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
+import { expectNoSidewaysScroll } from "./expect-layout.ts";
 
 const copy = authMessages.en;
 
@@ -42,7 +43,6 @@ test.describe("on a 390 px phone", () => {
     await page.goto("/login");
     await submitLogin(page, { copy, email: OWNER_EMAIL, password: OWNER_PASSWORD });
     await expect(page).toHaveURL(/\/inbox$/);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    await expectNoSidewaysScroll(page);
   });
 });

@@ -9,6 +9,7 @@ import { holdScanRefresh } from "./hold-scan-refresh.ts";
 import { readBoxesTogether } from "./read-boxes-together.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { submitRepository } from "./submit-repository.ts";
+import { expectNoSidewaysScroll } from "./expect-layout.ts";
 
 // RP-1: a broken project's page opens on its Error tab, first in the tab bar, naming each reason with its evidence; a
 // healthy project has no Error tab and opens on Waiting. RP-2: the tab's one primary action asks the project to fix
@@ -162,7 +163,7 @@ test.describe("on a 390 px phone", () => {
     expect(linkBox.y).toBeGreaterThanOrEqual(descriptionBox.y + descriptionBox.height);
     expect(Math.abs(linkBox.x - titleBox.x)).toBeLessThanOrEqual(2);
     expect(linkBox.width).toBeGreaterThanOrEqual(descriptionBox.width - 2);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await expectNoSidewaysScroll(page);
   });
 });
 
@@ -184,7 +185,7 @@ test("an unreadable state names exactly which fields do not match the contract, 
     const row = page.getByRole("region", { name: "Broken" }).locator('[data-broken-reason="state_unreadable"]');
     await expect(row).toContainText("The last read failed: State invalid");
     await expect(row.getByRole("list", { name: "What does not match the contract" }).getByRole("listitem")).toHaveText(MISMATCHES);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await expectNoSidewaysScroll(page);
   }
   await captureEvidence(page, { name: "04-state-detail", target: (current) => current.getByRole("region", { name: "Broken" }) });
 
