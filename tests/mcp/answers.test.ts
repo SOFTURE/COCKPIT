@@ -24,6 +24,7 @@ describe("the MCP answers", () => {
       qualityReview: { kind: "none" },
       doctor: { kind: "ok", url: null },
       health: { kind: "none" },
+      logErrors: null,
     });
   });
 

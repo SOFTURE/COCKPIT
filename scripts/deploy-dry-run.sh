@@ -67,6 +67,7 @@ APP_HOST="cockpit.example.test" \
   MCP_DIAGNOSTICS="1" \
   GRAFANA_URL="https://grafana.example.test" \
   GRAFANA_TOKEN="dry-run-grafana-token" \
+  GRAFANA_LOGS_DATASOURCE_UID="dry-run-logs" \
   ROUTINE_TOKEN_SECRET="$(random_secret)" \
   OTEL_EXPORTER_OTLP_ENDPOINT="http://127.0.0.1:4318" \
   OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic%20ZHJ5LXJ1bg==" \
@@ -166,10 +167,13 @@ compose exec -T worker node -e '
 if (process.env.GRAFANA_URL !== "https://grafana.example.test" || (process.env.GRAFANA_TOKEN ?? "") === "") {
   throw new Error(`observability settings are ${process.env.GRAFANA_URL ?? "unset"}, token ${process.env.GRAFANA_TOKEN ? "set" : "unset"}`);
 }
-console.log("worker: GRAFANA_URL and GRAFANA_TOKEN set");
+if (process.env.GRAFANA_LOGS_DATASOURCE_UID !== "dry-run-logs") {
+  throw new Error(`the logs data source is ${process.env.GRAFANA_LOGS_DATASOURCE_UID ?? "unset"}`);
+}
+console.log("worker: GRAFANA_URL, GRAFANA_TOKEN and GRAFANA_LOGS_DATASOURCE_UID set");
 '
 compose exec -T app node -e '
-const leaked = ["GRAFANA_URL", "GRAFANA_TOKEN"].filter((name) => process.env[name] !== undefined);
+const leaked = ["GRAFANA_URL", "GRAFANA_TOKEN", "GRAFANA_LOGS_DATASOURCE_UID"].filter((name) => process.env[name] !== undefined);
 if (leaked.length > 0) throw new Error(`the app got ${leaked.join(", ")}`);
 console.log("app: no observability settings");
 '

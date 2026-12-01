@@ -52,6 +52,27 @@ test("after a scan an unhealthy project is broken, a healthy one says so, and on
   const details = page.getByRole("region", { name: "Health" });
   await expect(details.locator('[data-health="unhealthy"]')).toHaveText("Unhealthy: 1 alert firing");
   await expect(details).toContainText("Upsilon app silent");
+
+  // GH-4: the log errors of the last 24 hours in the same block, with a link to the records; never a health signal.
+  for (const size of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    const logErrors = details.locator('[data-detail="log-errors"]');
+    await expect(logErrors).toContainText("Log errors (24 h)");
+    await expect(logErrors.locator("[data-log-errors]")).toHaveText("12");
+    await expect(logErrors.locator("[data-log-errors]")).toHaveAttribute("data-tone", "danger");
+    const explore = logErrors.getByRole("link", { name: "Show in Grafana" });
+    await expect(explore).toBeVisible();
+    await expect(explore).toHaveAttribute("href", /\/grafana\/explore\?schemaVersion=1&orgId=1&panes=.*upsilon-alerts/);
+    await expect(explore).toHaveAttribute("target", "_blank");
+    const box = await logErrors.boundingBox();
+    expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(size.width);
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await captureEvidence(page, { name: "01-log-errors", target: (current) => current.getByRole("region", { name: "Health" }) });
+  await page.goto("/projects/example-org/phi-app?tab=production");
+  const phiErrors = page.getByRole("region", { name: "Health" }).locator('[data-detail="log-errors"] [data-log-errors]');
+  await expect(phiErrors).toHaveText("0");
+  await expect(phiErrors).toHaveAttribute("data-tone", "muted");
   await page.goto("/projects/example-org/psi-app");
   await expect(page.getByRole("heading", { name: "example-org/psi-app", level: 1 })).toBeVisible();
   await expect(page.getByRole("region", { name: "Health" })).toHaveCount(0);

@@ -3,16 +3,17 @@
 ## Approach
 1. `src/adapters/observability/project-health.ts`: `origin` gains an optional `folderUid` (the resolved folder);
    `read-health.ts` sets it.
-2. `src/adapters/logs/read-log-errors.ts`: `getLogErrorsQuery(namespace)` (the exact expression), `getExploreUrl`,
+2. `src/adapters/log-errors/read-log-errors.ts` (the folder is not `logs/`, which `.gitignore` ignores):
+   `getLogErrorsExpression(namespace)` and `getLogErrorsQueryBody` (the exact query), `getExploreUrl`,
    `queryLogErrors(source, datasourceUid, namespace)` through `POST /api/ds/query`, answers mapped to a count or a
    failure kind (`refused`, `unavailable`, `query_failed`, `invalid_answer`).
-3. `src/adapters/logs/logs-adapter.ts`: `getLogsSource(env)` (null unless `GRAFANA_URL`, `GRAFANA_TOKEN` and
-   `GRAFANA_LOGS_DATASOURCE_UID` are set); `createGrafanaAdapters(env)` returns the observability adapter and the logs
+3. `src/adapters/log-errors/logs-adapter.ts`: `getLogsDatasourceUid(env)` (the logs read needs it beside `GRAFANA_URL`
+   and `GRAFANA_TOKEN`); `createGrafanaAdapters(env)` returns the observability adapter and the logs
    adapter sharing one unreachable-stop fetch and a per-scan map of resolved folder uids: the logs adapter reads only
    a project whose health read resolved a folder in the same scan; otherwise `absent`. Stored value
    `{count, windowHours: 24, exploreUrl}`; unknown reasons `logs_refused`, `logs_unavailable`, `logs_query_failed`,
    `logs_invalid_answer`.
-4. `src/adapters/logs/log-errors-view.ts`: `getLogErrorsView(reads, key)` → `none` | `counted` | `unknown`.
+4. `src/adapters/log-errors/log-errors-view.ts`: `getLogErrorsView(reads, key)` → `none` | `counted` | `unknown`.
 5. `HealthDetails` takes the log errors view: one more `DetailTable` row "Log errors (24 h)" (`data-detail="log-errors"`)
    with a `ResultBadge` (tone `danger` above zero, `muted` at zero, `muted` "Unknown" with the reason as hint) and
    the link "Show in Grafana". The overview chip and the status never change.

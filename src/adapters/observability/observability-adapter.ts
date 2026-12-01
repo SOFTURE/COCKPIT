@@ -20,7 +20,7 @@ export function getGrafanaSource(env: Readonly<Record<string, string | undefined
  * A fetch that stops calling once the backend could not be reached: the rest of the scan reports it unavailable at
  * once instead of waiting for a timeout per project (NFR-2). A backend that answers, even with an error, stays up.
  */
-function stopAfterUnreachable(fetch: FetchFunction): FetchFunction {
+export function stopAfterUnreachable(fetch: FetchFunction): FetchFunction {
   let isUnreachable = false;
   return async (input, init) => {
     if (isUnreachable) {
