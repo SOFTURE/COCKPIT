@@ -23,6 +23,7 @@ describe("the MCP answers", () => {
       ci: { kind: "run", result: "passed", url: "https://forge.example.test/run/1", at: "2026-11-10T10:00:00Z", pullRequest: null },
       qualityReview: { kind: "none" },
       doctor: { kind: "ok", url: null },
+      health: { kind: "none" },
     });
   });
 
