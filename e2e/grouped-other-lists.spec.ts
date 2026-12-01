@@ -111,11 +111,11 @@ test("Scan status, Packages and Deploys show one section per group, No group las
   await expect(main.locator(`[data-project="${OAK_APP}"]`)).toBeVisible();
   await captureEvidence(page, { name: "03-deploys", target: (current) => current.locator("main") });
   await expectSectionOrder(main, { present: [OAK], absent: [HAZEL] });
-  const oakDeploys = main.getByRole("list", { name: `Apps with a deploy workflow: ${OAK}`, exact: true });
+  const oakDeploys = main.getByRole("list", { name: `Apps with a deploy source: ${OAK}`, exact: true });
   await expect(section(main, OAK).getByRole("heading", { level: 2 })).toHaveText(`${OAK}1`);
   await expect(oakDeploys.locator("[data-project]")).toHaveCount(1);
   await expect(oakDeploys.locator(`[data-project="${OAK_APP}"] [data-deploy-result="passed"]`)).toHaveText("Deploy passed");
-  await expect(main.getByRole("list", { name: "Apps with a deploy workflow: No group", exact: true }).locator(`[data-project="${STRAY_APP}"]`)).toHaveCount(1);
+  await expect(main.getByRole("list", { name: "Apps with a deploy source: No group", exact: true }).locator(`[data-project="${STRAY_APP}"]`)).toHaveCount(1);
   await expect(main.locator(`[data-project="${OAK_DOCS}"], [data-project="${HAZEL_APP}"]`)).toHaveCount(0);
 });
 
@@ -139,7 +139,7 @@ test.describe("on a 390 px phone", () => {
     await page.goto("/deploys");
     await expect(section(main, OAK).getByRole("heading", { level: 2 })).toHaveText(`${OAK}1`);
     await expectSectionOrder(main, { present: [OAK], absent: [HAZEL] });
-    await expect(main.getByRole("list", { name: `Apps with a deploy workflow: ${OAK}`, exact: true }).locator(`[data-project="${OAK_APP}"]`)).toBeVisible();
+    await expect(main.getByRole("list", { name: `Apps with a deploy source: ${OAK}`, exact: true }).locator(`[data-project="${OAK_APP}"]`)).toBeVisible();
     await expectNoSideScroll(page);
   });
 });

@@ -89,7 +89,7 @@ test("the projects list and the watched list show one section per group, No grou
   await expect(projectRows(page, ELM)).toHaveCount(2);
   expect(await projectRows(page, ELM).evaluateAll((rows) => rows.map((row) => row.getAttribute("data-project")))).toEqual([ELM_APP, ELM_DOCS]);
   for (const name of ALL) {
-    await expect(page.locator(`[data-project="${name}"] [data-slot=list-entry-status]`)).toContainText("Waiting for you");
+    await expect(page.locator(`[data-project="${name}"] [data-slot=fold-row-status]`)).toContainText("Waiting for you");
   }
   await expect(projectRows(page, FIR)).toHaveCount(1);
   await expect(projectRows(page, "No group").and(page.locator(`[data-project="${LOOSE_APP}"]`))).toHaveCount(1);

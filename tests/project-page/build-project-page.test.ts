@@ -27,6 +27,7 @@ function row(projectKey: string, id: string): InboxRow {
     ageDays: 2,
     answer: { kind: "open" },
     previousAnswer: null,
+    sourceTitle: null,
   };
 }
 

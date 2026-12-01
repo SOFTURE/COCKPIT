@@ -1,12 +1,11 @@
 import type { Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
-import { expectStateInRightColumn } from "./expect-row-state.ts";
+import { expectFoldListRow, openFoldListRow } from "./expect-fold-list-row.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { openFromSidebar } from "./open-from-sidebar.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
-import { expectListEntryRows } from "./expect-list-entry-rows.ts";
 import { expectResultBadge } from "./expect-result-badge.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 
@@ -38,17 +37,21 @@ test("after a scan the overview shows each project's status on its row with the 
   // CT-32: the projects of example-org belong to no group; each row says its own status.
   const noGroup = page.getByRole("list", { name: "Projects: No group", exact: true });
   for (const [name, status] of Object.entries(PROJECTS)) {
-    await expect(noGroup.locator(`[data-project="${name}"] [data-slot=list-entry-status]`)).toContainText(status);
+    await expect(noGroup.locator(`[data-project="${name}"] [data-slot=fold-row-status]`)).toContainText(status);
   }
 
   const kappa = page.locator('[data-project="example-org/kappa-app"]');
   await expect(kappa).toContainText("The last CI run on its main branch failed.");
-  await expect(kappa).toContainText("CI failed");
-  // CT-19: the project's status sits on top of the row's right column, and the whole row opens the project.
-  await expectStateInRightColumn(page, kappa, "Broken");
-  await expectListEntryRows(page, noGroup, "11-overview");
-  await expect(kappa.locator("[data-slot=list-entry-title]")).toHaveAttribute("href", "/projects/example-org/kappa-app");
-  await expect(kappa).toContainText("alpha-v1 1/3 · Alpha v1");
+  // The owner's word (2026-12-01): short badges whose colour says done or not; the name and the eye open the project,
+  // the rest of the row folds open to the details.
+  await expect(kappa.locator('[data-run-chip="failed"]')).toHaveText("CI failed");
+  await expect(kappa.locator('[data-roadmap="active"]')).toHaveText("Roadmap active");
+  await expect(kappa.locator("[data-row-badges]")).not.toContainText("Alpha v1");
+  await captureEvidence(page, { name: "11-overview", target: () => noGroup });
+  await expectFoldListRow(page, kappa, { name: "example-org/kappa-app", href: "/projects/example-org/kappa-app" });
+  const kappaDetails = await openFoldListRow(kappa);
+  await expect(kappaDetails.locator('[data-detail="roadmap"]')).toContainText("alpha-v1 1/3 · Alpha v1");
+  await captureEvidence(page, { name: "12-overview-open", target: () => kappa });
   // FR-7, FR-8: a failing doctor shows its number of failures, names the codes and makes the project broken.
   await expect(kappa).toContainText("Its context doctor fails on the main branch");
   await expect(kappa.locator('[data-doctor="failing"]')).toHaveText("Doctor: 3 failures");
@@ -60,18 +63,27 @@ test("after a scan the overview shows each project's status on its row with the 
   await expect(page.locator('[data-project="example-org/lambda-app"] [data-doctor="pending"]')).toHaveAttribute("data-tone", "muted");
   await expect(page.locator('[data-project="example-org/lambda-app"] [data-doctor="pending"]')).toHaveText("Doctor pending");
   await expectResultBadge(page, kappa, { attribute: ["data-doctor", "failing"], tone: "danger", word: "Doctor: 3 failures" });
-  await expect(page.locator('[data-project="example-org/nu-app"] [data-doctor="missing"]')).toHaveText("Doctor: no context-doctor job");
+  await expect(page.locator('[data-project="example-org/nu-app"] [data-doctor="missing"]')).toHaveText("No doctor job");
 
   const mu = page.locator('[data-project="example-org/mu-app"]');
-  await expect(mu).toContainText("No active roadmap");
-  await expect(mu).toContainText("Queued 1");
-  await expect(mu).toContainText("Changes 0");
-  await expect(mu).toContainText("Waiting 0");
-  await expect(mu).toContainText("Release v1.4.0 (2026-11-03)");
-  await expect(mu).toContainText("Doctor OK");
-  await expect(mu).toContainText("CI passed");
-  await expect(mu).toContainText("Quality review passed");
-  await expect(mu.locator("[data-slot=result-badge]", { hasText: "CI passed" })).toHaveAttribute("data-tone", "success");
+  const muBadges = mu.locator("[data-row-badges]");
+  await expect(mu.locator('[data-roadmap="none"]')).toHaveText("No active roadmap");
+  await expect(mu.locator('[data-roadmap="none"]')).toHaveAttribute("data-tone", "muted");
+  await expect(muBadges).toContainText("Waiting 0");
+  await expect(mu.locator('[data-release="released"]')).toHaveText("Released");
+  await expect(mu.locator('[data-release="released"]')).toHaveAttribute("data-tone", "success");
+  await expect(muBadges).toContainText("Doctor OK");
+  await expect(muBadges.locator("[data-slot=result-badge]", { hasText: "CI passed" })).toHaveAttribute("data-tone", "success");
+  await expect(muBadges.locator("[data-slot=result-badge]", { hasText: "Quality review passed" })).toHaveAttribute("data-tone", "success");
+  // The badges carry no numbers, versions or times: the opened row's table does.
+  await expect(muBadges).not.toContainText("v1.4.0");
+  await expect(muBadges).not.toContainText("Queued");
+  const muDetails = await openFoldListRow(mu);
+  await expect(muDetails.locator('[data-detail="queued"] td')).toHaveText("1");
+  await expect(muDetails.locator('[data-detail="open-changes"] td')).toHaveText("0");
+  await expect(muDetails.locator('[data-detail="release"] td')).toHaveText("Release v1.4.0 (2026-11-03)");
+  await expect(muDetails.locator('[data-detail="ci"]')).toContainText("CI passed");
+  await expect(muDetails.locator('[data-detail="read"] td')).not.toBeEmpty();
   await captureEvidence(page, { name: "10-overview-badges", target: () => mu });
   await expect(page.locator('[data-project="example-org/xi-app"]')).toContainText("Waiting 1");
 

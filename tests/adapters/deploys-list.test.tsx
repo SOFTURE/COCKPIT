@@ -42,8 +42,8 @@ function render(): string {
 describe("the Deploys page's apps", () => {
   it("sit under their groups by name, No group last, a group without an app with a deploy workflow left out", () => {
     expect(groupedSections(render(), "data-project")).toEqual([
-      { label: "Group: Oak desk", heading: "Oak desk 2", list: "Apps with a deploy workflow: Oak desk", rows: ["oak-works/oak-app", "oak-works/oak-web"] },
-      { label: "Group: No group", heading: "No group 1", list: "Apps with a deploy workflow: No group", rows: ["example-org/stray-app"] },
+      { label: "Group: Oak desk", heading: "Oak desk 2", list: "Apps with a deploy source: Oak desk", rows: ["oak-works/oak-app", "oak-works/oak-web"] },
+      { label: "Group: No group", heading: "No group 1", list: "Apps with a deploy source: No group", rows: ["example-org/stray-app"] },
     ]);
   });
 

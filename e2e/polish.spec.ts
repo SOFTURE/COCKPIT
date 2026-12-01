@@ -13,6 +13,7 @@ import { mcpAccessPl } from "../messages/packages/mcp-access-pl.ts";
 import { pl } from "../messages/pl.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
+import { closeEntry, openEntry } from "./open-entry.ts";
 
 // The server of the "polish" project runs the same build with APP_LOCALE=pl on its own database. No English copy of
 // COCKPIT or of the modules it configures may show on its screens; text from the repositories is shown as written.
@@ -132,7 +133,13 @@ test("every screen speaks Polish after a scan, with Polish dates", async ({ page
   }
   await page.goto("/inbox");
   await expect(page.getByRole("heading", { name: pl.inbox.title, level: 1 })).toBeVisible();
-  await expect(page.getByRole("button", { name: pl.inbox.answers.yes }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: pl.inbox.details }).first()).toBeVisible();
+  const dialog = await openEntry(page.getByRole("list", { name: pl.inbox.listLabel }).getByRole("listitem").first());
+  for (const heading of [pl.inbox.dialogWhat, pl.inbox.dialogWhere, pl.inbox.dialogAnswers]) {
+    await expect(dialog.getByRole("heading", { name: heading })).toBeVisible();
+  }
+  await expect(dialog.getByRole("button", { name: pl.inbox.answers.yes })).toBeVisible();
+  await closeEntry(dialog);
 
   const evidenceDir = process.env.E2E_EVIDENCE_DIR;
   if (evidenceDir === undefined) {
@@ -148,6 +155,11 @@ test("every screen speaks Polish after a scan, with Polish dates", async ({ page
         await page.waitForLoadState("networkidle");
         await page.screenshot({ path: path.join(evidenceDir, `${screen.name}-after-${String(width)}-${colorScheme}.png`), fullPage: true });
       }
+      // The inbox entry's details dialog, in Polish (readable inbox).
+      await page.goto("/inbox");
+      const entryDialog = await openEntry(page.getByRole("list", { name: pl.inbox.listLabel }).getByRole("listitem").first());
+      await page.screenshot({ path: path.join(evidenceDir, `inbox-dialog-after-${String(width)}-${colorScheme}.png`) });
+      await closeEntry(entryDialog);
     }
   }
 });

@@ -6,6 +6,7 @@ import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
 import { FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { submitRepository } from "./submit-repository.ts";
+import { closeEntry, openEntry } from "./open-entry.ts";
 
 // CT-4: the owner work the package-update routine records reaches the inbox, and a step is settled with "Done".
 // Shares the database with the other specs: it watches a repository no other spec uses and looks only at its rows.
@@ -59,15 +60,19 @@ test("the repository with routine owner work is watched and read", async ({ page
 test("a routine owner step offers Done and Done sends one cockpit issue that confirms it", async ({ page, request }) => {
   await signIn(page, "/inbox");
   const hold = entryRow(page, HOLD);
-  await expect(hold.getByRole("group", { name: "Your answer" }).getByRole("button")).toHaveText(["Yes", "No", "Later"]);
+  const holdDialog = await openEntry(hold);
+  await expect(holdDialog.getByRole("group", { name: "Your answer" }).getByRole("button")).toHaveText(["Yes", "No", "Later"]);
+  await closeEntry(holdDialog);
   const step = entryRow(page, STEP);
   await expect(step).toContainText("from workflow.json");
-  await expect(step.getByRole("group", { name: "Your answer" }).getByRole("button")).toHaveText(["Done", "No", "Later"]);
+  const dialog = await openEntry(step);
+  await expect(dialog.getByRole("group", { name: "Your answer" }).getByRole("button")).toHaveText(["Done", "No", "Later"]);
 
-  await step.getByRole("button", { name: "Done" }).click();
-  await expect(step).toContainText("Send Done to example-org/routine-app?");
-  await step.getByRole("button", { name: "Send answer" }).click();
-  await expect(step.getByRole("link", { name: "Done · issue #1" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await expect(dialog).toContainText("Send Done to example-org/routine-app?");
+  await dialog.getByRole("button", { name: "Send answer" }).click();
+  await expect(dialog.getByRole("link", { name: "Done · issue #1" })).toBeVisible();
+  await closeEntry(dialog);
   await page.reload();
   await expect(entryRow(page, STEP).getByRole("link", { name: "Done · issue #1" })).toBeVisible();
   await captureInbox(page, "02-step-done");
