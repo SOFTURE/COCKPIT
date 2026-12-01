@@ -4,7 +4,7 @@
 // answer" or Retry. The title and that button open a dialog with the whole entry, where it comes from, what each answer
 // does, and the answer buttons. `data-entry` names the project and the id, because entry ids repeat across projects.
 import { Badge, Status } from "@softure-ai/theme-notion";
-import { History } from "lucide-react";
+import { History, KeyRound } from "lucide-react";
 import type { ReactNode } from "react";
 import { AnswerStateBadge } from "./answer-state-badge.tsx";
 import { AppLink } from "../shell/app-link.tsx";
@@ -110,13 +110,19 @@ function getAnswerSide({ row, copy, answerAction, wake }: InboxRowProps): Answer
   }
 }
 
-function getAnswerMeanings(copy: InboxRowProps["copy"], kind: InboxRowData["entry"]["kind"]): readonly string[] {
+/** Each answer's name and what it starts, in the order of the answer buttons. */
+function getAnswerMeanings(copy: InboxRowProps["copy"], kind: InboxRowData["entry"]["kind"]): readonly (readonly [string, string])[] {
   const yes = kind === "step" || kind === "secret" ? copy.answerMeanings.done : copy.answerMeanings.yes;
-  return [yes, copy.answerMeanings.no, copy.answerMeanings.later];
+  return [
+    [getAnswerLabel(copy, kind, "yes"), yes],
+    [getAnswerLabel(copy, kind, "no"), copy.answerMeanings.no],
+    [getAnswerLabel(copy, kind, "later"), copy.answerMeanings.later],
+  ];
 }
 
-const DIALOG_SECTION = "grid gap-1.5";
-const DIALOG_HEADING = "text-small font-semibold";
+const DIALOG_SECTION = "grid gap-2";
+const DIALOG_HEADING = "text-ui font-semibold";
+const DEFINITION_LIST = "grid grid-cols-1 gap-x-4 gap-y-1.5 text-small md:grid-cols-[max-content_1fr]";
 
 export function InboxRow(props: InboxRowProps) {
   const { row, copy, showProject = true, formatDay = (day: string) => day } = props;
@@ -192,31 +198,62 @@ export function InboxRow(props: InboxRowProps) {
         </>
       }
       closeLabel={copy.closeDialog}
-      dialogTitle={
+      dialogFacts={
         <>
-          {entry.item === null ? null : `${entry.item} · `}
-          <InlineMarkdown text={summary.title} />
+          {entry.item === null ? null : <span className="font-semibold text-foreground">{entry.item}</span>}
+          {kindBadge}
+          {showProject ? <span className="min-w-0 truncate">{row.projectName}</span> : null}
         </>
       }
-      dialogDescription={
-        <span className="flex flex-wrap items-center gap-2">
-          {kindBadge}
-          <span>{copy.kindHints[entry.kind]}</span>
-        </span>
-      }
+      dialogTitle={<InlineMarkdown text={summary.title} />}
+      dialogDescription={copy.kindHints[entry.kind]}
       dialogBody={
-        <div className="grid min-w-0 gap-4 text-small" data-entry-body="">
-          <section className={DIALOG_SECTION}>
+        <>
+          <section className={DIALOG_SECTION} data-entry-what="">
             <h3 className={DIALOG_HEADING}>{copy.dialogWhat}</h3>
-            <p className="break-words whitespace-pre-line">
-              <InlineMarkdown text={summary.body} />
-            </p>
-            <p className="text-muted-foreground">{copy.dialogOriginalText}</p>
-            {entry.kind === "secret" ? <p className="text-muted-foreground">{copy.secretHint}</p> : null}
+            {summary.steps === null ? (
+              <p className="break-words whitespace-pre-line">
+                <InlineMarkdown text={summary.body} />
+              </p>
+            ) : (
+              <ol className="grid gap-2" data-entry-steps="">
+                {summary.steps.map((step, index) => (
+                  <li key={step} className="grid grid-cols-[1.5rem_1fr] items-baseline gap-2">
+                    <span aria-hidden="true" className="inline-flex size-6 items-center justify-center rounded-full bg-muted text-small font-semibold text-muted-foreground">
+                      {index + 1}
+                    </span>
+                    <span className="min-w-0 break-words">
+                      <InlineMarkdown text={step} />
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {summary.reference === null ? null : (
+              <p className="text-small text-muted-foreground" data-entry-reference="">
+                {`${copy.dialogReference} `}
+                <InlineMarkdown text={summary.reference} />
+              </p>
+            )}
+            {entry.kind === "secret" ? (
+              <p className="flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-small" data-entry-secret-hint="">
+                <KeyRound aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                <span>{copy.secretHint}</span>
+              </p>
+            ) : null}
+            <details className="text-small text-muted-foreground" data-entry-original="">
+              <summary className="cursor-pointer select-none py-1 hover:text-foreground">{copy.dialogOriginal}</summary>
+              <div className="grid gap-1.5 pt-1">
+                <p className="break-words whitespace-pre-line text-foreground">
+                  <InlineMarkdown text={text} />
+                </p>
+                <p>{copy.dialogOriginalText}</p>
+              </div>
+            </details>
           </section>
           <section className={DIALOG_SECTION}>
             <h3 className={DIALOG_HEADING}>{copy.dialogWhere}</h3>
-            <dl className="grid grid-cols-1 gap-x-4 gap-y-1 md:grid-cols-[max-content_1fr]">
+            <dl className={DEFINITION_LIST}>
               {where.map(([label, value]) => (
                 <div key={label} className="contents">
                   <dt className="text-muted-foreground">{label}</dt>
@@ -225,26 +262,35 @@ export function InboxRow(props: InboxRowProps) {
               ))}
             </dl>
           </section>
-          {side.form === null ? (
-            <section className={DIALOG_SECTION}>
-              {side.status}
-              {side.facts}
-              {changed}
-            </section>
-          ) : (
+          {side.form === null ? null : (
             <section className={DIALOG_SECTION}>
               <h3 className={DIALOG_HEADING}>{copy.dialogAnswers}</h3>
-              <ul className="grid gap-1">
-                {getAnswerMeanings(copy, entry.kind).map((meaning) => (
-                  <li key={meaning}>{meaning}</li>
+              <dl className={DEFINITION_LIST} data-entry-answers="">
+                {getAnswerMeanings(copy, entry.kind).map(([label, meaning]) => (
+                  <div key={label} className="contents">
+                    <dt className="font-medium">{label}</dt>
+                    <dd className="min-w-0 text-muted-foreground">{meaning}</dd>
+                  </div>
                 ))}
-              </ul>
-              <p className="text-muted-foreground">{fillMessage(copy.answerBecomesIssue, { project: row.projectName })}</p>
-              {changed}
-              {side.form}
+              </dl>
             </section>
           )}
-        </div>
+        </>
+      }
+      dialogFooter={
+        side.form === null ? (
+          <div className="grid gap-2 text-small">
+            {side.status === null ? null : <div className="flex flex-wrap items-center gap-2">{side.status}</div>}
+            {side.facts}
+            {changed}
+          </div>
+        ) : (
+          <div className="grid gap-2">
+            {changed}
+            {side.form}
+            <p className="text-small text-muted-foreground">{fillMessage(copy.answerBecomesIssue, { project: row.projectName })}</p>
+          </div>
+        )
       }
     />
   );

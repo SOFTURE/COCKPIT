@@ -51,6 +51,9 @@ test("after a scan the overview shows each project's status on its row with the 
   await expectFoldListRow(page, kappa, { name: "example-org/kappa-app", href: "/projects/example-org/kappa-app" });
   const kappaDetails = await openFoldListRow(kappa);
   await expect(kappaDetails.locator('[data-detail="roadmap"]')).toContainText("alpha-v1 1/3 · Alpha v1");
+  // Each state in the open table carries its badge's colour: a failing doctor red; counts stay uncoloured.
+  await expect(kappaDetails.locator('[data-detail="doctor"] [data-tone]').first()).toHaveAttribute("data-tone", "danger");
+  await expect(kappaDetails.locator('[data-detail="queued"] [data-tone]')).toHaveCount(0);
   await captureEvidence(page, { name: "12-overview-open", target: () => kappa });
   // FR-7, FR-8: a failing doctor shows its number of failures, names the codes and makes the project broken.
   await expect(kappa).toContainText("Its context doctor fails on the main branch");

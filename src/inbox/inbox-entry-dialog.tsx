@@ -2,9 +2,11 @@
 
 // One owner entry as a compact list row that opens its details in a dialog (the inbox and the project page). The row
 // shows the item and a short title with one line of facts; the title and the row's "Details and answer" button open
-// the same dialog, which holds the whole entry, where it comes from, what each answer does, and the answer form.
-import { Button, Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, ListEntry, ListItem } from "@softure-ai/theme-notion";
+// the same dialog (the app's `DetailsDialog`): a fixed header with the entry's facts and title, the body with what to do,
+// where it comes from and what each answer does, and a fixed footer with the answer form.
+import { Button, ListEntry, ListItem } from "@softure-ai/theme-notion";
 import { useState, type ReactNode } from "react";
+import { DetailsDialog } from "../shell/details-dialog.tsx";
 
 // 44 px on a phone, the theme's 28 px control from md up (as the answer buttons).
 const CONTROL_SIZE = "md:h-7 md:px-2.5";
@@ -22,14 +24,18 @@ export interface InboxEntryDialogProps {
   readonly detailsLabel: string | null;
   /** Other controls on the row (Retry of an answered entry). */
   readonly actions?: ReactNode;
+  /** The header's facts line: the item, the kind, the project. */
+  readonly dialogFacts: ReactNode;
   readonly dialogTitle: ReactNode;
   readonly dialogDescription: ReactNode;
   readonly dialogBody: ReactNode;
+  /** The fixed footer: the answer form, or the answer's state once answered. */
+  readonly dialogFooter: ReactNode;
   readonly closeLabel: string;
 }
 
 export function InboxEntryDialog(props: InboxEntryDialogProps) {
-  const { entryKey, title, openLabel, details, status, detailsLabel, actions, dialogTitle, dialogDescription, dialogBody, closeLabel } = props;
+  const { entryKey, title, openLabel, details, status, detailsLabel, actions, dialogFacts, dialogTitle, dialogDescription, dialogBody, dialogFooter, closeLabel } = props;
   const [isOpen, setIsOpen] = useState(false);
   const opener =
     detailsLabel === null ? null : (
@@ -64,15 +70,18 @@ export function InboxEntryDialog(props: InboxEntryDialogProps) {
         }
         details={details}
       />
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent size="wide" closeLabel={closeLabel} closeButtonSize="touch" data-entry-dialog={entryKey}>
-          <DialogHeader>
-            <DialogTitle>{dialogTitle}</DialogTitle>
-            <DialogDescription>{dialogDescription}</DialogDescription>
-          </DialogHeader>
-          {dialogBody}
-        </DialogContent>
-      </Dialog>
+      <DetailsDialog
+        isOpen={isOpen}
+        onOpenChange={setIsOpen}
+        dialogKey={entryKey}
+        closeLabel={closeLabel}
+        facts={dialogFacts}
+        title={dialogTitle}
+        description={dialogDescription}
+        footer={dialogFooter}
+      >
+        {dialogBody}
+      </DetailsDialog>
     </ListItem>
   );
 }

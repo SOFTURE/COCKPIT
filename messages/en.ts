@@ -83,6 +83,8 @@ export const en = {
     dialogFile: "File",
     dialogOrigin: "Carried over from",
     dialogAdded: "Added",
+    dialogReference: "More in",
+    dialogOriginal: "The entry as the project wrote it",
     dialogOriginalText: "The project writes this entry in its own words; COCKPIT shows them as they are.",
     kindHints: {
       word: "The project waits for your word before it goes on.",
@@ -91,10 +93,10 @@ export const en = {
       secret: "A secret only you can set; answer Done once it is set.",
     },
     answerMeanings: {
-      yes: "Yes: the project carries the entry out; whatever only you can still do comes back as a new entry.",
-      done: "Done: you confirm it is done; the project checks it and closes the entry.",
-      no: "No: the project declines the entry and records what follows from it.",
-      later: "Later: the project moves the item to its later roadmap as a new item, and the entry leaves this list.",
+      yes: "The project carries the entry out; whatever only you can still do comes back as a new entry.",
+      done: "You confirm it is done; the project checks it and closes the entry.",
+      no: "The project declines the entry and records what follows from it.",
+      later: "The project moves the item to its later roadmap as a new item, and the entry leaves this list.",
     },
     answerBecomesIssue: "Your answer becomes one issue labelled cockpit in {project}, which the project acts on.",
     secretHint: "COCKPIT never asks for or stores a secret: provide it where the project says.",

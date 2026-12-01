@@ -36,7 +36,8 @@ test("an answer with a note becomes one cockpit issue and the entry shows sent w
   // The row is compact: the item and the title, no answer buttons; the details dialog holds the answer.
   await expect(row.getByRole("group", { name: "Your answer" })).toHaveCount(0);
   const dialog = await openEntry(row);
-  await expect(dialog.getByRole("heading", { name: "TH-2 · Approve the theta-app pricing page" })).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "Approve the theta-app pricing page" })).toBeVisible();
+  await expect(dialog.locator("[data-details-header]")).toContainText("TH-2");
   await expect(dialog).toContainText("What to do");
   await expect(dialog).toContainText("Where it comes from");
   await expect(dialog).toContainText("What your answer does");
