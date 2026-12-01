@@ -4,7 +4,7 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-01T13:54:02Z",
+  "updated_at": "2026-12-01T19:33:27Z",
   "active_roadmap": null,
   "queued": [
     {
@@ -45,15 +45,6 @@
       "item": "CMP-20",
       "since": "2026-11-26",
       "text": "**CMP-20**: to invite teammates, run `npx softure-deploy run --host=<ssh alias> grant-role --email=<owner> --role=admin --commit`; the invitation mail needs the digest's mail settings above (carried over from cockpit-v2)",
-      "origin": "cockpit-v2"
-    },
-    {
-      "id": "oq-dc2f215cab",
-      "kind": "decision",
-      "source": "context/foundation/roadmaps/roadmap-later.md#Owner decisions and checks",
-      "item": "CMP-21",
-      "since": "2026-11-26",
-      "text": "**CMP-21** (optional): to show health from observability, set the variable `GRAFANA_URL` and the secret `GRAFANA_TOKEN` (a Grafana service account that may read alert rules) in the `production` environment; today `GRAFANA_TOKEN` is empty (carried over from cockpit-v2)",
       "origin": "cockpit-v2"
     },
     {
