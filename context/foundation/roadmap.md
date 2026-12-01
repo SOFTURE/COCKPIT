@@ -22,7 +22,7 @@ updated: 2026-12-01
 
 | ID | Change | Outcome | Depends on | Mode | Status |
 | --- | --- | --- | --- | --- | --- |
-| **GH-1** | `health-finds-grafana-folder-by-name` | every watched project whose alert rules live in Grafana shows its health, wherever its repository keeps the rules file or without one | — | autonomous | ready |
+| **GH-1** | `health-finds-grafana-folder-by-name` | every watched project whose alert rules live in Grafana shows its health, wherever its repository keeps the rules file or without one | — | autonomous | done_code (2026-12-01; waiting: release) |
 | **GH-2** | `health-folder-set-per-project` | an admin sets, changes or turns off the Grafana folder a project's health is read from, on the project's Settings | GH-1 | autonomous | ready |
 | **GH-3** | `health-in-mcp-answers` | the MCP overview and project answers carry each project's health as the panel shows it | — | autonomous | done_code (2026-12-01; waiting: release) |
 | **GH-4** | `project-errors-from-logs` | the project page and the MCP project answer show how many ERROR/FATAL log records the project wrote in the last 24 hours, with a link to them in Grafana | GH-1 | autonomous | ready |
@@ -116,7 +116,7 @@ incidents or on-call state; a per-project dashboard embed.
 
 ### GH-1: Health for every project whose rules live in Grafana
 - **Change ID:** `health-finds-grafana-folder-by-name`
-- **Status:** ready
+- **Status:** done_code (waiting: release)
 - **Outcome:** the scan finds each watched project's Grafana alert folder in this order and reads its health from it:
   (1) a rules file at one of the known paths, first found wins (`ops/grafana/rules.json`, `grafana/alert-rules.json`,
   `grafana/pl/alert-rules.json`), whose `folder.uid` names the folder; (2) otherwise the folder whose UID is the
@@ -153,7 +153,7 @@ incidents or on-call state; a per-project dashboard embed.
 - **Baseline:** today 1 of the 6 watched projects with rules in Grafana would show health (once the token is set);
   after: 6 of 6 (checked on the Grafana fixture in CI, and on production after the owner's deploy).
 - **PRD refs:** FR-17, NFR-2, NFR-6 (F-1)
-- **Input:** context/changes/health-finds-grafana-folder-by-name/change.md
+- **Input:** context/archive/2026-12-01-health-finds-grafana-folder-by-name/change.md
 
 ### GH-2: The Grafana folder set by hand per project
 - **Change ID:** `health-folder-set-per-project`
@@ -258,6 +258,8 @@ incidents or on-call state; a per-project dashboard embed.
   - refs: `README.md` (Health from observability)
 
 ## Done
+
+- **GH-1** `health-finds-grafana-folder-by-name`: every watched project whose alert rules live in Grafana shows its health, found by rules file or repository name; archived in `archive/2026-12-01-health-finds-grafana-folder-by-name/`
 
 ## Decisions (auto)
 

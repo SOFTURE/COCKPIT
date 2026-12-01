@@ -12,7 +12,9 @@ const ruleSchema = z.looseObject({
 
 const answerSchema = z.object({
   data: z.object({
-    groups: z.array(z.looseObject({ name: z.string(), folderUid: z.string().optional(), rules: z.array(ruleSchema) })),
+    groups: z.array(
+      z.looseObject({ name: z.string(), file: z.string().optional(), folderUid: z.string().optional(), rules: z.array(ruleSchema) }),
+    ),
   }),
 });
 
@@ -20,6 +22,8 @@ export interface GrafanaRuleState {
   readonly uid: string | null;
   readonly title: string;
   readonly folderUid: string | null;
+  /** The folder's title, which Grafana answers as the group's `file`. */
+  readonly folderTitle: string | null;
   /** `inactive`, `pending`, `firing`, `recovering` as Grafana names them. */
   readonly state: string;
 }
@@ -54,6 +58,7 @@ export async function getGrafanaRuleStates(source: GrafanaSource, folderUid: str
       uid: rule.uid ?? null,
       title: rule.name,
       folderUid: rule.folderUid ?? group.folderUid ?? null,
+      folderTitle: group.file ?? null,
       state: rule.state,
     })),
   );
