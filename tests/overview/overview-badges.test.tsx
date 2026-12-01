@@ -94,6 +94,36 @@ describe("the details table", () => {
     expect(markup).toMatch(/<a href="https:\/\/forge\.example\.test\/runs\/2"[^>]*>Doctor OK<\/a>/);
   });
 
+  it("gives every state its badge's tone: done green, failed red, waiting or missing orange; counts and times none", () => {
+    const tones = (row: OverviewRowData) => Object.fromEntries(buildOverviewDetails(row, all, FORMAT_TIME).map((detail) => [detail.key, detail.tone]));
+    expect(tones(buildRow())).toEqual({
+      roadmap: "default",
+      queued: undefined,
+      "open-changes": undefined,
+      waiting: "warning",
+      release: "success",
+      doctor: "success",
+      health: undefined,
+      wake: "success",
+      ci: "success",
+      "quality-review": "warning",
+      read: undefined,
+    });
+    const failing = tones(
+      buildRow({ ci: FROM_PULL, release: null, doctor: { kind: "failing", url: "https://forge.example.test/runs/3", codes: null }, health: { kind: "unhealthy", firing: ["Down"] }, wake: "failing" }),
+    );
+    expect(failing).toMatchObject({ ci: "danger", release: "warning", doctor: "danger", health: "danger", wake: "warning" });
+  });
+
+  it("draws a toned value in its tone's text colour", () => {
+    const markup = renderToStaticMarkup(<OverviewRow row={buildRow({ ci: FROM_PULL })} formatTime={FORMAT_TIME} {...all} />);
+    const table = markup.slice(markup.indexOf('data-slot="detail-table"'));
+    expect(table).toMatch(/<span class="text-green" data-tone="success">Release v1\.4\.0 \(2026-11-03\)<\/span>/);
+    expect(table).toMatch(/<span class="text-red" data-tone="danger"><span><a href="https:\/\/forge\.example\.test\/runs\/1"/);
+    expect(table).toMatch(/<span class="text-orange" data-tone="warning">3 \(unanswered: 2\)<\/span>/);
+    expect(table).toMatch(/>2<\/td>/);
+  });
+
   it("says no state was read for a project without numbers", () => {
     const details = buildOverviewDetails(buildRow({ numbers: null }), all, FORMAT_TIME);
     expect(details.find((row) => row.key === "roadmap")?.value).toBe("No state read yet");
@@ -110,6 +140,10 @@ describe("the overview row", () => {
     expect(markup).toContain('data-slot="fold-row-status"');
     expect(markup).toContain("Waiting for you");
     expect(markup).toContain('aria-label="Details of example-org/alpha-app"');
+    // The name and the badges share one wrapping line, the name first.
+    const line = markup.slice(markup.indexOf("data-row-line"), markup.indexOf("data-slot=\"fold-row-actions\""));
+    expect(line.indexOf("data-name-link")).toBeGreaterThan(0);
+    expect(line.indexOf("data-row-badges")).toBeGreaterThan(line.indexOf("data-name-link"));
     const badges = markup.slice(markup.indexOf("data-row-badges"), markup.indexOf("data-slot=\"fold-row-actions\""));
     for (const word of ["Roadmap active", "Waiting 3", "Released", "Doctor OK", "Wakes on its own", "CI passed", "Quality review: none"]) {
       expect(badges).toContain(word);

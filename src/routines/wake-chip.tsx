@@ -13,6 +13,11 @@ type FormFields = Readonly<Record<string, string>>;
 // Waking as a result (CT-19): wakes on its own success, failing needs attention, untested or none muted.
 const CHIP_TONES: Readonly<Record<ProjectWake, Tone>> = { on_its_own: "success", failing: "warning", untested: "muted", none: "muted" };
 
+/** The tone of a project's waking, the same on the chip and in the details table. */
+export function getWakeTone(wake: ProjectWake): Tone {
+  return CHIP_TONES[wake];
+}
+
 export function WakeChip({ wake, copy }: { readonly wake: ProjectWake; readonly copy: Copy }) {
   return (
     <ResultBadge tone={CHIP_TONES[wake]} title={copy.hints[wake]} data-wake={wake}>
