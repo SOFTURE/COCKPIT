@@ -13,6 +13,7 @@ import type { DoctorResult } from "../doctor/read-doctor.ts";
 import { findContextDrift, type ContextDrift } from "../drift/find-context-drift.ts";
 import type { RunResult } from "../forge/runs.ts";
 import { getProjectStatus, PROJECT_STATUSES, type BrokenReason, type ProjectStatus } from "../status/project-status.ts";
+import { isWaitingRow, type InboxRow } from "../inbox/build-inbox.ts";
 
 export interface OverviewRelease {
   readonly version: string;
@@ -246,10 +247,10 @@ export function buildOverview(input: BuildOverviewInput): Overview {
 }
 
 /** Unanswered entries per project key, from the inbox's rows. */
-export function countUnansweredByProject(rows: readonly { readonly projectKey: string; readonly answer: { readonly kind: string } }[]): Map<string, number> {
+export function countUnansweredByProject(rows: readonly Pick<InboxRow, "projectKey" | "answer">[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const row of rows) {
-    if (row.answer.kind === "open") {
+    if (isWaitingRow(row)) {
       counts.set(row.projectKey, (counts.get(row.projectKey) ?? 0) + 1);
     }
   }

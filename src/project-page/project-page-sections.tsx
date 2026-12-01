@@ -8,7 +8,7 @@ import { AppLink } from "../shell/app-link.tsx";
 import type { ReactNode } from "react";
 import { fillMessage, type AppMessages } from "../../messages/index.ts";
 import type { AnswerFormProps } from "../inbox/answer-form.tsx";
-import { isDeferredRow } from "../inbox/build-inbox.ts";
+import { getInboxSection, type InboxRow as InboxRowData } from "../inbox/build-inbox.ts";
 import { InboxRow, type RowWakeProps } from "../inbox/inbox-row.tsx";
 import { groupStatus, type StatusGroup } from "../roadmap/build-roadmap-view.ts";
 import { InlineMarkdown } from "../shell/inline-markdown.tsx";
@@ -320,8 +320,14 @@ export function EntriesSection({ page, copy, inboxCopy, answerAction, wake, form
   /** An entry's `since` day in the app's locale. */
   readonly formatDay?: (day: string) => string;
 }) {
-  const waiting = page.entries.filter((row) => !isDeferredRow(row));
-  const deferred = page.entries.filter(isDeferredRow);
+  // The same grouping and count as the inbox and the sidebar (getInboxSection).
+  const waiting = page.entries.filter((row) => getInboxSection(row) === "waiting");
+  const answered = page.entries.filter((row) => getInboxSection(row) === "answered");
+  const deferred = page.entries.filter((row) => getInboxSection(row) === "deferred");
+  const groups = [
+    { id: "answered-entries", title: inboxCopy.answeredTitle, label: inboxCopy.answeredLabel, rows: answered, wake },
+    { id: "deferred-entries", title: inboxCopy.deferredTitle, label: inboxCopy.deferredLabel, rows: deferred, wake: undefined },
+  ].filter((group) => group.rows.length > 0);
   return (
     <SectionCard
       id="waiting-for-you"
@@ -329,7 +335,7 @@ export function EntriesSection({ page, copy, inboxCopy, answerAction, wake, form
       count={waiting.length}
       description={waiting.length === 0 ? copy.noEntries : copy.entriesHint}
     >
-      {waiting.length === 0 && deferred.length === 0 ? undefined : (
+      {waiting.length === 0 && groups.length === 0 ? undefined : (
         <div className="grid gap-4">
           {waiting.length === 0 ? null : (
             <List aria-label={copy.entriesLabel} density="roomy">
@@ -338,23 +344,39 @@ export function EntriesSection({ page, copy, inboxCopy, answerAction, wake, form
               ))}
             </List>
           )}
-          {deferred.length === 0 ? null : (
-            <section aria-labelledby="deferred-entries" className="grid gap-1">
-              <h3 id="deferred-entries" className="flex items-center gap-2 text-small font-medium text-muted-foreground">
-                {inboxCopy.deferredTitle}
-                <Badge variant="tag" color="gray" data-count>
-                  {deferred.length}
-                </Badge>
-              </h3>
-              <List aria-label={inboxCopy.deferredLabel} density="roomy">
-                {deferred.map((row) => (
-                  <InboxRow key={row.entry.id} row={row} copy={inboxCopy} answerAction={answerAction} showProject={false} formatDay={formatDay} />
-                ))}
-              </List>
-            </section>
-          )}
+          {groups.map((group) => (
+            <EntryGroup key={group.id} {...group} copy={inboxCopy} answerAction={answerAction} formatDay={formatDay} />
+          ))}
         </div>
       )}
     </SectionCard>
+  );
+}
+
+/** A titled group of the project's entries under "Waiting for you": answered or put off, with its own count. */
+function EntryGroup({ id, title, label, rows, copy, answerAction, wake, formatDay }: {
+  readonly id: string;
+  readonly title: string;
+  readonly label: string;
+  readonly rows: readonly InboxRowData[];
+  readonly copy: AppMessages["inbox"];
+  readonly answerAction: AnswerFormProps["action"];
+  readonly wake: RowWakeProps | undefined;
+  readonly formatDay: ((day: string) => string) | undefined;
+}) {
+  return (
+    <section aria-labelledby={id} className="grid gap-1">
+      <h3 id={id} className="flex items-center gap-2 text-small font-medium text-muted-foreground">
+        {title}
+        <Badge variant="tag" color="gray" data-count>
+          {rows.length}
+        </Badge>
+      </h3>
+      <List aria-label={label} density="roomy">
+        {rows.map((row) => (
+          <InboxRow key={row.entry.id} row={row} copy={copy} answerAction={answerAction} showProject={false} wake={wake} formatDay={formatDay} />
+        ))}
+      </List>
+    </section>
   );
 }

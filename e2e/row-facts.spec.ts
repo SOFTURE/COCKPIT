@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
 import { captureEvidence } from "./capture-evidence.ts";
+import { inboxEntryRows } from "./entry-rows.ts";
 import { expectSideHoldsStateAndControls } from "./expect-side-holds-state-and-controls.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { CHECKED_AT, scanUntilSettled } from "./scan-until-settled.ts";
@@ -31,7 +32,7 @@ function region(page: Page, name: string) {
 }
 
 async function answer(page: Page, text: string, button: string) {
-  const row = page.getByRole("list", { name: "Entries waiting for you, oldest first" }).getByRole("listitem").filter({ hasText: text });
+  const row = inboxEntryRows(page).filter({ hasText: text });
   const dialog = await openEntry(row);
   await dialog.getByRole("group", { name: "Your answer" }).getByRole("button", { name: button }).click();
   await dialog.getByRole("button", { name: "Send answer" }).click();
