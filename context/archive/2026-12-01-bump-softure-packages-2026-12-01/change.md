@@ -28,7 +28,11 @@ What the release notes ask of this app:
 - theme-notion 0.43.0: `touch-compact` sizes for `Button` and `SelectTrigger`, additive. Dropping the app's
   `size="touch" className="md:h-7 …"` overrides would be an app-wide UI rollout.
 - testing 0.6.1/0.6.2: `submitLogin` waits for the login action to finish (SOFTURE/AI#1554, closed); this is the
-  package fix the e2e sign-in flake #187 waits for. "Migrate: nothing".
+  package fix the e2e sign-in flake #187 waits for. "Migrate: nothing". It changes one spec's premise:
+  `submitLogin` now returns only after the landing page's whole streamed answer. `slow-repository-list.spec.ts`
+  signed in landing on Settings, whose answer streams the slow token list, so the sign-in waited the list out and
+  the "loading" hint was gone before the spec looked. The spec now signs in on the overview (which reads no list)
+  and opens Settings waiting only for the response.
 - skills 0.42.1: `npx softure-skills` refreshes `.claude/skills/` and the managed block; `context/state.json` is
   regenerated (`last_release.source` now reads the newest same-day archive). The CI `context-doctor` job pins the
   skills version (guard test `tests/ci/context-doctor-pin.test.ts`), so the pin moves with it.
@@ -51,5 +55,6 @@ What the release notes ask of this app:
   coordinator's call once master stays green.
 
 ## Done
-Six packages bumped; the only project change is the CI doctor pin the guard test requires. Gates green. No owner
+Six packages bumped; the project changes are the CI doctor pin the guard test requires and the slow-list spec's
+sign-in, adapted to testing 0.6.2. Gates green. No owner
 step.
