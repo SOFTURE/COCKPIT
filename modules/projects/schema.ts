@@ -22,6 +22,10 @@ export const repositories = projectsSchema.table("repositories", {
   checkedAt: timestamp("checked_at", { withTimezone: true }).notNull(),
   addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
   groupId: bigint("group_id", { mode: "number" }).references(() => projectGroups.id, { onDelete: "set null" }),
+  /** The Grafana folder set by hand for its health (GH-2); null reads it automatically. */
+  healthFolderUid: text("health_folder_uid"),
+  /** Health turned off for this project (GH-2). */
+  isHealthOff: boolean("is_health_off").notNull().default(false),
 });
 
 export const reads = projectsSchema.table("reads", {

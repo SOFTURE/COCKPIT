@@ -4,30 +4,16 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-01T23:00:38Z",
+  "updated_at": "2026-12-01T23:26:47Z",
   "active_roadmap": {
     "slug": "grafana-health",
     "title": "Roadmap grafana-health: every watched project shows its health from Grafana",
     "status": "ready",
     "version": "1",
     "path": "context/foundation/roadmap.md",
-    "done": 3,
+    "done": 4,
     "total": 4,
-    "items": [
-      {
-        "id": "GH-2",
-        "change_id": "health-folder-set-per-project",
-        "outcome": "an admin sets, changes or turns off the Grafana folder a project's health is read from, on the project's Settings",
-        "status": "ready",
-        "stage": null,
-        "since": null,
-        "detail": null,
-        "prerequisites": [
-          "GH-1"
-        ],
-        "mode": "autonomous"
-      }
-    ]
+    "items": []
   },
   "queued": [
     {
@@ -41,16 +27,7 @@
       "items": []
     }
   ],
-  "open_changes": [
-    {
-      "change_id": "health-folder-set-per-project",
-      "title": "The Grafana folder set by hand per project",
-      "status": "new",
-      "roadmap_item": "GH-2",
-      "updated": "2026-12-01",
-      "stage": "ready"
-    }
-  ],
+  "open_changes": [],
   "owner_queue": [
     {
       "id": "oq-3c5069a147",
@@ -58,7 +35,7 @@
       "source": "context/foundation/roadmap.md#At a glance",
       "item": null,
       "since": "2026-12-01",
-      "text": "release: GH-1, GH-3, GH-4 merged and waiting for a release"
+      "text": "release: GH-1, GH-2, GH-3, GH-4 merged and waiting for a release"
     },
     {
       "id": "oq-35b197cd6b",

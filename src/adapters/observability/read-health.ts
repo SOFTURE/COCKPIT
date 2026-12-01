@@ -1,5 +1,6 @@
-// A project's health from its Grafana alert folder: the folder its rules file names (at one of the known paths), or
-// else the folder named after the repository. Every rule in the folder counts; the project is unhealthy while any of
+// A project's health from its Grafana alert folder: the folder an admin set by hand (GH-2), else the folder its rules
+// file names (at one of the known paths), else the folder named after the repository. Health an admin turned off reads
+// nothing. Every rule in the folder counts; the project is unhealthy while any of
 // them fires. Without a configured backend, or with neither a file nor a folder by name, the project has no health
 // source and shows nothing extra.
 import type { AdapterContext, AdapterRead } from "../contract.ts";
@@ -40,21 +41,41 @@ export function getAlertsUrl(grafanaUrl: string, folderTitle: string): string {
   return `${root}/alerting/list?search=${encodeURIComponent(`namespace:${namespace}`)}`;
 }
 
-export async function readHealth({ client, project, grafana }: ReadHealthOptions): Promise<AdapterRead<ProjectHealth>> {
-  if (grafana === null) {
-    return { status: "absent" };
+type FolderSearch = { readonly kind: "found"; readonly folder: FolderToRead } | { readonly kind: "stop"; readonly read: AdapterRead<ProjectHealth> };
+
+/** The folder to read: the one set by hand wins and needs no forge read; else GH-1's rules file, then the name. */
+async function findFolder({ client, project }: AdapterContext): Promise<FolderSearch> {
+  const setUid = project.healthFolder?.folderUid ?? null;
+  if (setUid !== null) {
+    return { kind: "found", folder: { source: { kind: "set", folderUid: setUid }, folderUid: setUid, fileTitle: null, ruleUids: new Set() } };
   }
   const search = await findRulesFile({ client, project });
   if (search.kind === "rate_limited") {
-    return { status: "rate_limited", retryAfterSeconds: search.retryAfterSeconds };
+    return { kind: "stop", read: { status: "rate_limited", retryAfterSeconds: search.retryAfterSeconds } };
   }
   if (search.kind === "failed") {
-    return unknown(search.reason);
+    return { kind: "stop", read: unknown(search.reason) };
   }
-  const folder: FolderToRead =
-    search.kind === "found"
-      ? { source: { kind: "file", path: search.file.path }, folderUid: search.file.folderUid, fileTitle: search.file.folderTitle, ruleUids: search.file.ruleUids }
-      : { source: { kind: "name" }, folderUid: getFolderUidByName(project.name), fileTitle: null, ruleUids: new Set() };
+  return {
+    kind: "found",
+    folder:
+      search.kind === "found"
+        ? { source: { kind: "file", path: search.file.path }, folderUid: search.file.folderUid, fileTitle: search.file.folderTitle, ruleUids: search.file.ruleUids }
+        : { source: { kind: "name" }, folderUid: getFolderUidByName(project.name), fileTitle: null, ruleUids: new Set() },
+  };
+}
+
+const EMPTY_FOLDER_REASONS = { set: "folder_empty", file: "rules_not_applied" } as const;
+
+export async function readHealth({ client, project, grafana }: ReadHealthOptions): Promise<AdapterRead<ProjectHealth>> {
+  if (grafana === null || project.healthFolder?.isOff === true) {
+    return { status: "absent" };
+  }
+  const search = await findFolder({ client, project });
+  if (search.kind === "stop") {
+    return search.read;
+  }
+  const { folder } = search;
   const isByName = folder.source.kind === "name";
 
   const states = await getGrafanaRuleStates(grafana, folder.folderUid);
@@ -65,7 +86,7 @@ export async function readHealth({ client, project, grafana }: ReadHealthOptions
   // Grafana before 11.4 ignores the folder filter, so the folder is checked here again.
   const own = states.rules.filter((rule) => isInFolder(rule, folder));
   if (own.length === 0) {
-    return isByName ? { status: "absent" } : unknown("rules_not_applied");
+    return folder.source.kind === "name" ? { status: "absent" } : unknown(EMPTY_FOLDER_REASONS[folder.source.kind]);
   }
   const folderTitle = own.find((rule) => rule.folderTitle !== null)?.folderTitle ?? folder.fileTitle ?? folder.folderUid;
   const origin = { source: folder.source, folderTitle, folderUid: folder.folderUid, alertsUrl: getAlertsUrl(grafana.url, folderTitle) };

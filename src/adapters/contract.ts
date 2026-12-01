@@ -2,6 +2,7 @@
 // source beside its repository (health from observability, deploy state) during the scan. A project without the
 // source shows nothing extra; a source that fails shows as unknown with a reason code; a forge rate limit stops the
 // scan like any other forge read.
+import type { HealthFolderSetting } from "../../modules/projects/health-folder.ts";
 import type { ForgeClient } from "../forge/client.ts";
 
 export interface AdapterProject {
@@ -9,6 +10,8 @@ export interface AdapterProject {
   readonly name: string;
   /** The main branch the scan reads. */
   readonly branch: string;
+  /** Where its health is read from, as an admin set it (GH-2); automatic when missing. */
+  readonly healthFolder?: HealthFolderSetting;
 }
 
 export interface AdapterContext {

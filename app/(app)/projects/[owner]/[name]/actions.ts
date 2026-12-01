@@ -1,8 +1,8 @@
 "use server";
 
 // The project page's own actions: the Settings tab puts the project into one of the owner's groups (CT-31; grouping is
-// the admin's, as on the Settings screen), and the Error tab asks a broken project to fix itself (RP-2; every signed-in
-// member, as with Promote: the same single write).
+// the admin's, as on the Settings screen) and sets where its health is read from (GH-2, the admin's too), and the
+// Error tab asks a broken project to fix itself (RP-2; every signed-in member, as with Promote: the same single write).
 import { requireUser } from "@softure-ai/auth/next";
 import { createLogger } from "@softure-ai/observability";
 import { revalidatePath } from "next/cache";
@@ -12,6 +12,7 @@ import config from "../../../../../softure.config.ts";
 import { getDatabase } from "../../../../../src/database.ts";
 import type { ProjectGroupSaveResult } from "../../../../../src/project-page/project-group-select.tsx";
 import { setProjectGroup } from "../../../../../src/project-page/set-project-group.ts";
+import { setHealthFolder } from "../../../../../src/project-page/set-health-folder.ts";
 import { loadInbox } from "../../../../../src/inbox/load-inbox.ts";
 import { loadOverview } from "../../../../../src/overview/load-overview.ts";
 import { buildErrorReasons } from "../../../../../src/project-page/error-reasons.ts";
@@ -37,6 +38,23 @@ export async function setProjectGroupAction(formData: FormData): Promise<Project
   logger.info("project group set", { user_id: result.userId, repository: result.repositoryKey, group_id: result.groupId });
   // Every grouped surface (projects list, sidebar, pickers) reads the group on its next render.
   revalidatePath("/", "layout");
+  return { ok: true, message: "" };
+}
+
+/** Sets where a watched project's health is read from (GH-2): a folder UID (empty: automatic) and whether it is off. */
+export async function setHealthFolderAction(formData: FormData): Promise<ProjectGroupSaveResult> {
+  const result = await setHealthFolder({ requireUser: requireAdmin, getDb: async () => (await getDatabase()).db }, formData);
+  if (!result.ok) {
+    logger.warn("setting a project's health folder refused", { user_id: result.userId, code: result.error });
+    return { ok: false, message: getMessages(config.locale).projectSettings.health.errors[result.error] };
+  }
+  logger.info("project health folder set", {
+    user_id: result.userId,
+    repository: result.repositoryKey,
+    folder_uid: result.setting.folderUid,
+    health_off: result.setting.isOff,
+  });
+  revalidatePath("/projects/[owner]/[name]", "page");
   return { ok: true, message: "" };
 }
 

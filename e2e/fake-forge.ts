@@ -464,6 +464,13 @@ const HEALTH_REPOSITORIES: readonly FakeRepository[] = [
     refused: {},
     state: createStateFixture({ project: "lambda-health-app", owner_queue: [], active_roadmap: null, open_changes: [] }),
   },
+  // GH-2: no rules file and no folder by its name; an admin points it at the folder `omega-alerts` by hand.
+  {
+    fullName: "example-org/omega-health-app",
+    hasState: true,
+    refused: {},
+    state: createStateFixture({ project: "omega-health-app", owner_queue: [], active_roadmap: null, open_changes: [] }),
+  },
 ];
 
 const deployRunUrl = (name: string, id: number) => `https://forge.example.test/example-org/${name}/actions/runs/${String(id)}`;
@@ -594,12 +601,14 @@ const HARBOR_REPOSITORIES: readonly FakeRepository[] = [
 
 /**
  * What the fake Grafana reports: upsilon fires, phi is quiet, chi's rules were never applied; sigma fires (one rule
- * its file does not list), and the folder named after lambda-health-app is quiet.
+ * its file does not list), the folder named after lambda-health-app is quiet, and the folder omega-alerts (set by hand
+ * for omega-health-app, GH-2) is quiet.
  */
 const RULE_STATES: readonly FixtureRuleState[] = [
   { uid: "sigma-silent", title: "Sigma app silent", state: "inactive", folderUid: "sigma-alerts" },
   { uid: "sigma-added-by-hand", title: "Sigma app slow", state: "firing", folderUid: "sigma-alerts" },
   { uid: "lambda-down", title: "Lambda app down", state: "inactive", folderUid: "lambda-health-app" },
+  { uid: "omega-down", title: "Omega app down", state: "inactive", folderUid: "omega-alerts" },
   { uid: "upsilon-silent", title: "Upsilon app silent", state: "firing", folderUid: "upsilon-alerts" },
   { uid: "upsilon-errors", title: "Upsilon app logs errors", state: "inactive", folderUid: "upsilon-alerts" },
   { uid: "phi-silent", title: "Phi app silent", state: "inactive", folderUid: "phi-alerts" },

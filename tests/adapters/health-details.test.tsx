@@ -41,6 +41,15 @@ describe("the health block on the Production tab", () => {
     expect(polish).toContain(copy.alertsLink);
   });
 
+  it("says when the folder was set by hand on the project's Settings (GH-2), in Polish too", () => {
+    const origin = { source: { kind: "set" as const, folderUid: "omega-alerts" }, folderTitle: "Omega", alertsUrl: ALERTS_URL };
+    const html = render({ kind: "healthy", rules: 2, origin });
+    expect(html).toContain('data-health-source="set"');
+    expect(html).toContain("Folder Omega, set by hand");
+    expect(render({ kind: "healthy", rules: 2, origin }, "pl")).toContain(getMessages("pl").health.sourceSet.replace("{folder}", "Omega"));
+    expect(render({ kind: "unknown", reason: "folder_empty" })).toContain("The folder set by hand on its Settings holds no alert rule");
+  });
+
   it("shows no Source row for a read stored before the source was kept, nor for an unknown health", () => {
     expect(render({ kind: "healthy", rules: 2 })).not.toContain("health-source");
     expect(render({ kind: "unknown", reason: "rules_not_applied" })).not.toContain("health-source");

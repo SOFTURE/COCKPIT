@@ -183,3 +183,45 @@ describe("the logs adapter", () => {
     await expect(logs?.read({ client, project: beta })).resolves.toEqual({ status: "absent" });
   });
 });
+
+// GH-2: a folder an admin set by hand is the folder the logs follow; health turned off reads no logs either.
+describe("the log errors of a project whose folder is set by hand", () => {
+  function scanSet(grafanaRoutes: FakeFetchRoute[], healthFolder: { folderUid: string | null; isOff: boolean }) {
+    const forge = fakeFetch(withRulesFile);
+    const grafana = fakeFetch(grafanaRoutes);
+    const adapters = createGrafanaAdapters(ENV, grafana.fetch);
+    const client = createForgeClient({ token: "t", baseUrl: TEST_FORGE_API, fetch: forge.fetch });
+    const scan = async () => {
+      const reads: Record<string, unknown> = {};
+      for (const adapter of adapters) {
+        reads[adapter.id] = await adapter.read({ client, project: { ...PROJECT, healthFolder } });
+      }
+      return reads;
+    };
+    return { grafana, scan };
+  }
+
+  it("counts the records of the folder set by hand, not of the folder the rules file names", async () => {
+    const { grafana, scan } = scanSet(
+      [
+        {
+          method: "GET",
+          url: `${GRAFANA}/api/prometheus/grafana/api/v1/rules?folder_uid=omega-alerts`,
+          json: createRuleStatesAnswer([{ uid: "omega-down", title: "Omega down", state: "inactive", folderUid: "omega-alerts" }]),
+        },
+        { method: "POST", url: QUERY_URL, json: createLogCountAnswer(3) },
+      ],
+      { folderUid: "omega-alerts", isOff: false },
+    );
+    await expect(scan()).resolves.toMatchObject({
+      logs: { status: "value", value: { count: 3, exploreUrl: getExploreUrl(GRAFANA, "example-logs", "omega-alerts") } },
+    });
+    expect(grafana.calls.find((call) => call.url === QUERY_URL)?.json).toEqual(getLogErrorsQueryBody("example-logs", "omega-alerts"));
+  });
+
+  it("reads no logs when health is off", async () => {
+    const { grafana, scan } = scanSet([], { folderUid: "omega-alerts", isOff: true });
+    await expect(scan()).resolves.toEqual({ observability: { status: "absent" }, logs: { status: "absent" } });
+    expect(grafana.calls).toHaveLength(0);
+  });
+});

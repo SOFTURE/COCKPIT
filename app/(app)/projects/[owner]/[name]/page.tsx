@@ -36,6 +36,8 @@ import {
   RoadmapSection,
 } from "../../../../../src/project-page/project-page-sections.tsx";
 import { ProjectSettingsSection } from "../../../../../src/project-page/project-settings-section.tsx";
+import { describeHealthSettingSource } from "../../../../../src/project-page/health-setting-source.ts";
+import { loadHealthFolderSetting } from "../../../../../src/project-page/load-health-folder.ts";
 import { createStampDateFormatter, createTimeFormatter } from "../../../../../src/projects/format-time.ts";
 import { createGroupCollator } from "../../../../../src/projects/group-projects.ts";
 import { loadProjectGroups } from "../../../../../src/projects/load-project-groups.ts";
@@ -59,7 +61,7 @@ import {
   setRoutineEnabledAction,
   testRoutineAction,
 } from "../../../routines/actions.ts";
-import { askRepairAction, setProjectGroupAction } from "./actions.ts";
+import { askRepairAction, setHealthFolderAction, setProjectGroupAction } from "./actions.ts";
 
 const TAB_ICONS = {
   error: STATUS_LOOKS.broken.icon,
@@ -118,6 +120,8 @@ export default async function ProjectPage({ params, searchParams }: {
   });
   // The open repair issue only while the Error tab is shown: one forge call, never on the other tabs (RP-2).
   const openRepair = tabs.current === "error" ? await loadOpenRepair(repository.fullName) : null;
+  // The health folder setting only on the Settings tab, which only an admin sees (GH-2).
+  const healthFolder = tabs.current === "settings" ? await loadHealthFolderSetting(repository.key) : null;
   return (
     <PageLayout
       title={repository.fullName}
@@ -205,7 +209,7 @@ export default async function ProjectPage({ params, searchParams }: {
             </div>
           </SectionCard>
         ) : null}
-        {tabs.current === "settings" ? (
+        {tabs.current === "settings" && healthFolder !== null ? (
           <ProjectSettingsSection
             repositoryKey={repository.key}
             groupId={repository.groupId}
@@ -213,6 +217,11 @@ export default async function ProjectPage({ params, searchParams }: {
             collator={createGroupCollator(config.locale)}
             copy={messages.projectSettings}
             action={setProjectGroupAction}
+            health={{
+              setting: healthFolder,
+              source: describeHealthSettingSource({ settings: messages.projectSettings.health, health: messages.health }, healthFolder, health),
+              action: setHealthFolderAction,
+            }}
           />
         ) : null}
       </TabPanel>

@@ -1,10 +1,11 @@
 ---
 change_id: health-folder-set-per-project
 title: "The Grafana folder set by hand per project"
-status: new
+status: archived
 roadmap_item: GH-2
 created: 2026-12-01
 updated: 2026-12-01
+archived_at: 2026-12-01
 ---
 
 ## Intent
@@ -38,7 +39,7 @@ The roadmap item (grafana-health), verbatim:
 - **Baseline:** after GH-1 a project whose folder does not follow the convention shows nothing; after: an admin points
   it at its folder in one field.
 - **PRD refs:** FR-17 (F-1)
-- **Input:** context/changes/health-folder-set-per-project/change.md
+- **Input:** context/archive/2026-12-01-health-folder-set-per-project/change.md
 
 Owner input (2026-12-01, translated): "I did not know we were building this feature. Check whether we have it
 covered. If we do, prepare the whole base to connect it with the project, and I will generate the token tomorrow."
@@ -56,3 +57,6 @@ Findings of the roadmap run (2026-12-01, master 64d1617):
 - `messages/en.ts` and `messages/pl.ts` are shared: add keys only inside this item's own block.
 - No real names of watched projects, people or hosts in the repository (AGENTS.md, open source).
 - Read-only toward Grafana: no write call to it.
+
+## Notes
+Archived 2026-12-01: on a project's Settings an admin sees where its health comes from, sets a Grafana folder UID by hand (wins over the rules file and the name at the next scan), clears it, or turns health off (migration 0019).
