@@ -1,11 +1,12 @@
 ---
 change_id: health-in-mcp-answers
 title: "Health in the MCP answers"
-status: planned
+status: archived
 roadmap_item: GH-3
 branch: claude/project-thread-deq17j
 created: 2026-12-01
 updated: 2026-12-01
+archived_at: 2026-12-01
 ---
 
 ## Intent
@@ -53,3 +54,7 @@ Findings of the roadmap run (2026-12-01, master 64d1617):
 
 ## Notes
 - `frame` skipped: the outcome is a one-field mapping of a view that already exists; nothing to challenge.
+
+## Done
+- `get_overview` and `get_project` answer each project's `health` (none, healthy with rules, unhealthy with firing
+  titles, unknown with reason), the panel's view passed through, so GH-1's source arrives with it.

@@ -24,7 +24,7 @@
 ### Phase 1: Health in the read answers
 
 #### Automated
-- [ ] 1.1 Answers carry health for each kind, exact JSON
-- [ ] 1.2 get_project lists the firing titles; a hostile title stays inside the markers
-- [ ] 1.3 Tool descriptions mention health (en, pl)
-- [ ] 1.4 Gates green: typecheck, lint, unit, e2e
+- [x] 1.1 Answers carry health for each kind, exact JSON — 92f1095
+- [x] 1.2 get_project lists the firing titles; a hostile title stays inside the markers — 92f1095
+- [x] 1.3 Tool descriptions mention health (en, pl) — 92f1095
+- [x] 1.4 Gates green: typecheck, lint, unit, e2e — 92f1095 (verified by agent: typecheck, lint, 1319/1319 unit locally; e2e in the PR's CI, the container's Playwright browser does not match the pinned version)
