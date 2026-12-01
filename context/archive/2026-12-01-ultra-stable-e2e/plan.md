@@ -17,7 +17,7 @@
 
 ## Key decisions
 - Repeated full runs on a fresh database prove stability, not `--repeat-each` (fixed-name data by design).
-- grouped-projects.spec.ts stays as PR #228 leaves it.
+- grouped-projects.spec.ts waits for PR #228; once merged, its remaining one-shot reads and its group form move to the shared helpers.
 
 ## Phase 1: Stabilise the specs
 
@@ -34,7 +34,7 @@
 ### Phase 1: Stabilise the specs
 
 #### Automated
-- [x] 1.1 Layout helper (`e2e/expect-layout.ts`) and every one-shot box, overflow and order read moved to a poll (grep: none left outside a poll; grouped-projects left to #228) — 050c1b0
+- [x] 1.1 Layout helper (`e2e/expect-layout.ts`) and every one-shot box, overflow and order read moved to a poll (grep: none left outside a poll); grouped-projects.spec.ts done too once #228 merged — 050c1b0, see 1.6
 - [x] 1.2 slow-list specs ordered; one form helper (`e2e/send-form-action.ts`) resends only an unsent press, used by `submitRepository` and `submitGroup`; answers wait for their action and dialogs close until closed; hints reopen after a re-render (#169); Done count and CLI padding fixed — 050c1b0, 9ce9459, 85835cf
 - [x] 1.3 Gates green: typecheck, lint (language scan), test (pre-push) — 85835cf
 - [x] 1.4 Full suite on a fresh database with 4 workers: master before the change 2 of 3 green (polish, team red); 9ce9459 5 of 5 green; after the group fix 2 of 3 (packages tooltip, #169, fixed in 85835cf); 85835cf 4 of 4 green (146/146 each). The 6-worker runs on this 4-core machine saturate it (14 to 19 tests hit the 30 s budget); they surfaced the group-form race, fixed in 85835cf, and are not a pass criterion — 85835cf

@@ -12,7 +12,7 @@ not name (answer dialogs, the group form, the hint tooltip) were found by the ru
 | Dimension | Verdict | Findings |
 |---|---|---|
 | Plan adherence | PASS | 6-worker criterion replaced, recorded in Progress 1.4 |
-| Scope | PASS | grouped-projects.spec.ts untouched (PR #228) |
+| Scope | PASS | grouped-projects.spec.ts touched only after PR #228 merged, on its merged version |
 | Progress honesty | PASS | every red local run is recorded with its cause |
 | Correctness | PASS | a form is never sent twice: a press is repeated only when no action request was seen |
 | Tests | PASS | no retries, no skipped test, no assertion loosened; the Done count waits for growth because two tests add to it |
