@@ -14,7 +14,7 @@ const ROW_FILES = [
   "src/inbox/inbox-entry-dialog.tsx",
   "src/inbox/answered-earlier-row.tsx",
   "src/broadcast/send-row.tsx",
-  "app/(app)/broadcast/page.tsx",
+  "app/(app)/broadcast/(list)/page.tsx",
   "src/project-page/project-page-sections.tsx",
   "src/project-page/history/history-sections.tsx",
   "src/routines/routines-section.tsx",

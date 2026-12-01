@@ -2,7 +2,8 @@
 // list, state, cockpit issues, latest release, releases with their deploy reports, closed pull requests, workflow runs, the deploy
 // workflow's runs, the `context-doctor` check run and jobs) and its one write, creating a cockpit issue.
 // `GET /__issues/<owner>/<name>` (no token) lists what was created, for assertions. Under `/slow-list` the same
-// forge answers with the token's repository list delayed (e2e/slow-repository-list.spec.ts). Under `/grafana` it also plays
+// forge answers with the token's repository list delayed (e2e/slow-repository-list.spec.ts), and each repository's
+// workflow list later still (e2e/slow-workflow-list.spec.ts). Under `/grafana` it also plays
 // the observability backend: Grafana's rules API answering the states of the fictional projects' alert rules; under
 // `/npm` the npm registry's dist-tags of the fictional SOFTURE packages (CT-1). Under `/anthropic` it plays the routines
 // API (CT-10): `POST /anthropic/v1/claude_code/routines/<id>/fire` with the fictional token answers 200 (the flaky
@@ -31,6 +32,7 @@ import {
   GROUPED_SIDEBAR_REPOSITORIES,
   SLOW_LIST_DELAY_MS,
   SLOW_LIST_PATH,
+  SLOW_WORKFLOWS_DELAY_MS,
 } from "./fixtures.ts";
 
 const QUALITY_WORKFLOW = { path: ".github/workflows/quality.yml", name: "Quality review" } as const;
@@ -1402,6 +1404,9 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     createdIssues.set(repository.fullName, [...list, issue]);
     send(response, 201, toIssueAnswer(repository.fullName, issue));
   } else if (rest === "/actions/workflows" && repository.workflows !== undefined) {
+    if (isSlowList) {
+      await new Promise((resolve) => setTimeout(resolve, SLOW_WORKFLOWS_DELAY_MS));
+    }
     send(response, 200, {
       total_count: repository.workflows.length,
       workflows: repository.workflows.map((workflow, index) => ({ id: index + 1, ...workflow, state: "active" })),

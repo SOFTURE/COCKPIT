@@ -23,7 +23,6 @@ function render(locale: "en" | "pl" = "en"): string {
         runId="r-1"
         sections={groupProjects(PROJECTS, [], { collator: createGroupCollator(locale) })}
         action={() => Promise.resolve(INITIAL_BROADCAST_FORM_STATE)}
-        listWorkflows={() => Promise.resolve([])}
       />
     </TooltipProvider>,
   );
@@ -40,9 +39,10 @@ describe("WorkflowRunForm", () => {
     expect(html).not.toContain("data-broadcast-kind-switch");
   });
 
-  it("reads the workflows first and keeps the send off until one is picked", () => {
+  it("shows only the workflow field as loading while the workflows stream in, and keeps the send off", () => {
     const html = render();
-    expect(html).toContain("Reading the projects&#x27; workflows…");
+    expect(html).toMatch(/<div role="status" aria-label="Reading the projects&#x27; workflows…" data-pending-field/);
+    expect(html).toContain('name="title"');
     expect(html).toMatch(/<button[^>]*type="submit"[^>]*disabled=""[^>]*>Run workflow<\/button>/);
   });
 

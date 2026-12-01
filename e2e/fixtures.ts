@@ -16,6 +16,8 @@ export const E2E_REFRESH_DATABASE_URL = "pglite://.data/e2e-refresh";
 /** The fake forge's path prefix that serves the same forge with a slow repository listing, and that delay. */
 export const SLOW_LIST_PATH = "/slow-list";
 export const SLOW_LIST_DELAY_MS = 6_000;
+/** Under SLOW_LIST_PATH a repository's workflow list comes this late (e2e/slow-workflow-list.spec.ts), inside the forge client's 10 s timeout. */
+export const SLOW_WORKFLOWS_DELAY_MS = 9_000;
 export const OWNER_EMAIL = "owner@example.com";
 export const OWNER_PASSWORD = "e2e owner password 2026";
 /** A fictional teammate the owner invited earlier (FR-16): no admin role. */

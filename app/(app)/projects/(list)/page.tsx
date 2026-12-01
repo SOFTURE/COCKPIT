@@ -2,18 +2,18 @@
 // groups (CT-32); inside a group broken first, idle last, then by name.
 import { requireUser } from "@softure-ai/auth/next";
 import { FolderKanban } from "lucide-react";
-import { fillMessage, getMessages } from "../../../messages/index.ts";
-import config from "../../../softure.config.ts";
-import { PageLayout } from "../../../src/shell/page-layout.tsx";
-import { loadInbox } from "../../../src/inbox/load-inbox.ts";
-import { loadOverview } from "../../../src/overview/load-overview.ts";
-import { OverviewRow } from "../../../src/overview/overview-row.tsx";
-import { createTimeFormatter } from "../../../src/projects/format-time.ts";
-import { createGroupCollator, groupProjects } from "../../../src/projects/group-projects.ts";
-import { loadProjectGroups } from "../../../src/projects/load-project-groups.ts";
-import { ProjectGroupSections } from "../../../src/projects/project-group-sections.tsx";
-import { loadScanStatus } from "../../../src/scan/scan-status.ts";
-import { EmptyState } from "../../../src/shell/empty-page.tsx";
+import { fillMessage, getMessages } from "../../../../messages/index.ts";
+import config from "../../../../softure.config.ts";
+import { PageLayout } from "../../../../src/shell/page-layout.tsx";
+import { loadInbox } from "../../../../src/inbox/load-inbox.ts";
+import { loadOverview } from "../../../../src/overview/load-overview.ts";
+import { OverviewRow } from "../../../../src/overview/overview-row.tsx";
+import { createTimeFormatter } from "../../../../src/projects/format-time.ts";
+import { createGroupCollator, groupProjects } from "../../../../src/projects/group-projects.ts";
+import { loadProjectGroups } from "../../../../src/projects/load-project-groups.ts";
+import { ProjectGroupSections } from "../../../../src/projects/project-group-sections.tsx";
+import { loadScanStatus } from "../../../../src/scan/scan-status.ts";
+import { EmptyState } from "../../../../src/shell/empty-page.tsx";
 
 export default async function ProjectsPage() {
   await requireUser();

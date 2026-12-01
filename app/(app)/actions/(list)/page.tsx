@@ -5,26 +5,26 @@ import { requireUser } from "@softure-ai/auth/next";
 import { List, ListEntry, ListItem } from "@softure-ai/theme-notion";
 import { History, Play } from "lucide-react";
 import { randomUUID } from "node:crypto";
-import { fillMessage, getMessages } from "../../../messages/index.ts";
-import config from "../../../softure.config.ts";
-import { BroadcastKindBadge } from "../../../src/broadcast/broadcast-kind-badge.tsx";
-import { BroadcastOriginBadge } from "../../../src/broadcast/broadcast-origin-badge.tsx";
-import { ACTIONS_PAGE, getBroadcastPath } from "../../../src/broadcast/broadcast-path.ts";
-import { getBroadcastSummary } from "../../../src/broadcast/broadcast-summary.ts";
-import { DeleteBroadcastButton } from "../../../src/broadcast/delete-broadcast-button.tsx";
-import { loadBroadcasts } from "../../../src/broadcast/load-broadcasts.ts";
-import { createTimeFormatter } from "../../../src/projects/format-time.ts";
-import { createGroupCollator, groupProjects } from "../../../src/projects/group-projects.ts";
-import { loadProjectGroups } from "../../../src/projects/load-project-groups.ts";
-import { loadWatchedRepositories } from "../../../src/projects/load-repositories.ts";
-import { AppLink } from "../../../src/shell/app-link.tsx";
-import { PageLayout } from "../../../src/shell/page-layout.tsx";
-import { PageTabs, TabPanel } from "../../../src/shell/page-tabs.tsx";
-import { pickTab, tabHref } from "../../../src/shell/pick-tab.ts";
-import { SectionCard } from "../../../src/shell/section-card.tsx";
-import { WorkflowRunForm } from "../../../src/workflow-run/workflow-run-form.tsx";
-import { deleteBroadcastAction } from "../broadcast/actions.ts";
-import { listWorkflowsAction, runWorkflowAction } from "./actions.ts";
+import { fillMessage, getMessages } from "../../../../messages/index.ts";
+import config from "../../../../softure.config.ts";
+import { BroadcastKindBadge } from "../../../../src/broadcast/broadcast-kind-badge.tsx";
+import { BroadcastOriginBadge } from "../../../../src/broadcast/broadcast-origin-badge.tsx";
+import { ACTIONS_PAGE, getBroadcastPath } from "../../../../src/broadcast/broadcast-path.ts";
+import { getBroadcastSummary } from "../../../../src/broadcast/broadcast-summary.ts";
+import { DeleteBroadcastButton } from "../../../../src/broadcast/delete-broadcast-button.tsx";
+import { loadBroadcasts } from "../../../../src/broadcast/load-broadcasts.ts";
+import { createTimeFormatter } from "../../../../src/projects/format-time.ts";
+import { createGroupCollator, groupProjects } from "../../../../src/projects/group-projects.ts";
+import { loadProjectGroups } from "../../../../src/projects/load-project-groups.ts";
+import { loadWatchedRepositories } from "../../../../src/projects/load-repositories.ts";
+import { AppLink } from "../../../../src/shell/app-link.tsx";
+import { PageLayout } from "../../../../src/shell/page-layout.tsx";
+import { PageTabs, TabPanel } from "../../../../src/shell/page-tabs.tsx";
+import { pickTab, tabHref } from "../../../../src/shell/pick-tab.ts";
+import { SectionCard } from "../../../../src/shell/section-card.tsx";
+import { WorkflowRunForm } from "../../../../src/workflow-run/workflow-run-form.tsx";
+import { deleteBroadcastAction } from "../../broadcast/actions.ts";
+import { runWorkflowAction } from "../actions.ts";
 
 const TAB_KEYS = ["new", "runs"] as const;
 
@@ -66,7 +66,6 @@ export default async function ActionsPage({ searchParams }: {
                   { collator: createGroupCollator(config.locale) },
                 )}
                 action={runWorkflowAction}
-                listWorkflows={listWorkflowsAction}
               />
             )}
           </SectionCard>
