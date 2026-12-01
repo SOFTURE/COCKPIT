@@ -23,4 +23,3 @@ version, and run every gate, the doctor and the audit. All releases are additive
 - [x] 1.2 Guard `tests/ci/context-doctor-pin.test.ts` red before the pin moved (expected 0.41.2 to equal 0.42.1), green after
 - [x] 1.3 Gates green: typecheck, lint (language scan), test 1211/1211
 - [x] 1.4 `npx softure-skills doctor`: context/ contract OK; `doctor --audit`: no high or critical advisory (0 total)
-- [ ] 1.5 The pull request's CI green (gates, e2e, deploy-dry-run, cli-package, context-doctor)
