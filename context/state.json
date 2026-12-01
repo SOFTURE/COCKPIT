@@ -4,8 +4,66 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-01T20:18:46Z",
-  "active_roadmap": null,
+  "updated_at": "2026-12-01T21:11:53Z",
+  "active_roadmap": {
+    "slug": "grafana-health",
+    "title": "Roadmap grafana-health: every watched project shows its health from Grafana",
+    "status": "ready",
+    "version": "1",
+    "path": "context/foundation/roadmap.md",
+    "done": 0,
+    "total": 4,
+    "items": [
+      {
+        "id": "GH-1",
+        "change_id": "health-finds-grafana-folder-by-name",
+        "outcome": "every watched project whose alert rules live in Grafana shows its health, wherever its repository keeps the rules file or without one",
+        "status": "ready",
+        "stage": null,
+        "since": null,
+        "detail": null,
+        "prerequisites": [],
+        "mode": "autonomous"
+      },
+      {
+        "id": "GH-2",
+        "change_id": "health-folder-set-per-project",
+        "outcome": "an admin sets, changes or turns off the Grafana folder a project's health is read from, on the project's Settings",
+        "status": "ready",
+        "stage": null,
+        "since": null,
+        "detail": null,
+        "prerequisites": [
+          "GH-1"
+        ],
+        "mode": "autonomous"
+      },
+      {
+        "id": "GH-3",
+        "change_id": "health-in-mcp-answers",
+        "outcome": "the MCP overview and project answers carry each project's health as the panel shows it",
+        "status": "ready",
+        "stage": null,
+        "since": null,
+        "detail": null,
+        "prerequisites": [],
+        "mode": "autonomous"
+      },
+      {
+        "id": "GH-4",
+        "change_id": "project-errors-from-logs",
+        "outcome": "the project page and the MCP project answer show how many ERROR/FATAL log records the project wrote in the last 24 hours, with a link to them in Grafana",
+        "status": "ready",
+        "stage": null,
+        "since": null,
+        "detail": null,
+        "prerequisites": [
+          "GH-1"
+        ],
+        "mode": "autonomous"
+      }
+    ]
+  },
   "queued": [
     {
       "slug": "later",
@@ -18,8 +76,70 @@
       "items": []
     }
   ],
-  "open_changes": [],
+  "open_changes": [
+    {
+      "change_id": "health-finds-grafana-folder-by-name",
+      "title": "Health for every project whose rules live in Grafana",
+      "status": "new",
+      "roadmap_item": "GH-1",
+      "updated": "2026-12-01",
+      "stage": "ready"
+    },
+    {
+      "change_id": "health-folder-set-per-project",
+      "title": "The Grafana folder set by hand per project",
+      "status": "new",
+      "roadmap_item": "GH-2",
+      "updated": "2026-12-01",
+      "stage": "ready"
+    },
+    {
+      "change_id": "health-in-mcp-answers",
+      "title": "Health in the MCP answers",
+      "status": "new",
+      "roadmap_item": "GH-3",
+      "updated": "2026-12-01",
+      "stage": "ready"
+    },
+    {
+      "change_id": "project-errors-from-logs",
+      "title": "Errors from the project's logs",
+      "status": "new",
+      "roadmap_item": "GH-4",
+      "updated": "2026-12-01",
+      "stage": "ready"
+    }
+  ],
   "owner_queue": [
+    {
+      "id": "oq-35b197cd6b",
+      "kind": "decision",
+      "source": "context/foundation/roadmap.md#Owner decisions and checks",
+      "item": "GH-1",
+      "since": "2026-12-01",
+      "text": "**GH-1** Utwórz token Grafany dla COCKPIT i wpisz go jako sekret `GRAFANA_TOKEN`",
+      "title": "Utwórz token Grafany dla COCKPIT i wpisz go jako sekret `GRAFANA_TOKEN`",
+      "why": "bez tokenu skan nie pyta Grafany, więc żaden projekt nie pokazuje zdrowia ani błędów z logów (GH-1..GH-4 działają dopiero z nim); zmienia wcześniejsze „nie” na CMP-21 (#220)",
+      "steps": [
+        "W Grafana Cloud otwórz Administration → Users and access → Service accounts → Add service account: nazwa `cockpit-health`, rola Viewer (czyta reguły alertów i odpytuje źródła danych, nic nie zmienia).",
+        "W tym koncie wybierz Add service account token, bez daty wygaśnięcia albo z datą za rok, i skopiuj token (`glsa_…`).",
+        "W GitHubie, repozytorium COCKPIT → Settings → Environments → `production` → Environment secrets: dodaj `GRAFANA_TOKEN` z tym tokenem.",
+        "W tym samym środowisku, Environment variables: sprawdź, że jest `GRAFANA_URL` z adresem Twojej Grafany (bez ukośnika na końcu); jeśli nie ma, dodaj ją.",
+        "Po scaleniu GH-4 dodaj tam zmienną `GRAFANA_LOGS_DATASOURCE_UID` z UID źródła logów Loki Twojej Grafany (Connections → Data sources → źródło logów → UID w adresie).",
+        "Daj słowo na wdrożenie; po nim agent sprawdza pierwszy skan (zdrowie projektów, log workera)."
+      ],
+      "answers": {
+        "done": "po wdrożeniu agent sprawdza skan i zamyka wpis z dowodem",
+        "no": "zdrowie z Grafany zostaje wyłączone, kod czeka gotowy",
+        "later": "wpis zostaje w kolejce, a pozycje i tak wchodzą do master"
+      },
+      "refs": [
+        {
+          "label": "Health from observability",
+          "path": "README.md"
+        }
+      ]
+    },
     {
       "id": "oq-fa24ed88ed",
       "kind": "decision",
