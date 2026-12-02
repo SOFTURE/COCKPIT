@@ -27,8 +27,7 @@ function logsSection(page: Page) {
   return page.getByRole("region", { name: "Errors and warnings in the logs" });
 }
 
-test.beforeAll(async ({ browser }) => {
-  const page = await browser.newPage();
+test("the monitoring projects are watched and scanned", async ({ page }) => {
   await holdScanRefresh(page);
   await signIn(page, "/settings");
   for (const name of [BUSY, QUIET, BLANK]) {
@@ -36,7 +35,6 @@ test.beforeAll(async ({ browser }) => {
     await expect(page.getByRole("status").first()).toContainText(`${name} is now watched.`);
   }
   await scanUntilSettled(page, [BUSY, QUIET, BLANK]);
-  await page.close();
 });
 
 test.beforeEach(async ({ page }) => {
@@ -115,8 +113,10 @@ test("a folder that logged nothing shows the empty state, and a project without 
   await expect(logsSection(page).locator('[data-monitoring-state="no-folder"]')).toContainText("No Grafana folder found");
 });
 
-test("the route answers nothing without a session", async ({ request }) => {
-  const response = await request.get(`/api/projects/${BUSY}/monitoring/series?window=24h`);
-  expect(response.status()).toBe(401);
-  expect(await response.json()).toEqual({ error: "auth.unauthorized" });
+test("the route answers no counts without a session: the app sends the visitor to sign in", async ({ request }) => {
+  // The proxy turns a request without a session cookie away before the route (whose own 401 the unit tests cover).
+  const response = await request.get(`/api/projects/${BUSY}/monitoring/series?window=24h`, { maxRedirects: 0 });
+  expect(response.status()).toBeGreaterThanOrEqual(300);
+  expect(response.status()).toBeLessThan(400);
+  expect(response.headers().location).toMatch(/\/login/);
 });
