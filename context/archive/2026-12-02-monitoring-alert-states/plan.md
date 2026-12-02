@@ -38,12 +38,12 @@ Done when: the gates pass and every unit test requirement of MON-3 has a test.
 
 ## Progress
 ### Phase 1: Read, route, section
-- [x] 1.1 Read and answer schema with unit tests (`tests/monitoring/read-alert-states.test.ts`, 31 tests) — {SHA}
-- [x] 1.2 Split guard (`answerMonitoringFolderRoute` in `src/monitoring/monitoring-route.ts`), shared `find-watched-project-key.ts` for the three route files, route answer with unit tests (`tests/monitoring/alert-states-route.test.ts`) — {SHA}
-- [x] 1.3 Section (first on the tab), list (theme FoldRow), copy en/pl, render test (`tests/monitoring/alert-states-list.test.tsx`) — {SHA}
-- [x] 1.4 Gates green: typecheck, lint, test (202 files) — {SHA}
+- [x] 1.1 Read and answer schema with unit tests (`tests/monitoring/read-alert-states.test.ts`, 31 tests) — 1f2b5b5
+- [x] 1.2 Split guard (`answerMonitoringFolderRoute` in `src/monitoring/monitoring-route.ts`), shared `find-watched-project-key.ts` for the three route files, route answer with unit tests (`tests/monitoring/alert-states-route.test.ts`) — 1f2b5b5
+- [x] 1.3 Section (first on the tab), list (theme FoldRow), copy en/pl, render test (`tests/monitoring/alert-states-list.test.tsx`) — 1f2b5b5
+- [x] 1.4 Gates green: typecheck, lint, test (202 files) — 1f2b5b5
 ### Phase 2: e2e and evidence
-- [x] 2.1 Fake Grafana instance states and `/api/v1/rules/history` (`e2e/fake-forge.ts`, project monitor-alerts-app) and 3 new tests in `e2e/monitoring.spec.ts` (11 in the file) — {SHA}
+- [x] 2.1 Fake Grafana instance states and `/api/v1/rules/history` (`e2e/fake-forge.ts`, project monitor-alerts-app) and 3 new tests in `e2e/monitoring.spec.ts` (11 in the file) — 1f2b5b5
 - [x] 2.2 Build and `e2e/monitoring.spec.ts` green locally twice in a row (11/11, 51 s and 48 s); the full suite runs in the PR's e2e job
 - [x] 2.3 Evidence 1280/390 light/dark saved and inspected: `/mnt/project-files/cockpit/evidence/monitoring-alert-states/` (01-alerts, 02-alert-open, 8 files)
-- [ ] 2.4 Pull request CI green on every job
+- [x] 2.4 Pull request CI green on every job (gates, e2e, deploy-dry-run, cli-package, context-doctor), checked on the final head before the merge

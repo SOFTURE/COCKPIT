@@ -1,11 +1,12 @@
 ---
 change_id: monitoring-alert-states
 title: "Every alert rule with its state and history"
-status: impl_reviewed
+status: archived
 roadmap_item: MON-3
 branch: claude/project-thread-71qgq3
 created: 2026-12-02
 updated: 2026-12-02
+archived_at: 2026-12-02
 ---
 
 ## Intent
@@ -39,3 +40,6 @@ item)". The owner started the roadmap monitoring on 2026-12-02; the coordinator 
 ## Notes
 - `frame` skipped: a thin, well-specified section on a tab MON-1 built; research confirmed both Grafana endpoints on
   the owner's instance and found nothing that questions the item.
+
+## Done
+- **MON-3** `monitoring-alert-states`: the Monitoring tab lists every alert rule of the project's Grafana folder first, firing first, with its state, since when and its last 10 state changes (a rule opens to its history), a link to the folder's alert list, refreshed every minute; archived in `archive/2026-12-02-monitoring-alert-states/`

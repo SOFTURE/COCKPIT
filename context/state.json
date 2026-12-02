@@ -4,7 +4,7 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-02T15:02:11Z",
+  "updated_at": "2026-12-02T15:40:39Z",
   "active_roadmap": {
     "slug": "plan-board",
     "title": "Roadmap plan-board: the owner plans what every project builds next on one board",
@@ -85,7 +85,7 @@
       "status": "waiting",
       "path": "context/foundation/roadmaps/roadmap-monitoring.md",
       "start_condition": "the owner starts it in COCKPIT's own project chat",
-      "done": 2,
+      "done": 3,
       "total": 3,
       "items": [
         {
@@ -104,7 +104,7 @@
           "id": "MON-3",
           "change_id": "monitoring-alert-states",
           "outcome": "the Monitoring tab shows every alert rule of the project's folder with its state (firing, pending, normal), since when, and a short state history",
-          "status": "ready"
+          "status": "done_code"
         }
       ]
     }
@@ -158,7 +158,7 @@
       "source": "context/foundation/roadmaps/roadmap-monitoring.md#At a glance",
       "item": null,
       "since": "2026-12-02",
-      "text": "release: MON-1, MON-2 merged and waiting for a release"
+      "text": "release: MON-1, MON-2, MON-3 merged and waiting for a release"
     }
   ],
   "last_release": {

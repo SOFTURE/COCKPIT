@@ -27,7 +27,7 @@ updated: 2026-12-02
 | --- | --- | --- | --- | --- | --- |
 | **MON-1** | `monitoring-error-chart` | a project's Monitoring tab charts its ERROR and WARN log records per hour over 24 hours or 7 days, live from Grafana, refreshed every minute while open | — | autonomous | done_code (2026-12-02; waiting: release) |
 | **MON-2** | `monitoring-recent-log-lines` | the Monitoring tab lists the project's last ~50 ERROR and WARN log lines (time, service, message) with a link to Grafana Explore | MON-1 | autonomous | done_code (2026-12-02; waiting: release) |
-| **MON-3** | `monitoring-alert-states` | the Monitoring tab shows every alert rule of the project's folder with its state (firing, pending, normal), since when, and a short state history | MON-1 | autonomous | in_progress |
+| **MON-3** | `monitoring-alert-states` | the Monitoring tab shows every alert rule of the project's folder with its state (firing, pending, normal), since when, and a short state history | MON-1 | autonomous | done_code (2026-12-02; waiting: release) |
 
 ## Order
 
@@ -107,7 +107,7 @@ updated: 2026-12-02
 
 ### MON-3: Every alert rule with its state and history
 - **Change ID:** `monitoring-alert-states`
-- **Status:** in_progress
+- **Status:** done_code (2026-12-02; waiting: release)
 - **Outcome:** a section lists every alert rule of the project's Grafana folder (the one health reads) with its state
   (firing, pending, normal, plus no data and error), since when, and its last state changes (up to 10, from Grafana's
   state history API), firing first; refreshed with the tab.
@@ -121,10 +121,11 @@ updated: 2026-12-02
   (`/api/v1/rules/history?ruleUID=…`); research confirms it, and the section works without history when it is refused.
 - **Tests:** unit: rules to rows in order, since-when, history to entries, history refused (rows without history),
   no folder (the empty state that points to Settings), every failure code. e2e: the section on a fake Grafana.
-- **Input:** context/changes/monitoring-alert-states/change.md
+- **Input:** context/archive/2026-12-02-monitoring-alert-states/change.md
 
 ## Done
 - **MON-1** `monitoring-error-chart`: the Monitoring tab charts ERROR and WARN log records per hour (24 hours or 7 days), live from Grafana, refreshed every minute; archived in `archive/2026-12-02-monitoring-error-chart/`
 - **MON-2** `monitoring-recent-log-lines`: the Monitoring tab lists the newest 50 ERROR and WARN log lines of the chart's window (time, level, service, message that opens whole) with a link to Grafana Explore, refreshed every minute; archived in `archive/2026-12-02-monitoring-recent-log-lines/`
+- **MON-3** `monitoring-alert-states`: the Monitoring tab lists every alert rule of the project's Grafana folder first, firing first, with its state, since when and its last 10 state changes (a rule opens to its history), a link to the folder's alert list, refreshed every minute; archived in `archive/2026-12-02-monitoring-alert-states/`
 
 ## Owner decisions and checks
