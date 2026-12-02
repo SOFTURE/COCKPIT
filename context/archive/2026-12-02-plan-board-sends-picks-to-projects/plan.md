@@ -6,8 +6,8 @@ A server function `sendPicks` (`src/plan/send-picks.ts`) sends the given picks o
 already open) it records the issue in the project's stored read (`addStoredIssue`, `modules/projects/reads.ts`) and
 deletes the pick; a failed pick stays. A server action `sendPlanPicksAction` (`app/(app)/plan/actions.ts`) checks the
 member, validates the picks, runs `sendPicks` and answers one result per pick with the words to show. In the UI,
-`SendPicksControl` (`src/plan/send-picks-dialog.tsx`) is a full-width button at the top of Next ("Send to work"
-in the Polish copy the owner's words), off when Next is empty; it opens an `AlertDialog` listing the shown picks grouped by project,
+`SendPicksControl` (`src/plan/send-picks-dialog.tsx`) is a full-width button at the top of Next ("Send to work";
+the Polish copy uses the owner's words), off when Next is empty; it opens an `AlertDialog` listing the shown picks grouped by project,
 sends on confirm, then shows each item's result (link to the issue, or the reason with a Retry for that item).
 
 ## Decisions (auto)
@@ -51,15 +51,15 @@ sends on confirm, then shows each item's result (link to the issue, or the reaso
 ### Phase 1: Core
 
 #### Automated
-- [ ] 1.1 Unit tests for `sendPicks` and `addStoredIssue` green
+- [x] 1.1 Unit tests for `sendPicks` and `addStoredIssue` green (`tests/plan/send-picks.test.ts` 7, `tests/projects/stored-issue.test.ts` 3) — 0a7b419
 
 ### Phase 2: Action and UI
 
 #### Automated
-- [ ] 2.1 Gates green: typecheck, lint, test
+- [x] 2.1 Gates green: typecheck, lint, test (205 files, 1592/1592 after 156e2ac) — 9cd2488, 156e2ac
 
 ### Phase 3: e2e and evidence
 
 #### Automated
-- [ ] 3.1 `plan-send.spec.ts` green 3 runs in a row; full e2e suite green
-- [ ] 3.2 Screenshots at 1280 and 390 px, light and dark, looked at and stored
+- [x] 3.1 `plan-send.spec.ts` green 3 runs in a row (3/3 each) and once more after d752cac; full e2e suite 193/193 (`npm run build && npx playwright test`) — d752cac
+- [x] 3.2 Screenshots at 1280 and 390 px, light and dark, looked at: project files `cockpit/evidence/plan-board-sends-picks-to-projects/01..03-*.webp` — d752cac
