@@ -91,6 +91,38 @@ export async function recordRead(db: Queryable, input: RecordReadInput): Promise
   }
 }
 
+/** An open cockpit issue COCKPIT itself just created or found, in the shape the scan stores. */
+export interface StoredIssueInput {
+  readonly number: number;
+  readonly title: string;
+  readonly body: string;
+  readonly url: string;
+  readonly createdAt: string;
+}
+
+/**
+ * Adds an open issue to a project's last good list of cockpit issues, so the screens built from stored reads show it
+ * before the next scan (which replaces the list with the forge's, holding the same issue). True when it was added;
+ * false when that number is already stored or the project has no read.
+ */
+export async function addStoredIssue(db: Queryable, key: string, issue: StoredIssueInput): Promise<Result<boolean>> {
+  const issueJson = JSON.stringify([{ ...issue, state: "open", closedAt: null }]);
+  try {
+    const result = await db.execute(sql`
+      update projects.reads
+      set issues = case when jsonb_typeof(issues) = 'array' then issues else '[]'::jsonb end || ${issueJson}::jsonb
+      where repository_key = ${key}
+        and not exists (
+          select 1 from jsonb_array_elements(case when jsonb_typeof(issues) = 'array' then issues else '[]'::jsonb end) as stored
+          where stored ->> 'number' = ${String(issue.number)}
+        )
+      returning repository_key`);
+    return ok(result.rows.length > 0);
+  } catch (error) {
+    return fail("adding a stored issue", error);
+  }
+}
+
 export async function findReads(db: Queryable): Promise<Result<ProjectRead[]>> {
   try {
     const rows = await db.select().from(reads);

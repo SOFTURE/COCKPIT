@@ -27,7 +27,7 @@ updated: 2026-12-02
 | --- | --- | --- | --- | --- | --- |
 | **PL-1** | `plan-board-shows-roadmap-items` | a Board tab ("Tablica") shows every open roadmap item of every watched project on one board, in columns by where the item stands, grouped under its roadmap | — | autonomous | done_code (2026-12-02; waiting: release) |
 | **PL-2** | `plan-board-owner-picks-next` | the owner moves items from Backlog to "Next" and orders them there; the pick is kept in COCKPIT and shared by the team | PL-1 | autonomous | done_code (2026-12-02; waiting: release) |
-| **PL-3** | `plan-board-sends-picks-to-projects` | one "Send to work" button turns every item in "Next" into its project's cockpit issue and wakes the project | PL-2 | autonomous | ready |
+| **PL-3** | `plan-board-sends-picks-to-projects` | one "Send to work" button turns every item in "Next" into its project's cockpit issue and wakes the project | PL-2 | autonomous | done_code (2026-12-02; waiting: release) |
 | **PL-4** | `plan-board-in-mcp` | an assistant reads the same board over MCP, column by column | PL-1 | autonomous | done_code (2026-12-02; waiting: release) |
 | **PL-5** | `plan-board-drag-between-columns` | the owner drags an item between Backlog and "Next" instead of using its menu | PL-2 | autonomous | blocked (SOFTURE/AI#1607: theme-notion has no part that moves a card between lists) |
 
@@ -198,7 +198,7 @@ limits per column.
 
 ### PL-3: One button sends the picks to their projects
 - **Change ID:** `plan-board-sends-picks-to-projects`
-- **Status:** ready
+- **Status:** done_code (2026-12-02; waiting: release)
 - **Outcome:** Next has a "Send to work" button; it opens a confirm dialog (the shared `ConfirmIssueForm` /
   `DetailsDialog` pattern) listing the picked items by project and saying that each becomes one cockpit issue in its
   project and wakes the project's routines. On confirm, each item goes through `promoteAndWake` with its item ID, one
@@ -217,7 +217,7 @@ limits per column.
   fake forge: send two picks, see two issues created with the promotion marker and the routines fired (the fake
   records them), the cards in Sent with their issue links; press send again on a re-picked item and see no second
   issue; a failing project shows Retry.
-- **Input:** context/changes/plan-board-sends-picks-to-projects/change.md
+- **Input:** context/archive/2026-12-02-plan-board-sends-picks-to-projects/change.md
 
 ### PL-4: An assistant reads the board
 - **Change ID:** `plan-board-in-mcp`

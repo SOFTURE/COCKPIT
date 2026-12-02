@@ -1,11 +1,12 @@
 ---
 change_id: plan-board-sends-picks-to-projects
 title: "One button sends the picks to their projects"
-status: new
+status: archived
 roadmap_item: PL-3
-branch: null
+branch: claude/project-thread-9g9swk
 created: 2026-12-02
 updated: 2026-12-02
+archived_at: 2026-12-02
 ---
 
 ## Intent
@@ -33,7 +34,7 @@ Next has a "Send to work" button; it opens a confirm dialog (the shared `Confirm
 >   fake forge: send two picks, see two issues created with the promotion marker and the routines fired (the fake
 >   records them), the cards in Sent with their issue links; press send again on a re-picked item and see no second
 >   issue; a failing project shows Retry.
-> - **Input:** context/changes/plan-board-sends-picks-to-projects/change.md
+> - **Input:** context/archive/2026-12-02-plan-board-sends-picks-to-projects/change.md
 
 Findings gathered while shaping the roadmap plan-board:
 - Owner input: F-2 ("a button like 'send to work' makes COCKPIT create and ping those items in their projects").
@@ -47,3 +48,15 @@ Findings gathered while shaping the roadmap plan-board:
 - The board spec and the test rule in `context/foundation/roadmap.md` `## Order` bind this change.
 - COCKPIT writes nothing to a watched repository except cockpit issues (and the owner-picked workflow dispatch).
 - Every CI job green before the merge; no release, tag, publish or deploy (the coordinator runs one batch release).
+
+## Notes
+- `frame` skipped: the owner's request (F-2) and the board spec settle what is built; research found the existing
+  promote path covers the write.
+- Theme gap filed: SOFTURE/AI#1628 (AlertDialogContent has no scrolling body).
+- Archived 2026-12-02: "Send to work" at the top of Next sends the shown picks one after another through
+  `promoteAndWake`; each result shows in the dialog (issue link, already sent, or the reason with Retry); a sent item's
+  issue is recorded in the stored read so it shows in Sent at once.
+
+## Done
+- PL-3 done_code (waiting: release): "Send to work" on the Board; evidence
+  `cockpit/evidence/plan-board-sends-picks-to-projects/`.

@@ -44,6 +44,7 @@ import {
   GROUPED_PICKER_REPOSITORIES,
   GROUPED_SIDEBAR_REPOSITORIES,
   PICK_REPOSITORIES,
+  SEND_REPOSITORIES,
   PLAN_REPOSITORIES,
   SLOW_LIST_DELAY_MS,
   SLOW_LIST_PATH,
@@ -1268,6 +1269,15 @@ const PICK_FAKE_REPOSITORIES: readonly FakeRepository[] = [
   pickRepository(CRATE_WEB, "shop-v2", "Shop v2", [["SH-1", "the shop lists crates"], ["SH-2", "the shop takes orders"]]),
 ];
 
+const [SHIP_APP, SHIP_WEB, SHIP_BARE] = SEND_REPOSITORIES;
+
+/** The Board's send e2e (PL-3): ship-bare has no cockpit label, so its pick fails with a Retry. */
+const SEND_FAKE_REPOSITORIES: readonly FakeRepository[] = [
+  pickRepository(SHIP_APP, "hull-v2", "Hull v2", [["HL-1", "the hull is welded"], ["HL-2", "the hull is painted"]]),
+  pickRepository(SHIP_WEB, "deck-v2", "Deck v2", [["DK-1", "the deck lists cabins"]]),
+  { ...pickRepository(SHIP_BARE, "mast-v2", "Mast v2", [["MS-1", "the mast is raised"]]), issueLabels: [] },
+];
+
 const HISTORY_REPOSITORIES: readonly FakeRepository[] = [
   {
     fullName: "example-org/history-full-app",
@@ -1549,6 +1559,7 @@ const FAKE_REPOSITORIES: readonly FakeRepository[] = [
   ...GROUPED_OTHER_FAKE_REPOSITORIES,
   ...PLAN_FAKE_REPOSITORIES,
   ...PICK_FAKE_REPOSITORIES,
+  ...SEND_FAKE_REPOSITORIES,
   ROW_FACTS_REPOSITORY,
   ANSWERED_TAB_REPOSITORY,
 ];
