@@ -325,9 +325,9 @@ Once published, the same command installs without a checkout: `npx @softure-ai/c
 `npm run cli:pack` writes that package into `dist/cli-package/`, and `scripts/cli-publish-dry-run.sh` (CI job
 `cli-package`) runs `npm publish --dry-run`, installs the packed tarball into a scratch prefix and runs it.
 
-Publishing is manual and the owner's: with the secret `NPM_TOKEN` (a granular npm token with read and write access to
-the `@softure-ai` scope) in the `npm` environment, "Run workflow" on `publish-cli` publishes the version in
-`package.json` with provenance; a version already on npm stops the run.
+Publishing is manual and the owner's: "Run workflow" on `publish-cli` publishes the version in `package.json` with
+provenance through npm trusted publishing (the package trusts this repository's `publish-cli.yml` in the `npm`
+environment) and reads no npm token; a version already on npm stops the run.
 
 ## Gates
 

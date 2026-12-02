@@ -1,6 +1,6 @@
 {
   "name": "@softure-ai/cockpit",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
   "description": "Cockpit for SOFTURE projects: where every project stands and what waits for your decision",
   "license": "MIT",

@@ -3,8 +3,11 @@
 # the same dry run as CI, and publishes the version in package.json with provenance. A version that is already on
 # npm stops the run before anything is published.
 #
-# Needs, in the `npm` environment (Settings, Environments; add the owner as a required reviewer to gate it again):
-# the secret NPM_TOKEN, a granular npm access token with read and write access to the @softure-ai scope.
+# Publishes through npm trusted publishing: npm trusts this repository, this workflow file and the `npm` environment
+# (the package's settings on npmjs.com, "Trusted publisher"), and the job exchanges its GitHub OIDC token for a
+# one-time publish credential, so no npm token is stored or read. Trusted publishing needs npm 11.5.1 or later, so
+# the job raises npm first (Node 22 ships npm 10). Renaming this file or the environment breaks the trust on npm.
+# Add the owner as a required reviewer of the `npm` environment (Settings, Environments) to gate a run again.
 
 name: publish-cli
 
@@ -31,6 +34,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
           registry-url: https://registry.npmjs.org
+      - run: npm install --global npm@^11.5.1
       - run: npm ci
       - run: scripts/cli-publish-dry-run.sh
       - name: Refuse a version that is already published
@@ -43,5 +47,3 @@ jobs:
       - name: Publish
         working-directory: dist/cli-package
         run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
