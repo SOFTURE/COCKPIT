@@ -4,8 +4,81 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-02T10:34:18Z",
-  "active_roadmap": null,
+  "updated_at": "2026-12-02T12:20:44Z",
+  "active_roadmap": {
+    "slug": "plan-board",
+    "title": "Roadmap plan-board: the owner plans what every project builds next on one board",
+    "status": "ready",
+    "version": "1",
+    "path": "context/foundation/roadmap.md",
+    "done": 0,
+    "total": 5,
+    "items": [
+      {
+        "id": "PL-1",
+        "change_id": "plan-board-shows-roadmap-items",
+        "outcome": "a Plan tab shows every open roadmap item of every watched project on one board, in columns by where the item stands, grouped under its roadmap",
+        "status": "ready",
+        "stage": null,
+        "since": null,
+        "detail": null,
+        "prerequisites": [],
+        "mode": "autonomous"
+      },
+      {
+        "id": "PL-2",
+        "change_id": "plan-board-owner-picks-next",
+        "outcome": "the owner moves items from Backlog to \"Next\" and orders them there; the pick is kept in COCKPIT and shared by the team",
+        "status": "ready",
+        "stage": null,
+        "since": null,
+        "detail": null,
+        "prerequisites": [
+          "PL-1"
+        ],
+        "mode": "autonomous"
+      },
+      {
+        "id": "PL-3",
+        "change_id": "plan-board-sends-picks-to-projects",
+        "outcome": "one \"Send to work\" button turns every item in \"Next\" into its project's cockpit issue and wakes the project",
+        "status": "ready",
+        "stage": null,
+        "since": null,
+        "detail": null,
+        "prerequisites": [
+          "PL-2"
+        ],
+        "mode": "autonomous"
+      },
+      {
+        "id": "PL-4",
+        "change_id": "plan-board-in-mcp",
+        "outcome": "an assistant reads the same board over MCP, column by column",
+        "status": "ready",
+        "stage": null,
+        "since": null,
+        "detail": null,
+        "prerequisites": [
+          "PL-1"
+        ],
+        "mode": "autonomous"
+      },
+      {
+        "id": "PL-5",
+        "change_id": "plan-board-drag-between-columns",
+        "outcome": "the owner drags an item between Backlog and \"Next\" instead of using its menu",
+        "status": "blocked",
+        "stage": null,
+        "since": null,
+        "detail": "SOFTURE/AI#1607: theme-notion has no part that moves a card between lists",
+        "prerequisites": [
+          "PL-2"
+        ],
+        "mode": "autonomous"
+      }
+    ]
+  },
   "queued": [
     {
       "slug": "later",
@@ -18,7 +91,48 @@
       "items": []
     }
   ],
-  "open_changes": [],
+  "open_changes": [
+    {
+      "change_id": "plan-board-drag-between-columns",
+      "title": "Drag a card between Backlog and Next",
+      "status": "new",
+      "roadmap_item": "PL-5",
+      "updated": "2026-12-02",
+      "stage": "blocked"
+    },
+    {
+      "change_id": "plan-board-in-mcp",
+      "title": "An assistant reads the board",
+      "status": "new",
+      "roadmap_item": "PL-4",
+      "updated": "2026-12-02",
+      "stage": "ready"
+    },
+    {
+      "change_id": "plan-board-owner-picks-next",
+      "title": "The owner picks what comes next",
+      "status": "new",
+      "roadmap_item": "PL-2",
+      "updated": "2026-12-02",
+      "stage": "ready"
+    },
+    {
+      "change_id": "plan-board-sends-picks-to-projects",
+      "title": "One button sends the picks to their projects",
+      "status": "new",
+      "roadmap_item": "PL-3",
+      "updated": "2026-12-02",
+      "stage": "ready"
+    },
+    {
+      "change_id": "plan-board-shows-roadmap-items",
+      "title": "The board shows every open roadmap item",
+      "status": "new",
+      "roadmap_item": "PL-1",
+      "updated": "2026-12-02",
+      "stage": "ready"
+    }
+  ],
   "owner_queue": [],
   "last_release": {
     "version": "v2026.12.02",
