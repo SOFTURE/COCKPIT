@@ -1,9 +1,9 @@
 ---
 change_id: plan-board-in-mcp
 title: "An assistant reads the board"
-status: new
+status: planned
 roadmap_item: PL-4
-branch: null
+branch: claude/project-thread-mkc5im
 created: 2026-12-02
 updated: 2026-12-02
 ---
@@ -36,3 +36,6 @@ Findings gathered while shaping the roadmap plan-board:
 - The board spec and the test rule in `context/foundation/roadmap.md` `## Order` bind this change.
 - COCKPIT writes nothing to a watched repository except cockpit issues (and the owner-picked workflow dispatch).
 - Every CI job green before the merge; no release, tag, publish or deploy (the coordinator runs one batch release).
+
+## Notes
+- `softure-frame` skipped: the item is a read of an existing, owner-approved board; the outcome is fixed by the roadmap.
