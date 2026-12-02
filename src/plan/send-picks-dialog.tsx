@@ -114,7 +114,8 @@ export function SendPicksControl({ entries, copy, send }: SendPicksControlProps)
     setPhase("sending");
     setError(null);
     startTransition(async () => {
-      const state = await send(picked.map((entry) => toPick(entry.group, entry.card)));
+      // A lost answer (the network, a server error) reads as nothing sent; the picks stay and can be sent again.
+      const state = await send(picked.map((entry) => toPick(entry.group, entry.card))).catch((): SendPicksState => ({ status: "failed", message: sendCopy.failed }));
       if (state.status === "failed") {
         setError(state.message);
         setPhase("confirm");
@@ -129,7 +130,7 @@ export function SendPicksControl({ entries, copy, send }: SendPicksControlProps)
     const key = getEntryKey(entry);
     setRetrying((current) => new Set([...current, key]));
     startTransition(async () => {
-      const state = await send([toPick(entry.group, entry.card)]);
+      const state = await send([toPick(entry.group, entry.card)]).catch((): SendPicksState => ({ status: "failed", message: sendCopy.failed }));
       const row: PickSendRow = state.status === "failed" ? { key, status: "failed", message: state.message } : (state.results[0] ?? { key, status: "failed", message: sendCopy.failed });
       setRows((current) => new Map([...current, [key, row]]));
       setRetrying((current) => new Set([...current].filter((candidate) => candidate !== key)));
@@ -156,6 +157,7 @@ export function SendPicksControl({ entries, copy, send }: SendPicksControlProps)
             <AlertDialogTitle>{sendCopy.question}</AlertDialogTitle>
             <AlertDialogDescription>{sendCopy.hint}</AlertDialogDescription>
           </AlertDialogHeader>
+          {/* A long list scrolls inside: the theme's alert dialog has no scrolling body yet (SOFTURE/AI#1628). */}
           <div className="grid max-h-80 min-w-0 gap-4 overflow-y-auto" role="group" aria-label={sendCopy.listLabel}>
             {groupByProject(picked).map((project) => (
               <section key={project.projectName} className="grid min-w-0 gap-2" data-send-project={project.projectName}>

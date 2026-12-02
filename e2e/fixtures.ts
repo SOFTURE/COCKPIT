@@ -131,3 +131,9 @@ export const PLAN_REPOSITORIES = ["plank-works/plank-app", "plank-works/plank-we
  * watches them.
  */
 export const PICK_REPOSITORIES = ["crate-works/crate-app", "crate-works/crate-web"] as const;
+
+/**
+ * The Board's send e2e (PL-3): a third fictional owner, in a group of its own: two projects with the cockpit label
+ * whose picks become issues, and one without it whose pick fails. Only e2e/plan-send.spec.ts watches them.
+ */
+export const SEND_REPOSITORIES = ["ship-works/ship-app", "ship-works/ship-web", "ship-works/ship-bare"] as const;
