@@ -1,11 +1,12 @@
 ---
 change_id: monitoring-recent-log-lines
 title: "The last error and warning log lines"
-status: impl_reviewed
+status: archived
 roadmap_item: MON-2
 branch: claude/project-thread-mv4rmu
 created: 2026-12-02
 updated: 2026-12-02
+archived_at: 2026-12-02
 ---
 
 ## Intent
@@ -37,3 +38,6 @@ item)". The owner started the roadmap monitoring on 2026-12-02; the coordinator 
 ## Notes
 - `frame` skipped: the item is a thin, well-specified section on a tab MON-1 already built; research found nothing that
   questions it.
+
+## Done
+- **MON-2** `monitoring-recent-log-lines`: the Monitoring tab lists the newest 50 ERROR and WARN log lines of the chart's window (time, level, service, message that opens whole) with a link to Grafana Explore, refreshed every minute; archived in `archive/2026-12-02-monitoring-recent-log-lines/`

@@ -35,12 +35,12 @@ Done when: the gates pass and every unit test requirement of MON-2 has a test.
 
 ## Progress
 ### Phase 1: Read, route, section
-- [x] 1.1 Read and answer schema with unit tests (`tests/monitoring/read-log-lines.test.ts`, 28 tests) — this branch
-- [x] 1.2 Shared guard `src/monitoring/monitoring-route.ts` (MON-1's route now uses it), route answer with unit tests (`tests/monitoring/log-lines-route.test.ts`) — this branch
-- [x] 1.3 Section, list (theme FoldRow), tab, shared `src/shell/external-text-link.tsx`, copy en/pl, render test (`tests/monitoring/log-lines-list.test.tsx`) — this branch
-- [x] 1.4 Gates green: typecheck, lint, test (199 files) — this branch
+- [x] 1.1 Read and answer schema with unit tests (`tests/monitoring/read-log-lines.test.ts`, 28 tests) — 804ebee
+- [x] 1.2 Shared guard `src/monitoring/monitoring-route.ts` (MON-1's route now uses it), route answer with unit tests (`tests/monitoring/log-lines-route.test.ts`) — 804ebee
+- [x] 1.3 Section, list (theme FoldRow), tab, shared `src/shell/external-text-link.tsx`, copy en/pl, render test (`tests/monitoring/log-lines-list.test.tsx`) — 804ebee
+- [x] 1.4 Gates green: typecheck, lint, test (199 files) — 804ebee
 ### Phase 2: e2e and evidence
-- [x] 2.1 Fake Grafana log lines (`e2e/fake-forge.ts`) and 4 new tests in `e2e/monitoring.spec.ts` (8 in the file) — this branch
+- [x] 2.1 Fake Grafana log lines (`e2e/fake-forge.ts`) and 4 new tests in `e2e/monitoring.spec.ts` (8 in the file) — 804ebee
 - [x] 2.2 Build and `e2e/monitoring.spec.ts` green locally twice in a row (8/8, 42 s); the full suite runs in the PR's e2e job
 - [x] 2.3 Evidence 1280/390 light/dark saved and inspected: `/mnt/project-files/cockpit/evidence/monitoring-recent-log-lines/` (04-lines-24h, 05-line-open, 06-lines-empty, 12 files)
-- [ ] 2.4 Pull request CI green on every job
+- [x] 2.4 Pull request CI green on every job (gates, e2e, deploy-dry-run, cli-package, context-doctor), checked on the final head before the merge
