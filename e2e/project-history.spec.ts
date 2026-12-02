@@ -4,6 +4,7 @@ import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
 import { expectStateInRightColumn } from "./expect-row-state.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
+import { captureEvidence } from "./capture-evidence.ts";
 import { expectListEntryRows } from "./expect-list-entry-rows.ts";
 import { expectNoSidewaysScroll } from "./expect-layout.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
@@ -89,7 +90,12 @@ test("a project's history shows CI, quality review, merges, releases and the doc
   // The doctor's findings with their codes and files, and how many more the run lists.
   await page.goto(`${FULL}?tab=doctor`);
   const doctor = page.getByRole("region", { name: "Doctor findings" });
-  await expect(doctor).toContainText("The doctor failed on the head of the main branch.");
+  // The doctor's run is one row like a CI run: the result badge on the right, and the row itself opens the run.
+  const run = page.getByRole("list", { name: "The doctor's run" }).getByRole("listitem");
+  await expect(run).toHaveCount(1);
+  await expect(run).toContainText("Latest commit on the main branch");
+  await expect(run.locator("[data-slot=result-badge][data-tone=danger]")).toHaveText("Failed");
+  await expect(run.getByRole("link")).toHaveAttribute("href", "https://forge.example.test/checks/111");
   const findings = page.getByRole("list", { name: "Doctor findings, with their codes and files" }).getByRole("listitem");
   await expect(findings).toHaveCount(2);
   await expect(findings.nth(0)).toContainText("roadmap-left");
@@ -99,7 +105,8 @@ test("a project's history shows CI, quality review, merges, releases and the doc
   await expect(findings.nth(1)).toContainText("archive-unstamped");
   await expect(findings.nth(1)).toContainText("context/archive/2026-11-02-history-search/change.md");
   await expect(doctor).toContainText("2 more findings are listed only in the run.");
-  await expect(doctor.getByRole("link", { name: "Open the run" })).toHaveAttribute("href", "https://forge.example.test/checks/111");
+  await expect(doctor.getByRole("link", { name: "Open the run" })).toHaveCount(0);
+  await captureEvidence(page, { name: "01-doctor-tab", target: () => doctor });
 
   // An unknown tab opens CI.
   await page.goto(`${FULL}?tab=deploys`);
