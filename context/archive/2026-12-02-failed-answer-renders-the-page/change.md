@@ -1,11 +1,12 @@
 ---
 change_id: failed-answer-renders-the-page
 title: "A failed answer renders the page again, so a refresh during the send cannot leave the entry on Sending"
-status: impl_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-mv4rmu
 created: 2026-12-02
 updated: 2026-12-02
+archived_at: 2026-12-02
 ---
 
 ## Intent
@@ -32,3 +33,6 @@ failure it held, is gone, and since a failed answer did not revalidate, nothing 
 - Research skipped: the failing run's snapshot and log, the router's action queue in `next` and the local reproduction
   above are the investigation.
 - Frame skipped: a bug with a measured cause.
+
+## Done
+- Fix and reproduction in 2929e34; gates green (unit 1531/1531); full e2e with 4 workers 186/186.

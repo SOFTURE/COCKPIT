@@ -27,7 +27,7 @@
 ### Phase 1: Fix and reproduce
 
 #### Automated
-- [ ] 1.1 The new e2e fails without the fix
-- [ ] 1.2 Gates green: typecheck, lint, unit tests
-- [ ] 1.3 Answer spec green with the fix
-- [ ] 1.4 Full e2e green with 4 workers
+- [x] 1.1 The new e2e fails without the fix (status not found, dialog on Sending) — 2929e34
+- [x] 1.2 Gates green: typecheck, lint, unit tests 1531/1531 — 2929e34
+- [x] 1.3 Answer spec green with the fix (6/6) — 2929e34
+- [x] 1.4 Full e2e green with 4 workers (186 passed, 1 skipped) — 2929e34
