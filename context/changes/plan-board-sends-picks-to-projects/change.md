@@ -1,9 +1,9 @@
 ---
 change_id: plan-board-sends-picks-to-projects
 title: "One button sends the picks to their projects"
-status: new
+status: planned
 roadmap_item: PL-3
-branch: null
+branch: claude/project-thread-9g9swk
 created: 2026-12-02
 updated: 2026-12-02
 ---
@@ -47,3 +47,7 @@ Findings gathered while shaping the roadmap plan-board:
 - The board spec and the test rule in `context/foundation/roadmap.md` `## Order` bind this change.
 - COCKPIT writes nothing to a watched repository except cockpit issues (and the owner-picked workflow dispatch).
 - Every CI job green before the merge; no release, tag, publish or deploy (the coordinator runs one batch release).
+
+## Notes
+- `frame` skipped: the owner's request (F-2) and the board spec settle what is built; research found the existing
+  promote path covers the write.
