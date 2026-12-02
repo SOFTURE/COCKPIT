@@ -32,6 +32,7 @@ import {
   GROUPED_OTHER_REPOSITORIES,
   GROUPED_PICKER_REPOSITORIES,
   GROUPED_SIDEBAR_REPOSITORIES,
+  PICK_REPOSITORIES,
   PLAN_REPOSITORIES,
   SLOW_LIST_DELAY_MS,
   SLOW_LIST_PATH,
@@ -1094,6 +1095,40 @@ const PLAN_FAKE_REPOSITORIES: readonly FakeRepository[] = [
   { fullName: PLANK_LOST, hasState: false, refused: {} },
 ];
 
+/** The Board's picks e2e (PL-2): two projects, each with a queued roadmap whose open items sit in Backlog. */
+function pickRepository(fullName: string, slug: string, title: string, items: readonly [string, string][]): FakeRepository {
+  return {
+    fullName,
+    hasState: true,
+    refused: {},
+    state: createStateFixture({
+      project: fullName.split("/")[1] ?? fullName,
+      owner_queue: [],
+      open_changes: [],
+      active_roadmap: null,
+      queued: [
+        {
+          slug,
+          title,
+          status: "queued",
+          path: `context/foundation/roadmaps/${slug}.md`,
+          start_condition: null,
+          done: 0,
+          total: items.length,
+          items: items.map(([id, outcome]) => ({ id, change_id: null, outcome, status: "ready" })),
+        },
+      ],
+    }),
+  };
+}
+
+const [CRATE_APP, CRATE_WEB] = PICK_REPOSITORIES;
+
+const PICK_FAKE_REPOSITORIES: readonly FakeRepository[] = [
+  pickRepository(CRATE_APP, "crate-v2", "Crate v2", [["CR-1", "crates are stacked"], ["CR-2", "crates are labelled"]]),
+  pickRepository(CRATE_WEB, "shop-v2", "Shop v2", [["SH-1", "the shop lists crates"], ["SH-2", "the shop takes orders"]]),
+];
+
 const HISTORY_REPOSITORIES: readonly FakeRepository[] = [
   {
     fullName: "example-org/history-full-app",
@@ -1373,6 +1408,7 @@ const FAKE_REPOSITORIES: readonly FakeRepository[] = [
   ...PACKAGES_REPOSITORIES,
   ...GROUPED_OTHER_FAKE_REPOSITORIES,
   ...PLAN_FAKE_REPOSITORIES,
+  ...PICK_FAKE_REPOSITORIES,
   ROW_FACTS_REPOSITORY,
   ANSWERED_TAB_REPOSITORY,
 ];

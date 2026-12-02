@@ -2,8 +2,8 @@
 
 // One card of the board (PL-1): a roadmap item as a button (its ID, chips only when set, two lines of the outcome) that
 // opens the shared details dialog with the full outcome, status, stage, what blocks it, its prerequisites, the open
-// promotion issue and a link to the item on its roadmap page. In Backlog and Next (PL-2) the card carries a drag handle
-// (Next) and a "Move to…" menu beside it; in Next it names its project and roadmap above the ID. The caller renders
+// promotion issue and a link to the item on its roadmap page. In Backlog (PL-2) a "Move to…" menu sits beside the card;
+// in Next a line above it holds the drag handle, the card's project and roadmap, and the menu. The caller renders
 // the list item around it (a plain `li`, or the theme's `SortableItem` in Next).
 import { Badge, DetailTable } from "@softure-ai/theme-notion";
 import { TriangleAlert } from "lucide-react";
@@ -16,6 +16,7 @@ import { DetailsDialog } from "../shell/details-dialog.tsx";
 import { InlineMarkdown } from "../shell/inline-markdown.tsx";
 import { ItemIdBadge } from "../shell/item-id-columns.tsx";
 import type { PlanCard as PlanCardData, PlanRoadmapGroup } from "./build-plan-board.ts";
+import { getRepositoryName } from "./repository-name.ts";
 
 export interface PlanCardCopy {
   readonly plan: AppMessages["plan"];
@@ -71,28 +72,37 @@ export function PlanCard({ card, group, copy, handle, menu, isGroupShown = false
   const [isOpen, setIsOpen] = useState(false);
   const { plan } = copy;
   const groupLabel = fillMessage(plan.groupLabel, { project: group.projectName, title: group.title });
+  const shortGroupLabel = fillMessage(plan.groupLabel, { project: getRepositoryName(group.projectName), title: group.title });
+  // In Next the handle, the card's project and roadmap and the menu share a line above the card, so the card keeps the
+  // narrow column's whole width; elsewhere the menu sits beside the card.
+  const isHeaderShown = isGroupShown || handle !== undefined;
   return (
-    <div className="flex min-w-0 items-start gap-1">
-      {handle}
-      <button type="button" className={`${CARD_CLASS} flex-1`} onClick={() => setIsOpen(true)} aria-label={fillMessage(plan.openCard, { id: card.id })} aria-haspopup="dialog">
-        {isGroupShown ? (
-          <span className="min-w-0 break-words text-small text-muted-foreground" data-card-group="">
-            {groupLabel}
+    <>
+      {isHeaderShown ? (
+        <div className="flex min-w-0 items-center gap-1 pb-1" data-card-header="">
+          {handle}
+          <span className="line-clamp-2 min-w-0 flex-1 break-words text-small text-muted-foreground" title={groupLabel} data-card-group="">
+            {isGroupShown ? shortGroupLabel : null}
           </span>
-        ) : null}
-        <span className="flex min-w-0 flex-wrap items-center gap-1.5" data-card-line="">
-          <span className="font-semibold">
-            <ItemIdBadge id={card.id} />
+          {menu}
+        </div>
+      ) : null}
+      <div className="flex min-w-0 items-start gap-1">
+        <button type="button" className={`${CARD_CLASS} flex-1`} onClick={() => setIsOpen(true)} aria-label={fillMessage(plan.openCard, { id: card.id })} aria-haspopup="dialog">
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5" data-card-line="">
+            <span className="font-semibold">
+              <ItemIdBadge id={card.id} />
+            </span>
+            <CardChips card={card} copy={copy} />
           </span>
-          <CardChips card={card} copy={copy} />
-        </span>
-        {card.outcome === null ? null : (
-          <span className="line-clamp-2 min-w-0 break-words text-small" data-card-outcome="">
-            {card.outcome}
-          </span>
-        )}
-      </button>
-      {menu}
+          {card.outcome === null ? null : (
+            <span className="line-clamp-2 min-w-0 break-words text-small" data-card-outcome="">
+              {card.outcome}
+            </span>
+          )}
+        </button>
+        {isHeaderShown ? null : menu}
+      </div>
       <DetailsDialog
         isOpen={isOpen}
         onOpenChange={setIsOpen}
@@ -134,6 +144,6 @@ export function PlanCard({ card, group, copy, handle, menu, isGroupShown = false
         />
         {card.outcome === null ? <p className="text-small text-muted-foreground">{plan.noOutcome}</p> : null}
       </DetailsDialog>
-    </div>
+    </>
   );
 }

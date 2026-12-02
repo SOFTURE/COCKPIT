@@ -50,7 +50,8 @@ function MoveMenu({ card, group, current, copy, actions, onResult }: MoveMenuPro
   return (
     <RowActionsMenu
       label={fillMessage(move.menuLabel, { id: card.id })}
-      className="shrink-0"
+      // Touch-sized on a phone: outside ListEntry the theme's trigger stays 28 px (SOFTURE/AI#1620).
+      className="shrink-0 max-md:size-touch-target"
       actions={[
         {
           id: "move-backlog",
@@ -153,6 +154,7 @@ export function PlanNextList({ entries, copy, actions }: PlanNextListProps) {
   );
 }
 
+// The handle is touch-sized on a phone by hand, as the menu trigger (SOFTURE/AI#1620).
 function NextItem({ pickKey, entry, copy, actions }: { readonly pickKey: string; readonly entry: PlanNextEntry; readonly copy: PlanCardCopy; readonly actions: PlanMoveActions }) {
   const [error, setError] = useState<string | null>(null);
   const { card, group } = entry;
@@ -163,7 +165,7 @@ function NextItem({ pickKey, entry, copy, actions }: { readonly pickKey: string;
         group={group}
         copy={copy}
         isGroupShown
-        handle={<SortableHandle label={fillMessage(copy.plan.move.handleLabel, { id: card.id })} className="mt-1.5 shrink-0 max-md:mt-0 max-md:size-touch-target" />}
+        handle={<SortableHandle label={fillMessage(copy.plan.move.handleLabel, { id: card.id })} className="shrink-0 max-md:size-touch-target" />}
         menu={<MoveMenu card={card} group={group} current="next" copy={copy} actions={actions} onResult={setError} />}
       />
       <MoveError message={error} />

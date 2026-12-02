@@ -113,9 +113,9 @@ describe("PlanBoardView, Next with picks", () => {
 
   it("names each pick's project and roadmap, gives it a drag handle and the Move to menu", () => {
     expect([...html.matchAll(/data-card-group="">([^<]*)</g)].map((match) => match[1])).toEqual([
-      "example-org/beta-app · Title beta-v2",
-      "example-org/alpha-app · Title alpha-v2",
-      "example-org/alpha-app · Title alpha-v2",
+      "beta-app · Title beta-v2",
+      "alpha-app · Title alpha-v2",
+      "alpha-app · Title alpha-v2",
     ]);
     expect([...html.matchAll(/aria-label="Reorder ([A-Z]+-\d+)"/g)].map((match) => match[1])).toEqual(["BE-2", "AV-2", "AV-3"]);
     expect([...html.matchAll(/aria-label="Move ([A-Z]+-\d+) to…"/g)].map((match) => match[1])).toEqual(["AV-1", "LT-1", "BE-2", "AV-2", "AV-3"]);

@@ -11,6 +11,7 @@ import { AppLink } from "../shell/app-link.tsx";
 import { SectionCard } from "../shell/section-card.tsx";
 import type { PlanBoard, PlanBoardColumn, PlanRoadmapGroup, PlanRoadmapKind } from "./build-plan-board.ts";
 import { PlanCard, type PlanCardCopy } from "./plan-card.tsx";
+import { getRepositoryName } from "./repository-name.ts";
 import { PlanBacklogCard, PlanNextList, type PlanMoveActions, type PlanNextEntry } from "./plan-moves.tsx";
 import type { PlanColumn } from "./place-plan-item.ts";
 
@@ -18,11 +19,6 @@ const KIND_COLORS: Readonly<Record<PlanRoadmapKind, "green" | "gray" | "brown">>
 
 /** The columns whose roadmap groups start folded: Backlog is long (put-off roadmaps included). */
 const FOLDED_COLUMNS: ReadonlySet<PlanColumn> = new Set(["backlog"]);
-
-/** `owner/name` -> `name`: the column is narrow, the full name is the header's title and in the card's details. */
-function getRepositoryName(fullName: string): string {
-  return fullName.split("/").at(-1) ?? fullName;
-}
 
 const EYE_CLASS =
   "-my-1 inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
