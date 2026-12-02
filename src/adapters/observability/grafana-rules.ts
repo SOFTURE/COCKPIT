@@ -3,11 +3,16 @@
 import { requestJson, type FetchFunction } from "@softure-ai/core";
 import { z } from "zod";
 
+const instanceSchema = z.looseObject({ state: z.string(), activeAt: z.string().nullish() });
+
 const ruleSchema = z.looseObject({
   name: z.string(),
   state: z.string(),
   uid: z.string().optional(),
   folderUid: z.string().optional(),
+  health: z.string().nullish(),
+  activeAt: z.string().nullish(),
+  alerts: z.array(instanceSchema).nullish(),
 });
 
 const answerSchema = z.object({
@@ -26,6 +31,17 @@ export interface GrafanaRuleState {
   readonly folderTitle: string | null;
   /** `inactive`, `pending`, `firing`, `recovering` as Grafana names them. */
   readonly state: string;
+  /** `ok`, `nodata` or `error`, or null when Grafana answers none. */
+  readonly health: string | null;
+  /** When the rule entered its pending or firing state (ISO time), or null. */
+  readonly activeAt: string | null;
+  /** The rule's alert instances: their state (`Normal`, `Normal (NoData)`, `Alerting`, …) and since when (ISO time). */
+  readonly instances: readonly GrafanaRuleInstance[];
+}
+
+export interface GrafanaRuleInstance {
+  readonly state: string;
+  readonly activeAt: string | null;
 }
 
 export type GrafanaRulesRead =
@@ -60,6 +76,9 @@ export async function getGrafanaRuleStates(source: GrafanaSource, folderUid: str
       folderUid: rule.folderUid ?? group.folderUid ?? null,
       folderTitle: group.file ?? null,
       state: rule.state,
+      health: rule.health ?? null,
+      activeAt: rule.activeAt ?? null,
+      instances: (rule.alerts ?? []).map((instance) => ({ state: instance.state, activeAt: instance.activeAt ?? null })),
     })),
   );
   return { ok: true, rules };

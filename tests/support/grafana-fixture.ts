@@ -23,6 +23,12 @@ export function createRulesFile(folderUid: string, rules: readonly FixtureRule[]
 export interface FixtureRuleState extends FixtureRule {
   readonly state: string;
   readonly folderUid: string;
+  /** `ok` unless set: `nodata`, `error`. */
+  readonly health?: string;
+  /** The rule's own `activeAt` (pending or firing), ISO time. */
+  readonly activeAt?: string;
+  /** Its alert instances (MON-3): state such as `Normal (NoData)` and since when, ISO time. */
+  readonly instances?: readonly { readonly state: string; readonly activeAt: string }[];
 }
 
 /** `GET /api/prometheus/grafana/api/v1/rules` as Grafana 11.4+ answers it (group and rule folder uids). */
@@ -37,7 +43,16 @@ export function createRuleStatesAnswer(rules: readonly FixtureRuleState[]) {
         folderUid,
         rules: rules
           .filter((rule) => rule.folderUid === folderUid)
-          .map((rule) => ({ uid: rule.uid, name: rule.title, state: rule.state, health: "ok", folderUid, type: "alerting" })),
+          .map((rule) => ({
+            uid: rule.uid,
+            name: rule.title,
+            state: rule.state,
+            health: rule.health ?? "ok",
+            folderUid,
+            type: "alerting",
+            ...(rule.activeAt === undefined ? {} : { activeAt: rule.activeAt }),
+            ...(rule.instances === undefined ? {} : { alerts: rule.instances.map((instance) => ({ labels: {}, state: instance.state, activeAt: instance.activeAt })) }),
+          })),
       })),
     },
   };
@@ -122,4 +137,35 @@ export function createLogLinesAnswer(streams: readonly (readonly FixtureLogLine[
       },
     }));
   return { results: { [refId]: { status: 200, frames } } };
+}
+
+/** One state change of a fictional rule (MON-3): when, epoch milliseconds, and the states as Grafana names them. */
+export interface FixtureStateChange {
+  readonly at: number;
+  readonly previous: string;
+  readonly current: string;
+}
+
+/**
+ * `GET /api/v1/rules/history` as Grafana answers it (measured on Grafana Cloud): one frame with the fields `time`,
+ * `line` (an object with `previous` and `current`) and `labels`, its columns aligned with the fields, not sorted.
+ */
+export function createRuleHistoryAnswer(ruleUid: string, changes: readonly FixtureStateChange[]) {
+  return {
+    schema: {
+      name: "states",
+      fields: [
+        { name: "time", type: "time", labels: {} },
+        { name: "line", type: "other", labels: {} },
+        { name: "labels", type: "other", labels: {} },
+      ],
+    },
+    data: {
+      values: [
+        changes.map((change) => change.at),
+        changes.map((change) => ({ schemaVersion: 1, previous: change.previous, current: change.current, ruleUID: ruleUid, values: {} })),
+        changes.map(() => ({ folderUID: "alpha-alerts", from: "state-history" })),
+      ],
+    },
+  };
 }
