@@ -59,6 +59,16 @@ function ExternalGrafanaLink({ href, text, ...attributes }: { readonly href: str
   );
 }
 
+/** The health on one row (Health: Healthy): the badge with its hint beside it, wrapping under it on a narrow screen. */
+function getHealthValue(health: Exclude<HealthView, { kind: "none" }>, copy: Copy) {
+  return (
+    <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+      <HealthChip health={health} copy={copy} />
+      <span className="text-small text-muted-foreground">{describeHealth(copy, health).hint}</span>
+    </span>
+  );
+}
+
 /** Where the health was read (GH-1): the folder and how it was found, with a link to its alerts in Grafana. */
 function getOriginValue(origin: HealthOrigin, copy: Copy) {
   return (
@@ -100,7 +110,8 @@ export interface HealthDetailsProps {
   readonly logErrorsCopy?: LogErrorsCopy;
 }
 
-/** The health with its explanation in words, for the project page where there is room for it. */
+/** The health with its explanation in words, for the project page where there is room for it: one detail table whose
+ * rows are the health, where it was read and the log errors. */
 export function HealthDetails({ health, copy, logErrors = NO_LOG_ERRORS, logErrorsCopy }: HealthDetailsProps) {
   const hasLogErrors = logErrors.kind !== "none" && logErrorsCopy !== undefined;
   if (health.kind === "none" && !hasLogErrors) {
@@ -108,20 +119,12 @@ export function HealthDetails({ health, copy, logErrors = NO_LOG_ERRORS, logErro
   }
   const origin = health.kind === "none" || health.kind === "unknown" ? undefined : health.origin;
   const rows = [
+    ...(health.kind === "none" ? [] : [{ key: "health", label: copy.label, value: getHealthValue(health, copy) }]),
     ...(origin === undefined ? [] : [{ key: "health-source", label: copy.source, value: getOriginValue(origin, copy) }]),
     ...(logErrors.kind === "none" || logErrorsCopy === undefined ? [] : [{ key: "log-errors", label: logErrorsCopy.label, value: getLogErrorsValue(logErrors, logErrorsCopy) }]),
   ];
   return (
     <section aria-label={copy.label} className="grid gap-1" data-health-details={health.kind}>
-      <h2 className="text-ui font-semibold">{copy.label}</h2>
-      {health.kind === "none" ? null : (
-        <>
-          <div>
-            <HealthChip health={health} copy={copy} />
-          </div>
-          <p className="text-small text-muted-foreground">{describeHealth(copy, health).hint}</p>
-        </>
-      )}
       <DetailTable label={copy.detailsLabel} rows={rows} />
     </section>
   );
