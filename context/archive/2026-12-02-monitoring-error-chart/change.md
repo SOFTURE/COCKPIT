@@ -1,12 +1,12 @@
 ---
 change_id: monitoring-error-chart
 title: "A chart of error and warning log records per hour"
-status: implementing
+status: archived
 roadmap_item: MON-1
 branch: claude/project-thread-33l80r
 created: 2026-12-02
 updated: 2026-12-02
-archived_at: null
+archived_at: 2026-12-02
 ---
 
 ## Intent
@@ -42,3 +42,4 @@ it is on master, build it meanwhile"); the coordinator dispatched MON-1 only. Ta
 
 ## Notes
 - Placement: item MON-1 of the queued roadmap monitoring, started by the owner while plan-board is the main roadmap.
+- Archived 2026-12-02: the Monitoring tab charts ERROR and WARN log records per hour over 24 hours or 7 days, live from Grafana, refreshed every minute while open.

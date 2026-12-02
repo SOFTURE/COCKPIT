@@ -41,12 +41,12 @@ version every 60 s while the page is visible and once when it becomes visible ag
 
 ## Progress
 ### Phase 1: Read, route, tab, chart
-- [ ] 1.1 Read and buckets with unit tests
-- [ ] 1.2 Route answer with unit tests
-- [ ] 1.3 Tab, chart, page, copy, compose
-- [ ] 1.4 Gates green (typecheck, lint, test)
+- [x] 1.1 Read and buckets with unit tests (`tests/monitoring/read-log-series.test.ts`, 18 tests) — b5e1347
+- [x] 1.2 Route answer with unit tests (`tests/monitoring/log-series-route.test.ts`) — b5e1347
+- [x] 1.3 Tab, chart, page, copy, compose; chart gap filed as SOFTURE/AI#1612 — b5e1347
+- [x] 1.4 Gates green: typecheck, lint, test (189 files, 1405 tests) — b5e1347
 ### Phase 2: e2e and evidence
-- [ ] 2.1 Fake Grafana range answers and `e2e/monitoring.spec.ts`
-- [ ] 2.2 Build and full e2e green
-- [ ] 2.3 Evidence 1280/390 light/dark saved
-- [ ] 2.4 Pull request CI green on the final head
+- [x] 2.1 Fake Grafana range answers and `e2e/monitoring.spec.ts` (5 tests) — this branch
+- [x] 2.2 Build and full e2e green on a fresh database (152/152, 3 workers) — this branch
+- [x] 2.3 Evidence 1280/390 light/dark saved: `/mnt/project-files/cockpit/evidence/monitoring-error-chart/` (01-chart-24h, 02-chart-7d, 03-empty, 12 files, inspected)
+- [x] 2.4 Pull request CI green (gates, e2e, deploy-dry-run, cli-package, context-doctor), checked on the final head before the merge

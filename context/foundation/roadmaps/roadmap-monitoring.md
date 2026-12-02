@@ -25,7 +25,7 @@ updated: 2026-12-02
 
 | ID | Change | Outcome | Depends on | Mode | Status |
 | --- | --- | --- | --- | --- | --- |
-| **MON-1** | `monitoring-error-chart` | a project's Monitoring tab charts its ERROR and WARN log records per hour over 24 hours or 7 days, live from Grafana, refreshed every minute while open | — | autonomous | ready |
+| **MON-1** | `monitoring-error-chart` | a project's Monitoring tab charts its ERROR and WARN log records per hour over 24 hours or 7 days, live from Grafana, refreshed every minute while open | — | autonomous | done_code (2026-12-02; waiting: release) |
 | **MON-2** | `monitoring-recent-log-lines` | the Monitoring tab lists the project's last ~50 ERROR and WARN log lines (time, service, message) with a link to Grafana Explore | MON-1 | autonomous | ready |
 | **MON-3** | `monitoring-alert-states` | the Monitoring tab shows every alert rule of the project's folder with its state (firing, pending, normal), since when, and a short state history | MON-1 | autonomous | ready |
 
@@ -75,7 +75,7 @@ updated: 2026-12-02
 
 ### MON-1: A chart of error and warning log records per hour
 - **Change ID:** `monitoring-error-chart`
-- **Status:** ready
+- **Status:** done_code (2026-12-02; waiting: release)
 - **Outcome:** a project's Monitoring tab charts its ERROR and WARN log records per hour (two series) over the last
   24 hours or 7 days (a switch, kept in the address), from one range query on `/api/ds/query`
   (`sum by (level) (count_over_time(<selector> [1h]))`, step 1 h), refreshed every minute while the tab is open.
@@ -88,7 +88,7 @@ updated: 2026-12-02
 - **Tests:** unit: the query body for both windows, frames to hourly buckets (gaps filled with 0), every failure code,
   the tab shown only with Grafana configured, the route refuses without a session and authorisation. e2e: the tab on a
   fake Grafana with both windows and the empty state.
-- **Input:** context/backlog/roadmap-monitoring/monitoring-error-chart/change.md
+- **Input:** context/archive/2026-12-02-monitoring-error-chart/change.md
 
 ### MON-2: The last error and warning log lines
 - **Change ID:** `monitoring-recent-log-lines`
@@ -122,5 +122,8 @@ updated: 2026-12-02
 - **Tests:** unit: rules to rows in order, since-when, history to entries, history refused (rows without history),
   no folder (the empty state that points to Settings), every failure code. e2e: the section on a fake Grafana.
 - **Input:** context/backlog/roadmap-monitoring/monitoring-alert-states/change.md
+
+## Done
+- **MON-1** `monitoring-error-chart`: the Monitoring tab charts ERROR and WARN log records per hour (24 hours or 7 days), live from Grafana, refreshed every minute; archived in `archive/2026-12-02-monitoring-error-chart/`
 
 ## Owner decisions and checks
