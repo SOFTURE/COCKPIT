@@ -79,3 +79,47 @@ export function createLogSeriesAnswer(levels: Readonly<Record<"error" | "warn", 
   });
   return { results: { error: toResult("error", levels.error), warn: toResult("warn", levels.warn) } };
 }
+
+/** One log line of a fictional project, as the Monitoring tab's lines query reads it (MON-2). */
+export interface FixtureLogLine {
+  readonly at: number;
+  readonly severity: string;
+  readonly message: string;
+  readonly service?: string;
+  readonly id?: string;
+}
+
+/**
+ * `POST /api/ds/query` as Grafana answers the Monitoring tab's log lines query (MON-2): per stream one legacy log frame
+ * (`labels`, `Time`, `Line`, `tsNs`, `labelTypes`, `id`, as measured on Grafana Cloud), its columns aligned with the
+ * fields, or no frame when nothing matched.
+ */
+export function createLogLinesAnswer(streams: readonly (readonly FixtureLogLine[])[], refId = "lines") {
+  const frames = streams
+    .filter((lines) => lines.length > 0)
+    .map((lines) => ({
+      schema: {
+        refId,
+        meta: { custom: { frameType: "LabeledTimeValues" } },
+        fields: [
+          { name: "labels", type: "other" },
+          { name: "Time", type: "time" },
+          { name: "Line", type: "string" },
+          { name: "tsNs", type: "string" },
+          { name: "labelTypes", type: "other" },
+          { name: "id", type: "string" },
+        ],
+      },
+      data: {
+        values: [
+          lines.map((line) => ({ service_namespace: "alpha-alerts", severity_text: line.severity, ...(line.service === undefined ? {} : { service_name: line.service }) })),
+          lines.map((line) => line.at),
+          lines.map((line) => line.message),
+          lines.map((line) => `${String(line.at)}000000`),
+          lines.map(() => ({ severity_text: "S", service_name: "I" })),
+          lines.map((line) => line.id ?? `${String(line.at)}000000_${line.severity}`),
+        ],
+      },
+    }));
+  return { results: { [refId]: { status: 200, frames } } };
+}

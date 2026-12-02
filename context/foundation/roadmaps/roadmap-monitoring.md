@@ -26,7 +26,7 @@ updated: 2026-12-02
 | ID | Change | Outcome | Depends on | Mode | Status |
 | --- | --- | --- | --- | --- | --- |
 | **MON-1** | `monitoring-error-chart` | a project's Monitoring tab charts its ERROR and WARN log records per hour over 24 hours or 7 days, live from Grafana, refreshed every minute while open | — | autonomous | done_code (2026-12-02; waiting: release) |
-| **MON-2** | `monitoring-recent-log-lines` | the Monitoring tab lists the project's last ~50 ERROR and WARN log lines (time, service, message) with a link to Grafana Explore | MON-1 | autonomous | ready |
+| **MON-2** | `monitoring-recent-log-lines` | the Monitoring tab lists the project's last ~50 ERROR and WARN log lines (time, service, message) with a link to Grafana Explore | MON-1 | autonomous | done_code (2026-12-02; waiting: release) |
 | **MON-3** | `monitoring-alert-states` | the Monitoring tab shows every alert rule of the project's folder with its state (firing, pending, normal), since when, and a short state history | MON-1 | autonomous | ready |
 
 ## Order
@@ -92,7 +92,7 @@ updated: 2026-12-02
 
 ### MON-2: The last error and warning log lines
 - **Change ID:** `monitoring-recent-log-lines`
-- **Status:** ready
+- **Status:** done_code (2026-12-02; waiting: release)
 - **Outcome:** below the chart, the last ~50 ERROR and WARN log lines of the project (newest first): time in the
   owner's time zone, level, service (`service_name`), message (one line, expandable), and a link to Grafana Explore on
   the same selector and window; refreshed with the chart.
@@ -103,7 +103,7 @@ updated: 2026-12-02
 - **Size:** S
 - **Tests:** unit: the query body (`queryType: range`, limit 50, direction backward), frames to lines, a long message
   cut, every failure code, the Explore link. e2e: the list on a fake Grafana and its empty state.
-- **Input:** context/backlog/roadmap-monitoring/monitoring-recent-log-lines/change.md
+- **Input:** context/archive/2026-12-02-monitoring-recent-log-lines/change.md
 
 ### MON-3: Every alert rule with its state and history
 - **Change ID:** `monitoring-alert-states`
@@ -125,5 +125,6 @@ updated: 2026-12-02
 
 ## Done
 - **MON-1** `monitoring-error-chart`: the Monitoring tab charts ERROR and WARN log records per hour (24 hours or 7 days), live from Grafana, refreshed every minute; archived in `archive/2026-12-02-monitoring-error-chart/`
+- **MON-2** `monitoring-recent-log-lines`: the Monitoring tab lists the newest 50 ERROR and WARN log lines of the chart's window (time, level, service, message that opens whole) with a link to Grafana Explore, refreshed every minute; archived in `archive/2026-12-02-monitoring-recent-log-lines/`
 
 ## Owner decisions and checks
