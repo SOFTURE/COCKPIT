@@ -26,7 +26,7 @@ updated: 2026-12-02
 | ID | Change | Outcome | Depends on | Mode | Status |
 | --- | --- | --- | --- | --- | --- |
 | **PL-1** | `plan-board-shows-roadmap-items` | a Board tab ("Tablica") shows every open roadmap item of every watched project on one board, in columns by where the item stands, grouped under its roadmap | — | autonomous | done_code (2026-12-02; waiting: release) |
-| **PL-2** | `plan-board-owner-picks-next` | the owner moves items from Backlog to "Next" and orders them there; the pick is kept in COCKPIT and shared by the team | PL-1 | autonomous | ready |
+| **PL-2** | `plan-board-owner-picks-next` | the owner moves items from Backlog to "Next" and orders them there; the pick is kept in COCKPIT and shared by the team | PL-1 | autonomous | in_progress (implement 1/3) |
 | **PL-3** | `plan-board-sends-picks-to-projects` | one "Send to work" button turns every item in "Next" into its project's cockpit issue and wakes the project | PL-2 | autonomous | ready |
 | **PL-4** | `plan-board-in-mcp` | an assistant reads the same board over MCP, column by column | PL-1 | autonomous | ready |
 | **PL-5** | `plan-board-drag-between-columns` | the owner drags an item between Backlog and "Next" instead of using its menu | PL-2 | autonomous | blocked (SOFTURE/AI#1607: theme-notion has no part that moves a card between lists) |

@@ -1,9 +1,9 @@
 ---
 change_id: plan-board-owner-picks-next
 title: "The owner picks what comes next"
-status: new
+status: plan_reviewed
 roadmap_item: PL-2
-branch: null
+branch: claude/project-thread-xxi150
 created: 2026-12-02
 updated: 2026-12-02
 ---
