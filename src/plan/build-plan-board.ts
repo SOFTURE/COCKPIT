@@ -1,8 +1,9 @@
 // The board (PL-1): every item of every watched project's active and queued roadmaps, in five columns. In each column
 // the cards sit under their roadmap (project · roadmap), roadmaps in overview order (the projects' order, then the
-// active roadmap and the queued ones in the state's order). Built from the scan's stored reads only: the state and
-// the last good list of cockpit issues (for open promotions). A project whose state does not read shows no cards and
-// is named apart.
+// active roadmap and the queued ones in the state's order). Next (PL-2) is the exception: it holds the owner's picks in
+// the owner's order across projects, so its groups are the consecutive runs of one roadmap in that order. Built from
+// the scan's stored reads only: the state and the last good list of cockpit issues (for open promotions). A project
+// whose state does not read shows no cards and is named apart.
 import { z } from "zod";
 import { LATER_ROADMAP_SLUG } from "../forge/issues.ts";
 import { ACTIVE_ROADMAP_SLUG } from "../roadmap/build-roadmap-view.ts";
@@ -84,8 +85,8 @@ export interface BuildPlanBoardInput {
   readonly projects: readonly PlanProject[];
   readonly reads: readonly PlanRead[];
   readonly filter: PlanGroupFilter;
-  /** The owner's picks as `planPickKey` values (PL-2); none in PL-1. */
-  readonly picks?: ReadonlySet<string>;
+  /** The owner's picks as `planPickKey` values, in the owner's order (PL-2). */
+  readonly picks?: readonly string[];
 }
 
 const storedIssueSchema = z.object({
@@ -127,7 +128,7 @@ function getState(read: PlanRead | undefined): ProjectState | null {
   return parsed.ok ? parsed.value : null;
 }
 
-interface RoadmapSource {
+export interface RoadmapSource {
   readonly slug: string;
   readonly title: string;
   readonly kind: PlanRoadmapKind;
@@ -176,52 +177,110 @@ function toCard(item: RoadmapSource["items"][number], issue: PlanIssue | null): 
   };
 }
 
-export function buildPlanBoard({ projects, reads, filter, picks = new Set() }: BuildPlanBoardInput): PlanBoard {
-  const readsByKey = new Map(reads.map((read) => [read.key, read]));
-  const groups = new Map<PlanColumn, PlanRoadmapGroup[]>(PLAN_COLUMNS.map((column) => [column, []]));
-  const unreadable: PlanBoardProject[] = [];
-  for (const project of projects) {
-    if (!isShownByFilter(project.groupId, filter)) {
-      continue;
-    }
-    const read = readsByKey.get(project.key);
-    const state = getState(read);
-    if (state === null) {
-      unreadable.push({ key: project.key, fullName: project.fullName });
-      continue;
-    }
-    const promotions = getPromotions(read?.issues);
-    for (const roadmap of getRoadmaps(state)) {
-      const roadmapPromotion = findPromotion(promotions, roadmap.slug, null);
-      const cardsByColumn = new Map<PlanColumn, PlanCard[]>();
-      for (const item of roadmap.items) {
+/** One item of a readable project with the column it sits in (null: not shown). */
+export interface PlacedItem {
+  readonly item: RoadmapSource["items"][number];
+  readonly column: PlanColumn | null;
+  readonly card: PlanCard;
+}
+
+export interface PlacedRoadmap {
+  readonly roadmap: RoadmapSource;
+  readonly items: readonly PlacedItem[];
+}
+
+/** Places every item of one project's stored read, roadmap by roadmap; null when its state does not read. */
+export function placeProjectItems(read: PlanRead | undefined, projectKey: string, picks: ReadonlySet<string>): PlacedRoadmap[] | null {
+  const state = getState(read);
+  if (state === null) {
+    return null;
+  }
+  const promotions = getPromotions(read?.issues);
+  return getRoadmaps(state).map((roadmap) => {
+    const roadmapPromotion = findPromotion(promotions, roadmap.slug, null);
+    return {
+      roadmap,
+      items: roadmap.items.map((item) => {
         const promotion = roadmap.isActive ? null : (findPromotion(promotions, roadmap.slug, item.id) ?? roadmapPromotion);
         const column = placePlanItem({
           kind: roadmap.isActive ? "active" : "queued",
           status: item.status,
           hasPromotion: promotion !== null,
-          isPicked: picks.has(planPickKey(project.key, roadmap.slug, item.id)),
+          isPicked: picks.has(planPickKey(projectKey, roadmap.slug, item.id)),
         });
-        if (column === null) {
-          continue;
-        }
         const issue = promotion === null || column !== "sent" ? null : { number: promotion.number, url: promotion.url };
-        cardsByColumn.set(column, [...(cardsByColumn.get(column) ?? []), toCard(item, issue)]);
+        return { item, column, card: toCard(item, issue) };
+      }),
+    };
+  });
+}
+
+function toGroup(project: PlanProject, roadmap: RoadmapSource, cards: PlanCard[]): PlanRoadmapGroup {
+  return {
+    projectKey: project.key,
+    projectName: project.fullName,
+    slug: roadmap.slug,
+    title: roadmap.title,
+    kind: roadmap.kind,
+    done: roadmap.done,
+    total: roadmap.total,
+    cards,
+  };
+}
+
+interface PickedEntry {
+  readonly order: number;
+  readonly project: PlanProject;
+  readonly roadmap: RoadmapSource;
+  readonly card: PlanCard;
+}
+
+/** Next's groups: the picks in the owner's order, one group per consecutive run of the same roadmap. */
+function groupPicked(entries: readonly PickedEntry[]): PlanRoadmapGroup[] {
+  const sorted = [...entries].sort((left, right) => left.order - right.order);
+  const groups: PlanRoadmapGroup[] = [];
+  for (const entry of sorted) {
+    const last = groups.at(-1);
+    if (last !== undefined && last.projectKey === entry.project.key && last.slug === entry.roadmap.slug) {
+      groups[groups.length - 1] = { ...last, cards: [...last.cards, entry.card] };
+    } else {
+      groups.push(toGroup(entry.project, entry.roadmap, [entry.card]));
+    }
+  }
+  return groups;
+}
+
+export function buildPlanBoard({ projects, reads, filter, picks = [] }: BuildPlanBoardInput): PlanBoard {
+  const readsByKey = new Map(reads.map((read) => [read.key, read]));
+  const pickOrder = new Map(picks.map((key, index) => [key, index]));
+  const pickSet = new Set(picks);
+  const groups = new Map<PlanColumn, PlanRoadmapGroup[]>(PLAN_COLUMNS.map((column) => [column, []]));
+  const picked: PickedEntry[] = [];
+  const unreadable: PlanBoardProject[] = [];
+  for (const project of projects) {
+    if (!isShownByFilter(project.groupId, filter)) {
+      continue;
+    }
+    const placed = placeProjectItems(readsByKey.get(project.key), project.key, pickSet);
+    if (placed === null) {
+      unreadable.push({ key: project.key, fullName: project.fullName });
+      continue;
+    }
+    for (const { roadmap, items } of placed) {
+      const byColumn = new Map<PlanColumn, PlanCard[]>();
+      for (const { item, column, card } of items) {
+        if (column === "next") {
+          picked.push({ order: pickOrder.get(planPickKey(project.key, roadmap.slug, item.id)) ?? 0, project, roadmap, card });
+        } else if (column !== null) {
+          byColumn.set(column, [...(byColumn.get(column) ?? []), card]);
+        }
       }
-      for (const [column, cards] of cardsByColumn) {
-        groups.get(column)?.push({
-          projectKey: project.key,
-          projectName: project.fullName,
-          slug: roadmap.slug,
-          title: roadmap.title,
-          kind: roadmap.kind,
-          done: roadmap.done,
-          total: roadmap.total,
-          cards,
-        });
+      for (const [column, cards] of byColumn) {
+        groups.get(column)?.push(toGroup(project, roadmap, cards));
       }
     }
   }
+  groups.set("next", groupPicked(picked));
   return {
     columns: PLAN_COLUMNS.map((key) => {
       const columnGroups = groups.get(key) ?? [];
