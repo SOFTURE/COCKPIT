@@ -63,3 +63,39 @@ describe("the health block on the Production tab", () => {
     expect(getHealthView(reads, "example-org/alpha-app")).toEqual({ kind: "healthy", rules: 1, origin });
   });
 });
+
+describe("the health row on the Production tab", () => {
+  const origin = { source: { kind: "file" as const, path: "ops/grafana/rules.json" }, folderTitle: "Alpha", alertsUrl: ALERTS_URL };
+  const logErrorsCopy = getMessages("en").logErrors;
+
+  function renderWithLogs(health: Parameters<typeof HealthDetails>[0]["health"]) {
+    return renderToStaticMarkup(
+      <HealthDetails health={health} copy={getMessages("en").health} logErrors={{ kind: "counted", count: 0, windowHours: 24, exploreUrl: ALERTS_URL }} logErrorsCopy={logErrorsCopy} />,
+    );
+  }
+
+  it("shows Health and its badge on one row of the detail table, with the hint beside the badge and no heading", () => {
+    const html = render({ kind: "healthy", rules: 5, origin });
+    expect(html).not.toContain("<h2");
+    expect(html).toMatch(/data-detail="health"[^]*>Health<[^]*data-health="healthy"[^]*>Healthy<[^]*None of its 5 alert rules fires\./);
+    expect(html).toContain('aria-label="Health"');
+  });
+
+  it("lists the rows as Health, Source, then Log errors", () => {
+    const html = renderWithLogs({ kind: "healthy", rules: 5, origin });
+    const order = ["health", "health-source", "log-errors"].map((key) => html.indexOf(`data-detail="${key}"`));
+    expect(order.every((index) => index >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  });
+
+  it("puts the firing alerts and the unknown reason in the health row", () => {
+    expect(render({ kind: "unhealthy", firing: ["Alpha down", "Alpha slow"], origin })).toMatch(/data-detail="health"[^]*Unhealthy[^]*Alpha down, Alpha slow/);
+    expect(render({ kind: "unknown", reason: "backend_unavailable" })).toMatch(/data-detail="health"[^]*data-health="unknown"[^]*The observability backend did not answer\./);
+  });
+
+  it("shows no health row when the project has no health source but has log errors", () => {
+    const html = renderWithLogs({ kind: "none" });
+    expect(html).not.toContain('data-detail="health"');
+    expect(html).toContain('data-detail="log-errors"');
+  });
+});
