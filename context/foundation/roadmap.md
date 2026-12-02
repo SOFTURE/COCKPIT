@@ -25,7 +25,7 @@ updated: 2026-12-02
 
 | ID | Change | Outcome | Depends on | Mode | Status |
 | --- | --- | --- | --- | --- | --- |
-| **PL-1** | `plan-board-shows-roadmap-items` | a Board tab ("Tablica") shows every open roadmap item of every watched project on one board, in columns by where the item stands, grouped under its roadmap | — | autonomous | ready |
+| **PL-1** | `plan-board-shows-roadmap-items` | a Board tab ("Tablica") shows every open roadmap item of every watched project on one board, in columns by where the item stands, grouped under its roadmap | — | autonomous | done_code (2026-12-02; waiting: release) |
 | **PL-2** | `plan-board-owner-picks-next` | the owner moves items from Backlog to "Next" and orders them there; the pick is kept in COCKPIT and shared by the team | PL-1 | autonomous | ready |
 | **PL-3** | `plan-board-sends-picks-to-projects` | one "Send to work" button turns every item in "Next" into its project's cockpit issue and wakes the project | PL-2 | autonomous | ready |
 | **PL-4** | `plan-board-in-mcp` | an assistant reads the same board over MCP, column by column | PL-1 | autonomous | ready |
@@ -153,7 +153,7 @@ limits per column.
 
 ### PL-1: The board shows every open roadmap item
 - **Change ID:** `plan-board-shows-roadmap-items`
-- **Status:** ready
+- **Status:** done_code (2026-12-02; waiting: release)
 - **Outcome:** a Board tab ("Tablica", right after Inbox) shows every item of every watched project's active and queued roadmaps
   on one board with the five columns above, placed by `placePlanItem` from the stored state and the project's open
   promotion issues; Next shows its empty state. Cards are grouped under their roadmap header, foldable; the
@@ -175,7 +175,7 @@ limits per column.
   - Where open promotions come from without one forge call per project on every page load; recommended: the same
     cached `listCockpitIssues` read the roadmap page uses (`src/forge/read-cache.ts`), confirmed by research.
   - The sidebar icon name in the installed lucide version (`KanbanSquare` or `SquareKanban`).
-- **Input:** context/changes/plan-board-shows-roadmap-items/change.md
+- **Input:** context/archive/2026-12-02-plan-board-shows-roadmap-items/change.md
 
 ### PL-2: The owner picks what comes next
 - **Change ID:** `plan-board-owner-picks-next`
@@ -249,3 +249,4 @@ limits per column.
 ## Owner decisions and checks
 
 ## Done
+- **PL-1** `plan-board-shows-roadmap-items`: the Board tab ("Tablica") shows every open roadmap item of every watched project in five columns under their roadmaps; archived in `archive/2026-12-02-plan-board-shows-roadmap-items/`

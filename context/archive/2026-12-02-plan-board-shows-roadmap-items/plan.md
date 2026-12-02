@@ -49,15 +49,15 @@ per group (`?group=`), in a shared `ProjectGroupFilter`. Cards open a `DetailsDi
 ### Phase 1: Board core (pure)
 
 #### Automated
-- [ ] 1.1 Unit tests for `placePlanItem` and `buildPlanBoard` red first, then green
+- [x] 1.1 Unit tests for `placePlanItem` and `buildPlanBoard` green (`tests/plan/`, 39/39; written with the code, not red first) — 36a8f00
 
 ### Phase 2: Page, navigation, copy
 
 #### Automated
-- [ ] 2.1 Gates green: typecheck, lint, test
+- [x] 2.1 Gates green: typecheck, lint, test (190 files, 1418/1418 incl. the view test) — 36a8f00
 
 ### Phase 3: e2e and evidence
 
 #### Automated
-- [ ] 3.1 e2e `plan.spec.ts` green three runs in a row; touched specs green
-- [ ] 3.2 Screenshots at 1280 and 390 px, light and dark, looked at and stored
+- [x] 3.1 e2e full suite 149/149 green (`npm run build && npx playwright test`); `plan.spec.ts` + `sign-in.spec.ts` green in 3 runs in a row — 36a8f00
+- [x] 3.2 Screenshots at 1280 and 390 px, light and dark, looked at: project files `cockpit/evidence/plan-board-shows-roadmap-items/01..02-*.webp` — 36a8f00

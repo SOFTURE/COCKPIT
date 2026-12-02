@@ -1,11 +1,12 @@
 ---
 change_id: plan-board-shows-roadmap-items
 title: "The board shows every open roadmap item"
-status: planned
+status: archived
 roadmap_item: PL-1
 branch: claude/project-thread-tgs6of
 created: 2026-12-02
 updated: 2026-12-02
+archived_at: 2026-12-02
 ---
 
 ## Intent
@@ -36,7 +37,7 @@ a Plan tab (right after Inbox) shows every item of every watched project's activ
 >   - Where open promotions come from without one forge call per project on every page load; recommended: the same
 >     cached `listCockpitIssues` read the roadmap page uses (`src/forge/read-cache.ts`), confirmed by research.
 >   - The sidebar icon name in the installed lucide version (`KanbanSquare` or `SquareKanban`).
-> - **Input:** context/changes/plan-board-shows-roadmap-items/change.md
+> - **Input:** context/archive/2026-12-02-plan-board-shows-roadmap-items/change.md
 
 Findings gathered while shaping the roadmap plan-board:
 - Owner input: F-1 and F-2 in the roadmap's `## Order` (2026-12-02 12:15Z and 12:17Z).
@@ -53,3 +54,8 @@ Findings gathered while shaping the roadmap plan-board:
 - The board spec and the test rule in `context/foundation/roadmap.md` `## Order` bind this change.
 - COCKPIT writes nothing to a watched repository except cockpit issues (and the owner-picked workflow dispatch).
 - Every CI job green before the merge; no release, tag, publish or deploy (the coordinator runs one batch release).
+
+## Notes
+- Research skipped: no; frame skipped (the owner's feedback F-1/F-2 and the roadmap framed it).
+- Owner answers of 2026-12-02 13:01Z applied: tab "Tablica" ("Board" in English), put-off items in Backlog, no history in Done, no put-off/drop actions.
+- Archived 2026-12-02: the Board tab shows every open roadmap item of every watched project in five columns under their roadmaps.
