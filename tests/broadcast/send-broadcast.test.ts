@@ -162,6 +162,7 @@ describe("sendBroadcast", () => {
       probe: refused,
       getJson: refused,
       getJsonFile: refused,
+      getJobLog: refused,
       listCockpitIssues: refused,
       hasLabel: refused,
       createIssue: refused,
