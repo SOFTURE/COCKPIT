@@ -13,7 +13,8 @@ import type { PlanBoard, PlanBoardColumn, PlanRoadmapGroup, PlanRoadmapKind } fr
 import { PlanCard, type PlanCardCopy } from "./plan-card.tsx";
 import { getRepositoryName } from "./repository-name.ts";
 import { PlanBacklogCard, PlanNextList, type PlanMoveActions, type PlanNextEntry } from "./plan-moves.tsx";
-import { SendPicksControl, type SendPicksAction } from "./send-picks-dialog.tsx";
+import { SendPicksControl } from "./send-picks-dialog.tsx";
+import type { SendPicksAction } from "./send-picks-state.ts";
 import type { PlanColumn } from "./place-plan-item.ts";
 
 const KIND_COLORS: Readonly<Record<PlanRoadmapKind, "green" | "gray" | "brown">> = { active: "green", queued: "gray", later: "brown" };

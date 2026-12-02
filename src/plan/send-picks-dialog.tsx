@@ -22,10 +22,8 @@ import { fillMessage } from "../../messages/index.ts";
 import { ItemIdColumns } from "../shell/item-id-columns.tsx";
 import type { PlanCardCopy } from "./plan-card.tsx";
 import type { PlanNextEntry } from "./plan-moves.tsx";
-import { getPickKey, toPick, type PickRef } from "./plan-picks.ts";
-import type { PickSendRow, SendPicksState } from "./send-picks-state.ts";
-
-export type SendPicksAction = (picks: readonly PickRef[]) => Promise<SendPicksState>;
+import { getPickKey, toPick } from "./plan-picks.ts";
+import type { PickSendRow, SendPicksAction, SendPicksState } from "./send-picks-state.ts";
 
 // 44 px on a phone, the theme's 28 px control from md up (as the page's other actions).
 const CONTROL_SIZE = "md:h-7 md:px-2.5";
