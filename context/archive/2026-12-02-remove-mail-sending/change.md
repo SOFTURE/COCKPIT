@@ -1,11 +1,12 @@
 ---
 change_id: remove-mail-sending
 title: "COCKPIT sends no mail: the digest, its unsubscribe pages and mailed invitations are gone"
-status: plan_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-70mac7
 created: 2026-12-02
 updated: 2026-12-02
+archived_at: 2026-12-02
 ---
 
 ## Intent
@@ -31,6 +32,7 @@ by this change.
 
 ## Notes
 - Frame skipped: the owner gave the outcome and the lookup confirmed nothing else uses mail.
+- Archived 2026-12-02: COCKPIT sends no mail; owner entry CMP-12 settled as declined.
 
 ## Done
 - No mail is sent or configured: the digest, the unsubscribe page and route, the mailing module and mailed

@@ -4,7 +4,7 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-02T07:51:06Z",
+  "updated_at": "2026-12-02T08:14:38Z",
   "active_roadmap": {
     "slug": "grafana-health",
     "title": "Roadmap grafana-health: every watched project shows its health from Grafana",
@@ -65,15 +65,6 @@
           "path": "README.md"
         }
       ]
-    },
-    {
-      "id": "oq-fa24ed88ed",
-      "kind": "decision",
-      "source": "context/foundation/roadmaps/roadmap-later.md#Owner decisions and checks",
-      "item": "CMP-12",
-      "since": "2026-12-01",
-      "text": "**CMP-12**: turn the digest on: in Resend verify the sending domain and create an API key; in the `production` environment set the secrets `RESEND_API_KEY` and `MAILING_UNSUBSCRIBE_SECRET` (`openssl rand -base64 32`) and `DIGEST_RECIPIENTS` (`SOFTURE_EMAIL_KEY_SECRET` is already set), and the variables `MAIL_FROM` and optionally `DIGEST_AT`; after the following deploy the run checks the first digest and its unsubscribe link (README, \"The digest in production\"). Today these secrets are empty (deploy run 45375144586). (carried over from cockpit-v2)",
-      "origin": "cockpit-v2"
     }
   ],
   "last_release": {
