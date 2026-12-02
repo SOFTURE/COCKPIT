@@ -28,8 +28,8 @@ checks are refused and whose doctor job fails; the overview shows its codes.
 ### Phase 1: Codes from the job log
 
 #### Automated
-- [ ] 1.1 `findLogFailureCodes` unit tests red first, then green
-- [ ] 1.2 `readDoctor` tests for the log path red first, then green
-- [ ] 1.3 `getJobLog` routed per repository (token-router test)
-- [ ] 1.4 e2e: a project with refused check runs shows its doctor codes on the overview
-- [ ] 1.5 Gates green: typecheck, lint, test, e2e; `npx softure-skills doctor` OK
+- [x] 1.1 `findLogFailureCodes` unit tests red first, then green — 792aa01
+- [x] 1.2 `readDoctor` tests for the log path red first, then green — 792aa01
+- [x] 1.3 `getJobLog` routed per repository (token-router test) — 792aa01
+- [x] 1.4 e2e: a project with refused check runs shows its doctor codes on the overview — 792aa01
+- [x] 1.5 Gates green: typecheck, lint, test (1400/1400), e2e (152/152); `npx softure-skills doctor` OK — 792aa01

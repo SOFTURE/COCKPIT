@@ -1,11 +1,12 @@
 ---
 change_id: doctor-codes-from-job-log
 title: "A failing doctor names its failure codes when only Actions: read reaches the project"
-status: planned
+status: archived
 roadmap_item: null
 branch: claude/project-thread-lc989b
 created: 2026-12-02
 updated: 2026-12-02
+archived_at: 2026-12-02
 ---
 
 ## Intent
@@ -29,9 +30,15 @@ Actions: read.
 
 ## Notes
 - Frame skipped: the outcome and the source are fixed by the owner's word and the skills' log line.
+- Archived 2026-12-02: a failing doctor names its codes from the job log when check runs cannot be read.
 
 ## Decisions (auto)
 - The project history's doctor tab (findings with files, from the annotations) stays as it is: the log line carries
   codes and counts only, not the findings' files.
 - When the checks API answers but the failing run's codes annotation is missing or unreadable, the log of the same
   run is read too (a GitHub Actions check run's id is its job's id).
+
+## Done
+A failing `context-doctor` now carries its failure codes from the job log's plain codes line when the checks API is
+refused or the run has no readable codes annotation (Actions: read only). Unit and e2e tests green (e2e 152/152). No
+owner step; rides the next release.
