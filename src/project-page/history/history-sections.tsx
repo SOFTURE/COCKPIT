@@ -1,15 +1,17 @@
 // The blocks of a project's history (FR-11), one per tab (CT-21): CI runs, quality-review runs, merges, releases and the
 // doctor's findings. Each row is the theme's list row (CT-19, CT-26): what it is on the left (a run, merge or release opens on
-// the forge), its state as a result badge on top of the right column. A block whose read failed says why in its own
+// the forge), its state as a result badge on top of the right column. Every run, the doctor's included, is the shared
+// `RunRow`: the row itself opens the run, so no tab has a loose "Open the run" link. A block whose read failed says why in its own
 // tab; the others render as usual. An empty block says so in one line.
 import { ExternalRowLink } from "../../shell/external-row-link.tsx";
-import { RunResultBadge } from "../../shell/run-result-badge.tsx";
+import { RunRow } from "../../shell/run-row.tsx";
 import { List, ListEntry, ListItem, Status } from "@softure-ai/theme-notion";
-import { CircleCheck, CircleX, ExternalLink, GitMerge, LoaderCircle, Tag, TriangleAlert } from "lucide-react";
+import { CircleX, GitMerge, Tag, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { fillMessage, type AppMessages } from "../../../messages/index.ts";
 import type { ForgeMerge } from "../../forge/merges.ts";
 import type { ForgeReleaseEntry } from "../../forge/releases.ts";
+import type { RunResult } from "../../forge/runs.ts";
 import { ResultBadge } from "@softure-ai/theme-notion";
 import { ExternalAnchor, Muted, Section } from "../project-page-sections.tsx";
 import type { DoctorFindings, HistoryBlock, HistoryRun, HistoryRuns } from "./build-history.ts";
@@ -147,24 +149,6 @@ export function ReleasesSection({ block, copy, formatTime }: { readonly block: H
   );
 }
 
-function RunRow({ run, copy, formatTime }: { readonly run: HistoryRun; readonly copy: Copy; readonly formatTime: FormatTime }) {
-  return (
-    <ListItem>
-      <ListEntry
-        title={<span className="font-normal">{fillMessage(copy.runStarted, { time: formatIso(run.createdAt, formatTime) })}</span>}
-        href={run.url}
-        linkComponent={ExternalRowLink}
-        data-run={run.result}
-        status={
-          <RunResultBadge result={run.result} data-run-result={run.result}>
-            {copy.runResults[run.result]}
-          </RunResultBadge>
-        }
-      />
-    </ListItem>
-  );
-}
-
 function RunList({ label, empty, runs, copy, formatTime }: {
   readonly label: string;
   readonly empty: string;
@@ -177,7 +161,15 @@ function RunList({ label, empty, runs, copy, formatTime }: {
   ) : (
     <RowList label={label}>
       {runs.map((run) => (
-        <RunRow key={run.url} run={run} copy={copy} formatTime={formatTime} />
+        <RunRow
+          key={run.url}
+          title={<span className="font-normal">{fillMessage(copy.runStarted, { time: formatIso(run.createdAt, formatTime) })}</span>}
+          url={run.url}
+          result={run.result}
+          resultLabel={copy.runResults[run.result]}
+          rowData={{ "data-run": run.result }}
+          badgeData={{ "data-run-result": run.result }}
+        />
       ))}
     </RowList>
   );
@@ -216,41 +208,37 @@ export function QualityReviewSection({ block, copy, formatTime }: { readonly blo
   );
 }
 
-function RunLink({ url, copy }: { readonly url: string | null; readonly copy: Copy }) {
-  return url === null ? null : (
-    <p className="text-small">
-      <ExternalAnchor href={url}>
-        <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
-        {copy.openRun}
-      </ExternalAnchor>
-    </p>
-  );
-}
+/** A doctor's state read as a run's result, so its row looks like every CI run. */
+const DOCTOR_RESULTS: Readonly<Record<Exclude<DoctorFindings["kind"], "missing">, RunResult>> = {
+  ok: "passed",
+  pending: "running",
+  failing: "failed",
+};
 
 function DoctorBody({ doctor, copy }: { readonly doctor: DoctorFindings; readonly copy: Copy }) {
   if (doctor.kind === "missing") {
     return <Muted>{copy.doctorMissing}</Muted>;
   }
-  if (doctor.kind === "ok" || doctor.kind === "pending") {
-    return (
-      <div className="grid gap-1">
-        <div>
-          <ResultBadge tone={doctor.kind === "ok" ? "success" : "muted"} icon={doctor.kind === "ok" ? CircleCheck : LoaderCircle} data-doctor-state={doctor.kind}>
-            {doctor.kind === "ok" ? copy.doctorOk : copy.doctorPending}
-          </ResultBadge>
-        </div>
-        <RunLink url={doctor.url} copy={copy} />
-      </div>
-    );
+  const result = DOCTOR_RESULTS[doctor.kind];
+  const run = (
+    <RowList label={copy.doctorRunLabel}>
+      <RunRow
+        title={<span className="font-normal">{copy.doctorRunTitle}</span>}
+        url={doctor.url}
+        result={result}
+        resultLabel={copy.runResults[result]}
+        rowData={{ "data-doctor-run": doctor.kind }}
+        badgeData={{ "data-doctor-state": doctor.kind }}
+      />
+    </RowList>
+  );
+  if (doctor.kind !== "failing") {
+    return run;
   }
   const more = doctor.total === null ? 0 : doctor.total - doctor.findings.length;
   return (
-    <div className="grid gap-2">
-      <div>
-        <ResultBadge tone="danger" icon={CircleX} data-doctor-state="failing">
-          {copy.doctorFailing}
-        </ResultBadge>
-      </div>
+    <div className="grid gap-4">
+      {run}
       {doctor.findings.length === 0 ? (
         <Muted>{copy.doctorNoFindings}</Muted>
       ) : (
@@ -272,7 +260,6 @@ function DoctorBody({ doctor, copy }: { readonly doctor: DoctorFindings; readonl
         </RowList>
       )}
       {more > 0 ? <Muted>{fillMessage(copy.moreFindings, { count: more })}</Muted> : null}
-      <RunLink url={doctor.url} copy={copy} />
     </div>
   );
 }
