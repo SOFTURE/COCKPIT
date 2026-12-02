@@ -68,7 +68,8 @@ test("the Board shows each project's items in their columns, under their roadmap
   await page.getByRole("menuitemradio", { name: GROUP }).click();
   await expect(page).toHaveURL(/\/plan\?group=\d+/);
   await expect(page.locator(`[data-group-filter]`)).not.toHaveAttribute("data-group-filter", "all");
-  groupAddress = new URL(page.url()).search;
+  // Only the group: the filter's link also keeps the column shown then, which the later test must choose itself.
+  groupAddress = `?group=${new URL(page.url()).searchParams.get("group") ?? ""}`;
   await expect(page.getByRole("button", { name: new RegExp(`^Group:\\s*${GROUP}`) })).toBeVisible();
 
   // Each column's heading carries its count; the board holds only this group's projects now.

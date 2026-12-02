@@ -174,3 +174,15 @@ export const scheduledTasks = projectsSchema.table("scheduled_tasks", {
   paused: boolean("paused").notNull(),
   seriesId: uuid("series_id").notNull(),
 });
+
+/** The owner's picks on the Board (PL-2): roadmap items moved to Next, in the owner's order; unique per item. */
+export const planPicks = projectsSchema.table("plan_picks", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  repositoryKey: text("repository_key").notNull(),
+  roadmapSlug: text("roadmap_slug").notNull(),
+  itemId: text("item_id").notNull(),
+  position: integer("position").notNull(),
+  pickedBy: text("picked_by").notNull(),
+  pickedByName: text("picked_by_name"),
+  pickedAt: timestamp("picked_at", { withTimezone: true }).notNull(),
+});

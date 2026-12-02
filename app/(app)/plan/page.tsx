@@ -1,6 +1,6 @@
 // The Board (PL-1): every item of every watched project's active and queued roadmaps in five columns (Backlog, Next,
-// Sent, In progress, Done), grouped under their roadmap, so the owner decides what each project builds next. Read-only
-// until PL-2. The project group (`?group=`) and the column shown below 1280 px (`?column=`) are in the address.
+// Sent, In progress, Done), grouped under their roadmap, so the owner decides what each project builds next: they move
+// items from Backlog to Next and order Next (PL-2). The project group (`?group=`) and the column shown below 1280 px (`?column=`) are in the address.
 import { requireUser } from "@softure-ai/auth/next";
 import { Ban, CircleCheck, CircleDot, Inbox, Send, Star, type LucideIcon } from "lucide-react";
 import { fillMessage, getMessages } from "../../../messages/index.ts";
@@ -9,6 +9,7 @@ import { PLAN_COLUMNS, type PlanColumn } from "../../../src/plan/place-plan-item
 import type { PlanBoard, PlanGroupFilter } from "../../../src/plan/build-plan-board.ts";
 import { loadPlanBoard } from "../../../src/plan/load-plan-board.ts";
 import { PlanBoardView } from "../../../src/plan/plan-board.tsx";
+import { movePlanItemAction, reorderPlanItemsAction } from "./actions.ts";
 import { createGroupCollator, sortGroups } from "../../../src/projects/group-projects.ts";
 import { loadProjectGroups } from "../../../src/projects/load-project-groups.ts";
 import { ALL_GROUPS, NO_GROUP, ProjectGroupFilter } from "../../../src/projects/project-group-filter.tsx";
@@ -96,7 +97,7 @@ export default async function PlanPage({ searchParams }: { readonly searchParams
           }))}
         />
       </div>
-      <PlanBoardView board={board} current={current} copy={{ plan: copy, statuses: messages.roadmapView }} />
+      <PlanBoardView board={board} current={current} copy={{ plan: copy, statuses: messages.roadmapView }} actions={{ move: movePlanItemAction, reorder: reorderPlanItemsAction }} />
     </PageLayout>
   );
 }

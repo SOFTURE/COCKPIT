@@ -1,7 +1,9 @@
 // The board's layout (PL-1): from 1280 px (`xl`) the five columns side by side, each a card with its heading and count;
 // below, the shared tabs with one column shown (the column in the address). One render serves both: the columns not
 // shown are hidden below `xl`. In a column, the cards sit under their roadmap (the repository's name, the roadmap's title, its
-// kind, done/total and a link to the roadmap page), folded in Backlog and open elsewhere (the theme's FoldRow).
+// kind, done/total and a link to the roadmap page), folded in Backlog and open elsewhere (the theme's FoldRow). Next
+// (PL-2) is one list in the owner's order instead, each card naming its project and roadmap; Backlog and Next cards
+// carry the "Move to…" menu.
 import { Badge, FoldRow, ICON_STROKE_WIDTH } from "@softure-ai/theme-notion";
 import { Eye } from "lucide-react";
 import { fillMessage } from "../../messages/index.ts";
@@ -9,6 +11,8 @@ import { AppLink } from "../shell/app-link.tsx";
 import { SectionCard } from "../shell/section-card.tsx";
 import type { PlanBoard, PlanBoardColumn, PlanRoadmapGroup, PlanRoadmapKind } from "./build-plan-board.ts";
 import { PlanCard, type PlanCardCopy } from "./plan-card.tsx";
+import { getRepositoryName } from "./repository-name.ts";
+import { PlanBacklogCard, PlanNextList, type PlanMoveActions, type PlanNextEntry } from "./plan-moves.tsx";
 import type { PlanColumn } from "./place-plan-item.ts";
 
 const KIND_COLORS: Readonly<Record<PlanRoadmapKind, "green" | "gray" | "brown">> = { active: "green", queued: "gray", later: "brown" };
@@ -16,15 +20,16 @@ const KIND_COLORS: Readonly<Record<PlanRoadmapKind, "green" | "gray" | "brown">>
 /** The columns whose roadmap groups start folded: Backlog is long (put-off roadmaps included). */
 const FOLDED_COLUMNS: ReadonlySet<PlanColumn> = new Set(["backlog"]);
 
-/** `owner/name` -> `name`: the column is narrow, the full name is the header's title and in the card's details. */
-function getRepositoryName(fullName: string): string {
-  return fullName.split("/").at(-1) ?? fullName;
-}
-
 const EYE_CLASS =
   "-my-1 inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 
-function RoadmapGroup({ group, column, copy }: { readonly group: PlanRoadmapGroup; readonly column: PlanBoardColumn; readonly copy: PlanCardCopy }) {
+interface ColumnProps {
+  readonly column: PlanBoardColumn;
+  readonly copy: PlanCardCopy;
+  readonly actions: PlanMoveActions;
+}
+
+function RoadmapGroup({ group, column, copy, actions }: ColumnProps & { readonly group: PlanRoadmapGroup }) {
   const { plan } = copy;
   const title = fillMessage(plan.groupLabel, { project: group.projectName, title: group.title });
   const openLabel = fillMessage(plan.openRoadmap, { project: group.projectName, title: group.title });
@@ -57,23 +62,35 @@ function RoadmapGroup({ group, column, copy }: { readonly group: PlanRoadmapGrou
         }
       >
         <ul aria-label={fillMessage(plan.cardsLabel, { title, column: plan.columns[column.key] })} className="grid min-w-0 gap-2 pt-1 pb-2">
-          {group.cards.map((card) => (
-            <PlanCard key={card.id} card={card} group={group} copy={copy} />
-          ))}
+          {group.cards.map((card) =>
+            column.key === "backlog" ? (
+              <PlanBacklogCard key={card.id} card={card} group={group} copy={copy} actions={actions} />
+            ) : (
+              <li key={card.id} className="min-w-0" data-card={card.id} data-card-status={card.status}>
+                <PlanCard card={card} group={group} copy={copy} />
+              </li>
+            ),
+          )}
         </ul>
       </FoldRow>
     </div>
   );
 }
 
-function ColumnBody({ column, copy }: { readonly column: PlanBoardColumn; readonly copy: PlanCardCopy }) {
+function ColumnBody({ column, copy, actions }: ColumnProps) {
   if (column.groups.length === 0) {
     return <p className="text-small text-muted-foreground" data-column-empty="">{column.key === "next" ? copy.plan.nextEmpty : copy.plan.columnEmpty}</p>;
+  }
+  if (column.key === "next") {
+    const entries: PlanNextEntry[] = column.groups.flatMap((group) => group.cards.map((card) => ({ card, group })));
+    // A new set or order of picks from the server starts the list afresh.
+    const listKey = entries.map((entry) => `${entry.group.projectKey}|${entry.group.slug}|${entry.card.id}`).join(",");
+    return <PlanNextList key={listKey} entries={entries} copy={copy} actions={actions} />;
   }
   return (
     <div className="grid min-w-0 gap-1">
       {column.groups.map((group) => (
-        <RoadmapGroup key={`${group.projectKey}#${group.slug}`} group={group} column={column} copy={copy} />
+        <RoadmapGroup key={`${group.projectKey}#${group.slug}`} group={group} column={column} copy={copy} actions={actions} />
       ))}
     </div>
   );
@@ -84,15 +101,17 @@ export interface PlanBoardViewProps {
   /** The column shown below 1280 px. */
   readonly current: PlanColumn;
   readonly copy: PlanCardCopy;
+  /** The owner's moves (PL-2): the page passes its server actions. */
+  readonly actions: PlanMoveActions;
 }
 
-export function PlanBoardView({ board, current, copy }: PlanBoardViewProps) {
+export function PlanBoardView({ board, current, copy, actions }: PlanBoardViewProps) {
   return (
     <div className="grid min-w-0 gap-4 xl:grid-cols-5 xl:items-start" aria-label={copy.plan.boardLabel} role="group" data-plan-board="">
       {board.columns.map((column) => (
         <div key={column.key} className={`min-w-0 ${column.key === current ? "" : "max-xl:hidden"}`.trim()} data-column={column.key} data-column-count={column.count}>
           <SectionCard id={`plan-column-${column.key}`} title={copy.plan.columns[column.key]} count={column.count}>
-            <ColumnBody column={column} copy={copy} />
+            <ColumnBody column={column} copy={copy} actions={actions} />
           </SectionCard>
         </div>
       ))}

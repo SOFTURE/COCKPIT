@@ -124,3 +124,10 @@ export const SCHEDULED_TASKS: readonly ScheduledTaskFixture[] = [
  * whose state does not read. Only e2e/plan.spec.ts watches them.
  */
 export const PLAN_REPOSITORIES = ["plank-works/plank-app", "plank-works/plank-web", "plank-works/plank-lost"] as const;
+
+/**
+ * The Board's picks e2e (PL-2): another fictional owner with two projects whose queued roadmaps fill Backlog, in a
+ * group of their own, so moving cards to Next never touches what e2e/plan.spec.ts counts. Only e2e/plan-picks.spec.ts
+ * watches them.
+ */
+export const PICK_REPOSITORIES = ["crate-works/crate-app", "crate-works/crate-web"] as const;

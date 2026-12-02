@@ -4,29 +4,16 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-02T15:02:11Z",
+  "updated_at": "2026-12-02T15:24:38Z",
   "active_roadmap": {
     "slug": "plan-board",
     "title": "Roadmap plan-board: the owner plans what every project builds next on one board",
     "status": "ready",
     "version": "1",
     "path": "context/foundation/roadmap.md",
-    "done": 1,
+    "done": 2,
     "total": 5,
     "items": [
-      {
-        "id": "PL-2",
-        "change_id": "plan-board-owner-picks-next",
-        "outcome": "the owner moves items from Backlog to \"Next\" and orders them there; the pick is kept in COCKPIT and shared by the team",
-        "status": "ready",
-        "stage": null,
-        "since": null,
-        "detail": null,
-        "prerequisites": [
-          "PL-1"
-        ],
-        "mode": "autonomous"
-      },
       {
         "id": "PL-3",
         "change_id": "plan-board-sends-picks-to-projects",
@@ -127,14 +114,6 @@
       "stage": "ready"
     },
     {
-      "change_id": "plan-board-owner-picks-next",
-      "title": "The owner picks what comes next",
-      "status": "new",
-      "roadmap_item": "PL-2",
-      "updated": "2026-12-02",
-      "stage": "ready"
-    },
-    {
       "change_id": "plan-board-sends-picks-to-projects",
       "title": "One button sends the picks to their projects",
       "status": "new",
@@ -145,15 +124,15 @@
   ],
   "owner_queue": [
     {
-      "id": "oq-f4baa99ec6",
+      "id": "oq-193b5b6304",
       "kind": "word",
       "source": "context/foundation/roadmap.md#At a glance",
       "item": null,
       "since": "2026-12-02",
-      "text": "release: PL-1 merged and waiting for a release"
+      "text": "release: PL-1, PL-2 merged and waiting for a release"
     },
     {
-      "id": "oq-a99bcf8ef0",
+      "id": "oq-9d3a62b321",
       "kind": "word",
       "source": "context/foundation/roadmaps/roadmap-monitoring.md#At a glance",
       "item": null,
