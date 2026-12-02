@@ -185,6 +185,7 @@ describe("createTokenRouter", () => {
         ok: true,
         value: true,
       });
+      expect(await router.getJobLog(owner, name, 7)).toMatchObject({ ok: true });
       expect(await router.createIssue(owner, name, ISSUE)).toMatchObject({
         ok: true,
       });

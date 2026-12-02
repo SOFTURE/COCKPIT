@@ -1118,7 +1118,7 @@ export const en = {
     openRun: "Open the run",
     blockFailed: "This could not be read",
     needsPermission: "Grant the access token: {permission}.",
-    checksPermission: "Reading the doctor's findings needs Checks: read, which only a GitHub App can hold. The overview still shows the doctor's status.",
+    checksPermission: "Reading the doctor's findings needs Checks: read, which only a GitHub App can hold. The overview still shows the doctor's status and failure codes.",
     reasons: {
       not_configured: "No forge access is configured. Set FORGE_TOKEN on the server.",
       not_found: "The forge does not find it with this access token.",

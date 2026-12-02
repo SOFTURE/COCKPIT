@@ -81,6 +81,8 @@ interface FakeRepository {
   readonly annotations?: Readonly<Record<string, readonly unknown[]>>;
   /** Jobs per workflow run id. */
   readonly jobs?: Readonly<Record<string, readonly unknown[]>>;
+  /** Plain-text job logs per job id, served behind a redirect like the forge's signed log URL; none answers 404. */
+  readonly jobLogs?: Readonly<Record<string, string>>;
   /** The state is served this many times, then refused (`contents=read`): a later read fails and the last good one stays. */
   readonly refuseStateAfterReads?: number;
   /** Closed pull requests on the main branch (`/pulls`), most recently updated first; none unless set. */
@@ -165,6 +167,24 @@ const OVERVIEW_REPOSITORIES: readonly FakeRepository[] = [
     runs: [workflowRun("ci", "failure", "2026-11-05T10:00:00Z"), workflowRun("ci", "success", "2026-11-04T10:00:00Z")],
     doctorRuns: [doctorRun(71, "completed", "failure")],
     annotations: { "71": [{ title: "context-doctor failure codes", message: "archive.unstamped (1), roadmap.stale (2)" }] },
+  },
+  // A fine-grained token cannot read check runs: the failing doctor job's codes come from its log line.
+  {
+    fullName: "example-org/doctor-log-app",
+    hasState: true,
+    refused: { "/commits/main/check-runs": "checks=read" },
+    state: createStateFixture({ project: "doctor-log-app", owner_queue: [] }),
+    runs: [{ ...workflowRun("ci", "success", "2026-11-05T12:00:00Z"), id: 521, head_sha: "d0c7012" }],
+    jobs: { "521": [{ ...doctorRun(522, "completed", "failure"), output: { annotations_count: 0 } }] },
+    jobLogs: {
+      "522": [
+        "2026-11-05T12:01:00.1000000Z ##[group]Run npx softure-skills doctor",
+        "2026-11-05T12:01:02.2000000Z ::error title=context-doctor failure codes::roadmap-left (1), state-stale (2)",
+        "2026-11-05T12:01:02.2100000Z context-doctor failure codes: roadmap-left (1), state-stale (2)",
+        "2026-11-05T12:01:02.3000000Z ##[error]Process completed with exit code 1.",
+        "",
+      ].join("\n"),
+    },
   },
   // CT-7: checks run on pull requests only (`checks.yml`, `tests.yml`), so the main branch has no CI run.
   {
@@ -1347,6 +1367,15 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     send(response, list.some((issue) => issue.number === number) ? 200 : 404, {});
     return;
   }
+  // The signed URL a job log redirects to: another host in the real forge, read without the token.
+  const signedLog = /^\/__job-logs\/([^/]+)\/([^/]+)\/(\d+)$/.exec(url.pathname);
+  if (signedLog !== null && request.method === "GET") {
+    const repository = FAKE_REPOSITORIES.find((candidate) => candidate.fullName === `${signedLog[1] ?? ""}/${signedLog[2] ?? ""}`);
+    const log = repository?.jobLogs?.[signedLog[3] ?? ""];
+    response.writeHead(log === undefined ? 404 : 200, { "content-type": "text/plain; charset=utf-8" });
+    response.end(log ?? "Not Found");
+    return;
+  }
   const firedTrigger = /^\/__fires\/([A-Za-z0-9_-]+)$/.exec(url.pathname);
   if (firedTrigger !== null && request.method === "GET") {
     send(response, 200, receivedFires.get(firedTrigger[1] ?? "") ?? []);
@@ -1525,6 +1554,8 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       created_at: run?.createdAt,
       updated_at: run?.updatedAt,
     });
+  } else if (/^\/actions\/jobs\/\d+\/logs$/.test(rest) && repository.jobLogs?.[rest.split("/")[3] ?? ""] !== undefined) {
+    send(response, 302, {}, { location: `http://127.0.0.1:${String(FAKE_FORGE_PORT)}/__job-logs/${repository.fullName}/${rest.split("/")[3] ?? ""}` });
   } else if (/^\/actions\/runs\/\d+\/jobs$/.test(rest)) {
     const jobs = repository.jobs?.[rest.split("/")[3] ?? ""] ?? [];
     send(response, 200, { total_count: jobs.length, jobs });

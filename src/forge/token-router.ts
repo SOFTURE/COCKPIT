@@ -170,6 +170,8 @@ export function createTokenRouter(
       onRepository(owner, name, (client) =>
         client.getJsonFile(owner, name, path, ref),
       ),
+    getJobLog: (owner, name, jobId) =>
+      onRepository(owner, name, (client) => client.getJobLog(owner, name, jobId)),
     listCockpitIssues: (owner, name) =>
       onRepository(owner, name, (client) =>
         client.listCockpitIssues(owner, name),

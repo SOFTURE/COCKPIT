@@ -13,6 +13,7 @@ const EVERY_METHOD: { readonly [K in keyof ForgeClient]: (client: ForgeClient) =
   probe: (client) => client.probe("/repos/example-org/alpha-app/pulls?per_page=1"),
   getJson: (client) => client.getJson("/repos/example-org/alpha-app/releases/latest", z.unknown()),
   getJsonFile: (client) => client.getJsonFile("example-org", "alpha-app", "context/state.json", "main"),
+  getJobLog: (client) => client.getJobLog("example-org", "alpha-app", 7),
   listCockpitIssues: (client) => client.listCockpitIssues("example-org", "alpha-app"),
   hasLabel: (client) => client.hasLabel("example-org", "alpha-app", "cockpit"),
   createIssue: (client) =>

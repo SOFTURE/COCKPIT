@@ -6,7 +6,7 @@
 // token of another owner answers before the router tries the next one (token-router.ts): both are logged at debug,
 // and the caller that gives up logs its own outcome (the scan per project, an answer, a broadcast).
 import { createLogger, type Logger } from "@softure-ai/observability";
-import { parseLinkHeader, requestJson, type FetchFunction, type HttpJsonFailure } from "@softure-ai/core";
+import { parseLinkHeader, requestJson, requestText, type FetchFunction, type HttpJsonFailure, type HttpTextFailure } from "@softure-ai/core";
 import { z } from "zod";
 import { ISSUE_LABEL } from "./issue-label.ts";
 
@@ -16,6 +16,9 @@ export const DEFAULT_FORGE_API_URL = "https://api.github.com";
 export const ACCEPTED_PERMISSIONS_HEADER = "x-accepted-github-permissions";
 
 const READ_HEADERS = [ACCEPTED_PERMISSIONS_HEADER, "x-ratelimit-remaining", "x-ratelimit-reset", "link"] as const;
+
+/** The largest job log read (bytes); a `context-doctor` job's log is a few KB. */
+export const MAX_JOB_LOG_BYTES = 5 * 1024 * 1024;
 
 /** Pages of cockpit issues read per project at most (100 each). */
 const MAX_ISSUE_PAGES = 5;
@@ -109,6 +112,11 @@ export interface ForgeClient {
   getJsonFile(owner: string, name: string, path: string, ref: string): Promise<ForgeRead<unknown>>;
   /** Every issue labelled `cockpit`, open and closed, newest first. */
   listCockpitIssues(owner: string, name: string): Promise<ForgeRead<ForgeIssue[]>>;
+  /**
+   * The plain-text log of one workflow job (Actions: read). The forge redirects to a signed URL on another host; the
+   * runtime's fetch drops the token on that cross-origin redirect. A log above `MAX_JOB_LOG_BYTES` is `invalid_answer`.
+   */
+  getJobLog(owner: string, name: string, jobId: number): Promise<ForgeRead<string>>;
   /** Whether the repository has the label (`not_found` is a plain `false`). */
   hasLabel(owner: string, name: string, label: string): Promise<ForgeRead<boolean>>;
   /** The client's only write: creates one issue. `unavailable` may still have created it (a lost answer). */
@@ -235,8 +243,11 @@ export function createForgeClient({ token, baseUrl = DEFAULT_FORGE_API_URL, fetc
     return failure;
   }
 
-  function toFailure(result: HttpJsonFailure): { readonly ok: false } & ForgeReadFailure {
+  function toFailure(result: HttpJsonFailure | HttpTextFailure): { readonly ok: false } & ForgeReadFailure {
     noteBudget("headers" in result ? result.headers : undefined);
+    if (result.error === "core.http_too_large") {
+      return { ok: false, kind: "invalid_answer" };
+    }
     if (result.error === "core.http_rate_limited") {
       return { ok: false, kind: "rate_limited", retryAfterSeconds: result.retryAfterSeconds };
     }
@@ -318,6 +329,17 @@ export function createForgeClient({ token, baseUrl = DEFAULT_FORGE_API_URL, fetc
     listCockpitIssues: async (owner, name) => {
       const listed = await listLabelledIssues(owner, name, ISSUE_LABEL);
       return listed.ok ? { ok: true, value: [...listed.value].sort((a, b) => b.number - a.number) } : listed;
+    },
+    getJobLog: async (owner, name, jobId) => {
+      const path = `${repositoryPath(owner, name)}/actions/jobs/${String(jobId)}/logs`;
+      const result = await requestText({
+        url: `${root}${path}`,
+        headers: baseHeaders,
+        followRedirects: true,
+        maxBytes: MAX_JOB_LOG_BYTES,
+        fetch,
+      });
+      return result.ok ? { ok: true, value: result.value.text } : logFailure("GET", path, result.status, toFailure(result));
     },
     hasLabel: async (owner, name, label) => {
       const answer = await read(`${repositoryPath(owner, name)}/labels/${encodeURIComponent(label)}`, z.unknown());

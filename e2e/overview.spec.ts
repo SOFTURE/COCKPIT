@@ -19,6 +19,7 @@ const PROJECTS = {
   "example-org/nu-app": "Stalled",
   "example-org/lambda-app": "Moving",
   "example-org/mu-app": "Idle",
+  "example-org/doctor-log-app": "Broken",
 } as const;
 
 async function signIn(page: Page, path: string) {
@@ -68,6 +69,10 @@ test("after a scan the overview shows each project's status on its row with the 
   await expect(page.locator('[data-project="example-org/lambda-app"] [data-doctor="pending"]')).toHaveText("Doctor pending");
   await expectResultBadge(page, kappa, { attribute: ["data-doctor", "failing"], tone: "danger", word: "Doctor: 3 failures" });
   await expect(page.locator('[data-project="example-org/nu-app"] [data-doctor="missing"]')).toHaveText("No doctor job");
+  // Without Checks: read the codes come from the doctor job's log line (Actions: read).
+  const doctorLog = page.locator('[data-project="example-org/doctor-log-app"] [data-doctor="failing"]');
+  await expect(doctorLog).toHaveText("Doctor: 3 failures");
+  await expect(doctorLog).toHaveAttribute("title", "roadmap-left ×1, state-stale ×2");
 
   const mu = page.locator('[data-project="example-org/mu-app"]');
   const muBadges = mu.locator("[data-row-badges]");
