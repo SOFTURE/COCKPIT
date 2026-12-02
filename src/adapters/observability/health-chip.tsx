@@ -3,7 +3,7 @@
 // block also counts the project's log errors of the last 24 hours (GH-4), which never change the health itself.
 import { fillMessage, type AppMessages } from "../../../messages/index.ts";
 import { DetailTable, ResultBadge } from "@softure-ai/theme-notion";
-import { ExternalLink } from "lucide-react";
+import { ExternalTextLink } from "../../shell/external-text-link.tsx";
 import { getHealthTone, getLogErrorsTone } from "../../status/state-colors.ts";
 import { NO_LOG_ERRORS, type LogErrorsView } from "../log-errors/log-errors-view.ts";
 import type { HealthView } from "./health-view.ts";
@@ -50,15 +50,6 @@ export function describeOrigin(copy: Copy, origin: HealthOrigin): string {
   }
 }
 
-function ExternalGrafanaLink({ href, text, ...attributes }: { readonly href: string; readonly text: string } & Record<`data-${string}`, string>) {
-  return (
-    <a href={href} className="inline-flex shrink-0 items-center gap-1 text-small underline underline-offset-2" rel="noreferrer" target="_blank" {...attributes}>
-      <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
-      {text}
-    </a>
-  );
-}
-
 /** The health on one row (Health: Healthy): the badge with its hint beside it, wrapping under it on a narrow screen. */
 function getHealthValue(health: Exclude<HealthView, { kind: "none" }>, copy: Copy) {
   return (
@@ -74,7 +65,7 @@ function getOriginValue(origin: HealthOrigin, copy: Copy) {
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
       <span data-health-source={origin.source.kind}>{describeOrigin(copy, origin)}</span>
-      <ExternalGrafanaLink href={origin.alertsUrl} text={copy.alertsLink} data-health-alerts="" />
+      <ExternalTextLink href={origin.alertsUrl} text={copy.alertsLink} data-health-alerts="" />
     </span>
   );
 }
@@ -97,7 +88,7 @@ function getLogErrorsValue(logErrors: Exclude<LogErrorsView, { kind: "none" }>, 
       <ResultBadge tone={getLogErrorsTone(logErrors.count)} title={fillMessage(copy.countHint, { count: logErrors.count })} data-log-errors={logErrors.count}>
         {String(logErrors.count)}
       </ResultBadge>
-      <ExternalGrafanaLink href={logErrors.exploreUrl} text={copy.exploreLink} data-log-errors-explore="" />
+      <ExternalTextLink href={logErrors.exploreUrl} text={copy.exploreLink} data-log-errors-explore="" />
     </span>
   );
 }
