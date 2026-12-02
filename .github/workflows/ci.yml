@@ -28,6 +28,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+      - run: npx softure-observability grafana check
 
   e2e:
     runs-on: ubuntu-latest
