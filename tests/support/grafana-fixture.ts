@@ -59,3 +59,23 @@ export function createLogCountAnswer(count: number | null, refId = "A") {
         ];
   return { results: { [refId]: { status: 200, frames } } };
 }
+
+/**
+ * `POST /api/ds/query` as Grafana answers the Monitoring chart's hourly range query (MON-1): per refId one frame with
+ * the hour times and their counts, only the hours that had records (Grafana leaves the others out), or no frame.
+ */
+export function createLogSeriesAnswer(levels: Readonly<Record<"error" | "warn", readonly (readonly [at: number, count: number])[]>>) {
+  const toResult = (refId: string, points: readonly (readonly [number, number])[]) => ({
+    status: 200,
+    frames:
+      points.length === 0
+        ? []
+        : [
+            {
+              schema: { refId, fields: [{ name: "Time", type: "time" }, { name: "Value", type: "number" }] },
+              data: { values: [points.map(([at]) => at), points.map(([, count]) => count)] },
+            },
+          ],
+  });
+  return { results: { error: toResult("error", levels.error), warn: toResult("warn", levels.warn) } };
+}
