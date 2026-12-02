@@ -41,8 +41,8 @@
 ### Phase 1: Remove mail
 
 #### Automated
-- [ ] 1.1 Migration `projects/0020` with its test (both schemas and ledger rows gone on a database master migrated)
-- [ ] 1.2 App, deploy, docs and tests without mail; grep clean
-- [ ] 1.3 Gates green: typecheck, lint (language scan), test
-- [ ] 1.4 Build and full e2e green on a fresh database
+- [x] 1.1 Migration `projects/0020` with its test (both schemas and ledger rows gone on a database master migrated) — 3ef3e50
+- [x] 1.2 App, deploy, docs and tests without mail; grep clean (left: migration history comments, `KEY_PACKAGES` of watched projects, fixtures of watched projects, auth's Polish dictionary) — 3ef3e50
+- [x] 1.3 Gates green: typecheck, lint (language scan), test (183 files, 1352 tests) — 3ef3e50
+- [x] 1.4 Build and full e2e green on a fresh database (147/147, 2 workers) — 3ef3e50
 - [ ] 1.5 Pull request CI green (gates, e2e, deploy-dry-run, cli-package, context-doctor)
