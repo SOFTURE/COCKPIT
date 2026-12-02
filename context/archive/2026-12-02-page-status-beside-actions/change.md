@@ -1,11 +1,12 @@
 ---
 change_id: page-status-beside-actions
 title: "A page's read status sits on its actions row, on the right"
-status: new
+status: archived
 roadmap_item: null
 branch: claude/project-thread-66ts2t
 created: 2026-12-02
 updated: 2026-12-02
+archived_at: 2026-12-02
 ---
 
 ## Intent
@@ -34,7 +35,14 @@ next deploy. Nothing to build for it here.
 
 ## Notes
 - Research and frame skipped: one layout slot and one page, their code and tests read in the session.
+- Archived 2026-12-02: the project page's read status is on its actions row, on the right.
+- Follow-up items (separate threads): the Projects list and Packages scan lines move to the same `status` slot.
 
 ## Decisions (auto)
 - The status keeps its right alignment when it wraps under the buttons on a phone (`margin-inline-start: auto`), so it
   reads as the same right-hand group at every width.
+
+## Done
+`PageLayout` has a `status` slot: the status shares the actions row, on the right, and keeps to the right when it
+wraps on a phone. The project page shows its Read badge, read time and state date there, beside History and Open the
+repository. Unit tests and the project-page e2e green. No owner step; rides the next release.

@@ -26,7 +26,7 @@ the header. A unit test locks the markup; the project-page e2e checks the row at
 ### Phase 1: Status slot and the project page
 
 #### Automated
-- [ ] 1.1 Unit tests for the status slot red first, then green
-- [ ] 1.2 Project page passes its read line as `status`; e2e layout check at 1280 and 390 px green
-- [ ] 1.3 Gates green: typecheck, lint, test, e2e `project-page`; `npx softure-skills doctor` OK
-- [ ] 1.4 Screenshots at 1280 and 390 px, light and dark, looked at
+- [x] 1.1 Unit tests for the status slot red first (2 failed), then green (`tests/shell/`, 110/110) — f8fc8af
+- [x] 1.2 Project page passes its read line as `status`; e2e layout check at 1280 and 390 px green — f8fc8af
+- [x] 1.3 Gates green: typecheck, lint, test (1534/1534), e2e `project-page` (13/13); `npx softure-skills doctor` OK — f8fc8af
+- [x] 1.4 Screenshots at 1280 and 390 px, light and dark, looked at: project files `cockpit/evidence/page-status-beside-actions/01-project-header-after-*.webp` — f8fc8af
