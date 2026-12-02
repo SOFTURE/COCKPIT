@@ -4,17 +4,8 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-02T08:14:38Z",
-  "active_roadmap": {
-    "slug": "grafana-health",
-    "title": "Roadmap grafana-health: every watched project shows its health from Grafana",
-    "status": "ready",
-    "version": "1",
-    "path": "context/foundation/roadmap.md",
-    "done": 4,
-    "total": 4,
-    "items": []
-  },
+  "updated_at": "2026-12-02T09:44:07Z",
+  "active_roadmap": null,
   "queued": [
     {
       "slug": "later",
@@ -28,45 +19,7 @@
     }
   ],
   "open_changes": [],
-  "owner_queue": [
-    {
-      "id": "oq-3c5069a147",
-      "kind": "word",
-      "source": "context/foundation/roadmap.md#At a glance",
-      "item": null,
-      "since": "2026-12-01",
-      "text": "release: GH-1, GH-2, GH-3, GH-4 merged and waiting for a release"
-    },
-    {
-      "id": "oq-35b197cd6b",
-      "kind": "decision",
-      "source": "context/foundation/roadmap.md#Owner decisions and checks",
-      "item": "GH-1",
-      "since": "2026-12-01",
-      "text": "**GH-1** Create a Grafana token for COCKPIT and store it as the secret `GRAFANA_TOKEN`",
-      "title": "Create a Grafana token for COCKPIT and store it as the secret `GRAFANA_TOKEN`",
-      "why": "without the token the scan never asks Grafana, so no project shows health or log errors (GH-1..GH-4 only work with it); it reverses the earlier \"no\" on CMP-21 (#220)",
-      "steps": [
-        "In Grafana Cloud open Administration → Users and access → Service accounts → Add service account: name `cockpit-health`, role Viewer (it reads alert rules and queries data sources, changes nothing).",
-        "In that account choose Add service account token, with no expiry or one year out, and copy the token (`glsa_…`).",
-        "In GitHub, the COCKPIT repository → Settings → Environments → `production` → Environment secrets: add `GRAFANA_TOKEN` with that token.",
-        "In the same environment, Environment variables: check that `GRAFANA_URL` holds your Grafana's address (no trailing slash); add it when missing.",
-        "Once GH-4 is merged, add the variable `GRAFANA_LOGS_DATASOURCE_UID` there with the UID of your Grafana's Loki logs data source (Connections → Data sources → the logs source → the UID in its address).",
-        "Give the word to deploy; after it the agent checks the first scan (project health, the worker log)."
-      ],
-      "answers": {
-        "done": "after the deploy the agent checks the scan and closes the entry with its evidence",
-        "no": "health from Grafana stays off; the code waits, ready",
-        "later": "the entry stays in the queue; the items still merge into master"
-      },
-      "refs": [
-        {
-          "label": "Health from observability",
-          "path": "README.md"
-        }
-      ]
-    }
-  ],
+  "owner_queue": [],
   "last_release": {
     "version": "v2026.11.30",
     "date": "2026-11-30",
