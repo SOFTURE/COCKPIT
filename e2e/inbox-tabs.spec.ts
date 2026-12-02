@@ -5,6 +5,7 @@ import { captureEvidence } from "./capture-evidence.ts";
 import { inboxEntryRows } from "./entry-rows.ts";
 import { expectNoSidewaysScroll } from "./expect-layout.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
+import { holdScanRefresh } from "./hold-scan-refresh.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { closeEntry, openEntry, sendAnswer } from "./open-entry.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
@@ -67,9 +68,12 @@ test("an answer the project settled leaves the Inbox tab and is listed under Ans
   await expect(page.getByRole("navigation", { name: "Projects with entries" })).toHaveCount(0);
   await captureEvidence(page, { name: "02-answered-earlier-tab", target: (current) => current.locator("main") });
 
-  // Inbox: the other entry still waits; the settled answer is not listed there.
+  // Inbox: the other entry still waits; the settled answer is not listed there. A scan's end must not replace the
+  // tab's navigation, so the scan refresh is held and the click waits for the new document.
+  await holdScanRefresh(page);
+  await page.waitForLoadState("load");
   await viewTabs(page).getByRole("link", { name: /^Inbox/ }).click();
-  await expect(page).toHaveURL(/\/inbox$/);
+  await page.waitForURL((url) => `${url.pathname}${url.search}` === "/inbox", { waitUntil: "load" });
   await expect(inboxEntryRows(page).filter({ hasText: WAITING })).toBeVisible();
   await expect(page.getByRole("list", { name: HISTORY_LIST })).toHaveCount(0);
   await expect(page.locator(`[data-answered^="${PROJECT}#"]`)).toHaveCount(0);
@@ -102,13 +106,15 @@ test.describe("on a 390 px phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test("both tabs are touch-sized and neither tab scrolls sideways", async ({ page }) => {
+    await holdScanRefresh(page);
     await signIn(page, "/inbox");
     for (const link of await viewTabs(page).getByRole("link").all()) {
       await expectTouchTarget(link);
     }
     await expectNoSidewaysScroll(page);
+    await page.waitForLoadState("load");
     await viewTabs(page).getByRole("link", { name: /^Answered earlier/ }).click();
-    await expect(page).toHaveURL(/\/inbox\?view=answered$/);
+    await page.waitForURL((url) => `${url.pathname}${url.search}` === "/inbox?view=answered", { waitUntil: "load" });
     await expect(page.getByRole("list", { name: HISTORY_LIST }).getByRole("listitem").filter({ hasText: SETTLED })).toBeVisible();
     await expectNoSidewaysScroll(page);
   });
