@@ -199,6 +199,30 @@ test("a project without an active roadmap says so", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Waiting for you" })).toContainText("Nothing in this project waits for you.");
 });
 
+test("the read status sits on the row of History and Open the repository, on the right, at both widths", async ({ page }) => {
+  await signIn(page, "/projects/example-org/omicron-app");
+  const header = page.locator('[data-slot="page-header"]');
+  const history = page.getByRole("link", { name: "History", exact: true });
+  const status = header.locator('[data-slot="page-status"]');
+  const badge = status.locator("[data-read-status]");
+  await expect(badge).toHaveText("Read");
+  await expect(status).toContainText(/Read \w{3} \d+, \d{4}/);
+  await expect(status).toContainText(/State updated \w{3} \d+, \d{4}/);
+  // At 1280 px the badge shares the buttons' line and the status ends on the header's right edge.
+  await expectLayout([history, badge, status, header], ([button, read, line, box]) => {
+    expect(Math.abs(button.y + button.height / 2 - (read.y + read.height / 2)), "the badge sits on the buttons' line").toBeLessThanOrEqual(2);
+    expect(read.x, "the badge sits right of the buttons").toBeGreaterThan(button.x + button.width);
+    expect(line.x + line.width, "the status ends on the header's right edge").toBeCloseTo(box.x + box.width, 0);
+  });
+  await captureEvidence(page, { name: "01-project-header", target: (current) => current.locator('[data-slot="page-header"]') });
+  // On a phone the status may wrap under the buttons, but it keeps to the right and nothing scrolls sideways.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectLayout([status, header], ([line, box]) => {
+    expect(line.x + line.width, "the status keeps to the header's right edge").toBeCloseTo(box.x + box.width, 0);
+  });
+  await expectNoSidewaysScroll(page);
+});
+
 test("when the last read failed the page keeps the last good data and names the failure with its time", async ({ page }) => {
   await signIn(page, "/scan-status");
   await scanUntilSettled(page, { "example-org/pi-app": "Not readable" });

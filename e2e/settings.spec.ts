@@ -75,6 +75,9 @@ test("the account actions line up in one column on a desktop", async ({ page }) 
 test("log out signs the owner out", async ({ page }) => {
   await openSettings(page);
   await page.getByRole("region", { name: "Account" }).getByRole("button", { name: "Log out" }).click();
+  // The logout is a server action that clears the session and redirects to the sign-in page. A navigation started
+  // before it lands cancels it and still carries the session (master CI on PR #255, run of 2026-12-02 19:28Z).
+  await expect(page).toHaveURL(/\/login(\?|$)/u, { timeout: 15_000 });
   await page.goto("/settings");
   await expect(page.getByLabel("Email")).toBeVisible();
 });

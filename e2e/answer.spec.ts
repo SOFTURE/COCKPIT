@@ -122,6 +122,54 @@ test("a project without the cockpit label shows why and the entry stays unanswer
   expect(await created.json()).toEqual([]);
 });
 
+test("a page refresh while the answer is on its way keeps the dialog's answer and shows why nothing was sent", async ({ page, request }) => {
+  // Master CI run 46938596272: the header's refresh (a scan had ended) asked for the page just before the answer was
+  // sent, the server rendered it while the answer was being sent, and that render, applied after the answer's result,
+  // showed the entry as sending: the form and the failure it held were gone, and the dialog said "Sending" for good.
+  // The browser holds the refresh and the fake forge holds the label read, so the two meet the same way every time.
+  const hold = `http://127.0.0.1:${String(FAKE_FORGE_PORT)}/__label-hold/example-org/iota-app`;
+  await signIn(page, "/inbox");
+  const dialog = await openEntry(entryRow(page, "Confirm the iota-app import format"));
+  await dialog.getByRole("button", { name: "Later" }).click();
+
+  let letRefreshGo = () => undefined as void;
+  const refreshAsked = new Promise<void>((asked) => {
+    void page.route(/\/inbox\?_rsc=/u, async (route) => {
+      asked();
+      await new Promise<void>((go) => {
+        letRefreshGo = go;
+      });
+      await route.continue();
+    });
+  });
+  // The header's Refresh sits behind the dialog: once its scan ends, the page asks for its data again (CT-9).
+  await page.locator('[aria-label="Refresh of every project"] button').evaluate((button) => {
+    (button as HTMLButtonElement).click();
+  });
+  await refreshAsked;
+  expect((await request.post(hold)).status()).toBe(200);
+  try {
+    const answered = page.waitForResponse((response) => response.request().method() === "POST" && response.request().headers()["next-action"] !== undefined);
+    await dialog.getByRole("button", { name: "Send answer" }).click();
+    // The answer is claimed and waits for the label read: the refresh is rendered now, with the entry being sent.
+    await expect.poll(async () => ((await (await request.get(hold)).json()) as { waiting: number }).waiting).toBe(1);
+    const refreshed = page.waitForResponse(/\/inbox\?_rsc=/u);
+    letRefreshGo();
+    await (await refreshed).finished();
+    expect((await request.delete(hold)).status()).toBe(200);
+    await (await answered).finished();
+  } finally {
+    letRefreshGo();
+    await request.delete(hold);
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  }
+
+  const shown = page.getByRole("dialog");
+  await expect(shown.getByRole("status").last()).toContainText("The project has no cockpit label, so no issue was created.");
+  await expect(shown.getByRole("button", { name: "Send answer" })).toBeEnabled();
+  await expect(shown.locator('[data-answer-state="sending"]')).toHaveCount(0);
+});
+
 test("an answer turns done once its issue is closed, even after the issue lost the cockpit label", async ({ page, request }) => {
   await signIn(page, "/settings");
   await watchAndScan(page, ["example-org/closure-app"]);

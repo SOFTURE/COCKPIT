@@ -49,6 +49,10 @@ export async function answerEntryAction(_previous: AnswerFormState, formData: Fo
     wake: await getWakeDependencies(),
   });
   if (!result.ok) {
+    // A refresh the page asked for just before this send can be rendered while the answer is claimed, showing the entry
+    // as sending; the router applies it after this result. The claim is released now: this answer carries the page's
+    // fresh render, applied last, so the entry is open again with this failure under its form (CI run 46938596272).
+    revalidatePath("/", "layout");
     // Every code starts with `decisions.` (AnswerErrorCode).
     const key = result.error.slice("decisions.".length) as AnswerErrorKey;
     return { status: "failed", message: copy.errors[key] };

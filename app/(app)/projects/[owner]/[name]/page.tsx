@@ -135,7 +135,7 @@ export default async function ProjectPage({ params, searchParams }: {
       crumbs={[{ label: messages.projectPage.crumbProjects, href: "/projects" }, { label: repository.fullName }]}
       description={copy.description}
       actions={
-        <div className="flex flex-wrap gap-2">
+        <>
           <ActionLink href={`/projects/${repository.fullName}/history`}>
             <History aria-hidden="true" />
             {copy.openHistory}
@@ -144,16 +144,18 @@ export default async function ProjectPage({ params, searchParams }: {
             <ExternalLink aria-hidden="true" />
             {copy.openRepository}
           </ActionLink>
-        </div>
+        </>
+      }
+      status={
+        <>
+          <ReadStatus status={page.readStatus} copy={scanCopy} />
+          {/* The access check of Settings, only when it found a missing permission: a readable one repeats the read status. */}
+          {access === "missing_permissions" ? <RepositoryStatus status={access} copy={messages.repositories} /> : null}
+          <span className="text-muted-foreground">{page.readAt === null ? copy.neverRead : fillMessage(copy.readAt, { time: formatTime(page.readAt) })}</span>
+          {page.state === null ? null : <span className="text-muted-foreground">{fillMessage(copy.stateUpdated, { date: createStampDateFormatter(config.locale, config.timezone)(page.state.updatedAt) })}</span>}
+        </>
       }
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-small">
-        <ReadStatus status={page.readStatus} copy={scanCopy} />
-        {/* The access check of Settings, only when it found a missing permission: a readable one repeats the read status. */}
-        {access === "missing_permissions" ? <RepositoryStatus status={access} copy={messages.repositories} /> : null}
-        <span className="text-muted-foreground">{page.readAt === null ? copy.neverRead : fillMessage(copy.readAt, { time: formatTime(page.readAt) })}</span>
-        {page.state === null ? null : <span className="text-muted-foreground">{fillMessage(copy.stateUpdated, { date: createStampDateFormatter(config.locale, config.timezone)(page.state.updatedAt) })}</span>}
-      </div>
       <DriftNotice drift={page.drift} copy={messages.drift} />
       <PageTabs
         label={copy.tabsLabel}

@@ -11,6 +11,8 @@
 // repository's workflows and takes its workflow dispatches (WD-1); `GET /__dispatches/<owner>/<name>` lists them. Each
 // dispatch starts a run that `GET /repos/<owner>/<name>/actions/runs/<id>` answers as in progress until
 // `POST /__runs/<owner>/<name>/<id>` starts it (`{ "status": "in_progress" }`) or finishes it with a conclusion (WD-3).
+// `POST /__label-hold/<owner>/<name>` holds that repository's label reads until `DELETE` on the same path (at most
+// LABEL_HOLD_MS); `GET` on it says how many reads wait, so a test can act while an answer is on its way.
 // Run: `npx tsx e2e/fake-forge.ts` (port FAKE_FORGE_PORT, default 3101).
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { RULES_FILE_PATHS } from "../src/adapters/observability/find-grafana-folder.ts";
@@ -1552,6 +1554,30 @@ const FAKE_REPOSITORIES: readonly FakeRepository[] = [
 ];
 
 const createdIssues = new Map<string, CreatedIssue[]>();
+/** A held repository's label reads, released together; a forgotten hold ends by itself so no other read hangs. */
+const LABEL_HOLD_MS = 20_000;
+const labelHolds = new Map<string, { waiting: number; release: Promise<void>; end: () => void }>();
+
+function holdLabels(fullName: string): void {
+  let resolve: () => void = () => undefined;
+  const promise = new Promise<void>((settle) => {
+    resolve = settle;
+  });
+  const timer = setTimeout(() => releaseLabels(fullName), LABEL_HOLD_MS);
+  labelHolds.set(fullName, {
+    waiting: 0,
+    release: promise,
+    end: () => {
+      clearTimeout(timer);
+      resolve();
+    },
+  });
+}
+
+function releaseLabels(fullName: string): void {
+  labelHolds.get(fullName)?.end();
+  labelHolds.delete(fullName);
+}
 /** How often each repository's state was served (refuseStateAfterReads). */
 const stateReads = new Map<string, number>();
 
@@ -1643,6 +1669,17 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   if (inspected !== null && request.method === "GET") {
     const fullName = `${inspected[1] ?? ""}/${inspected[2] ?? ""}`;
     send(response, 200, createdIssues.get(fullName) ?? []);
+    return;
+  }
+  const labelHold = /^\/__label-hold\/([^/]+)\/([^/]+)$/.exec(url.pathname);
+  if (labelHold !== null) {
+    const fullName = `${labelHold[1] ?? ""}/${labelHold[2] ?? ""}`;
+    if (request.method === "POST") {
+      holdLabels(fullName);
+    } else if (request.method === "DELETE") {
+      releaseLabels(fullName);
+    }
+    send(response, 200, { waiting: labelHolds.get(fullName)?.waiting ?? 0 });
     return;
   }
   // #166: the owner closes an answer's issue after taking its cockpit label off; only a read by number still finds it.
@@ -1844,6 +1881,11 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     const issue = [...(repository.presetIssues ?? []), ...(createdIssues.get(repository.fullName) ?? [])].find((created) => created.number === number);
     send(response, issue === undefined ? 404 : 200, issue === undefined ? { message: "Not Found" } : toIssueAnswer(repository.fullName, issue));
   } else if (rest.startsWith("/labels/")) {
+    const hold = labelHolds.get(repository.fullName);
+    if (hold !== undefined) {
+      hold.waiting += 1;
+      await hold.release;
+    }
     const label = decodeURIComponent(rest.slice("/labels/".length));
     const hasLabel = (repository.issueLabels ?? ["cockpit"]).includes(label);
     send(response, hasLabel ? 200 : 404, hasLabel ? { name: label } : { message: "Not Found" });
