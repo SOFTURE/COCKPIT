@@ -23,6 +23,6 @@ and content; the e2e health spec keeps passing and produces before/after screens
 ### Phase 1: Health as a row
 
 #### Automated
-- [x] 1.1 Unit tests for the health row red first (3 failed), then green (`tests/adapters/`, 181/181) — HEAD
-- [x] 1.2 Gates green: typecheck, lint, test (1370/1370), e2e `health`, `health-folder`, `deploy` (8/8); `npx softure-skills doctor` OK — HEAD
-- [x] 1.3 Before/after screenshots at 1280 and 390 px, light and dark, looked at: project files `cockpit/health-row-in-production/01..16-*.webp` — HEAD
+- [x] 1.1 Unit tests for the health row red first (3 failed), then green (`tests/adapters/`, 181/181) — ab05498
+- [x] 1.2 Gates green: typecheck, lint, test (1370/1370), e2e `health`, `health-folder`, `deploy` (8/8); `npx softure-skills doctor` OK — ab05498
+- [x] 1.3 Before/after screenshots at 1280 and 390 px, light and dark, looked at: project files `cockpit/health-row-in-production/01..16-*.webp` — ab05498

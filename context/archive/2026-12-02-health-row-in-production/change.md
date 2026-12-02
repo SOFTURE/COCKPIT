@@ -1,11 +1,12 @@
 ---
 change_id: health-row-in-production
 title: "The Production tab shows the health as one label and value row, like its Source and Log errors rows"
-status: impl_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-ltz075
 created: 2026-12-02
 updated: 2026-12-02
+archived_at: 2026-12-02
 ---
 
 ## Intent
@@ -24,9 +25,15 @@ lay it out as "Health: Healthy", consistent with the other label/value rows.
 
 ## Notes
 - Research and frame skipped: a layout change inside one component, its code and tests read in the session.
+- Archived 2026-12-02: the health is the first row of the Production tab's detail table.
 
 ## Decisions (auto)
 - The visible "Health" heading goes: the first row's label already says "Health", and a heading above a row with
   the same word would repeat it. The section stays a labelled region.
-- The hint (e.g. "None of its alert rules (5) is firing.") stays next to the badge in the same row, muted, as the
+- The hint (e.g. "None of its 5 alert rules fires.") stays next to the badge in the same row, muted, as the
   Log errors row already shows its unknown reason.
+
+## Done
+The Production tab shows "Health: Healthy" (or the unhealthy or unknown badge) as the first row of its detail table,
+with the hint beside the badge, above the Source and Log errors rows. Unit tests and the health e2e specs green. No
+owner step; rides the next release.
