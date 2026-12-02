@@ -16,8 +16,10 @@ test.describe.configure({ mode: "serial" });
 const BUSY = "example-org/monitor-busy-app";
 const QUIET = "example-org/monitor-quiet-app";
 const BLANK = "example-org/monitor-blank-app";
+const ALERTS = "example-org/monitor-alerts-app";
 const SERIES_ROUTE = /\/api\/projects\/example-org\/monitor-busy-app\/monitoring\/series\?window=/;
 const LINES_ROUTE = /\/api\/projects\/example-org\/monitor-busy-app\/monitoring\/lines\?window=/;
+const ALERTS_ROUTE = /\/api\/projects\/example-org\/monitor-alerts-app\/monitoring\/alerts$/;
 
 async function signIn(page: Page, path: string) {
   await page.goto(path);
@@ -32,14 +34,18 @@ function linesSection(page: Page) {
   return page.getByRole("region", { name: "Latest error and warning log lines" });
 }
 
+function alertsSection(page: Page) {
+  return page.getByRole("region", { name: "Alert rules" });
+}
+
 test("the monitoring projects are watched and scanned", async ({ page }) => {
   await holdScanRefresh(page);
   await signIn(page, "/settings");
-  for (const name of [BUSY, QUIET, BLANK]) {
+  for (const name of [BUSY, QUIET, BLANK, ALERTS]) {
     await submitRepository(page, name);
     await expect(page.getByRole("status").first()).toContainText(`${name} is now watched.`);
   }
-  await scanUntilSettled(page, [BUSY, QUIET, BLANK]);
+  await scanUntilSettled(page, [BUSY, QUIET, BLANK, ALERTS]);
 });
 
 test.beforeEach(async ({ page }) => {
@@ -214,10 +220,98 @@ test("a folder that logged nothing lists no lines, and a project without a folde
   await expect(linesSection(page).locator('[data-log-lines-state="no-folder"]')).toContainText("No Grafana folder found");
 });
 
+// MON-3: first on the tab, every alert rule of the project's folder with its state, since when and history (alerts: one
+// rule in every state; the error series' history is refused by the fake Grafana).
+test("the alerts section lists every rule firing first, opens one to its history, links Grafana and reads again every minute", async ({ page }) => {
+  await page.clock.install();
+  await signIn(page, `/projects/${ALERTS}?tab=monitoring`);
+  // The alert rules come first on the tab, before the chart and the log lines.
+  const sections = page.locator('[role="region"][aria-labelledby^="monitoring-"]');
+  await expect(sections).toHaveCount(3);
+  await expect(sections.first()).toHaveAttribute("aria-labelledby", "monitoring-alerts");
+
+  const list = alertsSection(page).locator('[data-alert-rules-state="rules"]');
+  await expect(list.locator("[data-alert-rules-count]")).toHaveText("Rules: 5 · firing: 1");
+  const rows = list.getByRole("list", { name: "Alert rules of the project's Grafana folder" }).locator("[data-alert-rule]");
+  await expect(rows.locator("[data-alert-title]")).toHaveText([
+    "Alerts app checkout failing",
+    "Alerts app database probe",
+    "Alerts app queue backlog",
+    "Alerts app error series",
+    "Alerts app silent",
+  ]);
+  await expect(rows.locator("[data-alert-state]")).toHaveText(["Firing", "Error", "Pending", "No data", "Normal"]);
+  await expect(rows.locator("[data-alert-since]")).toHaveText([/^Since /, /^Since /, /^Since /, /^Since /, /^Since /]);
+
+  // Opening the firing rule shows its state changes, newest first.
+  const firing = rows.first();
+  await firing.locator("summary").click();
+  await expect(firing.locator("details")).toHaveAttribute("open", "");
+  const changes = firing.getByRole("table", { name: "State changes of Alerts app checkout failing" });
+  await expect(changes).toContainText("Firing");
+  await expect(changes.getByText(/→/)).toHaveText(["Pending → Firing", "Normal → Pending"]);
+
+  // A rule whose history Grafana refused keeps its state, and a rule that never changed says so.
+  const refused = rows.nth(3);
+  await refused.locator("summary").click();
+  await expect(refused.getByRole("table", { name: "State changes of Alerts app error series" })).toContainText("Grafana did not give this rule's history.");
+  const unchanged = rows.nth(1);
+  await unchanged.locator("summary").click();
+  await expect(unchanged.getByRole("table", { name: "State changes of Alerts app database probe" })).toContainText("No state change in the last 30 days.");
+
+  const link = list.locator("[data-alert-rules-link]");
+  await expect(link).toHaveText("Open the alert list in Grafana");
+  await expect(link).toHaveAttribute("target", "_blank");
+  await expect(link).toHaveAttribute("href", /\/grafana\/alerting\/list\?search=namespace/);
+
+  // The refresh: one more read of the alerts route after a minute on the page's clock, the list still shown.
+  const refreshed = page.waitForResponse((response) => ALERTS_ROUTE.test(response.url()) && response.status() === 200);
+  await page.clock.runFor(60_000);
+  await refreshed;
+  await expect(list.locator("[data-alert-rules-count]")).toHaveText("Rules: 5 · firing: 1");
+});
+
+test("the alert rules fit a phone and a desktop without sideways scroll", async ({ page }) => {
+  await signIn(page, `/projects/${ALERTS}?tab=monitoring`);
+  const section = alertsSection(page);
+  const rows = section.locator("[data-alert-rule]");
+  await expect(rows).toHaveCount(5);
+  for (const size of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    await expectNoSidewaysScroll(page);
+    await expectLayout([section, rows.first(), rows.first().locator("[data-alert-state]")], ([card, row, state]) => {
+      expect(row.x).toBeGreaterThanOrEqual(card.x);
+      expect(row.x + row.width).toBeLessThanOrEqual(card.x + card.width + 0.5);
+      expect(state.x + state.width).toBeLessThanOrEqual(row.x + row.width + 0.5);
+      expect(card.x + card.width).toBeLessThanOrEqual(size.width);
+    });
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await captureEvidence(page, { name: "07-alerts", target: (current) => alertsSection(current) });
+  await captureEvidence(page, {
+    name: "08-alert-open",
+    target: (current) => alertsSection(current),
+    prepare: async (current) => {
+      const row = alertsSection(current).locator("[data-alert-rule]").first();
+      if ((await row.locator("details").getAttribute("open")) === null) {
+        await row.locator("summary").click();
+      }
+      await expect(row.locator("details")).toHaveAttribute("open", "");
+    },
+  });
+});
+
+test("a project without a folder lists no alert rules and says so", async ({ page }) => {
+  await signIn(page, `/projects/${BLANK}?tab=monitoring`);
+  const blank = alertsSection(page).locator('[data-alert-rules-state="no-folder"]');
+  await expect(blank).toContainText("No Grafana folder found");
+  await expect(blank).toContainText("Set the folder on the Settings tab.");
+});
+
 test("the routes answer no logs without a session: the app sends the visitor to sign in", async ({ request }) => {
   // The proxy turns a request without a session cookie away before the route (whose own 401 the unit tests cover).
-  for (const route of ["series", "lines"]) {
-    const response = await request.get(`/api/projects/${BUSY}/monitoring/${route}?window=24h`, { maxRedirects: 0 });
+  for (const route of ["series?window=24h", "lines?window=24h", "alerts"]) {
+    const response = await request.get(`/api/projects/${BUSY}/monitoring/${route}`, { maxRedirects: 0 });
     expect(response.status()).toBeGreaterThanOrEqual(300);
     expect(response.status()).toBeLessThan(400);
     expect(response.headers().location).toMatch(/\/login/);

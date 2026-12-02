@@ -4,7 +4,7 @@
 // `GET /__issues/<owner>/<name>` (no token) lists what was created, for assertions. Under `/slow-list` the same
 // forge answers with the token's repository list delayed (e2e/slow-repository-list.spec.ts), and each repository's
 // workflow list later still (e2e/slow-workflow-list.spec.ts). Under `/grafana` it also plays
-// the observability backend: Grafana's rules API answering the states of the fictional projects' alert rules; under
+// the observability backend: Grafana's rules API answering the states of the fictional projects' alert rules and their state history; under
 // `/npm` the npm registry's dist-tags of the fictional SOFTURE packages (CT-1). Under `/anthropic` it plays the routines
 // API (CT-10): `POST /anthropic/v1/claude_code/routines/<id>/fire` with the fictional token answers 200 (the flaky
 // trigger answers 503 once first); `GET /__fires/<id>` lists what each trigger received, for assertions. It lists a
@@ -16,7 +16,16 @@
 // Run: `npx tsx e2e/fake-forge.ts` (port FAKE_FORGE_PORT, default 3101).
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { RULES_FILE_PATHS } from "../src/adapters/observability/find-grafana-folder.ts";
-import { createLogCountAnswer, createLogLinesAnswer, createLogSeriesAnswer, createRulesFile, createRuleStatesAnswer, type FixtureRuleState } from "../tests/support/grafana-fixture.ts";
+import {
+  createLogCountAnswer,
+  createLogLinesAnswer,
+  createLogSeriesAnswer,
+  createRuleHistoryAnswer,
+  createRulesFile,
+  createRuleStatesAnswer,
+  type FixtureRuleState,
+  type FixtureStateChange,
+} from "../tests/support/grafana-fixture.ts";
 import { createReleaseBody, deployRun, platformDeployment, platformStatus } from "../tests/support/deploy-fixture.ts";
 import { createStateFixture } from "../tests/support/state-fixture.ts";
 import {
@@ -519,6 +528,14 @@ const MONITORING_REPOSITORIES: readonly FakeRepository[] = [
     rulesFile: createRulesFile("monitor-quiet-alerts", [{ uid: "monitor-quiet-silent", title: "Monitor quiet app silent" }]),
   },
   {
+    // MON-3: a folder with a rule in every state (one firing, so the project reads broken).
+    fullName: "example-org/monitor-alerts-app",
+    hasState: true,
+    refused: {},
+    state: createStateFixture({ project: "monitor-alerts-app", owner_queue: [], active_roadmap: null, open_changes: [] }),
+    rulesFile: createRulesFile("monitor-alerting", [{ uid: "monitor-alerts-silent", title: "Alerts app silent" }]),
+  },
+  {
     fullName: "example-org/monitor-blank-app",
     hasState: true,
     refused: {},
@@ -668,6 +685,67 @@ const RULE_STATES: readonly FixtureRuleState[] = [
   { uid: "monitor-busy-silent", title: "Monitor busy app silent", state: "inactive", folderUid: "monitor-busy-alerts" },
   { uid: "monitor-quiet-silent", title: "Monitor quiet app silent", state: "inactive", folderUid: "monitor-quiet-alerts" },
 ];
+
+/**
+ * MON-3: the rules of monitor-alerts-app's folder in every state, their instances as minutes before the request, and
+ * their state history (minutes back, as Grafana names the states). The error series' history is refused (403).
+ */
+interface AlertFixture {
+  readonly uid: string;
+  readonly title: string;
+  readonly state: string;
+  readonly health?: string;
+  readonly instance: { readonly state: string; readonly minutesBack: number };
+  readonly history: readonly { readonly minutesBack: number; readonly previous: string; readonly current: string }[] | null;
+}
+
+const ALERT_FIXTURES: readonly AlertFixture[] = [
+  {
+    uid: "monitor-alerts-silent",
+    title: "Alerts app silent",
+    state: "inactive",
+    instance: { state: "Normal", minutesBack: 2_880 },
+    history: [
+      { minutesBack: 2_880, previous: "Alerting", current: "Normal" },
+      { minutesBack: 2_940, previous: "Pending", current: "Alerting" },
+      { minutesBack: 2_945, previous: "Normal", current: "Pending" },
+    ],
+  },
+  { uid: "monitor-alerts-errors", title: "Alerts app error series", state: "inactive", instance: { state: "Normal (NoData)", minutesBack: 600 }, history: null },
+  {
+    uid: "monitor-alerts-checkout",
+    title: "Alerts app checkout failing",
+    state: "firing",
+    instance: { state: "Alerting", minutesBack: 25 },
+    history: [
+      { minutesBack: 25, previous: "Pending", current: "Alerting" },
+      { minutesBack: 27, previous: "Normal", current: "Pending" },
+    ],
+  },
+  { uid: "monitor-alerts-queue", title: "Alerts app queue backlog", state: "pending", instance: { state: "Pending", minutesBack: 3 }, history: [{ minutesBack: 3, previous: "Normal", current: "Pending" }] },
+  { uid: "monitor-alerts-probe", title: "Alerts app database probe", state: "inactive", health: "error", instance: { state: "Error", minutesBack: 40 }, history: [] },
+];
+
+/** Every rule the fake Grafana knows, MON-3's with their instance times relative to `now`. */
+function getRuleStates(now: number): readonly FixtureRuleState[] {
+  return [
+    ...RULE_STATES,
+    ...ALERT_FIXTURES.map((rule) => ({
+      uid: rule.uid,
+      title: rule.title,
+      state: rule.state,
+      folderUid: "monitor-alerting",
+      ...(rule.health === undefined ? {} : { health: rule.health }),
+      instances: [{ state: rule.instance.state, activeAt: new Date(now - rule.instance.minutesBack * 60_000).toISOString() }],
+    })),
+  ];
+}
+
+/** MON-3: a rule's state history relative to `now`, or null when the fake refuses it (unknown rule, refused history). */
+function getRuleHistory(uid: string, now: number): readonly FixtureStateChange[] | null {
+  const history = ALERT_FIXTURES.find((rule) => rule.uid === uid)?.history;
+  return history === undefined || history === null ? null : history.map((change) => ({ at: now - change.minutesBack * 60_000, previous: change.previous, current: change.current }));
+}
 
 /** The fake Loki's ERROR/FATAL records of the last 24 hours by `service_namespace` (GH-4); any other has none. */
 const LOG_ERROR_COUNTS: Readonly<Record<string, number>> = { "upsilon-alerts": 12 };
@@ -1640,7 +1718,17 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       return;
     }
     const folderUid = url.searchParams.get("folder_uid");
-    send(response, 200, createRuleStatesAnswer(RULE_STATES.filter((rule) => folderUid === null || rule.folderUid === folderUid)));
+    send(response, 200, createRuleStatesAnswer(getRuleStates(Date.now()).filter((rule) => folderUid === null || rule.folderUid === folderUid)));
+    return;
+  }
+  if (url.pathname === `${E2E_GRAFANA_PATH}/api/v1/rules/history` && request.method === "GET") {
+    if (request.headers.authorization !== `Bearer ${E2E_GRAFANA_TOKEN}`) {
+      send(response, 401, { message: "Unauthorized" });
+      return;
+    }
+    const ruleUid = url.searchParams.get("ruleUID") ?? "";
+    const history = getRuleHistory(ruleUid, Date.now());
+    send(response, history === null ? 403 : 200, history === null ? { message: "Forbidden" } : createRuleHistoryAnswer(ruleUid, history));
     return;
   }
   if (url.pathname === `${E2E_GRAFANA_PATH}/api/ds/query` && request.method === "POST") {

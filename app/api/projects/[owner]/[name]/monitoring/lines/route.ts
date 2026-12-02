@@ -5,25 +5,16 @@ import { getCurrentUser } from "@softure-ai/auth/next";
 import { getLogsDatasourceUid } from "../../../../../../../src/adapters/log-errors/logs-adapter.ts";
 import { loadProjectHealth } from "../../../../../../../src/adapters/observability/load-health.ts";
 import { getGrafanaSource } from "../../../../../../../src/adapters/observability/observability-adapter.ts";
-import { parseRepositoryName } from "../../../../../../../src/forge/repository-name.ts";
+import { findWatchedProjectKey } from "../../../../../../../src/monitoring/find-watched-project-key.ts";
 import { parseMonitoringWindow, MONITORING_WINDOW_PARAM } from "../../../../../../../src/monitoring/log-series.ts";
 import { answerLogLines } from "../../../../../../../src/monitoring/log-lines-route.ts";
-import { loadWatchedRepositories } from "../../../../../../../src/projects/load-repositories.ts";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request, { params }: { readonly params: Promise<{ owner: string; name: string }> }): Promise<Response> {
   const result = await answerLogLines({
     isSignedIn: async () => (await getCurrentUser()) !== null,
-    findProjectKey: async () => {
-      const { owner, name } = await params;
-      const parsed = parseRepositoryName(`${decodeURIComponent(owner)}/${decodeURIComponent(name)}`);
-      if (!parsed.ok) {
-        return null;
-      }
-      const repository = (await loadWatchedRepositories()).find((candidate) => candidate.key === parsed.value.key);
-      return repository?.key ?? null;
-    },
+    findProjectKey: () => findWatchedProjectKey(params),
     loadHealth: loadProjectHealth,
     grafana: getGrafanaSource(process.env),
     datasourceUid: getLogsDatasourceUid(process.env),
