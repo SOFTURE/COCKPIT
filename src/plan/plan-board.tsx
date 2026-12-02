@@ -3,7 +3,7 @@
 // shown are hidden below `xl`. In a column, the cards sit under their roadmap (the repository's name, the roadmap's title, its
 // kind, done/total and a link to the roadmap page), folded in Backlog and open elsewhere (the theme's FoldRow). Next
 // (PL-2) is one list in the owner's order instead, each card naming its project and roadmap; Backlog and Next cards
-// carry the "Move to…" menu.
+// carry the "Move to…" menu. Next starts with "Send to work" (PL-3), which sends the picks it shows to their projects.
 import { Badge, FoldRow, ICON_STROKE_WIDTH } from "@softure-ai/theme-notion";
 import { Eye } from "lucide-react";
 import { fillMessage } from "../../messages/index.ts";
@@ -13,6 +13,7 @@ import type { PlanBoard, PlanBoardColumn, PlanRoadmapGroup, PlanRoadmapKind } fr
 import { PlanCard, type PlanCardCopy } from "./plan-card.tsx";
 import { getRepositoryName } from "./repository-name.ts";
 import { PlanBacklogCard, PlanNextList, type PlanMoveActions, type PlanNextEntry } from "./plan-moves.tsx";
+import { SendPicksControl, type SendPicksAction } from "./send-picks-dialog.tsx";
 import type { PlanColumn } from "./place-plan-item.ts";
 
 const KIND_COLORS: Readonly<Record<PlanRoadmapKind, "green" | "gray" | "brown">> = { active: "green", queued: "gray", later: "brown" };
@@ -23,10 +24,15 @@ const FOLDED_COLUMNS: ReadonlySet<PlanColumn> = new Set(["backlog"]);
 const EYE_CLASS =
   "-my-1 inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 
+/** The board's writes, as the page passes its server actions: the owner's moves (PL-2) and the send to work (PL-3). */
+export interface PlanBoardActions extends PlanMoveActions {
+  readonly send: SendPicksAction;
+}
+
 interface ColumnProps {
   readonly column: PlanBoardColumn;
   readonly copy: PlanCardCopy;
-  readonly actions: PlanMoveActions;
+  readonly actions: PlanBoardActions;
 }
 
 function RoadmapGroup({ group, column, copy, actions }: ColumnProps & { readonly group: PlanRoadmapGroup }) {
@@ -77,15 +83,31 @@ function RoadmapGroup({ group, column, copy, actions }: ColumnProps & { readonly
   );
 }
 
+function NextBody({ column, copy, actions }: ColumnProps) {
+  const entries: PlanNextEntry[] = column.groups.flatMap((group) => group.cards.map((card) => ({ card, group })));
+  // A new set or order of picks from the server starts the list afresh; the send control stays, so its dialog keeps
+  // showing the results while the sent items leave the list.
+  const listKey = entries.map((entry) => `${entry.group.projectKey}|${entry.group.slug}|${entry.card.id}`).join(",");
+  return (
+    <div className="grid min-w-0 gap-3">
+      <SendPicksControl entries={entries} copy={copy} send={actions.send} />
+      {entries.length === 0 ? (
+        <p className="text-small text-muted-foreground" data-column-empty="">
+          {copy.plan.nextEmpty}
+        </p>
+      ) : (
+        <PlanNextList key={listKey} entries={entries} copy={copy} actions={actions} />
+      )}
+    </div>
+  );
+}
+
 function ColumnBody({ column, copy, actions }: ColumnProps) {
-  if (column.groups.length === 0) {
-    return <p className="text-small text-muted-foreground" data-column-empty="">{column.key === "next" ? copy.plan.nextEmpty : copy.plan.columnEmpty}</p>;
-  }
   if (column.key === "next") {
-    const entries: PlanNextEntry[] = column.groups.flatMap((group) => group.cards.map((card) => ({ card, group })));
-    // A new set or order of picks from the server starts the list afresh.
-    const listKey = entries.map((entry) => `${entry.group.projectKey}|${entry.group.slug}|${entry.card.id}`).join(",");
-    return <PlanNextList key={listKey} entries={entries} copy={copy} actions={actions} />;
+    return <NextBody column={column} copy={copy} actions={actions} />;
+  }
+  if (column.groups.length === 0) {
+    return <p className="text-small text-muted-foreground" data-column-empty="">{copy.plan.columnEmpty}</p>;
   }
   return (
     <div className="grid min-w-0 gap-1">
@@ -101,8 +123,8 @@ export interface PlanBoardViewProps {
   /** The column shown below 1280 px. */
   readonly current: PlanColumn;
   readonly copy: PlanCardCopy;
-  /** The owner's moves (PL-2): the page passes its server actions. */
-  readonly actions: PlanMoveActions;
+  /** The owner's moves (PL-2) and the send to work (PL-3): the page passes its server actions. */
+  readonly actions: PlanBoardActions;
 }
 
 export function PlanBoardView({ board, current, copy, actions }: PlanBoardViewProps) {

@@ -1,14 +1,19 @@
 // PL-1: the board's markup: five columns in order with their counts, Next's empty state, Backlog's groups folded and
 // the other columns' open, the column shown below 1280 px, and a card's chips only when set. PL-2: the "Move to…" menu on
-// Backlog and Next cards only, and Next as one ordered list whose cards name their project and roadmap.
+// Backlog and Next cards only, and Next as one ordered list whose cards name their project and roadmap. PL-3: "Send to
+// work" at the top of Next only, off while Next is empty.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { en } from "../../messages/en.ts";
 import type { PlanBoard, PlanCard, PlanRoadmapGroup } from "../../src/plan/build-plan-board.ts";
 import { PlanBoardView } from "../../src/plan/plan-board.tsx";
-import type { PlanMoveActions } from "../../src/plan/plan-moves.tsx";
+import type { PlanBoardActions } from "../../src/plan/plan-board.tsx";
 
-const ACTIONS: PlanMoveActions = { move: () => Promise.resolve({ status: "moved" }), reorder: () => Promise.resolve({ status: "moved" }) };
+const ACTIONS: PlanBoardActions = {
+  move: () => Promise.resolve({ status: "moved" }),
+  reorder: () => Promise.resolve({ status: "moved" }),
+  send: () => Promise.resolve({ status: "done", results: [] }),
+};
 
 function card(id: string, overrides: Partial<PlanCard> = {}): PlanCard {
   return { id, outcome: `outcome of ${id}`, status: "ready", stage: null, isBlocked: false, blockedReason: null, waitsForDeploy: false, prerequisites: [], issue: null, ...overrides };
@@ -56,6 +61,12 @@ describe("PlanBoardView", () => {
 
   it("shows Next's empty state", () => {
     expect(html).toContain(en.plan.nextEmpty);
+  });
+
+  it("shows Send to work in Next only, off while Next is empty", () => {
+    expect(html.match(/data-send-picks=""/g)).toHaveLength(1);
+    const next = html.slice(html.indexOf('data-column="next"'), html.indexOf('data-column="sent"'));
+    expect(next).toMatch(/<button[^>]*disabled=""[^>]*data-send-picks=""[^>]*>.*Send to work<\/button>/);
   });
 
   it("folds Backlog's roadmap groups and opens the others", () => {
@@ -123,5 +134,11 @@ describe("PlanBoardView, Next with picks", () => {
 
   it("drops the empty state once Next holds a pick", () => {
     expect(html).not.toContain(en.plan.nextEmpty);
+  });
+
+  it("turns Send to work on above the picks", () => {
+    const next = html.slice(html.indexOf('data-column="next"'), html.indexOf('data-column="sent"'));
+    expect(next).toMatch(/<button(?![^>]*disabled="")[^>]*data-send-picks=""/);
+    expect(next.indexOf("data-send-picks")).toBeLessThan(next.indexOf("data-next-list"));
   });
 });
