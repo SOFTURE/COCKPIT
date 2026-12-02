@@ -13,6 +13,11 @@ export function getPickKey(pick: PickRef): string {
   return planPickKey(pick.repositoryKey, pick.roadmapSlug, pick.itemId);
 }
 
+/** The pick of a card on the board: its group's project and roadmap, and its item. */
+export function toPick(group: { readonly projectKey: string; readonly slug: string }, card: { readonly id: string }): PickRef {
+  return { repositoryKey: group.projectKey, roadmapSlug: group.slug, itemId: card.id };
+}
+
 export interface FindStalePicksInput<Pick extends PickRef> {
   /** Every watched project's stored read, whatever the board's filter. */
   readonly reads: readonly PlanRead[];
@@ -47,4 +52,23 @@ export function findStalePicks<Pick extends PickRef>({ reads, picks }: FindStale
 export function isPickable(read: PlanRead | undefined, pick: PickRef): boolean {
   const placed = placeProjectItems(read, pick.repositoryKey, new Set());
   return (placed ?? []).some(({ roadmap, items }) => roadmap.slug === pick.roadmapSlug && items.some((entry) => entry.item.id === pick.itemId && entry.column === "backlog"));
+}
+
+/**
+ * The whole order after the owner reordered the picks shown (a filtered board shows only some): the shown picks take
+ * the places they held, in their new order; the others keep theirs. Keys not picked are ignored.
+ */
+export function mergePickOrder(current: readonly string[], shownOrder: readonly string[]): string[] {
+  const picked = new Set(current);
+  const shown = shownOrder.filter((key, index) => picked.has(key) && shownOrder.indexOf(key) === index);
+  const shownSet = new Set(shown);
+  let next = 0;
+  return current.map((key) => {
+    if (!shownSet.has(key)) {
+      return key;
+    }
+    const placed = shown[next] ?? key;
+    next += 1;
+    return placed;
+  });
 }

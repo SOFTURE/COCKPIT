@@ -2,7 +2,7 @@
 // pick leaving Next, and which items may be picked.
 import { describe, expect, it } from "vitest";
 import { buildPlanBoard, planPickKey, type PlanRead } from "../../src/plan/build-plan-board.ts";
-import { findStalePicks, isPickable, type PickRef } from "../../src/plan/plan-picks.ts";
+import { findStalePicks, isPickable, mergePickOrder, type PickRef } from "../../src/plan/plan-picks.ts";
 import { formatPromotionMarker } from "../../src/roadmap/promotion-marker.ts";
 import type { ProjectState } from "../../src/state/state-schema.ts";
 import { createStateFixture } from "../support/state-fixture.ts";
@@ -164,5 +164,25 @@ describe("isPickable", () => {
     expect(isPickable(alpha, pick("k-alpha", "alpha-v9", "AV-1"))).toBe(false);
     expect(isPickable(READS[2], pick("k-gamma", "gamma-v2", "GM-1"))).toBe(false);
     expect(isPickable(undefined, pick("k-delta", "delta-v2", "DL-1"))).toBe(false);
+  });
+});
+
+describe("mergePickOrder", () => {
+  const all = ["a", "b", "c", "d", "e"];
+
+  it("takes the new order when every pick is shown", () => {
+    expect(mergePickOrder(all, ["e", "a", "b", "c", "d"])).toEqual(["e", "a", "b", "c", "d"]);
+    expect(mergePickOrder(all, ["b", "c", "d", "e", "a"])).toEqual(["b", "c", "d", "e", "a"]);
+    expect(mergePickOrder(all, all)).toEqual(all);
+  });
+
+  it("puts the shown picks in their new order into the places they held, the hidden ones stay", () => {
+    expect(mergePickOrder(all, ["d", "b"])).toEqual(["a", "d", "c", "b", "e"]);
+    expect(mergePickOrder(all, ["e", "c", "a"])).toEqual(["e", "b", "c", "d", "a"]);
+  });
+
+  it("ignores keys that are not picked and repeated keys", () => {
+    expect(mergePickOrder(all, ["x", "d", "b", "d"])).toEqual(["a", "d", "c", "b", "e"]);
+    expect(mergePickOrder([], ["x"])).toEqual([]);
   });
 });

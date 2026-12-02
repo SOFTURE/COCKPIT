@@ -2,10 +2,12 @@
 
 // One card of the board (PL-1): a roadmap item as a button (its ID, chips only when set, two lines of the outcome) that
 // opens the shared details dialog with the full outcome, status, stage, what blocks it, its prerequisites, the open
-// promotion issue and a link to the item on its roadmap page.
+// promotion issue and a link to the item on its roadmap page. In Backlog and Next (PL-2) the card carries a drag handle
+// (Next) and a "Move to…" menu beside it; in Next it names its project and roadmap above the ID. The caller renders
+// the list item around it (a plain `li`, or the theme's `SortableItem` in Next).
 import { Badge, DetailTable } from "@softure-ai/theme-notion";
 import { TriangleAlert } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { fillMessage, type AppMessages } from "../../messages/index.ts";
 import { describeStatus, StatusPill } from "../project-page/project-page-sections.tsx";
 import { groupStatus } from "../roadmap/build-roadmap-view.ts";
@@ -24,6 +26,12 @@ export interface PlanCardProps {
   readonly card: PlanCardData;
   readonly group: Pick<PlanRoadmapGroup, "projectName" | "slug" | "title">;
   readonly copy: PlanCardCopy;
+  /** Next's drag handle, before the card. */
+  readonly handle?: ReactNode;
+  /** The "Move to…" menu, after the card. */
+  readonly menu?: ReactNode;
+  /** Show the project and roadmap on the card (Next mixes roadmaps). */
+  readonly isGroupShown?: boolean;
 }
 
 /** A chip in a narrow column wraps its words instead of cutting them; the theme has no such Badge prop yet (SOFTURE/AI#1609). */
@@ -59,12 +67,19 @@ function CardChips({ card, copy }: { readonly card: PlanCardData; readonly copy:
   );
 }
 
-export function PlanCard({ card, group, copy }: PlanCardProps) {
+export function PlanCard({ card, group, copy, handle, menu, isGroupShown = false }: PlanCardProps) {
   const [isOpen, setIsOpen] = useState(false);
   const { plan } = copy;
+  const groupLabel = fillMessage(plan.groupLabel, { project: group.projectName, title: group.title });
   return (
-    <li className="min-w-0" data-card={card.id} data-card-status={card.status}>
-      <button type="button" className={CARD_CLASS} onClick={() => setIsOpen(true)} aria-label={fillMessage(plan.openCard, { id: card.id })} aria-haspopup="dialog">
+    <div className="flex min-w-0 items-start gap-1">
+      {handle}
+      <button type="button" className={`${CARD_CLASS} flex-1`} onClick={() => setIsOpen(true)} aria-label={fillMessage(plan.openCard, { id: card.id })} aria-haspopup="dialog">
+        {isGroupShown ? (
+          <span className="min-w-0 break-words text-small text-muted-foreground" data-card-group="">
+            {groupLabel}
+          </span>
+        ) : null}
         <span className="flex min-w-0 flex-wrap items-center gap-1.5" data-card-line="">
           <span className="font-semibold">
             <ItemIdBadge id={card.id} />
@@ -77,6 +92,7 @@ export function PlanCard({ card, group, copy }: PlanCardProps) {
           </span>
         )}
       </button>
+      {menu}
       <DetailsDialog
         isOpen={isOpen}
         onOpenChange={setIsOpen}
@@ -85,7 +101,7 @@ export function PlanCard({ card, group, copy }: PlanCardProps) {
         facts={
           <>
             <ItemIdBadge id={card.id} />
-            <span className="min-w-0 break-words">{fillMessage(plan.groupLabel, { project: group.projectName, title: group.title })}</span>
+            <span className="min-w-0 break-words">{groupLabel}</span>
           </>
         }
         title={card.outcome === null ? card.id : <InlineMarkdown text={card.outcome} />}
@@ -118,6 +134,6 @@ export function PlanCard({ card, group, copy }: PlanCardProps) {
         />
         {card.outcome === null ? <p className="text-small text-muted-foreground">{plan.noOutcome}</p> : null}
       </DetailsDialog>
-    </li>
+    </div>
   );
 }

@@ -1,10 +1,14 @@
 // PL-1: the board's markup: five columns in order with their counts, Next's empty state, Backlog's groups folded and
-// the other columns' open, the column shown below 1280 px, and a card's chips only when set.
+// the other columns' open, the column shown below 1280 px, and a card's chips only when set. PL-2: the "Move to…" menu on
+// Backlog and Next cards only, and Next as one ordered list whose cards name their project and roadmap.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { en } from "../../messages/en.ts";
 import type { PlanBoard, PlanCard, PlanRoadmapGroup } from "../../src/plan/build-plan-board.ts";
 import { PlanBoardView } from "../../src/plan/plan-board.tsx";
+import type { PlanMoveActions } from "../../src/plan/plan-moves.tsx";
+
+const ACTIONS: PlanMoveActions = { move: () => Promise.resolve({ status: "moved" }), reorder: () => Promise.resolve({ status: "moved" }) };
 
 function card(id: string, overrides: Partial<PlanCard> = {}): PlanCard {
   return { id, outcome: `outcome of ${id}`, status: "ready", stage: null, isBlocked: false, blockedReason: null, waitsForDeploy: false, prerequisites: [], issue: null, ...overrides };
@@ -25,9 +29,22 @@ const BOARD: PlanBoard = {
   unreadable: [],
 };
 
-function render(current: PlanBoard["columns"][number]["key"] = "backlog"): string {
-  return renderToStaticMarkup(<PlanBoardView board={BOARD} current={current} copy={{ plan: en.plan, statuses: en.roadmapView }} />);
+function render(current: PlanBoard["columns"][number]["key"] = "backlog", board: PlanBoard = BOARD): string {
+  return renderToStaticMarkup(<PlanBoardView board={board} current={current} copy={{ plan: en.plan, statuses: en.roadmapView }} actions={ACTIONS} />);
 }
+
+function betaGroup(slug: string, cards: readonly PlanCard[]): PlanRoadmapGroup {
+  return { projectKey: "k-beta", projectName: "example-org/beta-app", slug, title: `Title ${slug}`, kind: "queued", done: 0, total: 2, cards };
+}
+
+const PICKED: PlanBoard = {
+  ...BOARD,
+  columns: BOARD.columns.map((column) =>
+    column.key === "next"
+      ? { key: "next", count: 3, groups: [betaGroup("beta-v2", [card("BE-2")]), group("alpha-v2", "queued", [card("AV-2"), card("AV-3")])] }
+      : column,
+  ),
+};
 
 describe("PlanBoardView", () => {
   const html = render();
@@ -77,5 +94,34 @@ describe("PlanBoardView", () => {
 
   it("links each roadmap group to its roadmap page", () => {
     expect(html).toContain('href="/projects/example-org/alpha-app/roadmaps/later"');
+  });
+
+  it("gives the Move to menu to Backlog cards and to no card of Sent, In progress or Done", () => {
+    expect([...html.matchAll(/aria-label="Move ([A-Z]+-\d+) to…"/g)].map((match) => match[1])).toEqual(["AV-1", "LT-1"]);
+  });
+});
+
+describe("PlanBoardView, Next with picks", () => {
+  const html = render("next", PICKED);
+
+  it("lists the picks in one ordered list, in the owner's order across projects", () => {
+    const list = html.slice(html.indexOf("data-next-list"), html.indexOf('data-column="sent"'));
+    expect([...list.matchAll(/data-card="([A-Z]+-\d+)"/g)].map((match) => match[1])).toEqual(["BE-2", "AV-2", "AV-3"]);
+    expect(html.match(/data-next-list/g)).toHaveLength(1);
+    expect(html).toContain('aria-label="Next, in your order"');
+  });
+
+  it("names each pick's project and roadmap, gives it a drag handle and the Move to menu", () => {
+    expect([...html.matchAll(/data-card-group="">([^<]*)</g)].map((match) => match[1])).toEqual([
+      "example-org/beta-app · Title beta-v2",
+      "example-org/alpha-app · Title alpha-v2",
+      "example-org/alpha-app · Title alpha-v2",
+    ]);
+    expect([...html.matchAll(/aria-label="Reorder ([A-Z]+-\d+)"/g)].map((match) => match[1])).toEqual(["BE-2", "AV-2", "AV-3"]);
+    expect([...html.matchAll(/aria-label="Move ([A-Z]+-\d+) to…"/g)].map((match) => match[1])).toEqual(["AV-1", "LT-1", "BE-2", "AV-2", "AV-3"]);
+  });
+
+  it("drops the empty state once Next holds a pick", () => {
+    expect(html).not.toContain(en.plan.nextEmpty);
   });
 });
