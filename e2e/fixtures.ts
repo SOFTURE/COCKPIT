@@ -117,3 +117,10 @@ export const SCHEDULED_TASKS: readonly ScheduledTaskFixture[] = [
   { id: "00000000-0000-4000-8000-00000000a1a2", title: "Almanac dependency review", prompt: "Review the dependency updates of the week.", daysAhead: 4 },
   { id: "00000000-0000-4000-8000-00000000a1a3", title: "Almanac release notes", prompt: "Draft the release notes of the last sprint.", daysAhead: 6 },
 ];
+
+/**
+ * The Board e2e (PL-1): one fictional forge owner whose projects join a group of their own, so the spec filters the
+ * shared board by it. plank-app covers every derived column, plank-web a whole-roadmap promotion, plank-lost a project
+ * whose state does not read. Only e2e/plan.spec.ts watches them.
+ */
+export const PLAN_REPOSITORIES = ["plank-works/plank-app", "plank-works/plank-web", "plank-works/plank-lost"] as const;

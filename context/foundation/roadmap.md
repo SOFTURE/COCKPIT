@@ -25,7 +25,7 @@ updated: 2026-12-02
 
 | ID | Change | Outcome | Depends on | Mode | Status |
 | --- | --- | --- | --- | --- | --- |
-| **PL-1** | `plan-board-shows-roadmap-items` | a Plan tab shows every open roadmap item of every watched project on one board, in columns by where the item stands, grouped under its roadmap | — | autonomous | ready |
+| **PL-1** | `plan-board-shows-roadmap-items` | a Board tab ("Tablica") shows every open roadmap item of every watched project on one board, in columns by where the item stands, grouped under its roadmap | — | autonomous | done_code (2026-12-02; waiting: release) |
 | **PL-2** | `plan-board-owner-picks-next` | the owner moves items from Backlog to "Next" and orders them there; the pick is kept in COCKPIT and shared by the team | PL-1 | autonomous | ready |
 | **PL-3** | `plan-board-sends-picks-to-projects` | one "Send to work" button turns every item in "Next" into its project's cockpit issue and wakes the project | PL-2 | autonomous | ready |
 | **PL-4** | `plan-board-in-mcp` | an assistant reads the same board over MCP, column by column | PL-1 | autonomous | ready |
@@ -65,7 +65,8 @@ and sends through the existing promote path (one issue per item), so the project
 hold.
 
 **The board (binding for every item).**
-- Name: tab **Plan** (`/plan`, sidebar key `plan`, icon `KanbanSquare`), placed right after Inbox.
+- Name: tab **Board** in English, **Tablica** in Polish (the owner's word, 2026-12-02 13:01Z), at `/plan`, sidebar key
+  `plan`, icon `SquareKanban`, placed right after Inbox. Code keeps the `plan` name (`src/plan/**`, the `plan` copy block).
 - A card is one roadmap item (a sub-task); its parent is the roadmap. In each column the cards are grouped under a
   roadmap header (project name · roadmap title, `done/total`, a kind chip: active, queued or put off for a `later`
   roadmap, and a link to the roadmap page). A header folds its cards (the `FoldListRow` pattern); in Backlog the
@@ -105,7 +106,11 @@ boundary and failure cases), view tests where the repo has them, and e2e specs a
 page with its tests.
 
 ### Decisions (auto)
-- Tab name → "Plan" (short, fits the sidebar; "Tablica" says the form, not the purpose).
+- Tab name → "Tablica" / "Board" (the owner's answer, 2026-12-02 13:01Z, replaces the first pick "Plan").
+- Items of a `later` (put off) roadmap → shown in Backlog like any queued item, their group folded, and picked and sent
+  to work like the others (the owner's answer, 2026-12-02 13:01Z).
+- No history of archived roadmaps in Done; no cross-project priority field (the owner orders Next by hand); no "put
+  off" or "drop" action (the owner's answers, 2026-12-02 13:01Z).
 - Cards → items, under their roadmap (F-2), not whole roadmaps (F-1's first idea).
 - Owner-movable columns → only Backlog and Next; Sent, In progress and Done follow the projects (COCKPIT never writes
   a status into a watched repository: AGENTS.md, two writes only).
@@ -140,16 +145,16 @@ MCP tool copy).
 | 3. The board for an assistant | PL-4 | 1 S |
 | 4. Drag between columns | PL-5 | 1 S |
 
-Deferred ideas (not in this roadmap, each needs the owner): the history of archived roadmaps in Done; putting an item
-off (back to `later`) or dropping it from the board, which would be a new kind of cockpit issue; a priority or due
-order across projects beyond the order in Next; WIP limits per column.
+Declined by the owner (2026-12-02 13:01Z): the history of archived roadmaps in Done; putting an item off or dropping it
+from the board; a priority across projects beyond the owner's own order in Next. Still deferred (needs the owner): WIP
+limits per column.
 
 ## Items
 
 ### PL-1: The board shows every open roadmap item
 - **Change ID:** `plan-board-shows-roadmap-items`
-- **Status:** ready
-- **Outcome:** a Plan tab (right after Inbox) shows every item of every watched project's active and queued roadmaps
+- **Status:** done_code (2026-12-02; waiting: release)
+- **Outcome:** a Board tab ("Tablica", right after Inbox) shows every item of every watched project's active and queued roadmaps
   on one board with the five columns above, placed by `placePlanItem` from the stored state and the project's open
   promotion issues; Next shows its empty state. Cards are grouped under their roadmap header, foldable; the
   project-group filter works; the layout follows "The board" at 1280 and 390 px. A project whose state does not read
@@ -163,14 +168,14 @@ order across projects beyond the order in Next; WIP limits per column.
 - **Tests:** unit: `placePlanItem` for every status (`proposed`, `ready`, `blocked (…)`, `in_progress (…)`,
   `ready_to_merge (…)`, `done`, `done_code (…)`, `carried …`, `dropped …`) × active/queued × with/without an open item
   or roadmap promotion; `buildPlanBoard` groups by roadmap in overview order, counts per column, filter by group, empty
-  board. e2e: a fixture set with one card in each derived column; the sidebar opens Plan; each column shows its cards
+  board. e2e: a fixture set with one card in each derived column; the sidebar opens the Board; each column shows its cards
   under the right roadmap header; folding; the group filter; the details dialog; at 1280 the five columns sit in one
   row (`expectLayout`); at 390 the tabs switch columns and `expectNoSidewaysScroll` holds; light and dark.
 - **Unknowns:**
   - Where open promotions come from without one forge call per project on every page load; recommended: the same
     cached `listCockpitIssues` read the roadmap page uses (`src/forge/read-cache.ts`), confirmed by research.
   - The sidebar icon name in the installed lucide version (`KanbanSquare` or `SquareKanban`).
-- **Input:** context/changes/plan-board-shows-roadmap-items/change.md
+- **Input:** context/archive/2026-12-02-plan-board-shows-roadmap-items/change.md
 
 ### PL-2: The owner picks what comes next
 - **Change ID:** `plan-board-owner-picks-next`
@@ -244,3 +249,4 @@ order across projects beyond the order in Next; WIP limits per column.
 ## Owner decisions and checks
 
 ## Done
+- **PL-1** `plan-board-shows-roadmap-items`: the Board tab ("Tablica") shows every open roadmap item of every watched project in five columns under their roadmaps; archived in `archive/2026-12-02-plan-board-shows-roadmap-items/`
