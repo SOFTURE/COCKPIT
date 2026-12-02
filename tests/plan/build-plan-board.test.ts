@@ -168,7 +168,7 @@ describe("buildPlanBoard", () => {
   });
 
   it("puts a picked Backlog item in Next, and a picked item with a promotion stays in Sent", () => {
-    const picks = new Set([planPickKey("k-alpha", "alpha-v2", "AV-1"), planPickKey("k-alpha", "alpha-v2", "AV-2")]);
+    const picks = [planPickKey("k-alpha", "alpha-v2", "AV-1"), planPickKey("k-alpha", "alpha-v2", "AV-2")];
     const picked = buildPlanBoard({ projects: PROJECTS, reads: READS, filter: { kind: "all" }, picks });
     expect(cardIds(picked, "next")).toEqual([["example-org/alpha-app#alpha-v2", "AV-1"]]);
     expect(cardIds(picked, "sent")[1]).toEqual(["example-org/alpha-app#alpha-v2", "AV-2"]);
