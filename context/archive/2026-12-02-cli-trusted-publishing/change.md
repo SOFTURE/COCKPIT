@@ -1,11 +1,12 @@
 ---
 change_id: cli-trusted-publishing
 title: "The CLI publishes to npm through trusted publishing, without a token"
-status: planned
+status: archived
 roadmap_item: null
 branch: claude/project-thread-mmicga
 created: 2026-12-02
 updated: 2026-12-02
+archived_at: 2026-12-02
 ---
 
 ## Intent
@@ -39,3 +40,7 @@ the package's `repository.url` to name the repository, both already in place.
 - `setup-node` keeps `registry-url`: npm prefers the OIDC exchange over the empty token line it writes.
 - A guard test pins the token-free publish (no `NODE_AUTH_TOKEN`, no `secrets.`, the npm upgrade, `id-token: write`,
   environment `npm`, `--provenance`).
+
+## Done
+`publish-cli` publishes through npm trusted publishing and reads no npm token; the CLI is at 0.7.1. Guard test red
+first, gates and the publish dry run green.

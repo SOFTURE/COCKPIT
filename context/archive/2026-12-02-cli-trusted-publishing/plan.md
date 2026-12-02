@@ -22,7 +22,7 @@ a provenance attestation.
 ### Phase 1: Trusted publishing
 
 #### Automated
-- [ ] 1.1 Guard `tests/ci/publish-cli-trusted-publishing.test.ts` red against the token-based workflow, green after
-- [ ] 1.2 Version 0.7.1 in `package.json` and `package-lock.json`; the dry run packs `@softure-ai/cockpit@0.7.1`
-- [ ] 1.3 Gates green: typecheck, lint (language scan), test
-- [ ] 1.4 `npx softure-skills doctor`: context/ contract OK
+- [x] 1.1 Guard `tests/ci/publish-cli-trusted-publishing.test.ts` red against the token-based workflow (2 of 4 failed: token present, no npm upgrade), green after (4/4) — 605fd93
+- [x] 1.2 Version 0.7.1 in `package.json` and `package-lock.json`; the dry run packs `@softure-ai/cockpit@0.7.1` (`scripts/cli-publish-dry-run.sh`: installs and runs) — 605fd93
+- [x] 1.3 Gates green: typecheck, lint (language scan), test (190 files, 1394 tests) — 605fd93
+- [x] 1.4 `npx softure-skills doctor`: context/ contract OK — 605fd93
