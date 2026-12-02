@@ -2,13 +2,11 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
-import { mailingMessages } from "@softure-ai/mailing";
 import { mcpAccessMessages } from "@softure-ai/mcp-access";
 import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
 import { en } from "../messages/en.ts";
 import { fillMessage } from "../messages/index.ts";
 import { authPl } from "../messages/packages/auth-pl.ts";
-import { mailingPl } from "../messages/packages/mailing-pl.ts";
 import { mcpAccessPl } from "../messages/packages/mcp-access-pl.ts";
 import { pl } from "../messages/pl.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
@@ -49,7 +47,6 @@ function toEnglishPhrases(pairs: readonly [string, string][]): string[] {
 const ENGLISH_PHRASES = toEnglishPhrases([
   ...pairTexts(en, pl),
   ...pairTexts(authMessages.en, authPl),
-  ...pairTexts(mailingMessages.en, mailingPl),
   ...pairTexts(mcpAccessMessages.en, mcpAccessPl),
 ]);
 
@@ -86,7 +83,6 @@ const ROUTES = [
   "/broadcast?tab=sent",
   "/actions",
   "/actions?tab=runs",
-  "/settings/team?tab=invite",
   "/projects/example-org/omicron-app/roadmaps/omicron-v1",
   "/projects/example-org/kappa-app",
   "/account/password",
@@ -105,11 +101,6 @@ test("the sign-in page speaks Polish and the html element says so", async ({ pag
   await expectNoEnglishCopy(page, "/login");
   await expect(page.locator("html")).toHaveAttribute("lang", "pl");
   await expect(page.getByRole("button", { name: authPl.login.submit })).toBeVisible();
-});
-
-test("the unsubscribe page speaks Polish", async ({ page }) => {
-  await expectNoEnglishCopy(page, "/unsubscribe");
-  await expect(page.getByText(mailingPl.unsubscribe.invalidTitle)).toBeVisible();
 });
 
 test("every screen speaks Polish after a scan, with Polish dates", async ({ page }) => {

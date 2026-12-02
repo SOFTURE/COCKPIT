@@ -40,8 +40,8 @@ The first usable slice is built and packaged for one server: the inbox and the o
 forge data, answers written back as cockpit issues, the scan on a schedule, and the production image, stack and
 deploy workflow. Each watched project also has a page with its roadmap items and their stages, queued roadmaps,
 open changes and the entries waiting for the owner, and a history with recent merges, releases, CI and
-quality-review runs and the doctor's findings. The owner can invite teammates, who see and answer the same projects;
-every answer names who gave it. It has not been released or deployed yet. Later slices follow the roadmap in
+quality-review runs and the doctor's findings. Teammates the operator adds see and answer the same projects; every
+answer names who gave it. COCKPIT sends no mail. It has not been released or deployed yet. Later slices follow the roadmap in
 [`context/foundation/roadmap.md`](context/foundation/roadmap.md); changes are listed in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Run it locally
@@ -53,15 +53,14 @@ npm ci
 cp .env.example .env.local
 npm run migrate                                        # creates .data/dev and applies every migration
 npm run create-account -- --email=owner@example.com --commit   # prints a temporary password once
-npm run grant-role -- --email=owner@example.com --role=admin --commit   # lets the owner invite teammates
+npm run grant-role -- --email=owner@example.com --role=admin --commit   # lets the owner manage the team
 npm run dev                                            # http://localhost:3000
 ```
 
 Registration is closed: the owner's account is the one the operator creates with `create-account`, made admin with
-`grant-role`. The owner invites teammates by email on Settings → Team; they see and answer the same projects, and
-every answer names who gave it. Invitations are mailed through the same provider as the digest (below); in
-development the link is printed to the server console, and in production an invitation stays pending ("not sent")
-until `RESEND_API_KEY` and `MAIL_FROM` are set.
+`grant-role`. A teammate's account is created the same way (`create-account`, without `grant-role` unless they
+should manage the team too); teammates see and answer the same projects, and every answer names who gave it. Settings
+→ Team lists the members and removes one. COCKPIT sends no mail, so there are no invitations.
 
 The watched repositories are added on the Settings screen and read with a fine-grained forge token (`FORGE_TOKEN`:
 Metadata, Contents, Pull requests and Deployments read, Issues read and write, Actions read and write, limited to
@@ -82,17 +81,8 @@ count. The scan
 runs every `SCAN_INTERVAL_MINUTES` (15 to 60, default 30) in the job worker: inside the app process with
 `JOBS_IN_APP_PROCESS=true` (needed on a PGlite directory), or as its own process with `npm run worker` on Postgres.
 
-**Language.** `APP_LOCALE` sets the language of every screen, the sign-in, token and unsubscribe pages, the digest
-and invitation mails and the MCP tools: `en` (the default) or `pl`; any other value reads English. Dates follow it
+**Language.** `APP_LOCALE` sets the language of every screen, the sign-in and token pages and the MCP tools: `en` (the default) or `pl`; any other value reads English. Dates follow it
 too. Text read from the watched repositories (roadmap titles, entries, file names) is shown as written.
-
-**Digest mail.** Once a day at `DIGEST_AT` (`HH:MM` in `APP_TIMEZONE`, default `08:00`) the worker compares the
-projects with the last digest and, when something shipped, started waiting for you or broke, mails the list to every
-address in `DIGEST_RECIPIENTS` (comma-separated). Nothing is sent when nothing changed; the first run only records
-where things stand. It sends through Resend from `MAIL_FROM` (a sender on a domain Resend verified) with
-`RESEND_API_KEY`; `MAILING_UNSUBSCRIBE_SECRET` (`openssl rand -base64 32`) signs the one-click unsubscribe link in
-every digest; `SOFTURE_EMAIL_KEY_SECRET` (`openssl rand -base64 32`, never changed afterwards) keys each recipient in
-the delivery ledger and the opt-outs. Without recipients, a sender or that key secret the digest stays off.
 
 **Health from observability (optional).** With `GRAFANA_URL` and `GRAFANA_TOKEN` set, the scan also reads each
 project's health from its Grafana alert folder, found in this order:
@@ -125,8 +115,8 @@ health signal. A query that fails shows "Unknown" with the reason; the scan goes
 `OTEL_EXPORTER_OTLP_HEADERS`) set, the app (`cockpit`), the worker (`cockpit-worker`) and the migrations
 (`cockpit-migrate`) export logs, traces and metrics through `@softure-ai/observability`, in the namespace `cockpit`
 with `deployment.environment` `production` and the release as `service.version`. Every action leaves one structured
-line: forge failures and the issue write, each scan and project read, inbox and MCP answers, broadcasts, the digest
-run, MCP tool calls, settings and team changes, and the job worker's own runs; lines carry codes and ids, never
+line: forge failures and the issue write, each scan and project read, inbox and MCP answers, broadcasts, MCP tool
+calls, settings and team changes, and the job worker's own runs; lines carry codes and ids, never
 tokens, mail addresses, notes or broadcast text. COCKPIT's alert rules and dashboard are in `ops/grafana/`
 (`npx softure-observability grafana apply --rules ops/grafana/rules.json --dashboard ops/grafana/dashboard.json`,
 after the first release that exports; the contact point `COCKPIT · mail` must exist). Unset, every process logs to
@@ -179,9 +169,6 @@ pull request, so a release fails only on what needs the server.
 | `EDGE_NETWORK` | optional variable: the external Docker network of the server's shared Traefik (default `softure-edge`) | the operator |
 | `CLIENT_IP_SOURCE`, `SCAN_INTERVAL_MINUTES`, `APP_TIMEZONE`, `FORGE_API_URL` | optional variables | the operator |
 | `APP_LOCALE` | optional variable: `en` (default) or `pl`; stored as a secret it still reaches the app | the operator |
-| `RESEND_API_KEY`, `MAILING_UNSUBSCRIBE_SECRET`, `SOFTURE_EMAIL_KEY_SECRET`, `DIGEST_RECIPIENTS` | optional secrets for the digest | the operator |
-| `MAILING_UNSUBSCRIBE_SECRET_PREVIOUS` | optional secret: the old unsubscribe secret while it rotates | the operator |
-| `MAIL_FROM`, `DIGEST_AT` | optional variables for the digest | the operator |
 | `MCP_ALLOW_WRITES`, `MCP_DIAGNOSTICS` | optional variables for MCP: `0` turns answering off, `1` turns request logs on | the operator |
 | `GRAFANA_URL` | optional variable: the Grafana the scan reads health from | the operator |
 | `GRAFANA_TOKEN` | optional secret: a Grafana service account token with the Viewer role (reads alert rules, queries data sources) | the operator |
@@ -197,14 +184,6 @@ before the first release.
 `CLIENT_IP_SOURCE` names the header the edge sets for the client: `cloudflare` (the default, behind Cloudflare),
 `forwarded-for` (Traefik without a CDN) or `header:<name>`. The app trusts it only on requests that carry
 `EDGE_PROOF_SECRET`, which only its own router sets.
-
-**The digest in production.** It needs a sending domain Resend verified: set `RESEND_API_KEY`,
-`MAILING_UNSUBSCRIBE_SECRET` and `SOFTURE_EMAIL_KEY_SECRET` (each at least 32 characters, `openssl rand -base64 32`; a
-shorter one counts as missing; never change the key secret, or earlier opt-outs match no address) and
-`DIGEST_RECIPIENTS` as secrets, `MAIL_FROM` (`COCKPIT <digest@your-verified-domain>`) and optionally `DIGEST_AT` as
-variables. A secret set as a variable, or the other way round, never reaches the server. To change the unsubscribe
-secret, move the old one to `MAILING_UNSUBSCRIBE_SECRET_PREVIOUS` first, so links in mail already sent keep working.
-Without a sender, recipients or the key secret the release deploys with the digest off.
 
 **The forge token.** A fine-grained token limited to the watched repositories, with Metadata, Contents, Pull
 requests and Actions read, and Issues read and write. Nothing else: COCKPIT only reads, apart from creating
@@ -225,11 +204,11 @@ under the old one can no longer be opened and have to be pasted again. The serve
    Traefik network is not `softure-edge`.
 3. Run the `release` workflow (Actions, *Run workflow*). It tags the default branch, writes the release notes and
    deploys; the deploy waits for `/api/health`, verifies `deploy.json` and checks that `/api/health/build` answers
-   the new tag. Verify reads only public routes (`/api/health` and the rendered `/unsubscribe` page): every other
+   the new tag. Verify reads only public routes (`/api/health` and the `/icon` image the app renders): every other
    page redirects to the sign-in, the app's own or the edge's.
 4. Create the owner's account in the live container, from a machine whose key the server binds to `deploy.sh`:
    `npx softure-deploy run --host=<ssh alias> create-account --email=<owner> --commit` (without `--commit` it shows
-   what it would do). It prints a temporary password once. Then make it admin, so the owner can invite teammates:
+   what it would do). It prints a temporary password once. Then make it admin, so the owner can manage the team:
    `npx softure-deploy run --host=<ssh alias> grant-role --email=<owner> --role=admin --commit`.
 
 A rollback is a deploy of an earlier tag (`deploy` workflow, *Run workflow*). `ssh <ssh alias> status` shows the live

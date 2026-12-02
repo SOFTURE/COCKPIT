@@ -33,10 +33,6 @@ export const E2E_GRAFANA_PATH = "/grafana";
 export const E2E_GRAFANA_TOKEN = "e2e-grafana-token";
 /** The fake Loki data source the scan counts log errors in (GH-4). */
 export const E2E_LOGS_DATASOURCE_UID = "e2e-logs";
-/** Signs the digest's unsubscribe links in the e2e; fictional, at least 32 characters. */
-export const E2E_UNSUBSCRIBE_SECRET = "e2e-fictional-unsubscribe-secret-0001";
-/** Keys each recipient (@softure-ai/mailing 0.3): at least 32 characters, fictional. */
-export const E2E_EMAIL_KEY_SECRET = "e2e-fictional-email-key-secret-000000001";
 /** The fake npm registry (dist-tags only), served by the fake forge under /npm (CT-1). */
 export const E2E_NPM_PATH = "/npm";
 /** The fake routines API (CT-10), served by the fake forge under /anthropic: COCKPIT never calls api.anthropic.com. */

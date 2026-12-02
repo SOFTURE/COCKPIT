@@ -5,18 +5,14 @@ import { authJobSchedules } from "@softure-ai/auth/jobs";
 import { defineSoftureConfig } from "@softure-ai/core";
 import { registerSoftureConfig } from "@softure-ai/core/next";
 import { jobs } from "@softure-ai/jobs";
-import { mailing, resend } from "@softure-ai/mailing";
 import { MCP_RATE_LIMIT_BUCKETS, mcpAccess } from "@softure-ai/mcp-access";
 import { mcpAccessJobSchedules } from "@softure-ai/mcp-access/jobs";
 import { ops } from "@softure-ai/ops";
 import { security } from "@softure-ai/security";
 import { securityJobSchedules } from "@softure-ai/security/jobs";
 import { adapters } from "./modules/adapters/index.ts";
-import { digest } from "./modules/digest/index.ts";
 import { overview } from "./modules/overview/index.ts";
 import { projects } from "./modules/projects/index.ts";
-import { DIGEST_QUEUE } from "./src/digest/digest-queue.ts";
-import { getDigestAt, PLACEHOLDER_SENDER } from "./src/digest/digest-settings.ts";
 import { isMcpWritingAllowed } from "./src/mcp/mcp-writes.ts";
 import { MCP_SERVER_NAME, MCP_TOOL_CATALOG } from "./src/mcp/tool-catalog.ts";
 import { getScanIntervalMinutes } from "./src/scan/scan-interval.ts";
@@ -26,9 +22,7 @@ import { SCHEDULED_TASK_QUEUE } from "./src/scheduled/scheduled-task-queue.ts";
 import { getClientIpResolver } from "./src/security/client-ip-resolver.ts";
 import { getAppLocale } from "./src/locale/app-locale.ts";
 import { authPl } from "./messages/packages/auth-pl.ts";
-import { mailingPl } from "./messages/packages/mailing-pl.ts";
 import { mcpAccessPl } from "./messages/packages/mcp-access-pl.ts";
-import { getInvitationSender } from "./src/team/invitation-sender.ts";
 
 /** Local runs, tests and the e2e use an in-process Postgres (PGlite) in this folder; production sets DATABASE_URL. */
 export const LOCAL_DATABASE_URL = "pglite://.data/dev";
@@ -36,7 +30,7 @@ export const LOCAL_DATABASE_URL = "pglite://.data/dev";
 /** The page the owner lands on after signing in (FR-1). */
 export const LANDING_PATH = "/inbox";
 
-/** Settings → Team: the members and the invitations (FR-16); auth's invitation actions return here. */
+/** Settings → Team: the members, with remove (FR-16). */
 export const TEAM_PATH = "/settings/team";
 
 /**
@@ -45,10 +39,10 @@ export const TEAM_PATH = "/settings/team";
  */
 const isUnidentifiedClientAllowed = process.env.ALLOW_UNIDENTIFIED_CLIENTS === "true";
 
-/** The language of the screens, the mails, MCP and the CLI's server side: `en` (default) or `pl` (APP_LOCALE). */
+/** The language of the screens, MCP and the CLI's server side: `en` (default) or `pl` (APP_LOCALE). */
 const APP_LOCALE = getAppLocale(process.env.APP_LOCALE);
 
-/** The app's time zone: dates in the screens and the digest's local time of day. */
+/** The app's time zone: the dates in the screens. */
 const APP_TIMEZONE = process.env.APP_TIMEZONE ?? "Europe/Warsaw";
 
 const config = defineSoftureConfig({
@@ -63,14 +57,12 @@ const config = defineSoftureConfig({
       buckets: { ...AUTH_RATE_LIMIT_BUCKETS, ...MCP_RATE_LIMIT_BUCKETS },
     }),
     // One owner account, created by the operator (`npm run create-account`) and made admin (`npm run grant-role`);
-    // nobody can sign up (FR-1). The owner invites teammates by email, who see and answer the same projects (FR-16).
-    // Invitations go out as mail through the mailing module below in production (an invitation stays pending, "not
-    // sent", until RESEND_API_KEY and MAIL_FROM are set); development prints the link to the console.
+    // nobody can sign up (FR-1). A teammate's account is created the same way; teammates see and answer the same
+    // projects (FR-16). COCKPIT sends no mail, so there are no invitations (no `invitations.send`).
     auth({
       registrationClosed: true,
-      routes: { afterLogin: LANDING_PATH, afterLogout: "/login", invitations: TEAM_PATH },
+      routes: { afterLogin: LANDING_PATH, afterLogout: "/login" },
       password: { minLength: 12 },
-      invitations: { send: getInvitationSender(process.env.NODE_ENV) },
       messages: { pl: authPl },
     }),
     ops(),
@@ -80,11 +72,6 @@ const config = defineSoftureConfig({
     overview(),
     // What the optional adapters read beside the scan: health from observability (FR-17).
     adapters(),
-    // The digest log: what the last digest mail compared, so the next one reports only what changed (FR-12).
-    digest(),
-    // The digest mail (FR-12): list mail with a one-click unsubscribe. RESEND_API_KEY and MAILING_UNSUBSCRIBE_SECRET
-    // are read at send time, so the app starts without them.
-    mailing({ from: process.env.MAIL_FROM?.trim() || PLACEHOLDER_SENDER, provider: resend(), messages: { pl: mailingPl } }),
     // Assistants read the overview, the inbox and a project over MCP with a token or OAuth (FR-13); a write token
     // or grant also answers an entry through the inbox's rule (FR-14). MCP_ALLOW_WRITES=0 makes every token read only.
     mcpAccess({
@@ -96,13 +83,10 @@ const config = defineSoftureConfig({
       oauth: { enabled: true, registration: "closed" },
       messages: { pl: mcpAccessPl },
     }),
-    // The scan runs once per period however many workers run (FR-3), the digest once a day (FR-12);
-    // scripts/worker.ts runs the queues.
+    // The scan runs once per period however many workers run (FR-3); scripts/worker.ts runs the queues.
     jobs({
       queues: {
         [SCAN_QUEUE]: { maxAttempts: 3, concurrency: 1, leaseSeconds: 600 },
-        // A provider outage retries the same mail; the next day's run picks it up after the last attempt.
-        [DIGEST_QUEUE]: { maxAttempts: 10, concurrency: 1, leaseSeconds: 300 },
         // Queued routine fires (CT-10): a limit or a 429 waits here; one run a minute fires what is due.
         [FIRE_QUEUE]: { maxAttempts: 3, concurrency: 1, leaseSeconds: 300 },
         // Scheduled tasks (CT-36): one run a minute sends the tasks whose time has come; the claim keeps each to one send.
@@ -115,7 +99,6 @@ const config = defineSoftureConfig({
         [SCAN_QUEUE]: { every: `${String(getScanIntervalMinutes(process.env.SCAN_INTERVAL_MINUTES))}m` },
         [FIRE_QUEUE]: { every: "1m" },
         [SCHEDULED_TASK_QUEUE]: { every: "1m" },
-        [DIGEST_QUEUE]: { at: [getDigestAt(process.env.DIGEST_AT)], timeZone: APP_TIMEZONE },
       },
     }),
   ],

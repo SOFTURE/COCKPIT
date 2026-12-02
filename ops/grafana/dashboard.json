@@ -122,7 +122,7 @@
     {
       "id": 5,
       "type": "logs",
-      "title": "Actions (scan, answers, broadcasts, digest, MCP, forge writes)",
+      "title": "Actions (scan, answers, broadcasts, MCP, forge writes)",
       "datasource": {
         "type": "loki",
         "uid": "grafanacloud-logs"

@@ -1,20 +1,18 @@
 // With the locale `pl` every surface COCKPIT owns or configures speaks Polish: the module pages and mails, the MCP
-// server, the tool catalog, the digest, the CLI and the time format. Expected texts come from the dictionaries.
+// server, the tool catalog, the CLI and the time format. Expected texts come from the dictionaries.
 import { getAuthMessages } from "@softure-ai/auth/next";
 import { getAuthOptions } from "@softure-ai/auth/server";
 import { createTestAccount } from "@softure-ai/auth/testing";
 import { defineSoftureConfig, getModule, selectMessages } from "@softure-ai/core";
 import { createMcpEndpoint, issueAccessToken } from "@softure-ai/mcp-access/server";
 import { describe, expect, it } from "vitest";
-import { fillMessage, getMessages } from "../../messages/index.ts";
+import { fillMessage } from "../../messages/index.ts";
 import { authPl } from "../../messages/packages/auth-pl.ts";
-import { mailingPl } from "../../messages/packages/mailing-pl.ts";
 import { mcpAccessPl } from "../../messages/packages/mcp-access-pl.ts";
 import { pl } from "../../messages/pl.ts";
 import config from "../../softure.config.ts";
 import { inboxAnswerSchema, overviewAnswerSchema } from "../../cli/answer-schemas.ts";
 import { renderInbox, renderOverview } from "../../cli/render-views.ts";
-import { renderDigest } from "../../src/digest/render-digest.ts";
 import { toInboxAnswer, toOverviewAnswer } from "../../src/mcp/answers.ts";
 import { createCockpitServerFactory } from "../../src/mcp/cockpit-server.ts";
 import { MCP_TOOL_CATALOG } from "../../src/mcp/tool-catalog.ts";
@@ -25,17 +23,10 @@ import { createTestContext } from "../support/test-context.ts";
 const polishConfig = defineSoftureConfig({ ...config, locale: "pl" });
 
 describe("the module dictionaries", () => {
-  it("give auth's sign-in, invitation and mail copy in Polish", () => {
+  it("give auth's sign-in copy in Polish", () => {
     const messages = getAuthMessages(polishConfig);
     expect(messages.login.title).toBe(authPl.login.title);
-    expect(messages.invitationMail?.subject).toBe(authPl.invitationMail.subject);
     expect(getAuthMessages(config).login.title).toBe("Log in");
-  });
-
-  it("give mailing's footer and unsubscribe page in Polish", () => {
-    const mailing = getModule(polishConfig, "mailing");
-    const messages = selectMessages(mailing?.messages ?? { en: mailingPl }, "pl") as typeof mailingPl;
-    expect(messages.unsubscribe.title).toBe(mailingPl.unsubscribe.title);
   });
 
   it("give the token page in Polish and keep the assistant-facing texts in English", () => {
@@ -57,12 +48,6 @@ describe("the module dictionaries", () => {
     expect(messages.list.confirmText).toBe(mcpAccessPl.list?.confirmText);
     expect(messages.grants.confirmTitle).toBe(mcpAccessPl.grants?.confirmTitle);
     expect(messages.grants.confirmText).toBe(mcpAccessPl.grants?.confirmText);
-  });
-
-  it("give the invitation's Revoke confirmation in Polish", () => {
-    const messages = getAuthMessages(polishConfig);
-    expect(messages.invitations?.revokeTitle).toBe(authPl.invitations.revokeTitle);
-    expect(messages.invitations?.revokeConfirm).toBe(authPl.invitations.revokeConfirm);
   });
 
   it("list every tool of the catalog in English and Polish", () => {
@@ -111,18 +96,7 @@ describe("the MCP server in Polish", () => {
   });
 });
 
-describe("the digest and the CLI in Polish", () => {
-  it("render the digest mail with the Polish copy", () => {
-    const mail = renderDigest({
-      appOrigin: "https://cockpit.example.test",
-      messages: getMessages("pl"),
-      changes: { shipped: [], waiting: [{ projectKey: "example-org/alpha-app", projectName: "example-org/alpha-app", entryId: "oq-2", text: "Release 1.1.0?" }], broke: [] },
-    });
-    expect(mail.subject).toBe(pl.digest.subjectOne);
-    expect(mail.text).toContain(pl.digest.waiting);
-    expect(mail.text).toContain("Release 1.1.0?");
-  });
-
+describe("the CLI in Polish", () => {
   it("render the CLI's tables with Polish headings", async () => {
     const inbox = await FIXTURE_READER.readInbox();
     const context = { messages: pl, formatTime: (date: Date) => date.toISOString() };

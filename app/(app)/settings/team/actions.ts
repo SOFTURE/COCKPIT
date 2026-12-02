@@ -1,6 +1,6 @@
 "use server";
 
-// Settings → Team: removing a teammate (FR-16). Inviting, resending and revoking are auth's own actions.
+// Settings → Team: removing a teammate (FR-16).
 import { ADMIN_ROLE } from "@softure-ai/auth";
 import { authorizeRole } from "@softure-ai/auth/next";
 import { systemClock } from "@softure-ai/core";

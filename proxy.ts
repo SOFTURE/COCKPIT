@@ -1,5 +1,5 @@
 // Private by default: a visitor without a session cookie is sent to the login page. The public paths (health probe,
-// digest unsubscribe, MCP endpoint, OAuth token and registration, discovery) stay open. The guard only checks that
+// icons, MCP endpoint, OAuth token and registration, discovery) stay open. The guard only checks that
 // the cookie is there; every page and action calls requireUser().
 import { createAuthGuard } from "@softure-ai/auth/proxy";
 import { NextResponse, type NextRequest } from "next/server";

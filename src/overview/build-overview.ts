@@ -1,7 +1,7 @@
 // The overview (FR-7): one row per watched project with its status (FR-8) and the numbers behind it, as
 // `npx softure-skills portfolio --json` reports them (last release from the forge first, the doctor from its
 // `context-doctor` check run). The rows come in status order, then by name, each with its project group (CT-32); the
-// status groups stay for the digest, the MCP answers and the CLI.
+// status groups stay for the MCP answers and the CLI.
 import { z } from "zod";
 import type { StoredAdapterRead } from "../../modules/adapters/reads.ts";
 import type { StoredForgeFacts } from "../../modules/overview/facts.ts";
@@ -87,7 +87,7 @@ export interface OverviewGroup {
 export interface Overview {
   /** Every row, in status order (as `PROJECT_STATUSES` orders them), then by name. */
   readonly rows: readonly OverviewRow[];
-  /** The rows split by status, for the digest, the MCP answers and the CLI. */
+  /** The rows split by status, for the MCP answers and the CLI. */
   readonly groups: readonly OverviewGroup[];
   readonly statusByKey: ReadonlyMap<string, ProjectStatus>;
 }
@@ -95,7 +95,7 @@ export interface Overview {
 export interface OverviewProject {
   readonly key: string;
   readonly fullName: string;
-  /** The project's group; absent or null for No group (the digest needs none). */
+  /** The project's group; absent or null for No group. */
   readonly groupId?: number | null;
 }
 
