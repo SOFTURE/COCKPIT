@@ -1,11 +1,12 @@
 ---
 change_id: plan-board-owner-picks-next
 title: "The owner picks what comes next"
-status: plan_reviewed
+status: archived
 roadmap_item: PL-2
 branch: claude/project-thread-xxi150
 created: 2026-12-02
 updated: 2026-12-02
+archived_at: 2026-12-02
 ---
 
 ## Intent
@@ -29,7 +30,7 @@ each card in Backlog and Next has a "Move to…" menu (Backlog, Next); Next hold
 >   (constraint), stale picks dropped, a promoted pick leaves Next. e2e: move two items of two projects to Next with the
 >   menu, reorder them with the keyboard, reload and see the same order, move one back; at 390 the menu works from the
 >   tabs.
-> - **Input:** context/changes/plan-board-owner-picks-next/change.md
+> - **Input:** context/archive/2026-12-02-plan-board-owner-picks-next/change.md
 
 Findings gathered while shaping the roadmap plan-board:
 - Owner input: F-2 ("I move the tasks of all projects into the right columns").
@@ -42,3 +43,15 @@ Findings gathered while shaping the roadmap plan-board:
 - The board spec and the test rule in `context/foundation/roadmap.md` `## Order` bind this change.
 - COCKPIT writes nothing to a watched repository except cockpit issues (and the owner-picked workflow dispatch).
 - Every CI job green before the merge; no release, tag, publish or deploy (the coordinator runs one batch release).
+
+## Notes
+- Research done; frame skipped (the owner's feedback F-2 and the roadmap framed it).
+- Owner answers of 2026-12-02 13:01Z applied: the owner orders Next by hand (no priority field), put-off items are
+  pickable from Backlog, no put-off/drop actions, no history.
+- Theme gap filed: SOFTURE/AI#1620 (RowActionsMenu trigger and SortableHandle not touch-sized on a phone).
+- Archived 2026-12-02: the owner moves Backlog items to Next with a "Move to…" menu and orders Next (drag handle,
+  keyboard); picks are stored in COCKPIT (`projects.plan_picks`), shared, and dropped when no longer open.
+
+## Done
+- PL-2 done_code (waiting: release): picks on the Board, migration 0021; evidence
+  `cockpit/evidence/plan-board-owner-picks-next/`.

@@ -26,7 +26,7 @@ updated: 2026-12-02
 | ID | Change | Outcome | Depends on | Mode | Status |
 | --- | --- | --- | --- | --- | --- |
 | **PL-1** | `plan-board-shows-roadmap-items` | a Board tab ("Tablica") shows every open roadmap item of every watched project on one board, in columns by where the item stands, grouped under its roadmap | — | autonomous | done_code (2026-12-02; waiting: release) |
-| **PL-2** | `plan-board-owner-picks-next` | the owner moves items from Backlog to "Next" and orders them there; the pick is kept in COCKPIT and shared by the team | PL-1 | autonomous | in_progress (implement 1/3) |
+| **PL-2** | `plan-board-owner-picks-next` | the owner moves items from Backlog to "Next" and orders them there; the pick is kept in COCKPIT and shared by the team | PL-1 | autonomous | done_code (2026-12-02; waiting: release) |
 | **PL-3** | `plan-board-sends-picks-to-projects` | one "Send to work" button turns every item in "Next" into its project's cockpit issue and wakes the project | PL-2 | autonomous | ready |
 | **PL-4** | `plan-board-in-mcp` | an assistant reads the same board over MCP, column by column | PL-1 | autonomous | ready |
 | **PL-5** | `plan-board-drag-between-columns` | the owner drags an item between Backlog and "Next" instead of using its menu | PL-2 | autonomous | blocked (SOFTURE/AI#1607: theme-notion has no part that moves a card between lists) |
@@ -179,7 +179,7 @@ limits per column.
 
 ### PL-2: The owner picks what comes next
 - **Change ID:** `plan-board-owner-picks-next`
-- **Status:** ready
+- **Status:** done_code (2026-12-02; waiting: release)
 - **Outcome:** each card in Backlog and Next has a "Move to…" menu (Backlog, Next); Next holds the owner's picks in the
   owner's order, reordered with the theme's `SortableList` (keyboard too). Picks are stored in COCKPIT (a new table:
   repository key, roadmap slug, item ID, position, who picked it and when; unique per item), shared by every signed-in
@@ -194,7 +194,7 @@ limits per column.
   (constraint), stale picks dropped, a promoted pick leaves Next. e2e: move two items of two projects to Next with the
   menu, reorder them with the keyboard, reload and see the same order, move one back; at 390 the menu works from the
   tabs.
-- **Input:** context/changes/plan-board-owner-picks-next/change.md
+- **Input:** context/archive/2026-12-02-plan-board-owner-picks-next/change.md
 
 ### PL-3: One button sends the picks to their projects
 - **Change ID:** `plan-board-sends-picks-to-projects`
