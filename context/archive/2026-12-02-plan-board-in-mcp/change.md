@@ -1,11 +1,12 @@
 ---
 change_id: plan-board-in-mcp
 title: "An assistant reads the board"
-status: planned
+status: archived
 roadmap_item: PL-4
 branch: claude/project-thread-mkc5im
 created: 2026-12-02
 updated: 2026-12-02
+archived_at: 2026-12-02
 ---
 
 ## Intent
@@ -25,7 +26,7 @@ a read tool `get_plan_board` answers the board as the page shows it: columns in 
 > - **Size:** S
 > - **Tests:** unit: the answer for a board with every column, an empty board, an unknown project (the existing lookup
 >   error), untrusted text wrapped. e2e: the MCP spec lists the tool and reads the fixture board.
-> - **Input:** context/changes/plan-board-in-mcp/change.md
+> - **Input:** context/archive/2026-12-02-plan-board-in-mcp/change.md
 
 Findings gathered while shaping the roadmap plan-board:
 - Existing reads: `src/mcp/roadmap-reads.ts` (`list_roadmaps`, `get_roadmap`), server `src/mcp/cockpit-server.ts`,
@@ -39,3 +40,8 @@ Findings gathered while shaping the roadmap plan-board:
 
 ## Notes
 - `softure-frame` skipped: the item is a read of an existing, owner-approved board; the outcome is fixed by the roadmap.
+- Archived 2026-12-02: `get_plan_board` answers the Board column by column (optional `project` and `group` by name),
+  through the Board page's own loader; no UI change, so no screenshots.
+
+## Done
+- PL-4 done_code (waiting: release): MCP read tool `get_plan_board`.

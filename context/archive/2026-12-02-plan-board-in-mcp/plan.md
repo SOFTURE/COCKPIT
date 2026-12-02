@@ -43,9 +43,9 @@ the page's own `PlanBoard` into the answer. `CockpitReader` gains `readPlanBoard
 ### Phase 1: Answer, tool and catalogue
 
 #### Automated
-- [ ] 1.1 Unit tests for the answer and the server tool green; gates typecheck, lint, test green
+- [x] 1.1 Unit tests for the answer and the server tool green; gates typecheck, lint, test green (204 files, 1593/1593) — ae620aa
 
 ### Phase 2: e2e
 
 #### Automated
-- [ ] 2.1 `mcp.spec.ts` green 3 runs in a row; full e2e suite green
+- [x] 2.1 `mcp.spec.ts` green 3 runs in a row (8/8 each); full e2e suite green (`npm run build && npx playwright test`: 191 passed, 1 skipped) — 43b9ada

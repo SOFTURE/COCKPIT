@@ -28,7 +28,7 @@ updated: 2026-12-02
 | **PL-1** | `plan-board-shows-roadmap-items` | a Board tab ("Tablica") shows every open roadmap item of every watched project on one board, in columns by where the item stands, grouped under its roadmap | — | autonomous | done_code (2026-12-02; waiting: release) |
 | **PL-2** | `plan-board-owner-picks-next` | the owner moves items from Backlog to "Next" and orders them there; the pick is kept in COCKPIT and shared by the team | PL-1 | autonomous | done_code (2026-12-02; waiting: release) |
 | **PL-3** | `plan-board-sends-picks-to-projects` | one "Send to work" button turns every item in "Next" into its project's cockpit issue and wakes the project | PL-2 | autonomous | ready |
-| **PL-4** | `plan-board-in-mcp` | an assistant reads the same board over MCP, column by column | PL-1 | autonomous | ready |
+| **PL-4** | `plan-board-in-mcp` | an assistant reads the same board over MCP, column by column | PL-1 | autonomous | done_code (2026-12-02; waiting: release) |
 | **PL-5** | `plan-board-drag-between-columns` | the owner drags an item between Backlog and "Next" instead of using its menu | PL-2 | autonomous | blocked (SOFTURE/AI#1607: theme-notion has no part that moves a card between lists) |
 
 ## Order
@@ -221,7 +221,7 @@ limits per column.
 
 ### PL-4: An assistant reads the board
 - **Change ID:** `plan-board-in-mcp`
-- **Status:** ready
+- **Status:** done_code (2026-12-02; waiting: release)
 - **Outcome:** a read tool `get_plan_board` answers the board as the page shows it: columns in order, each with its
   roadmap groups (project, slug, title, done/total) and items (ID, outcome, status, stage, blocked reason, issue link
   when sent), from the same `buildPlanBoard`; an optional `project` and project-group filter; text from watched
@@ -232,7 +232,7 @@ limits per column.
 - **Size:** S
 - **Tests:** unit: the answer for a board with every column, an empty board, an unknown project (the existing lookup
   error), untrusted text wrapped. e2e: the MCP spec lists the tool and reads the fixture board.
-- **Input:** context/changes/plan-board-in-mcp/change.md
+- **Input:** context/archive/2026-12-02-plan-board-in-mcp/change.md
 
 ### PL-5: Drag a card between Backlog and Next
 - **Change ID:** `plan-board-drag-between-columns`
