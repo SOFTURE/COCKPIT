@@ -1,11 +1,12 @@
 ---
 change_id: inbox-answered-tab
 title: "The inbox splits into two tabs, Inbox and Answered earlier, and an answer leaves Answered earlier a week after it was given"
-status: plan_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-bvnywa
 created: 2026-12-02
 updated: 2026-12-02
+archived_at: 2026-12-02
 ---
 
 ## Intent
@@ -37,3 +38,6 @@ keep the inbox on the left, and let the answers disappear after about a week.
   a routine retry, and answering in place must keep its dialog open (the row remounts in the same page).
 - An answer expires 7 days after `answeredAt` (strictly older than 7 × 24 h is hidden).
 - The Answered earlier tab lists every project (the project tabs filter only the Inbox tab).
+
+## Done
+- Merged with all CI jobs green; the next release carries it (release.owner: true).
