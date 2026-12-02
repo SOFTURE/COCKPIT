@@ -24,6 +24,11 @@ render shows the entry as sending; the router applies that render after the answ
 failure it held, is gone, and since a failed answer did not revalidate, nothing renders the page again: the dialog says
 "Sending" for good. A user sees the same: a stuck spinner and no reason.
 
+PR CI on 6f991f2 (run 46949318143, "e2e under load") also failed `e2e/settings.spec.ts:75` ("log out signs the owner
+out"): after the click on Log out the test opened `/settings` at once, and the page snapshot shows it still signed in
+(the Main navigation, no Email field). The logout is a server action that clears the session and then redirects to
+`/login`; a navigation started before it lands cancels it. The test now waits for the redirect to `/login` first.
+
 ## Constraints
 - No retries, no longer waits: the e2e reproduces the race on purpose (the browser holds the refresh, the fake forge
   holds the label read) and fails without the fix.
@@ -36,3 +41,4 @@ failure it held, is gone, and since a failed answer did not revalidate, nothing 
 
 ## Done
 - Fix and reproduction in 2929e34; gates green (unit 1531/1531); full e2e with 4 workers 186/186.
+- The logout test waits for the logout's redirect before it opens `/settings` (settings spec 6/6).
