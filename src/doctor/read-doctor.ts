@@ -1,11 +1,13 @@
 // A project's doctor result (FR-7): the `context-doctor` check run on the head of its main branch, read as
 // `npx softure-skills portfolio --source api` reads it (`ok`, `failing` with its failure codes, `pending`,
 // `missing`). The checks API needs a permission a fine-grained token cannot hold, so when it is refused the result
-// comes from the jobs of the workflow runs at the branch's head (Actions: read), without the failure codes.
+// comes from the jobs of the workflow runs at the branch's head (Actions: read). A failing doctor's codes come from its
+// codes annotation, else from the plain codes line of its job's log (Actions: read; a GitHub Actions check run's id
+// is its job's id).
 import type { FactUpdate } from "../../modules/overview/facts.ts";
 import type { ForgeClient, ForgeRead } from "../forge/client.ts";
 import { getCheckRunAnnotations, getCheckRuns, getRunJobs, isCiRun, type CheckRun, type WorkflowRun } from "../forge/runs.ts";
-import { parseFailureCodes, type DoctorFailureCode } from "./parse-failure-codes.ts";
+import { findLogFailureCodes, parseFailureCodes, type DoctorFailureCode } from "./parse-failure-codes.ts";
 
 /** The CI job the skills installer adds; its check run carries the doctor's result. */
 export const DOCTOR_CHECK_NAME = "context-doctor";
@@ -74,7 +76,7 @@ function isFailing(run: CheckRun): boolean {
   return toDoctorResult(run, null).kind === "failing";
 }
 
-async function readFailureCodes(options: ReadDoctorOptions, run: CheckRun): Promise<ForgeRead<DoctorFailureCode[] | null>> {
+async function readAnnotatedCodes(options: ReadDoctorOptions, run: CheckRun): Promise<ForgeRead<DoctorFailureCode[] | null>> {
   if (run.annotationsCount === 0) {
     return { ok: true, value: null };
   }
@@ -84,6 +86,28 @@ async function readFailureCodes(options: ReadDoctorOptions, run: CheckRun): Prom
   }
   const listed = annotations.value.find((annotation) => annotation.title === DOCTOR_CODES_TITLE);
   return { ok: true, value: listed?.message ? parseFailureCodes(listed.message) : null };
+}
+
+/** The codes from the job's log; a log that cannot be read (refused, gone, too large) leaves them unknown. */
+async function readLoggedCodes(options: ReadDoctorOptions, jobId: number): Promise<ForgeRead<DoctorFailureCode[] | null>> {
+  const log = await options.client.getJobLog(options.owner, options.name, jobId);
+  if (!log.ok) {
+    return log.kind === "rate_limited" ? log : { ok: true, value: null };
+  }
+  return { ok: true, value: findLogFailureCodes(log.value) };
+}
+
+/** A failing run's result with its codes: from the codes annotation, else from the job log. */
+async function readFailing(options: ReadDoctorOptions, run: CheckRun, source: "checks" | "jobs"): Promise<DoctorRead> {
+  const annotated: ForgeRead<DoctorFailureCode[] | null> = source === "checks" ? await readAnnotatedCodes(options, run) : { ok: true, value: null };
+  if (!annotated.ok) {
+    return toFailedRead(annotated);
+  }
+  if (annotated.value !== null) {
+    return read(toDoctorResult(run, annotated.value));
+  }
+  const logged = await readLoggedCodes(options, run.id);
+  return logged.ok ? read(toDoctorResult(run, logged.value)) : toFailedRead(logged);
 }
 
 /** The workflow runs at the branch's head (the newest run's commit), CI first. */
@@ -112,7 +136,7 @@ async function readFromJobs(options: ReadDoctorOptions): Promise<DoctorRead> {
     }
     const doctor = findNewestDoctorRun(jobs.value);
     if (doctor !== null) {
-      return read(toDoctorResult(doctor, null));
+      return isFailing(doctor) ? readFailing(options, doctor, "jobs") : read(toDoctorResult(doctor, null));
     }
   }
   return read({ kind: "missing" });
@@ -132,12 +156,5 @@ export async function readDoctor(options: ReadDoctorOptions): Promise<DoctorRead
   if (run === null) {
     return read({ kind: "missing" });
   }
-  if (!isFailing(run)) {
-    return read(toDoctorResult(run, null));
-  }
-  const codes = await readFailureCodes(options, run);
-  if (!codes.ok) {
-    return toFailedRead(codes);
-  }
-  return read(toDoctorResult(run, codes.value));
+  return isFailing(run) ? readFailing(options, run, "checks") : read(toDoctorResult(run, null));
 }

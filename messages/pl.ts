@@ -1122,7 +1122,7 @@ export const pl: AppMessages = {
     openRun: "Otwórz przebieg",
     blockFailed: "Nie udało się tego odczytać",
     needsPermission: "Nadaj tokenowi dostępu: {permission}.",
-    checksPermission: "Odczyt ustaleń doctora wymaga Checks: read, które może mieć tylko GitHub App. Przegląd nadal pokazuje stan doctora.",
+    checksPermission: "Odczyt ustaleń doctora wymaga Checks: read, które może mieć tylko GitHub App. Przegląd nadal pokazuje stan doctora i jego kody błędów.",
     reasons: {
       not_configured: "Nie skonfigurowano dostępu do forge'a. Ustaw FORGE_TOKEN na serwerze.",
       not_found: "Forge nie znajduje tego z tym tokenem dostępu.",

@@ -1,5 +1,5 @@
 // The doctor's failure codes from its CI annotation (`@softure-ai/skills` doctor.py, `report_to_ci`): the message
-// lists every code with its count, `code (count), code (count)`.
+// lists every code with its count, `code (count), code (count)`. The job log carries the same list as a plain line.
 export interface DoctorFailureCode {
   readonly code: string;
   readonly count: number;
@@ -25,4 +25,26 @@ export function parseFailureCodes(message: string): DoctorFailureCode[] {
 /** How many failures the codes add up to. */
 export function countFailures(codes: readonly DoctorFailureCode[]): number {
   return codes.reduce((total, code) => total + code.count, 0);
+}
+
+/** The doctor's plain log line (`doctor.py` `report_to_ci`); the `::error title=...::` command does not match it. */
+const LOG_LINE_PATTERN = /context-doctor failure codes: (\S.*)$/;
+
+/**
+ * The failure codes from a `context-doctor` job log: its last `context-doctor failure codes: ...` line (a job may run
+ * the doctor more than once), behind the log's timestamp. Null when the log has no such line.
+ */
+export function findLogFailureCodes(log: string): DoctorFailureCode[] | null {
+  let listed: string | null = null;
+  for (const line of log.split("\n")) {
+    const match = LOG_LINE_PATTERN.exec(line.replace(/\r$/, ""));
+    if (match?.[1] !== undefined) {
+      listed = match[1];
+    }
+  }
+  if (listed === null) {
+    return null;
+  }
+  const codes = parseFailureCodes(listed);
+  return codes.length === 0 ? null : codes;
 }

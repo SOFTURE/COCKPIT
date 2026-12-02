@@ -33,6 +33,12 @@ function jobs(runId: number, json: unknown, status = 200): FakeFetchRoute {
   return { method: "GET", url: `${BASE}/actions/runs/${String(runId)}/jobs?filter=latest&per_page=100`, status, json };
 }
 
+function log(jobId: number, body: string, status = 200, headers: Record<string, string> = {}): FakeFetchRoute {
+  return { method: "GET", url: `${BASE}/actions/jobs/${String(jobId)}/logs`, status, body, headers };
+}
+
+const CODES_LOG = "2026-12-02T07:00:01.2100000Z context-doctor failure codes: roadmap-left (1), archive-unstamped (3)\n";
+
 const REFUSED: FakeFetchRoute = { method: "GET", url: CHECKS_URL, status: 403, json: { message: "Resource not accessible by personal access token" } };
 
 function workflowRun(overrides: Partial<WorkflowRun>): WorkflowRun {
@@ -91,13 +97,36 @@ describe("readDoctor through the checks API", () => {
     });
   });
 
-  it("is failing without codes when the run has no annotations or they cannot be read", async () => {
-    const quiet = await read([checks([checkRun({ conclusion: "timed_out" })])]);
+  it("is failing without codes when neither the annotations nor the job log name them", async () => {
+    const quiet = await read([checks([checkRun({ conclusion: "timed_out" })]), log(10, "no codes here\n")]);
     expect(quiet).toMatchObject({ doctor: { value: { kind: "failing", codes: null } } });
-    const refused = await read([checks([checkRun({ conclusion: "failure", output: { annotations_count: 2 } })]), annotations(10, { message: "no" }, 403)]);
+    const refused = await read([
+      checks([checkRun({ conclusion: "failure", output: { annotations_count: 2 } })]),
+      annotations(10, { message: "no" }, 403),
+      log(10, "Not Found", 404),
+    ]);
     expect(refused).toMatchObject({ doctor: { value: { kind: "failing", codes: null } } });
-    const untitled = await read([checks([checkRun({ conclusion: "failure", output: null })]), annotations(10, [{ title: "other", message: "x (1)" }])]);
+    const untitled = await read([
+      checks([checkRun({ conclusion: "failure", output: null })]),
+      annotations(10, [{ title: "other", message: "x (1)" }]),
+      log(10, "forbidden", 403),
+    ]);
     expect(untitled).toMatchObject({ doctor: { value: { kind: "failing", codes: null } } });
+  });
+
+  it("reads the codes from the run's job log when it has no codes annotation", async () => {
+    const result = await read([checks([checkRun({ conclusion: "failure" })]), log(10, CODES_LOG)]);
+    expect(result).toMatchObject({
+      doctor: {
+        value: {
+          kind: "failing",
+          codes: [
+            { code: "roadmap-left", count: 1 },
+            { code: "archive-unstamped", count: 3 },
+          ],
+        },
+      },
+    });
   });
 
   it("is pending while the check run has not finished", async () => {
@@ -141,20 +170,53 @@ describe("readDoctor through the checks API", () => {
 });
 
 describe("readDoctor through the head's jobs when the checks API is refused", () => {
-  it("reads the context-doctor job of the CI run at the head, without codes", async () => {
+  it("reads the context-doctor job of the CI run at the head, with the codes from its log", async () => {
     const runs = [
       workflowRun({ id: 899, headSha: "old0001", createdAt: "2026-11-04T10:00:00Z" }),
       workflowRun({ id: 901, name: "quality-review", path: ".github/workflows/quality-review.yml" }),
       workflowRun({ id: 900 }),
     ];
     const result = await read(
-      [REFUSED, jobs(900, { total_count: 2, jobs: [checkRun({ id: 1, name: "gates" }), checkRun({ id: 2, conclusion: "failure", html_url: "https://forge.example.test/job/2" })] })],
+      [
+        REFUSED,
+        jobs(900, { total_count: 2, jobs: [checkRun({ id: 1, name: "gates" }), checkRun({ id: 2, conclusion: "failure", html_url: "https://forge.example.test/job/2" })] }),
+        log(2, CODES_LOG),
+      ],
       { ok: true, value: runs },
     );
     expect(result).toEqual({
       kind: "read",
-      doctor: { status: "ok", value: { kind: "failing", url: "https://forge.example.test/job/2", codes: null } },
+      doctor: {
+        status: "ok",
+        value: {
+          kind: "failing",
+          url: "https://forge.example.test/job/2",
+          codes: [
+            { code: "roadmap-left", count: 1 },
+            { code: "archive-unstamped", count: 3 },
+          ],
+        },
+      },
     });
+  });
+
+  it("keeps the codes unknown when the job log has no codes line or cannot be read", async () => {
+    const runs: ForgeRead<WorkflowRun[]> = { ok: true, value: [workflowRun({ id: 900 })] };
+    const failingJob = jobs(900, { total_count: 1, jobs: [checkRun({ id: 2, conclusion: "failure" })] });
+    for (const answer of [log(2, "2026-12-02T07:00:01Z Error: something else\n"), log(2, "forbidden", 403), log(2, "gone", 410)]) {
+      expect(await read([REFUSED, failingJob, answer], runs)).toMatchObject({ doctor: { status: "ok", value: { kind: "failing", codes: null } } });
+    }
+  });
+
+  it("stops on a rate limit while reading the job log", async () => {
+    const runs: ForgeRead<WorkflowRun[]> = { ok: true, value: [workflowRun({ id: 900 })] };
+    const failingJob = jobs(900, { total_count: 1, jobs: [checkRun({ id: 2, conclusion: "failure" })] });
+    expect(await read([REFUSED, failingJob, log(2, "", 429, { "retry-after": "20" })], runs)).toEqual({ kind: "rate_limited", retryAfterSeconds: 20 });
+  });
+
+  it("reads no log for a passing or pending doctor job", async () => {
+    const runs: ForgeRead<WorkflowRun[]> = { ok: true, value: [workflowRun({ id: 900 })] };
+    expect(await read([REFUSED, jobs(900, { total_count: 1, jobs: [checkRun({ id: 2 })] })], runs)).toMatchObject({ doctor: { value: { kind: "ok" } } });
   });
 
   it("looks in the other runs at the head before calling it missing", async () => {
