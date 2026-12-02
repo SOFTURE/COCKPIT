@@ -94,7 +94,7 @@
       },
       "annotations": {
         "summary": "The COCKPIT worker has sent no telemetry for 5 minutes",
-        "description": "A running worker exports its metrics every minute. None for 5 minutes means the worker container is down or restarting: no scans, no digest mail. Check `docker compose ps worker` and `docker compose logs worker` of the cockpit stack. A failed query in Grafana does not fire this rule (exec error = OK)."
+        "description": "A running worker exports its metrics every minute. None for 5 minutes means the worker container is down or restarting: no scans, no routine fires, no scheduled tasks. Check `docker compose ps worker` and `docker compose logs worker` of the cockpit stack. A failed query in Grafana does not fire this rule (exec error = OK)."
       },
       "data": [
         {
@@ -167,7 +167,7 @@
       },
       "annotations": {
         "summary": "Error series in {{ $labels.service_name }}",
-        "description": "{{ $labels.service_name }} wrote {{ $values.B }} ERROR/FATAL records in the last 15 minutes, for 10 minutes now (a forge write, a scan, a broadcast, an inbox answer, the digest mail, an MCP tool). Single errors do not mail. Check Loki: {service_namespace=\"cockpit\"} | severity_text=~\"(?i)error|fatal\"."
+        "description": "{{ $labels.service_name }} wrote {{ $values.B }} ERROR/FATAL records in the last 15 minutes, for 10 minutes now (a forge write, a scan, a broadcast, an inbox answer, an MCP tool). Single errors do not mail. Check Loki: {service_namespace=\"cockpit\"} | severity_text=~\"(?i)error|fatal\"."
       },
       "data": [
         {

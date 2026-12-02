@@ -37,7 +37,6 @@
     "@softure-ai/core": "^0.2.11",
     "@softure-ai/db": "^0.1.17",
     "@softure-ai/jobs": "^0.1.15",
-    "@softure-ai/mailing": "^0.3.0",
     "@softure-ai/mcp-access": "^0.7.11",
     "@softure-ai/observability": "^0.8.9",
     "@softure-ai/ops": "^0.2.6",

@@ -1,14 +1,14 @@
 ---
 project: "COCKPIT"
-version: 5
+version: 6
 status: accepted
 context_type: greenfield
 created: 2026-11-20
-updated: 2026-12-01
+updated: 2026-12-02
 source: shape-notes.md (session 1)
 ---
 
-# PRD v5: one place to see every SOFTURE project and answer what waits for the owner
+# PRD v6: one place to see every SOFTURE project and answer what waits for the owner
 
 ## Summary
 - Problem: the owner of several autonomous SOFTURE projects (seven today) reviews every repository by hand,
@@ -26,7 +26,7 @@ source: shape-notes.md (session 1)
 - Product: web app (with an MCP endpoint and a CLI in later slices); expected scale: one owner, a handful to
   dozens of projects (room for about thirty).
 - Release boundary: the first release is the first usable slice: inbox, overview, decisions as cockpit
-  issues, from real data, deployed on the owner's server. Project page, digest, MCP, CLI, teams and adapters are
+  issues, from real data, deployed on the owner's server. Project page, MCP, CLI, teams and adapters are
   later releases.
 
 ## Goals
@@ -40,8 +40,8 @@ source: shape-notes.md (session 1)
   `npx softure-skills portfolio --json` column for column.
 - G-4: Decisions are answered faster. Target: median time from an entry's `since` to its answer under 24 hours,
   measured over four weeks after the first deployment (baseline unknown, OQ-3).
-- G-5 (later slices): the owner reads and decides away from the inbox: by a mail digest, through an assistant
-  over MCP, and from a terminal.
+- G-5 (later slices): the owner reads and decides away from the inbox: through an assistant over MCP and from a
+  terminal (the mail digest was removed in v6: COCKPIT sends no mail).
 
 ## Non-goals
 - Managing the projects from COCKPIT (editing roadmaps, merging, releasing) — the projects' coordinators do that;
@@ -55,8 +55,8 @@ source: shape-notes.md (session 1)
 - Primary: the owner of several SOFTURE projects in autonomous mode; reaches for COCKPIT whenever they want to
   know "what waits for me" or "where does project X stand", several times a day, on a desktop or, for the inbox,
   on a phone.
-- Secondary (later slice): up to about five teammates sharing the same projects, invited by the owner.
-- Not for: anyone without the owner's invitation; clients of the watched projects; the public.
+- Secondary (later slice): up to about five teammates sharing the same projects, whose accounts the operator creates.
+- Not for: anyone without an account the operator created; clients of the watched projects; the public.
 
 ## Access control
 - One owner account, created by the operator before the first sign-in; registration is closed and the sign-up
@@ -64,8 +64,8 @@ source: shape-notes.md (session 1)
 - A visitor who is not signed in sees only the sign-in page; every screen, action, MCP tool and CLI call requires
   a signed-in owner or the owner's token.
 - The owner sees and answers every watched project.
-- Later slice (teams): the owner invites teammates by email; a teammate sees and answers the same projects; every
-  answer records who gave it.
+- Later slice (teams): the operator creates a teammate's account (no invitation mail); a teammate sees and answers
+  the same projects; every answer records who gave it.
 - Toward watched repositories COCKPIT reads only, and its one write is creating cockpit issues. The forge
   access it holds is limited to the watched repositories and to the permissions those reads and that creation
   need (NFR-5).
@@ -108,11 +108,11 @@ work that changed within the threshold), **idle** (nothing open, nothing waiting
 | FR-9 | The first release can be deployed to one server with one command after the owner's word, and its health can be checked from outside | must | G-1 | @softure-ai/deploy, @softure-ai/ops |
 | FR-10 | When the owner opens a project page, they see its active roadmap items with stages, queued roadmaps with start conditions, open changes, the owner's entries for this project and links to the repository | should | G-3 | — |
 | FR-11 | On a project page the owner sees the recent merges, releases, CI and quality-review runs, and the doctor's findings | should | G-3 | — |
-| FR-12 | When something changed since the last digest, the owner receives one mail listing what shipped, what waits for them and what broke; nothing is sent when nothing changed | should | G-5 | @softure-ai/mailing |
+| FR-12 | Removed in v6: COCKPIT sends no mail (was: the daily digest mail) | — | — | — |
 | FR-13 | Through an assistant connected over MCP, the owner reads the overview, the inbox and a project's detail | should | G-5 | @softure-ai/mcp-access |
 | FR-14 | Through an assistant connected over MCP with write access, the owner answers an entry exactly as in the inbox | should | G-2, G-5 | @softure-ai/mcp-access |
 | FR-15 | From a terminal, the owner prints the overview, the inbox and a project's detail | could | G-5 | — |
-| FR-16 | The owner invites teammates who then see and answer the same projects; every answer shows who gave it | could | G-2 | @softure-ai/auth (invitations, 0.2.20) |
+| FR-16 | Teammates whose accounts the operator creates see and answer the same projects; every answer shows who gave it (modified in v6: no invitation mail) | could | G-2 | @softure-ai/auth |
 | FR-17 | When a project reports health from observability or deploy state, the overview and project page show it | could | G-3 | @softure-ai/observability |
 
 ### FR-1: Owner sign-in
@@ -213,7 +213,7 @@ stalled (Decisions (auto)).
 Acceptance:
 - Given the owner's word, when the deployment runs, then COCKPIT is reachable at the owner's domain over HTTPS,
   its health endpoint answers ok, and a first scan of the configured projects completes.
-- The deployment's configuration names every secret it needs (database, forge access, mail sender later) without
+- The deployment's configuration names every secret it needs (database, forge access) without
   any value in the repository.
 - Nothing is deployed, tagged or published without the owner's word.
 Challenge: deployment could wait for a later slice → it stands: the brief's first usable slice ends "deployed".
@@ -236,14 +236,8 @@ Acceptance:
 - Given the forge refuses one of these reads, then that block shows the reason and the rest of the page loads.
 - Given 30 watched projects, then a full scan with history still meets NFR-2.
 
-### FR-12: Digest mail
-Acceptance:
-- Given two scans with no change between them, when the digest time comes, then no mail is sent.
-- Given a merged item, a new entry and a project that turned broken since the last digest, then one mail lists
-  them under "shipped", "waits for you" and "broke", each with a link.
-- Given the recipient unsubscribes with one click, then no further digest is sent until they subscribe again.
-- Given the mail provider fails, then the digest is retried and the failure is visible in the app; nothing is
-  marked sent.
+### FR-12: Digest mail (removed in v6)
+COCKPIT sends no mail: the digest, its unsubscribe page and the mailing module are gone (owner, 2026-12-02).
 
 ### FR-13: Reading over MCP
 Acceptance:
@@ -268,10 +262,9 @@ Acceptance:
 
 ### FR-16: Teammates
 Acceptance:
-- Given the owner invites an email, when the invitee accepts the link, then they sign in and see the same
-  projects, inbox and overview while sign-up stays closed for everyone else.
+- Given the operator creates a teammate's account, when the teammate signs in, then they see the same projects,
+  inbox and overview while sign-up stays closed for everyone else (v6: no invitation mail).
 - Given a teammate answers an entry, then the answer history and the cockpit issue name who answered.
-- Given an expired, revoked or used invitation, then no account is created.
 - Given the owner removes a teammate, then their next request is refused.
 
 ### FR-17: Health and deploy state
@@ -296,7 +289,7 @@ Acceptance:
 - NFR-5: COCKPIT's forge access is limited to the watched repositories and the permissions Metadata: read,
   Contents: read, Issues: read and write, Pull requests: read, Actions: read and write (write only to dispatch a
   workflow the owner picked, v4), Deployments: read (v5); the documentation lists them and why.
-- NFR-6: Secrets (forge access, database, mail) never appear in logs, pages, issues or errors.
+- NFR-6: Secrets (forge access, database) never appear in logs, pages, issues or errors.
 - NFR-7: Toward watched repositories COCKPIT makes no write other than creating cockpit issues and dispatching a
   workflow the owner picked in a broadcast (v4); a test fails on any other writing request.
 - NFR-8: Everything in the repository is generic: no real person, company, client or project; fixtures are
@@ -349,6 +342,9 @@ Acceptance:
   Actions: write and NFR-7 allows that one more write. Slices in `roadmaps/roadmap-workflow-dispatch.md` (promoted to `roadmap.md` on 2026-11-30, #190; closed in `archive/2026-11-30-roadmap-3.md`).
 - v5 2026-12-01: sites a hosting platform deploys show their deploys from the forge deployments (FR-17 acceptance,
   owner's ask in the project chat); NFR-5 adds Deployments: read. Change `hosted-site-deploys`.
+- v6 2026-12-02: COCKPIT sends no mail (owner in the project chat): FR-12 (digest mail) removed, FR-16 modified
+  (the operator creates a teammate's account instead of a mailed invitation), G-5 without the digest. Change
+  `remove-mail-sending`.
 
 ## Decisions (auto)
 - Input check 6/6 (problem with evidence, primary person, first flow, core rule, no-gos, success signal with a

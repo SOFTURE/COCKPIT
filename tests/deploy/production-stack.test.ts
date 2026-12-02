@@ -38,15 +38,16 @@ function getRequiredNames(compose: string): string[] {
   return [...new Set(names)].sort();
 }
 
-/** The digest's settings (FR-12): optional, so a release without a mail provider still deploys with the digest off. */
-const DIGEST_SECRET_NAMES = [
+/** The mail settings COCKPIT had while it sent a digest (removed): none may reach the stack again. */
+const REMOVED_MAIL_NAMES = [
+  "DIGEST_AT",
   "DIGEST_RECIPIENTS",
+  "MAIL_FROM",
   "MAILING_UNSUBSCRIBE_SECRET",
   "MAILING_UNSUBSCRIBE_SECRET_PREVIOUS",
   "RESEND_API_KEY",
   "SOFTURE_EMAIL_KEY_SECRET",
 ];
-const DIGEST_VARIABLE_NAMES = ["DIGEST_AT", "MAIL_FROM"];
 
 /** The MCP switches (FR-13, FR-14): optional variables the app reads; empty keeps writes on and diagnostics off. */
 const MCP_VARIABLE_NAMES = ["MCP_ALLOW_WRITES", "MCP_DIAGNOSTICS"];
@@ -103,7 +104,6 @@ describe("the production stack", () => {
     expect(getRequiredNames(COMPOSE)).toEqual(
       [...getSecretNames(DEPLOY_WORKFLOW).filter(
         (name) =>
-          !DIGEST_SECRET_NAMES.includes(name) &&
           !OBSERVABILITY_SECRET_NAMES.includes(name) &&
           !TELEMETRY_SECRET_NAMES.includes(name) &&
           !LOCALE_SECRET_NAMES.includes(name) &&
@@ -113,7 +113,7 @@ describe("the production stack", () => {
     );
   });
 
-  it("requires the app's own secrets and passes the digest's and the observability's optional ones", () => {
+  it("requires the app's own secrets and passes the observability's optional ones", () => {
     expect(getSecretNames(DEPLOY_WORKFLOW)).toEqual(
       [
         "EDGE_PROOF_SECRET",
@@ -121,7 +121,6 @@ describe("the production stack", () => {
         "POSTGRES_PASSWORD",
         "SOFTURE_APP_PASSWORD",
         "SOFTURE_MIGRATOR_PASSWORD",
-        ...DIGEST_SECRET_NAMES,
         ...OBSERVABILITY_SECRET_NAMES,
         ...TELEMETRY_SECRET_NAMES,
         ...LOCALE_SECRET_NAMES,
@@ -134,12 +133,11 @@ describe("the production stack", () => {
     }
   });
 
-  it.each(["app", "worker"])("hands the digest settings to the %s, each optional", (service) => {
-    const block = getServiceBlock(COMPOSE, service);
-    for (const name of [...DIGEST_SECRET_NAMES, ...DIGEST_VARIABLE_NAMES]) {
-      expect(block).toMatch(new RegExp(`\\n {6}${name}: \\$\\{${name}:-[^}]*\\}\\n`));
+  it("hands no mail setting to the stack: COCKPIT sends no mail", () => {
+    for (const name of REMOVED_MAIL_NAMES) {
+      expect(COMPOSE, name).not.toContain(name);
+      expect(DEPLOY_WORKFLOW, name).not.toContain(name);
     }
-    expect(block).toContain("DIGEST_AT: ${DIGEST_AT:-08:00}");
   });
 
   it.each(["app", "worker"])("hands the further forge tokens to the %s, optional and empty by default", (service) => {
@@ -230,8 +228,9 @@ describe("the production stack", () => {
     expect(new Set(pins)).toEqual(new Set([DEPLOY_TAG_COMMITS[version]]));
   });
 
-  it("verifies a rendered page, not only the health route", () => {
-    const routes = (DEPLOY_CONFIG as { verify?: { routes?: unknown[] } }).verify?.routes ?? [];
-    expect(routes).toContainEqual({ path: "/unsubscribe", excludes: ["Application error"] });
+  it("verifies a route the app renders, not only the health route, and only public ones", () => {
+    const routes = (DEPLOY_CONFIG as { verify?: { routes?: { path: string }[] } }).verify?.routes ?? [];
+    expect(routes).toContainEqual({ path: "/icon", headers: { "content-type": "image/png" } });
+    expect(routes.map((route) => route.path).filter((path) => !PUBLIC_PATHS.includes(path))).toEqual([]);
   });
 });

@@ -2,8 +2,8 @@
 # The deploy dry run: everything a release does short of the owner's server. Builds the production image from the
 # Dockerfile, renders .env.prod from fictional values with `softure-deploy env render` (so every name the compose file
 # requires is accounted for), brings the production compose file up on a local edge network named by EDGE_NETWORK (`up --wait`: postgres
-# with its roles, migrate, app and worker healthy), then asks the health and build info routes, checks the digest
-# settings reached the app and the worker, checks the MCP switches reached the app and that its MCP endpoint and OAuth
+# with its roles, migrate, app and worker healthy), then asks the health and build info routes, checks that no mail
+# setting reaches the app or the worker, checks the MCP switches reached the app and that its MCP endpoint and OAuth
 # discovery answer through the security module, checks the observability settings reached the worker and not the app,
 # dry-runs the create-account ops script inside the app container and checks the grant-role ops script ships in
 # it.
@@ -57,12 +57,6 @@ APP_HOST="cockpit.example.test" \
   POSTGRES_PASSWORD="$(random_secret)" \
   SOFTURE_APP_PASSWORD="$(random_secret)" \
   SOFTURE_MIGRATOR_PASSWORD="$(random_secret)" \
-  MAIL_FROM="COCKPIT <digest@example.test>" \
-  RESEND_API_KEY="dry-run-key" \
-  MAILING_UNSUBSCRIBE_SECRET="$(random_secret)" \
-  SOFTURE_EMAIL_KEY_SECRET="$(random_secret)" \
-  DIGEST_RECIPIENTS="owner@example.test" \
-  DIGEST_AT="07:30" \
   MCP_ALLOW_WRITES="0" \
   MCP_DIAGNOSTICS="1" \
   GRAFANA_URL="https://grafana.example.test" \
@@ -107,14 +101,13 @@ await expectJson("/api/health", (body) => body.status === "ok");
 await expectJson("/api/health/build", (body) => body.release === process.env.SOFTURE_RELEASE && typeof body.commit === "string");
 '
 
-echo "dry-run: the digest settings reach the app and the worker"
+echo "dry-run: no mail setting reaches the app or the worker (COCKPIT sends no mail)"
 for service in app worker; do
   compose exec -T "$service" node -e '
 const names = ["MAIL_FROM", "RESEND_API_KEY", "MAILING_UNSUBSCRIBE_SECRET", "SOFTURE_EMAIL_KEY_SECRET", "DIGEST_RECIPIENTS", "DIGEST_AT"];
-const missing = names.filter((name) => (process.env[name] ?? "") === "");
-if (missing.length > 0) throw new Error(`missing digest settings: ${missing.join(", ")}`);
-if (process.env.DIGEST_AT !== "07:30") throw new Error(`DIGEST_AT is ${process.env.DIGEST_AT}`);
-console.log(`${names.length} digest settings set`);
+const present = names.filter((name) => name in process.env);
+if (present.length > 0) throw new Error(`mail settings present: ${present.join(", ")}`);
+console.log("no mail setting");
 '
 done
 

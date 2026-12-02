@@ -1,6 +1,6 @@
 // Builds the e2e's database from nothing before the server starts: a fresh PGlite directory, every migration, and
 // the owner account the operator would create with `npm run create-account` and make admin with `npm run grant-role`,
-// and one teammate account as an accepted invitation would leave it; and the Scheduled tasks e2e's tasks (CT-37), ahead of
+// and one teammate account the operator would create the same way; and the Scheduled tasks e2e's tasks (CT-37), ahead of
 // the start, since no screen creates one before CT-38; and one broadcast ordered over MCP (CT-40), since no MCP tool sends
 // one before CT-41.
 import { rm } from "node:fs/promises";

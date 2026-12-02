@@ -7,6 +7,11 @@ notes. This file lists what each version of the app brings.
 
 The terminal: COCKPIT's views from a shell, installable from npm.
 
+- **COCKPIT sends no mail:** the daily digest, its unsubscribe page and one-click route, and mailed team invitations
+  are removed, together with `@softure-ai/mailing` and every mail setting (`RESEND_API_KEY`, `MAIL_FROM`,
+  `MAILING_UNSUBSCRIBE_SECRET(_PREVIOUS)`, `SOFTURE_EMAIL_KEY_SECRET`, `DIGEST_RECIPIENTS`, `DIGEST_AT`). Settings →
+  Team lists and removes members; the operator adds a teammate with `create-account`. Migration `projects/0020` drops
+  the `digest` and `mailing` schemas. The deploy verify reads `/icon` instead of `/unsubscribe`.
 - **Sites a hosting platform deploys show their deploys:** a project without `.github/workflows/deploy.yml` whose
   hosting platform records deployments on the forge (a platform's git integration) now shows on the Deploys page
   and its Production tab: the platform's name, the commit of the newest successful production deployment as the

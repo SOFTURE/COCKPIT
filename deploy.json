@@ -2,8 +2,6 @@
   "$schema": "https://unpkg.com/@softure-ai/deploy/schema/deploy.schema.json",
   "publicPaths": [
     "/api/health",
-    "/unsubscribe",
-    "/api/mailing/unsubscribe",
     "/icon",
     "/apple-icon",
     "/api/mcp",
@@ -18,7 +16,7 @@
     "headers": { "strict-transport-security": "max-age=", "x-powered-by": null },
     "routes": [
       { "path": "/api/health", "contains": ["\"status\":\"ok\""] },
-      { "path": "/unsubscribe", "excludes": ["Application error"] }
+      { "path": "/icon", "headers": { "content-type": "image/png" } }
     ]
   }
 }

@@ -7,12 +7,11 @@ import { FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD, TEAMMATE_EMAIL, TEAMMATE_
 import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { expectListEntryRows } from "./expect-list-entry-rows.ts";
-import { waitForHydration } from "./wait-for-hydration.ts";
 import { closeEntry, openEntry, sendAnswer } from "./open-entry.ts";
 import { expectNoSidewaysScroll } from "./expect-layout.ts";
 
-// Teammates (FR-16). Shares the database with the other specs: it watches a repository no other spec uses, invites an
-// address no other spec uses, and is the only spec that signs in as the teammate (and removes them at the end).
+// Teammates (FR-16). Shares the database with the other specs: it watches a repository no other spec uses and is the
+// only spec that signs in as the teammate (and removes them at the end).
 test.describe.configure({ mode: "serial" });
 
 const REPOSITORY = "example-org/teamwork-app";
@@ -29,26 +28,11 @@ async function openAs(browser: Browser, path: string, email: string, password: s
   return page;
 }
 
-/**
- * Sends an invitation from the Invite tab. Invite is reached by a full page load (the tabs are plain links), and a
- * press of Send in the first moments after it can be lost: under load in CI the server never received the invitation
- * and the page came back with an empty field. So the address is typed only once React has hydrated the form, and it
- * must still be there when Send is pressed.
- */
-async function sendInvitation(page: Page, email: string) {
-  const field = page.getByLabel("Email");
-  await waitForHydration(field);
-  await waitForHydration(page.getByRole("button", { name: "Send invitation" }));
-  await field.fill(email);
-  await expect(field).toHaveValue(email);
-  await page.getByRole("button", { name: "Send invitation" }).click();
-}
-
 function entryRow(page: Page) {
   return inboxEntryRows(page).filter({ hasText: ENTRY_TEXT });
 }
 
-test("the owner sees the team and invites an address, which stays pending", async ({ page }) => {
+test("the owner sees the team, with no way to invite by mail", async ({ page }) => {
   await signInAs(page, "/settings", OWNER_EMAIL, OWNER_PASSWORD);
   await page.getByRole("link", { name: "Manage the team" }).click();
   await expect(page.getByRole("heading", { name: "Team", level: 1 })).toBeVisible();
@@ -60,55 +44,14 @@ test("the owner sees the team and invites an address, which stays pending", asyn
   await expectListEntryRows(page, page.getByRole("list", { name: "Team members" }), "24-team");
   await expect(members.filter({ hasText: TEAMMATE_EMAIL })).not.toContainText("Admin");
 
-  // Members and Invite are tabs; the invitation form sits in Invite.
-  await expect(page.getByRole("navigation", { name: "Team sections" }).getByRole("link", { name: /^Members \d+$/ })).toHaveAttribute("aria-current", "page");
-  await page.getByRole("navigation", { name: "Team sections" }).getByRole("link", { name: "Invite" }).click();
-  await expect(page).toHaveURL(/\/settings\/team\?tab=invite$/);
-  await sendInvitation(page, "invitee@example.com");
-  // Without a mail provider the production build cannot deliver the link: the invitation is kept as pending.
-  await expect(page.getByText("The invitation was saved but the mail was not sent. Try Resend.")).toBeVisible();
-  await page.reload();
-  await expect(page.getByText("invitee@example.com: Pending")).toBeVisible();
-});
-
-test("an invitation is sent when the Invite tab's scripts arrive late", async ({ page }) => {
-  await signInAs(page, "/settings/team", OWNER_EMAIL, OWNER_PASSWORD);
-  // Every script arrives a second late, so the form is on screen long before React hydrates it, as under load in CI.
-  await page.route("**/_next/static/**/*.js", async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    await route.continue();
-  });
-  await page.getByRole("navigation", { name: "Team sections" }).getByRole("link", { name: "Invite" }).click();
-  await expect(page).toHaveURL(/\/settings\/team\?tab=invite$/);
-  await sendInvitation(page, "slow-page@example.com");
-  await expect(page.getByText("The invitation was saved but the mail was not sent. Try Resend.")).toBeVisible();
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-  await page.reload();
-  await expect(page.getByText("slow-page@example.com: Pending")).toBeVisible();
-});
-
-test("the owner revokes a pending invitation only after confirming it", async ({ page }) => {
-  const email = "revokee@example.com";
-  await signInAs(page, "/settings/team?tab=invite", OWNER_EMAIL, OWNER_PASSWORD);
-  await sendInvitation(page, email);
-  await expect(page.getByText("The invitation was saved but the mail was not sent. Try Resend.")).toBeVisible();
-  await page.reload();
-  const invitation = page.getByRole("region", { name: "Sent invitations" }).getByRole("listitem").filter({ hasText: `${email}: Pending` });
-  await expect(invitation).toHaveCount(1);
-
-  // Cancel closes the confirmation and keeps the invitation pending.
-  await invitation.getByRole("button", { name: "Revoke" }).click();
-  const confirm = page.getByRole("dialog", { name: `Revoke the invitation for ${email}?` });
-  await expect(confirm).toContainText("The invitation link stops working. You can send a new invitation later.");
-  await confirm.getByRole("button", { name: "Cancel" }).click();
-  await expect(confirm).toHaveCount(0);
-  await expect(invitation).toHaveCount(1);
-
-  await invitation.getByRole("button", { name: "Revoke" }).click();
-  await confirm.getByRole("button", { name: "Revoke", exact: true }).click();
-  await expect(page.getByText("The invitation was revoked. Its link no longer works.")).toBeVisible();
-  await expect(page.getByText(`${email}: Revoked`)).toBeVisible();
-  await expect(page.getByText(`${email}: Pending`)).toHaveCount(0);
+  // COCKPIT sends no mail: the operator creates a teammate's account, so the screen holds the members only.
+  const membersCard = page.getByRole("region", { name: /^Members/ });
+  await expect(membersCard).toContainText("The operator adds a teammate by creating their account with create-account");
+  await expect(page.getByRole("navigation", { name: "Team sections" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Send invitation" })).toHaveCount(0);
+  await page.goto("/settings/team?tab=invite");
+  await expect(page.getByRole("list", { name: "Team members" }).getByRole("listitem").filter({ hasText: OWNER_EMAIL })).toBeVisible();
+  await expect(page.getByLabel("Email")).toHaveCount(0);
 });
 
 test("a teammate sees the same projects, answers an entry, and the issue and the inbox name them", async ({ browser, page, request }) => {
