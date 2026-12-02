@@ -1,5 +1,6 @@
 /* The theme's recipe for an app that also renders SOFTURE package pages (theme-notion README). */
 @import "@softure-ai/ui/styles.css";
+@import "@softure-ai/charts/styles.css";
 @layer theme, base, components, utilities;
 @import "tailwindcss/theme.css" layer(theme);
 @import "@softure-ai/theme-notion/preflight.css";

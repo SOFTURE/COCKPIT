@@ -4,7 +4,7 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-02T13:24:32Z",
+  "updated_at": "2026-12-02T14:08:07Z",
   "active_roadmap": {
     "slug": "plan-board",
     "title": "Roadmap plan-board: the owner plans what every project builds next on one board",
@@ -85,14 +85,14 @@
       "status": "waiting",
       "path": "context/foundation/roadmaps/roadmap-monitoring.md",
       "start_condition": "the owner starts it in COCKPIT's own project chat",
-      "done": 0,
+      "done": 1,
       "total": 3,
       "items": [
         {
           "id": "MON-1",
           "change_id": "monitoring-error-chart",
           "outcome": "a project's Monitoring tab charts its ERROR and WARN log records per hour over 24 hours or 7 days, live from Grafana, refreshed every minute while open",
-          "status": "ready"
+          "status": "done_code"
         },
         {
           "id": "MON-2",
@@ -151,6 +151,14 @@
       "item": null,
       "since": "2026-12-02",
       "text": "release: PL-1 merged and waiting for a release"
+    },
+    {
+      "id": "oq-a99bcf8ef0",
+      "kind": "word",
+      "source": "context/foundation/roadmaps/roadmap-monitoring.md#At a glance",
+      "item": null,
+      "since": "2026-12-02",
+      "text": "release: MON-1 merged and waiting for a release"
     }
   ],
   "last_release": {

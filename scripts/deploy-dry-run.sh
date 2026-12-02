@@ -155,21 +155,18 @@ if (challenge.includes("mcp:write")) throw new Error(`writes are still offered: 
 console.log(`MCP: discovery names ${resource.resource}; a call without a token answers 401, read only`);
 '
 
-echo "dry-run: the observability settings reach the worker, not the app"
-compose exec -T worker node -e '
+echo "dry-run: the observability settings reach the worker (the scan) and the app (the Monitoring tab, MON-1)"
+for service in worker app; do
+  compose exec -T "$service" node -e '
 if (process.env.GRAFANA_URL !== "https://grafana.example.test" || (process.env.GRAFANA_TOKEN ?? "") === "") {
   throw new Error(`observability settings are ${process.env.GRAFANA_URL ?? "unset"}, token ${process.env.GRAFANA_TOKEN ? "set" : "unset"}`);
 }
 if (process.env.GRAFANA_LOGS_DATASOURCE_UID !== "dry-run-logs") {
   throw new Error(`the logs data source is ${process.env.GRAFANA_LOGS_DATASOURCE_UID ?? "unset"}`);
 }
-console.log("worker: GRAFANA_URL, GRAFANA_TOKEN and GRAFANA_LOGS_DATASOURCE_UID set");
-'
-compose exec -T app node -e '
-const leaked = ["GRAFANA_URL", "GRAFANA_TOKEN", "GRAFANA_LOGS_DATASOURCE_UID"].filter((name) => process.env[name] !== undefined);
-if (leaked.length > 0) throw new Error(`the app got ${leaked.join(", ")}`);
-console.log("app: no observability settings");
-'
+console.log(`${process.argv[1]}: GRAFANA_URL, GRAFANA_TOKEN and GRAFANA_LOGS_DATASOURCE_UID set`);
+' "$service"
+done
 
 echo "dry-run: create-account ops script (dry run, nothing written)"
 compose exec -T app node ops/create-account.mjs --email=owner@example.com

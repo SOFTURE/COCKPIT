@@ -70,6 +70,12 @@ services:
       # line per request (no token, body or arguments) through the app's logger.
       MCP_ALLOW_WRITES: ${MCP_ALLOW_WRITES:-}
       MCP_DIAGNOSTICS: ${MCP_DIAGNOSTICS:-}
+      # A project's Monitoring tab (MON-1) reads its logs live from Grafana through the app's own route, with the same
+      # Grafana, token and Loki data source the worker's scan uses. All optional: without GRAFANA_URL and GRAFANA_TOKEN
+      # the tab is hidden; without the data source it says the logs are not configured. The token stays on the server.
+      GRAFANA_URL: ${GRAFANA_URL:-}
+      GRAFANA_TOKEN: ${GRAFANA_TOKEN:-}
+      GRAFANA_LOGS_DATASOURCE_UID: ${GRAFANA_LOGS_DATASOURCE_UID:-}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -125,8 +131,8 @@ services:
       # after an answer or a broadcast; the worker drains the queued fires.
       ROUTINE_TOKEN_SECRET: ${ROUTINE_TOKEN_SECRET:-}
       # Health from observability (FR-16): the scan reads each project's own alert rules from Grafana at GRAFANA_URL
-      # with GRAFANA_TOKEN (a service account token that may read alert rules). Only the worker scans, so the app gets
-      # neither. Both optional: without either, no project shows health.
+      # with GRAFANA_TOKEN (a service account token that may read alert rules). The app reads them too, for the
+      # Monitoring tab. Both optional: without either, no project shows health.
       GRAFANA_URL: ${GRAFANA_URL:-}
       GRAFANA_TOKEN: ${GRAFANA_TOKEN:-}
       # Log errors (GH-4): the Loki data source the scan counts each project's ERROR/FATAL records of the last 24 hours
