@@ -1,9 +1,11 @@
-// Where the MCP tools read from: the same inbox, overview and broadcasts the screens build, so both answer the same values.
+// Where the MCP tools read from: the same inbox, overview, broadcasts and board the screens build, so both answer the same values.
 import type { BroadcastView } from "../broadcast/build-broadcast-view.ts";
 import type { Inbox } from "../inbox/build-inbox.ts";
 import type { Overview } from "../overview/build-overview.ts";
+import type { PlanBoard, PlanGroupFilter } from "../plan/build-plan-board.ts";
 import type { LoadedRoadmapView } from "../roadmap/load-roadmap-view.ts";
 import type { ProjectState } from "../state/state-schema.ts";
+import type { PlanGroupOption } from "./plan-reads.ts";
 
 export interface CockpitReader {
   readonly readInbox: () => Promise<Inbox>;
@@ -17,4 +19,8 @@ export interface CockpitReader {
   readonly readProjectStates: () => Promise<ReadonlyMap<string, ProjectState | null>>;
   /** One roadmap through the roadmap page's own loader; null when the project's state names no such roadmap. */
   readonly readRoadmap: (projectKey: string, slug: string) => Promise<LoadedRoadmapView | null>;
+  /** The Board through its page's loader (PL-4): the stored reads and the owner's picks, never the forge. */
+  readonly readPlanBoard: (filter: PlanGroupFilter) => Promise<PlanBoard>;
+  /** The owner's project groups, as the board's group picker lists them. */
+  readonly readProjectGroups: () => Promise<readonly PlanGroupOption[]>;
 }

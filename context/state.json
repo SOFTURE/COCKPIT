@@ -4,29 +4,16 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-02T23:01:03Z",
+  "updated_at": "2026-12-02T23:26:00Z",
   "active_roadmap": {
     "slug": "plan-board",
     "title": "Roadmap plan-board: the owner plans what every project builds next on one board",
     "status": "ready",
     "version": "1",
     "path": "context/foundation/roadmap.md",
-    "done": 3,
+    "done": 4,
     "total": 5,
     "items": [
-      {
-        "id": "PL-4",
-        "change_id": "plan-board-in-mcp",
-        "outcome": "an assistant reads the same board over MCP, column by column",
-        "status": "ready",
-        "stage": null,
-        "since": null,
-        "detail": null,
-        "prerequisites": [
-          "PL-1"
-        ],
-        "mode": "autonomous"
-      },
       {
         "id": "PL-5",
         "change_id": "plan-board-drag-between-columns",
@@ -62,14 +49,6 @@
       "roadmap_item": "PL-5",
       "updated": "2026-12-02",
       "stage": "blocked"
-    },
-    {
-      "change_id": "plan-board-in-mcp",
-      "title": "An assistant reads the board",
-      "status": "new",
-      "roadmap_item": "PL-4",
-      "updated": "2026-12-02",
-      "stage": "ready"
     }
   ],
   "owner_queue": [
@@ -79,7 +58,7 @@
       "source": "context/foundation/roadmap.md#At a glance",
       "item": null,
       "since": "2026-12-02",
-      "text": "release: PL-1, PL-2, PL-3 merged and waiting for a release"
+      "text": "release: PL-1, PL-2, PL-3, PL-4 merged and waiting for a release"
     }
   ],
   "last_release": {

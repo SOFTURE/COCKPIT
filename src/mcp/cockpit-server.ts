@@ -1,8 +1,8 @@
-// COCKPIT's MCP server: read tools over the overview, the inbox, one project and the broadcasts (FR-13), and for a
-// write token or grant the write tools: answering an entry through the inbox's rule (FR-14), sending a broadcast
-// through the panel's rule (CT-41), retrying one project's failed send through the panel's Retry (CT-43) and
-// promoting a roadmap through the roadmap page's rule (CT-45). Text from the watched repositories reaches the
-// assistant between untrusted-data markers.
+// COCKPIT's MCP server: read tools over the overview, the inbox, one project, the roadmaps, the board (PL-4) and the
+// broadcasts (FR-13), and for a write token or grant the write tools: answering an entry through the inbox's rule
+// (FR-14), sending a broadcast through the panel's rule (CT-41), retrying one project's failed send through the
+// panel's Retry (CT-43) and promoting a roadmap through the roadmap page's rule (CT-45). Text from the watched
+// repositories reaches the assistant between untrusted-data markers.
 import type { McpServer } from "@modelcontextprotocol/server";
 import {
   createMcpServerFactory,
@@ -30,6 +30,7 @@ import {
 import { toInboxAnswer, toOverviewAnswer, toProjectDetailAnswer } from "./answers.ts";
 import type { CockpitReader } from "./cockpit-reader.ts";
 import { createPromoteRoadmapInput, getPromoteErrorHints, toPromotedAnswer, type RoadmapPromoter } from "./roadmap-promote-tool.ts";
+import { resolvePlanBoardFilter, toPlanBoardAnswer } from "./plan-reads.ts";
 import { findProjectRow, toRoadmapAnswer, toRoadmapListAnswer } from "./roadmap-reads.ts";
 import { MCP_SERVER_NAME, MCP_TOOL_NAMES } from "./tool-catalog.ts";
 
@@ -254,6 +255,40 @@ function registerRoadmapTools(server: McpServer, options: { reader: CockpitReade
   );
 }
 
+function registerPlanBoardTool(server: McpServer, options: { reader: CockpitReader; userId: string; messages: AppMessages; appOrigin: string }): void {
+  const { reader, userId, messages, appOrigin } = options;
+  const tool = messages.mcp.tools.getPlanBoard;
+  server.registerTool(
+    MCP_TOOL_NAMES.planBoard,
+    {
+      title: tool.title,
+      description: tool.description,
+      inputSchema: z.object({
+        project: z.string().min(1).max(200).optional().describe(tool.projectInput),
+        group: z.string().min(1).max(200).optional().describe(tool.groupInput),
+      }),
+      annotations: READ_ONLY,
+    },
+    ({ project, group }) =>
+      runLoggedTool(
+        MCP_TOOL_NAMES.planBoard,
+        userId,
+        async () => {
+          // The board page's own loader: the stored scan and the owner's picks, no forge call.
+          const [overview, groups] = await Promise.all([reader.readInbox().then(reader.readOverview), reader.readProjectGroups()]);
+          const selection = resolvePlanBoardFilter({ overview, groups, project, group });
+          if (!selection.ok) {
+            return selection;
+          }
+          const board = await reader.readPlanBoard(selection.value.filter);
+          const answer = toPlanBoardAnswer({ board, overview, appOrigin, columnTitles: messages.plan.columns, selection: selection.value, groups });
+          return { ok: true as const, value: wrapAnswer(answer) };
+        },
+        { label: MCP_TOOL_NAMES.planBoard, hints: { ...getProjectHints(messages.mcp), "mcp.group_unknown": messages.mcp.errors.groupUnknown } },
+      ),
+  );
+}
+
 function registerAnswerTool(server: McpServer, options: { reader: CockpitReader; answer: EntryAnswerer; userId: string; messages: AppMessages }): void {
   const { reader, answer, userId, messages } = options;
   const tool = messages.mcp.tools.answerEntry;
@@ -387,6 +422,7 @@ export function createCockpitServerFactory(options: CockpitServerOptions): Versi
       registerReadTools(server, { reader, userId, copy });
       registerBroadcastReadTools(server, { reader, userId, messages });
       registerRoadmapTools(server, { reader, userId, copy, appOrigin });
+      registerPlanBoardTool(server, { reader, userId, messages, appOrigin });
       if (canWrite) {
         registerAnswerTool(server, { reader, answer, userId, messages });
         registerSendBroadcastTool(server, { send, userId, clientName: clientName ?? null, appOrigin, messages });
