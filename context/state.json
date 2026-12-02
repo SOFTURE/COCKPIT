@@ -4,27 +4,16 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-02T12:46:49Z",
+  "updated_at": "2026-12-02T13:24:32Z",
   "active_roadmap": {
     "slug": "plan-board",
     "title": "Roadmap plan-board: the owner plans what every project builds next on one board",
     "status": "ready",
     "version": "1",
     "path": "context/foundation/roadmap.md",
-    "done": 0,
+    "done": 1,
     "total": 5,
     "items": [
-      {
-        "id": "PL-1",
-        "change_id": "plan-board-shows-roadmap-items",
-        "outcome": "a Plan tab shows every open roadmap item of every watched project on one board, in columns by where the item stands, grouped under its roadmap",
-        "status": "ready",
-        "stage": null,
-        "since": null,
-        "detail": null,
-        "prerequisites": [],
-        "mode": "autonomous"
-      },
       {
         "id": "PL-2",
         "change_id": "plan-board-owner-picks-next",
@@ -152,17 +141,18 @@
       "roadmap_item": "PL-3",
       "updated": "2026-12-02",
       "stage": "ready"
-    },
-    {
-      "change_id": "plan-board-shows-roadmap-items",
-      "title": "The board shows every open roadmap item",
-      "status": "new",
-      "roadmap_item": "PL-1",
-      "updated": "2026-12-02",
-      "stage": "ready"
     }
   ],
-  "owner_queue": [],
+  "owner_queue": [
+    {
+      "id": "oq-f4baa99ec6",
+      "kind": "word",
+      "source": "context/foundation/roadmap.md#At a glance",
+      "item": null,
+      "since": "2026-12-02",
+      "text": "release: PL-1 merged and waiting for a release"
+    }
+  ],
   "last_release": {
     "version": "v2026.12.02",
     "date": "2026-12-02",

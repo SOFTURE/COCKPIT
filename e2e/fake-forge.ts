@@ -32,6 +32,7 @@ import {
   GROUPED_OTHER_REPOSITORIES,
   GROUPED_PICKER_REPOSITORIES,
   GROUPED_SIDEBAR_REPOSITORIES,
+  PLAN_REPOSITORIES,
   SLOW_LIST_DELAY_MS,
   SLOW_LIST_PATH,
   SLOW_WORKFLOWS_DELAY_MS,
@@ -119,6 +120,8 @@ interface FakeRepository {
   readonly rejectsDispatch?: boolean;
   /** Served instead of `state` once this many issues were created in the repository: an answered entry leaves the queue. */
   readonly stateAfterIssues?: { readonly count: number; readonly state: unknown };
+  /** Cockpit issues the repository has before the run (numbered from 101, so created ones never clash); none unless set. */
+  readonly presetIssues?: readonly CreatedIssue[];
 }
 
 interface CreatedIssue {
@@ -995,6 +998,102 @@ const MCP_ROADMAP_REPOSITORIES: readonly FakeRepository[] = [
   },
 ];
 
+/** The Board e2e (PL-1): an item promotion marker as COCKPIT writes it. */
+function promotionBody(roadmap: string, item: string | null): string {
+  return `The owner promotes it to work.\n\n<!-- cockpit-promote: ${JSON.stringify({ roadmap, item })} -->`;
+}
+
+function plankItem(id: string, outcome: string, status: string, extra: { stage?: string; detail?: string; prerequisites?: string[] } = {}) {
+  return { id, change_id: null, outcome, status, stage: extra.stage ?? null, since: null, detail: extra.detail ?? null, prerequisites: extra.prerequisites ?? [], mode: "autonomous" };
+}
+
+const [PLANK_APP, PLANK_WEB, PLANK_LOST] = PLAN_REPOSITORIES;
+
+const PLAN_FAKE_REPOSITORIES: readonly FakeRepository[] = [
+  {
+    fullName: PLANK_APP,
+    hasState: true,
+    refused: {},
+    presetIssues: [{ number: 101, title: "COCKPIT: promote PV-2 to work", body: promotionBody("plank-v2", "PV-2"), labels: ["cockpit"], createdAt: "2026-12-01T09:00:00Z" }],
+    state: createStateFixture({
+      project: "plank-app",
+      owner_queue: [],
+      open_changes: [],
+      active_roadmap: {
+        slug: "plank-v1",
+        title: "Plank v1",
+        status: "ready",
+        version: "1",
+        path: "context/foundation/roadmap.md",
+        done: 2,
+        total: 6,
+        items: [
+          plankItem("PK-1", "planks are listed", "done"),
+          plankItem("PK-2", "planks are priced", "done_code", { detail: "waiting: release" }),
+          plankItem("PK-3", "planks are cut to size", "in_progress", { stage: "implement 1/2" }),
+          plankItem("PK-4", "planks are delivered", "ready", { prerequisites: ["PK-3"] }),
+          plankItem("PK-5", "planks are varnished", "blocked", { detail: "SOFTURE/AI#1" }),
+          plankItem("PK-6", "planks are painted", "carried (to roadmaps/roadmap-later.md LT-2)"),
+        ],
+      },
+      queued: [
+        {
+          slug: "plank-v2",
+          title: "Plank v2",
+          status: "queued",
+          path: "context/foundation/roadmaps/plank-v2.md",
+          start_condition: null,
+          done: 0,
+          total: 3,
+          items: [
+            { id: "PV-1", change_id: null, outcome: "planks are stacked by length", status: "ready" },
+            { id: "PV-2", change_id: null, outcome: "planks are tracked by batch", status: "proposed" },
+            { id: "PV-3", change_id: null, outcome: "planks are sold abroad", status: "dropped" },
+          ],
+        },
+        {
+          slug: "later",
+          title: "Roadmap later: put off by the owner",
+          status: "waiting",
+          path: "context/foundation/roadmaps/roadmap-later.md",
+          start_condition: null,
+          done: 0,
+          total: 1,
+          items: [{ id: "LT-1", change_id: null, outcome: "planks are engraved", status: "blocked (owner: someday)" }],
+        },
+      ],
+    }),
+  },
+  {
+    fullName: PLANK_WEB,
+    hasState: true,
+    refused: {},
+    presetIssues: [{ number: 101, title: "COCKPIT: promote the whole roadmap web-v2 to work", body: promotionBody("web-v2", null), labels: ["cockpit"], createdAt: "2026-12-01T09:00:00Z" }],
+    state: createStateFixture({
+      project: "plank-web",
+      owner_queue: [],
+      open_changes: [],
+      active_roadmap: null,
+      queued: [
+        {
+          slug: "web-v2",
+          title: "Web v2",
+          status: "queued",
+          path: "context/foundation/roadmaps/web-v2.md",
+          start_condition: null,
+          done: 0,
+          total: 2,
+          items: [
+            { id: "WB-1", change_id: null, outcome: "the site shows the catalogue", status: "ready" },
+            { id: "WB-2", change_id: null, outcome: "the site takes orders", status: "ready" },
+          ],
+        },
+      ],
+    }),
+  },
+  { fullName: PLANK_LOST, hasState: false, refused: {} },
+];
+
 const HISTORY_REPOSITORIES: readonly FakeRepository[] = [
   {
     fullName: "example-org/history-full-app",
@@ -1273,6 +1372,7 @@ const FAKE_REPOSITORIES: readonly FakeRepository[] = [
   ...ERROR_TAB_REPOSITORIES,
   ...PACKAGES_REPOSITORIES,
   ...GROUPED_OTHER_FAKE_REPOSITORIES,
+  ...PLAN_FAKE_REPOSITORIES,
   ROW_FACTS_REPOSITORY,
   ANSWERED_TAB_REPOSITORY,
 ];
@@ -1531,11 +1631,11 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     }
   } else if (rest === "/issues") {
     const label = url.searchParams.get("labels") ?? "";
-    const list = (createdIssues.get(repository.fullName) ?? []).filter((issue) => issue.labels.includes(label));
+    const list = [...(repository.presetIssues ?? []), ...(createdIssues.get(repository.fullName) ?? [])].filter((issue) => issue.labels.includes(label));
     send(response, 200, [...list].reverse().map((issue) => toIssueAnswer(repository.fullName, issue)));
   } else if (/^\/issues\/\d+$/.test(rest) && request.method === "GET") {
     const number = Number(rest.slice("/issues/".length));
-    const issue = (createdIssues.get(repository.fullName) ?? []).find((created) => created.number === number);
+    const issue = [...(repository.presetIssues ?? []), ...(createdIssues.get(repository.fullName) ?? [])].find((created) => created.number === number);
     send(response, issue === undefined ? 404 : 200, issue === undefined ? { message: "Not Found" } : toIssueAnswer(repository.fullName, issue));
   } else if (rest.startsWith("/labels/")) {
     const label = decodeURIComponent(rest.slice("/labels/".length));
