@@ -3,6 +3,12 @@
 Releases are cut by the `release` workflow as date tags (`vYYYY.MM.DD`); each GitHub Release carries its generated
 notes. This file lists what each version of the app brings.
 
+## 0.7.1
+
+- **The CLI is published without a token:** `publish-cli` publishes `@softure-ai/cockpit` through npm trusted
+  publishing (GitHub Actions OIDC, with provenance) and no longer reads an npm token. The command itself is
+  unchanged.
+
 ## 0.7.0 (unreleased)
 
 The terminal: COCKPIT's views from a shell, installable from npm.
