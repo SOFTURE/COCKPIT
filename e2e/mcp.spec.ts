@@ -308,6 +308,52 @@ test("an assistant lists a project's roadmaps as the project page counts them an
   }
 });
 
+interface PlanBoardColumn {
+  readonly column: string;
+  readonly title: string;
+  readonly count: number;
+  readonly roadmaps: readonly { readonly project: string; readonly slug: string; readonly pageUrl: string; readonly items: readonly { readonly id: string; readonly stage: string | null; readonly itemUrl: string }[] }[];
+}
+
+test("an assistant reads the Board column by column, as the Board page shows the project's cards", async ({ page, request, baseURL }) => {
+  // ledger-app is watched and scanned by the roadmap test above; its queued roadmap is promoted only by the test below.
+  await signIn(page, "/account/mcp");
+  const token = await issueToken(page, "Board assistant", false);
+  expect(token).toBeDefined();
+  if (token === undefined) return;
+  const tools = page.locator("section", { has: page.getByRole("heading", { name: "What an assistant can do" }) }).last();
+  await expect(tools.getByText("get_plan_board", { exact: true })).toBeVisible();
+
+  const board = (await callTool(request, token, "get_plan_board", { project: ROADMAP_PROJECT })) as { filter: unknown; columns: PlanBoardColumn[] };
+  expect(board.filter).toEqual({ project: ROADMAP_PROJECT, group: null });
+  expect(board.columns.map((column) => [column.column, column.title, column.count, column.roadmaps.map((roadmap) => [roadmap.slug, ...roadmap.items.map((item) => item.id)])])).toEqual([
+    ["backlog", "Backlog", 2, [["ledger-v2", "LV-1", "LV-2"]]],
+    ["next", "Next", 0, []],
+    ["sent", "Sent", 1, [["ledger-v1", "LG-3"]]],
+    ["in_progress", "In progress", 1, [["ledger-v1", "LG-2"]]],
+    ["done", "Done", 1, [["ledger-v1", "LG-1"]]],
+  ]);
+  const inProgress = board.columns.find((column) => column.column === "in_progress")?.roadmaps[0];
+  expect(inProgress?.items[0]?.stage).toBe("implement 1/2");
+  expect(inProgress?.pageUrl).toBe(`${String(baseURL)}/projects/${ROADMAP_PROJECT}/roadmaps/ledger-v1`);
+  expect(inProgress?.items[0]?.itemUrl).toBe(`${String(baseURL)}/projects/${ROADMAP_PROJECT}/roadmaps/ledger-v1#item-LG-2`);
+
+  // The Board page shows the same cards under the same roadmaps in every column, and none of this project elsewhere.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/plan");
+  for (const column of board.columns) {
+    const region = page.getByRole("region", { name: column.title, exact: true });
+    await expect(region.locator(`[data-roadmap-group^="${ROADMAP_PROJECT}#"]`)).toHaveCount(column.roadmaps.length);
+    for (const roadmap of column.roadmaps) {
+      const cards = region.locator(`[data-roadmap-group="${ROADMAP_PROJECT}#${roadmap.slug}"] [data-card]`);
+      await expect(cards).toHaveCount(roadmap.items.length);
+      await expect(async () => {
+        expect(await cards.evaluateAll((elements) => elements.map((element) => element.getAttribute("data-card")))).toEqual(roadmap.items.map((item) => item.id));
+      }).toPass();
+    }
+  }
+});
+
 test("an assistant with a write token promotes a queued roadmap as the Promote button does; a read token cannot", async ({ page, request }) => {
   // The roadmap project is watched by the previous test of this serial file.
   await signIn(page, `/projects/${ROADMAP_PROJECT}/roadmaps/ledger-v2`);
