@@ -17,6 +17,7 @@ const BUSY = "example-org/monitor-busy-app";
 const QUIET = "example-org/monitor-quiet-app";
 const BLANK = "example-org/monitor-blank-app";
 const SERIES_ROUTE = /\/api\/projects\/example-org\/monitor-busy-app\/monitoring\/series\?window=/;
+const LINES_ROUTE = /\/api\/projects\/example-org\/monitor-busy-app\/monitoring\/lines\?window=/;
 
 async function signIn(page: Page, path: string) {
   await page.goto(path);
@@ -25,6 +26,10 @@ async function signIn(page: Page, path: string) {
 
 function logsSection(page: Page) {
   return page.getByRole("region", { name: "Errors and warnings in the logs" });
+}
+
+function linesSection(page: Page) {
+  return page.getByRole("region", { name: "Latest error and warning log lines" });
 }
 
 test("the monitoring projects are watched and scanned", async ({ page }) => {
@@ -113,10 +118,108 @@ test("a folder that logged nothing shows the empty state, and a project without 
   await expect(logsSection(page).locator('[data-monitoring-state="no-folder"]')).toContainText("No Grafana folder found");
 });
 
-test("the route answers no counts without a session: the app sends the visitor to sign in", async ({ request }) => {
+// MON-2: under the chart, the newest ERROR and WARN log lines of the same window (busy: four in the last 24 hours on two
+// services, one more 50 hours back with a message longer than the route keeps).
+test("the lines section lists the newest lines of the window, opens one, links Explore and reads again every minute", async ({ page }) => {
+  await page.clock.install();
+  await signIn(page, `/projects/${BUSY}?tab=monitoring`);
+  const section = linesSection(page);
+  const list = section.locator('[data-log-lines-state="lines"][data-window="24h"]');
+  await expect(list.locator("[data-log-lines-count]")).toHaveText("Newest lines from the last 24 hours: 4");
+  const rows = list.getByRole("list", { name: "Latest ERROR and WARN log lines" }).locator("[data-log-line]");
+  await expect(rows.locator("[data-log-message]")).toHaveText([
+    "Payment sync failed: the upstream answered 502",
+    "Slow answer from the catalogue (2.4 s)",
+    /^Job runner stopped/,
+    "Session store is nearly full",
+  ]);
+  await expect(rows.locator("[data-log-level]")).toHaveText(["ERROR", "WARN", "ERROR", "WARN"]);
+  await expect(rows.locator("[data-log-service]")).toHaveText(["example-worker", "example-web", "example-worker", "example-web"]);
+  await expect(rows.first().locator("[data-log-time]")).toHaveText(/\d{2}:\d{2}:\d{2}/);
+
+  // Opening a row shows the whole message, its line breaks kept, and the exact time, level and service.
+  const fatal = rows.nth(2);
+  await fatal.locator("summary").click();
+  await expect(fatal.locator("details")).toHaveAttribute("open", "");
+  await expect(fatal.locator("[data-log-message]")).toHaveCSS("white-space", "pre-wrap");
+  await expect(fatal.locator("[data-log-message]")).toContainText("at tick (loop.ts:7)");
+  const details = fatal.getByRole("table", { name: /^Log line of / });
+  await expect(details).toContainText("Level");
+  await expect(details).toContainText("example-worker");
+
+  const explore = list.locator("[data-log-lines-explore]");
+  await expect(explore).toHaveText("Open in Grafana Explore");
+  await expect(explore).toHaveAttribute("target", "_blank");
+  const exploreUrl = new URL((await explore.getAttribute("href")) ?? "");
+  expect(exploreUrl.pathname).toMatch(/\/explore$/);
+  expect(exploreUrl.searchParams.get("panes")).toContain('"from":"now-24h"');
+  expect(exploreUrl.searchParams.get("panes")).toContain("warn|warning");
+
+  // The refresh: one more read of the lines route after a minute on the page's clock, the list still shown.
+  const refreshed = page.waitForResponse((response) => LINES_ROUTE.test(response.url()) && response.status() === 200);
+  await page.clock.runFor(60_000);
+  await refreshed;
+  await expect(list.locator("[data-log-lines-count]")).toHaveText("Newest lines from the last 24 hours: 4");
+
+  // The window switch moves both sections: 7 days adds the older line, its long message cut and marked so.
+  await logsSection(page).getByRole("navigation", { name: "Time window" }).getByRole("link", { name: "7 days" }).click();
+  const week = linesSection(page).locator('[data-log-lines-state="lines"][data-window="7d"]');
+  await expect(week.locator("[data-log-lines-count]")).toHaveText("Newest lines from the last 7 days: 5");
+  const oldest = week.locator("[data-log-line]").last();
+  await expect(oldest.locator("[data-log-message]")).toHaveText(/^Report export failed: row data .*…$/);
+  await oldest.locator("summary").click();
+  await expect(oldest.getByRole("table", { name: /^Log line of / })).toContainText("Cut after 2,000 characters");
+  expect(new URL((await week.locator("[data-log-lines-explore]").getAttribute("href")) ?? "").searchParams.get("panes")).toContain('"from":"now-7d"');
+});
+
+test("the lines fit a phone and a desktop without sideways scroll", async ({ page }) => {
+  await signIn(page, `/projects/${BUSY}?tab=monitoring`);
+  const section = linesSection(page);
+  const rows = section.locator("[data-log-line]");
+  await expect(rows).toHaveCount(4);
+  for (const size of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(size);
+    await expectNoSidewaysScroll(page);
+    await expectLayout([section, rows.first(), rows.first().locator("[data-log-level]")], ([card, row, level]) => {
+      expect(row.x).toBeGreaterThanOrEqual(card.x);
+      expect(row.x + row.width).toBeLessThanOrEqual(card.x + card.width + 0.5);
+      expect(level.x + level.width).toBeLessThanOrEqual(row.x + row.width + 0.5);
+      expect(card.x + card.width).toBeLessThanOrEqual(size.width);
+    });
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await captureEvidence(page, { name: "04-lines-24h", target: (current) => linesSection(current) });
+  await captureEvidence(page, {
+    name: "05-line-open",
+    target: (current) => linesSection(current),
+    prepare: async (current) => {
+      const row = linesSection(current).locator("[data-log-line]").nth(2);
+      if ((await row.locator("details").getAttribute("open")) === null) {
+        await row.locator("summary").click();
+      }
+      await expect(row.locator("details")).toHaveAttribute("open", "");
+    },
+  });
+});
+
+test("a folder that logged nothing lists no lines, and a project without a folder says so", async ({ page }) => {
+  await signIn(page, `/projects/${QUIET}?tab=monitoring`);
+  const quiet = linesSection(page).locator('[data-log-lines-state="empty"][data-window="24h"]');
+  await expect(quiet).toContainText("Newest lines from the last 24 hours: 0");
+  await expect(quiet).toContainText("No ERROR or WARN log record in the last 24 hours.");
+  await expect(quiet.locator("[data-log-lines-explore]")).toBeVisible();
+  await captureEvidence(page, { name: "06-lines-empty", target: (current) => linesSection(current) });
+
+  await page.goto(`/projects/${BLANK}?tab=monitoring`);
+  await expect(linesSection(page).locator('[data-log-lines-state="no-folder"]')).toContainText("No Grafana folder found");
+});
+
+test("the routes answer no logs without a session: the app sends the visitor to sign in", async ({ request }) => {
   // The proxy turns a request without a session cookie away before the route (whose own 401 the unit tests cover).
-  const response = await request.get(`/api/projects/${BUSY}/monitoring/series?window=24h`, { maxRedirects: 0 });
-  expect(response.status()).toBeGreaterThanOrEqual(300);
-  expect(response.status()).toBeLessThan(400);
-  expect(response.headers().location).toMatch(/\/login/);
+  for (const route of ["series", "lines"]) {
+    const response = await request.get(`/api/projects/${BUSY}/monitoring/${route}?window=24h`, { maxRedirects: 0 });
+    expect(response.status()).toBeGreaterThanOrEqual(300);
+    expect(response.status()).toBeLessThan(400);
+    expect(response.headers().location).toMatch(/\/login/);
+  }
 });

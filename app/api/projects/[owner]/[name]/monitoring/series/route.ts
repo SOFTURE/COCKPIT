@@ -1,6 +1,6 @@
 // A project's ERROR and WARN log records per hour for its Monitoring tab (MON-1), read from Grafana by the server on
 // every call (the tab calls it every minute while it is on screen). The token never reaches the browser; failures are
-// codes only (NFR-6). Signed-in users only, watched projects only (src/monitoring/log-series-route.ts).
+// codes only (NFR-6). Signed-in users only, watched projects only (src/monitoring/monitoring-route.ts).
 import { getCurrentUser } from "@softure-ai/auth/next";
 import { getLogsDatasourceUid } from "../../../../../../../src/adapters/log-errors/logs-adapter.ts";
 import { loadProjectHealth } from "../../../../../../../src/adapters/observability/load-health.ts";

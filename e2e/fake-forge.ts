@@ -14,7 +14,7 @@
 // Run: `npx tsx e2e/fake-forge.ts` (port FAKE_FORGE_PORT, default 3101).
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { RULES_FILE_PATHS } from "../src/adapters/observability/find-grafana-folder.ts";
-import { createLogCountAnswer, createLogSeriesAnswer, createRulesFile, createRuleStatesAnswer, type FixtureRuleState } from "../tests/support/grafana-fixture.ts";
+import { createLogCountAnswer, createLogLinesAnswer, createLogSeriesAnswer, createRulesFile, createRuleStatesAnswer, type FixtureRuleState } from "../tests/support/grafana-fixture.ts";
 import { createReleaseBody, deployRun, platformDeployment, platformStatus } from "../tests/support/deploy-fixture.ts";
 import { createStateFixture } from "../tests/support/state-fixture.ts";
 import {
@@ -678,6 +678,25 @@ const LOG_SERIES: Readonly<Record<string, Readonly<Record<"error" | "warn", read
     error: [[0, 3], [2, 5]],
     warn: [[1, 8], [30, 20]],
   },
+};
+
+/**
+ * MON-2: the log lines of each fictional folder, per stream (service), as minutes before the query's end. The busy app
+ * logs four lines in the last 24 hours (one of several lines) and one more 50 hours back, longer than the 2,000
+ * characters the route keeps.
+ */
+const LOG_LINES: Readonly<Record<string, readonly (readonly { minutesBack: number; severity: string; message: string; service: string }[])[]>> = {
+  "monitor-busy-alerts": [
+    [
+      { minutesBack: 2, severity: "ERROR", message: "Payment sync failed: the upstream answered 502", service: "example-worker" },
+      { minutesBack: 45, severity: "FATAL", message: "Job runner stopped\n    at runJob (jobs.ts:42)\n    at tick (loop.ts:7)", service: "example-worker" },
+      { minutesBack: 3_000, severity: "ERROR", message: `Report export failed: ${"row data ".repeat(300)}`, service: "example-worker" },
+    ],
+    [
+      { minutesBack: 9, severity: "WARN", message: "Slow answer from the catalogue (2.4 s)", service: "example-web" },
+      { minutesBack: 130, severity: "Warning", message: "Session store is nearly full", service: "example-web" },
+    ],
+  ],
 };
 
 /** Fictional repositories; any other name answers 404, like one outside the token's selection. */
@@ -1563,6 +1582,18 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       return;
     }
     const namespace = /service_namespace="([^"]+)"/.exec(query.expr ?? "")?.[1] ?? "";
+    if (query.queryType === "range" && !(query.expr ?? "").includes("count_over_time")) {
+      // MON-2: the newest lines of the window, every stream one frame; lines older than the window are left out.
+      const end = Number(body.to);
+      const from = Number(body.from);
+      const streams = (LOG_LINES[namespace] ?? []).map((lines) =>
+        lines
+          .map((line) => ({ at: end - line.minutesBack * 60_000, severity: line.severity, message: line.message, service: line.service }))
+          .filter((line) => line.at >= from),
+      );
+      send(response, 200, createLogLinesAnswer(streams));
+      return;
+    }
     if (query.queryType === "range") {
       // MON-1: the hourly series of both levels, relative to the query's end; hours without records are left out.
       const end = Number(body.to);
