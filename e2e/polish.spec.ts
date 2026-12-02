@@ -103,9 +103,23 @@ test("the sign-in page speaks Polish and the html element says so", async ({ pag
   await expect(page.getByRole("button", { name: authPl.login.submit })).toBeVisible();
 });
 
-test("every screen speaks Polish after a scan, with Polish dates", async ({ page }) => {
-  await page.goto("/settings");
+async function signIn(page: Page, route: string) {
+  await page.goto(route);
   await submitLogin(page, { copy: authPl, email: OWNER_EMAIL, password: OWNER_PASSWORD });
+}
+
+/** Waits until the scan page shows a Polish date ("23 lis 2026, 20:05") on the row of every named repository. */
+async function expectScannedInPolish(page: Page, names: readonly string[]) {
+  const scanned = page.getByRole("region", { name: pl.scan.projectsHeading, exact: true }).getByRole("listitem");
+  for (const name of names) {
+    await expect(scanned.filter({ hasText: name })).toContainText(/\d{1,2} \p{L}{3} \d{4}, \d{2}:\d{2}/u, { timeout: 10_000 });
+  }
+}
+
+// One long flow (watch, scan, every screen, the dialog) ran close to the 30 s budget under four workers, so each step
+// is its own test; the file runs serially, so later steps read what the first one watched and scanned.
+test("the watched repositories are scanned with Polish dates", async ({ page }) => {
+  await signIn(page, "/settings");
   await expect(page.getByRole("heading", { name: pl.settings.title, level: 1 })).toBeVisible();
   for (const name of WATCHED) {
     await submitRepository(page, name, pl.repositories);
@@ -114,15 +128,18 @@ test("every screen speaks Polish after a scan, with Polish dates", async ({ page
   await page.goto("/scan-status");
   await page.getByRole("button", { name: pl.scan.scanNow }).click();
   // The rows sit in the owner's project groups (CT-35): every group's list inside the Projects card.
-  const scanned = page.getByRole("region", { name: pl.scan.projectsHeading, exact: true }).getByRole("listitem");
-  for (const name of WATCHED) {
-    // A Polish date: "23 lis 2026, 20:05".
-    await expect(scanned.filter({ hasText: name })).toContainText(/\d{1,2} \p{L}{3} \d{4}, \d{2}:\d{2}/u, { timeout: 10_000 });
-  }
-  for (const route of ROUTES) {
+  await expectScannedInPolish(page, WATCHED);
+});
+
+for (const route of ROUTES) {
+  test(`${route} speaks Polish`, async ({ page }) => {
+    await signIn(page, route);
     await expectNoEnglishCopy(page, route);
-  }
-  await page.goto("/inbox");
+  });
+}
+
+test("the inbox entry's details dialog speaks Polish", async ({ page }) => {
+  await signIn(page, "/inbox");
   await expect(page.getByRole("heading", { name: pl.inbox.title, level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: pl.inbox.details }).first()).toBeVisible();
   const dialog = await openEntry(page.getByRole("list", { name: pl.inbox.listLabel }).getByRole("listitem").first());
@@ -131,8 +148,11 @@ test("every screen speaks Polish after a scan, with Polish dates", async ({ page
   }
   await expect(dialog.getByRole("button", { name: pl.inbox.answers.yes })).toBeVisible();
   await closeEntry(dialog);
+});
 
+test("the Polish screens are captured as evidence when asked", async ({ page }) => {
   const evidenceDir = process.env.E2E_EVIDENCE_DIR;
+  test.skip(evidenceDir === undefined, "evidence is taken only when E2E_EVIDENCE_DIR is set");
   if (evidenceDir === undefined) {
     return;
   }
@@ -140,13 +160,11 @@ test("every screen speaks Polish after a scan, with Polish dates", async ({ page
   test.setTimeout(240_000);
   await mkdir(evidenceDir, { recursive: true });
   // A long owner step for the details dialog's evidence (entry-dialog-header-footer): watched only when evidence is taken.
-  await page.goto("/settings");
+  await signIn(page, "/settings");
   await submitRepository(page, "example-org/eta-app", pl.repositories);
   await page.goto("/scan-status");
   await page.getByRole("button", { name: pl.scan.scanNow }).click();
-  await expect(
-    page.getByRole("region", { name: pl.scan.projectsHeading, exact: true }).getByRole("listitem").filter({ hasText: "example-org/eta-app" }),
-  ).toContainText(/\d{1,2} \p{L}{3} \d{4}, \d{2}:\d{2}/u, { timeout: 10_000 });
+  await expectScannedInPolish(page, ["example-org/eta-app"]);
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     for (const colorScheme of ["light", "dark"] as const) {
