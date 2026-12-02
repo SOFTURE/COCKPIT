@@ -33,12 +33,12 @@ Done when: the gates pass and the unit test covers every doctor kind.
 
 ## Progress
 ### Phase 1: Shared row and the Doctor tab
-- [ ] 1.1 Shared `RunRow` in `src/shell/run-row.tsx`, CI and quality-review rows use it
-- [ ] 1.2 Doctor tab draws its run as the row; copy en/pl
-- [ ] 1.3 Unit test of every doctor kind
-- [ ] 1.4 Gates green: typecheck, lint, test
+- [x] 1.1 Shared `RunRow` in `src/shell/run-row.tsx`, CI and quality-review rows use it — cb0c530
+- [x] 1.2 Doctor tab draws its run as the row; copy en/pl — cb0c530
+- [x] 1.3 Unit test of every doctor kind (`tests/project-page/doctor-section.test.tsx`, 6 tests) — cb0c530
+- [x] 1.4 Gates green: typecheck, lint, test (200 files, 1537 tests) — cb0c530
 ### Phase 2: e2e and evidence
-- [ ] 2.1 e2e doctor assertions updated
-- [ ] 2.2 Build and history + Polish e2e green locally
-- [ ] 2.3 Evidence 1280/390 light/dark saved and inspected
-- [ ] 2.4 Pull request CI green on every job
+- [x] 2.1 e2e doctor assertions updated (run row, Failed badge, row link, no loose link) — cb0c530
+- [x] 2.2 `npm run build`, then `e2e/project-history.spec.ts` + `e2e/polish.spec.ts` green locally (5/5, 1.1 min); the full suite runs in the PR's e2e job
+- [x] 2.3 Evidence 1280/390 light/dark saved and inspected: `/mnt/project-files/cockpit/evidence/doctor-run-as-row/` (01-doctor-tab, 4 files)
+- [x] 2.4 Pull request CI green on every job (gates, e2e, deploy-dry-run, cli-package, context-doctor), checked on the final head before the merge

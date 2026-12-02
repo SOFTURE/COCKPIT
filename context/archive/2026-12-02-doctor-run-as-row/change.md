@@ -1,11 +1,12 @@
 ---
 change_id: doctor-run-as-row
 title: "The doctor's run is a list row like every other run"
-status: plan_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-w8kos3
 created: 2026-12-02
 updated: 2026-12-02
+archived_at: 2026-12-02
 ---
 
 ## Intent
@@ -31,3 +32,6 @@ it, unlike every other history tab, which shows runs as rows with the state on t
 
 ## Notes
 - `frame` skipped: a visual fix the owner asked for with a screenshot; the outcome is not in doubt.
+
+## Done
+- `doctor-run-as-row`: the history's Doctor tab shows the doctor's run as the shared run row (title, Passed / Running / Failed badge on the right, the row opens the run), the same row the CI and quality-review tabs draw; the sentence badge and the loose "Open the run" link are gone; archived in `archive/2026-12-02-doctor-run-as-row/`
