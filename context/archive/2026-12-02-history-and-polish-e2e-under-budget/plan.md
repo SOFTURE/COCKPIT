@@ -25,6 +25,6 @@
 ### Phase 1: Split the flows
 
 #### Automated
-- [ ] 1.1 Gates green: typecheck, lint
-- [ ] 1.2 Both specs green (28 passed, evidence test skipped)
-- [ ] 1.3 Full e2e green with 4 workers
+- [x] 1.1 Gates green: typecheck, lint, language — d0f74e5
+- [x] 1.2 Both specs green (28 passed, evidence test skipped) — d0f74e5
+- [x] 1.3 Full e2e green with 4 workers (185 passed, 1 skipped, 5.0 min; longest new test 5.2 s) — d0f74e5

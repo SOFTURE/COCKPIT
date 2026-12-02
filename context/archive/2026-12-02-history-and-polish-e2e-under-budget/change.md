@@ -1,11 +1,12 @@
 ---
 change_id: history-and-polish-e2e-under-budget
 title: "Split the long history and Polish e2e flows into serial tests under the 30 s budget"
-status: impl_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-mv4rmu
 created: 2026-12-02
 updated: 2026-12-02
+archived_at: 2026-12-02
 ---
 
 ## Intent
@@ -32,3 +33,6 @@ for this (`project-groups.spec`, CT-35): a long flow becomes serial tests, each 
 - Research skipped: the failing run's timings, the previous green run's timings of the same tests and the CT-35
   precedent are the investigation.
 - Frame skipped: test length against a fixed, documented budget.
+
+## Done
+- Split in d0f74e5; gates green; both specs 28/28 (evidence test skipped); full e2e with 4 workers 185/185.
