@@ -14,7 +14,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@softure-ai/theme-notion";
-import { CalendarClock, FolderKanban, Inbox, Megaphone, Package, Rocket, Settings, Zap, type LucideIcon } from "lucide-react";
+import { CalendarClock, FolderKanban, Inbox, Megaphone, Package, Rocket, Settings, SquareKanban, Zap, type LucideIcon } from "lucide-react";
 import { AppLink } from "./app-link.tsx";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -24,6 +24,7 @@ import { isActivePath, NAVIGATION, type NavigationKey } from "./navigation.ts";
 
 const ICONS: Readonly<Record<NavigationKey, LucideIcon>> = {
   inbox: Inbox,
+  plan: SquareKanban,
   broadcast: Megaphone,
   actions: Zap,
   scheduled: CalendarClock,

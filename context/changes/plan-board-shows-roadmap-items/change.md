@@ -1,9 +1,9 @@
 ---
 change_id: plan-board-shows-roadmap-items
 title: "The board shows every open roadmap item"
-status: new
+status: planned
 roadmap_item: PL-1
-branch: null
+branch: claude/project-thread-tgs6of
 created: 2026-12-02
 updated: 2026-12-02
 ---
