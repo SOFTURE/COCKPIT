@@ -1,4 +1,4 @@
-// The production MCP server: the screens' own loaders (broadcasts included), the inbox's answer rule, the panel's
+// The production MCP server: the screens' own loaders (broadcasts and the board included), the inbox's answer rule, the panel's
 // broadcast and retry rules, the roadmap page's promotion and the build info of ops.
 import "server-only";
 import { systemClock } from "@softure-ai/core";
@@ -10,8 +10,10 @@ import { getDatabase } from "../database.ts";
 import { findReads } from "../../modules/projects/reads.ts";
 import { loadInbox } from "../inbox/load-inbox.ts";
 import { loadOverview } from "../overview/load-overview.ts";
+import { loadPlanBoard } from "../plan/load-plan-board.ts";
 import { parseStoredState } from "../project-page/build-project-page.ts";
 import { getForgeClient } from "../projects/forge-access.ts";
+import { loadProjectGroups } from "../projects/load-project-groups.ts";
 import { loadWatchedRepositories } from "../projects/load-repositories.ts";
 import { loadRoadmapView } from "../roadmap/load-roadmap-view.ts";
 import type { ProjectState } from "../state/state-schema.ts";
@@ -39,7 +41,7 @@ async function readRoadmap(projectKey: string, slug: string) {
 }
 
 export const createServer = createCockpitServerFactory({
-  reader: { readInbox: loadInbox, readOverview: loadOverview, readProjectStates, readRoadmap, readBroadcasts: loadBroadcasts, readBroadcast: loadBroadcast },
+  reader: { readInbox: loadInbox, readOverview: loadOverview, readProjectStates, readRoadmap, readBroadcasts: loadBroadcasts, readBroadcast: loadBroadcast, readPlanBoard: loadPlanBoard, readProjectGroups: loadProjectGroups },
   answer: async (request) => {
     const { db } = await getDatabase();
     return answerAsAccount({ db, client: getForgeClient(), clock: systemClock, request, wake: await getWakeDependencies() });

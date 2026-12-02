@@ -120,13 +120,13 @@ describe("the MCP server", () => {
   it("lists the same tools as the token page's catalog, the write tools for write access only", async () => {
     await expectToolCatalogMatchesServer(config, createServer);
     const lists = await measureServedToolLists(createServer);
-    expect({ read: lists.read.toolCount, write: lists.write.toolCount }).toEqual({ read: 7, write: 11 });
+    expect({ read: lists.read.toolCount, write: lists.write.toolCount }).toEqual({ read: 8, write: 12 });
   });
 
   it("lists only the read tools to a read token", async () => {
     const result = await readResult(await endpoint(ctx, rpc(token, "tools/list")));
     const tools = result.tools as { name: string; annotations?: { readOnlyHint?: boolean } }[];
-    expect(tools.map((tool) => tool.name).sort()).toEqual(["get_broadcast", "get_inbox", "get_overview", "get_project", "get_roadmap", "list_broadcasts", "list_roadmaps"]);
+    expect(tools.map((tool) => tool.name).sort()).toEqual(["get_broadcast", "get_inbox", "get_overview", "get_plan_board", "get_project", "get_roadmap", "list_broadcasts", "list_roadmaps"]);
     expect(tools.every((tool) => tool.annotations?.readOnlyHint === true)).toBe(true);
   });
 
@@ -212,6 +212,47 @@ describe("the MCP server", () => {
     const revoked = await endpoint(ctx, rpc(issued.value.token, "tools/call", { name: MCP_TOOL_NAMES.inbox, arguments: {} }));
     expect(revoked.status).toBe(401);
     expect(await revoked.text()).not.toContain("oq-1a2b3c");
+  });
+
+  describe("reading the board", () => {
+    function call(name: string, args: Record<string, unknown>) {
+      return endpoint(ctx, rpc(token, "tools/call", { name, arguments: args }));
+    }
+
+    it("answers the board column by column, the owner's pick in Next, the project groups named", async () => {
+      const board = readAnswer(await readResult(await call(MCP_TOOL_NAMES.planBoard, {}))) as {
+        filter: unknown;
+        groups: string[];
+        columns: { column: string; title: string; count: number; roadmaps: { project: string; slug: string; items: { id: string }[] }[] }[];
+      };
+      expect(board.filter).toEqual({ project: null, group: null });
+      expect(board.groups).toEqual(["Clients", "Internal"]);
+      expect(board.columns.map((column) => [column.column, column.title, column.count, column.roadmaps.map((roadmap) => [roadmap.project, roadmap.slug, ...roadmap.items.map((item) => item.id)])])).toEqual([
+        ["backlog", "Backlog", 1, [["example-org/beta-app", "beta-later", "BL-1"]]],
+        ["next", "Next", 1, [["example-org/beta-app", "beta-later", "BL-2"]]],
+        ["sent", "Sent", 0, []],
+        ["in_progress", "In progress", 0, []],
+        ["done", "Done", 2, [[ALPHA, "alpha-v1", "AL-1"], ["example-org/beta-app", "alpha-v1", "AL-1"]]],
+      ]);
+    });
+
+    it("narrows to one project or one group, and refuses an unknown one with a hint", async () => {
+      const project = readAnswer(await readResult(await call(MCP_TOOL_NAMES.planBoard, { project: ALPHA }))) as { columns: { count: number }[] };
+      expect(project.columns.map((column) => column.count)).toEqual([0, 0, 0, 0, 1]);
+      const group = readAnswer(await readResult(await call(MCP_TOOL_NAMES.planBoard, { group: "clients" }))) as { filter: unknown; columns: { count: number }[] };
+      expect(group).toMatchObject({ filter: { project: null, group: "Clients" } });
+      expect(group.columns.map((column) => column.count)).toEqual([0, 0, 0, 0, 1]);
+      expect(await readResult(await call(MCP_TOOL_NAMES.planBoard, { group: "Partners" }))).toMatchObject({ isError: true, content: [{ text: en.mcp.errors.groupUnknown }] });
+      expect(await readResult(await call(MCP_TOOL_NAMES.planBoard, { project: "example-org/omega-app" }))).toMatchObject({ isError: true, content: [{ text: en.mcp.errors.projectUnknown }] });
+    });
+
+    it("keeps an injected instruction in a roadmap title inside the markers", async () => {
+      const result = await readResult(await call(MCP_TOOL_NAMES.planBoard, { project: "example-org/beta-app" }));
+      const [content] = result.content as { text: string }[];
+      expect(content?.text.split(untrustedText.close)).toHaveLength(2);
+      const board = readAnswer(result) as { columns: { roadmaps: { title: string }[] }[] };
+      expect(board.columns[0]?.roadmaps[0]?.title.replace(/\u200d/g, "")).toBe(HOSTILE_ROADMAP_TITLE);
+    });
   });
 
   describe("reading roadmaps", () => {
@@ -306,7 +347,7 @@ describe("the MCP server", () => {
     it("lists the answer tool to a write token, marked as a write", async () => {
       const result = await readResult(await endpoint(ctx, rpc(writeToken, "tools/list")));
       const tools = result.tools as { name: string; annotations?: { readOnlyHint?: boolean } }[];
-      expect(tools.map((tool) => tool.name).sort()).toEqual(["answer_entry", "get_broadcast", "get_inbox", "get_overview", "get_project", "get_roadmap", "list_broadcasts", "list_roadmaps", "promote_roadmap", "retry_broadcast_send", "send_broadcast"]);
+      expect(tools.map((tool) => tool.name).sort()).toEqual(["answer_entry", "get_broadcast", "get_inbox", "get_overview", "get_plan_board", "get_project", "get_roadmap", "list_broadcasts", "list_roadmaps", "promote_roadmap", "retry_broadcast_send", "send_broadcast"]);
       expect(tools.find((tool) => tool.name === "answer_entry")?.annotations?.readOnlyHint).toBe(false);
     });
 

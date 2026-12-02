@@ -10,6 +10,8 @@ import type { CockpitReader } from "../../src/mcp/cockpit-reader.ts";
 import type { ForgeRead } from "../../src/forge/client.ts";
 import { buildRoadmapView, findRoadmapTarget } from "../../src/roadmap/build-roadmap-view.ts";
 import type { LoadedRoadmapView } from "../../src/roadmap/load-roadmap-view.ts";
+import { buildPlanBoard, planPickKey, type PlanGroupFilter } from "../../src/plan/build-plan-board.ts";
+import type { PlanGroupOption } from "../../src/mcp/plan-reads.ts";
 import { createStateFixture } from "../support/state-fixture.ts";
 
 export const FIXTURE_NOW = new Date("2026-11-10T12:00:00Z");
@@ -125,9 +127,14 @@ export function buildFixtureInbox(): Inbox {
   );
 }
 
+/** alpha-app is in the Clients group (id 1); beta-app is in no group. */
+function getFixtureGroupId(key: string): number | null {
+  return key === "example-org/alpha-app" ? 1 : null;
+}
+
 export function buildFixtureOverview(inbox: Inbox): Overview {
   return buildOverview({
-    projects: KEYS.map((key) => ({ key, fullName: key })),
+    projects: KEYS.map((key) => ({ key, fullName: key, groupId: getFixtureGroupId(key) })),
     reads: KEYS.map((key) => read(key, FIXTURE_STATES[key])),
     facts: KEYS.map(facts),
     unansweredByKey: countUnansweredByProject(inbox.rows),
@@ -263,6 +270,25 @@ function readFixtureRoadmap(key: string, slug: string): LoadedRoadmapView | null
   return { view: buildRoadmapView({ target, file }), fileLink: `https://forge.example.test/${key}/blob/main/${target.path}`, promotions: [] };
 }
 
+/** The owner's project groups: alpha-app is in Clients, beta-app in none. */
+export const FIXTURE_GROUPS: readonly PlanGroupOption[] = [
+  { id: 1, name: "Clients" },
+  { id: 2, name: "Internal" },
+];
+
+/** The owner picked beta-app's BL-2 for Next. */
+export const FIXTURE_PICKS = [planPickKey("example-org/beta-app", "beta-later", "BL-2")];
+
+/** The board as its page's loader builds it from the fixture states, with no open promotions. */
+export function buildFixturePlanBoard(filter: PlanGroupFilter) {
+  return buildPlanBoard({
+    projects: KEYS.map((key) => ({ key, fullName: key, groupId: getFixtureGroupId(key) })),
+    reads: KEYS.map((key) => ({ key, state: FIXTURE_STATES[key], issues: [] })),
+    filter,
+    picks: FIXTURE_PICKS,
+  });
+}
+
 export const FIXTURE_READER: CockpitReader = {
   readInbox: () => Promise.resolve(buildFixtureInbox()),
   readOverview: (inbox) => Promise.resolve(buildFixtureOverview(inbox)),
@@ -270,4 +296,6 @@ export const FIXTURE_READER: CockpitReader = {
   readBroadcast: (id) => Promise.resolve(buildFixtureBroadcasts().find((view) => view.id === id) ?? null),
   readProjectStates: () => Promise.resolve(new Map(KEYS.map((key) => [key, FIXTURE_STATES[key]]))),
   readRoadmap: (key, slug) => Promise.resolve(readFixtureRoadmap(key, slug)),
+  readPlanBoard: (filter) => Promise.resolve(buildFixturePlanBoard(filter)),
+  readProjectGroups: () => Promise.resolve(FIXTURE_GROUPS),
 };

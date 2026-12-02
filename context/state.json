@@ -4,14 +4,14 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-02T16:01:09Z",
+  "updated_at": "2026-12-02T22:55:33Z",
   "active_roadmap": {
     "slug": "plan-board",
     "title": "Roadmap plan-board: the owner plans what every project builds next on one board",
     "status": "ready",
     "version": "1",
     "path": "context/foundation/roadmap.md",
-    "done": 2,
+    "done": 3,
     "total": 5,
     "items": [
       {
@@ -24,19 +24,6 @@
         "detail": null,
         "prerequisites": [
           "PL-2"
-        ],
-        "mode": "autonomous"
-      },
-      {
-        "id": "PL-4",
-        "change_id": "plan-board-in-mcp",
-        "outcome": "an assistant reads the same board over MCP, column by column",
-        "status": "ready",
-        "stage": null,
-        "since": null,
-        "detail": null,
-        "prerequisites": [
-          "PL-1"
         ],
         "mode": "autonomous"
       },
@@ -77,14 +64,6 @@
       "stage": "blocked"
     },
     {
-      "change_id": "plan-board-in-mcp",
-      "title": "An assistant reads the board",
-      "status": "new",
-      "roadmap_item": "PL-4",
-      "updated": "2026-12-02",
-      "stage": "ready"
-    },
-    {
       "change_id": "plan-board-sends-picks-to-projects",
       "title": "One button sends the picks to their projects",
       "status": "new",
@@ -100,7 +79,7 @@
       "source": "context/foundation/roadmap.md#At a glance",
       "item": null,
       "since": "2026-12-02",
-      "text": "release: PL-1, PL-2 merged and waiting for a release"
+      "text": "release: PL-1, PL-2, PL-4 merged and waiting for a release"
     }
   ],
   "last_release": {

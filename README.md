@@ -272,6 +272,9 @@ issue, the entry shows sent, and answering again returns the first answer.
 - **Roadmaps:** `list_roadmaps` (optional `project`, optional `includeDone`) gives a short card per active and queued
   roadmap of every watched project from the last scan, with no forge call; `get_roadmap` (`project`, `slug`) reads one
   roadmap in full through the roadmap page's own loader (one read of its file).
+- **Board:** `get_plan_board` (optional `project`, optional `group` by its name) answers the Board column by column
+  (Backlog, Next, Sent, In progress, Done), each with its roadmap groups and their items, built by the Board page's own
+  loader from the last scan and the owner's picks, with no forge call; the answer names the project groups.
 - **Answering:** a token issued with *Allow changes* (or an OAuth grant where you ticked write access) also gets
   `answer_entry` (`project`, `entry`, `text` as `get_inbox` returned them, `answer`: `yes`, `no` or `later`, optional
   `note`), `send_broadcast` (`title`, `body`, `projects`, optional `requestId`) and `retry_broadcast_send`

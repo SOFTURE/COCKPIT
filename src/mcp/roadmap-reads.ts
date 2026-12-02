@@ -60,7 +60,8 @@ export interface RoadmapListInput {
   readonly includeDone: boolean;
 }
 
-function newestReadAt(rows: readonly OverviewRow[]): string | null {
+/** The newest scan read among the rows, as ISO text; null when none was read. */
+export function newestReadAt(rows: readonly OverviewRow[]): string | null {
   const times = rows.flatMap((row) => (row.readAt === null ? [] : [row.readAt.getTime()]));
   return times.length === 0 ? null : new Date(Math.max(...times)).toISOString();
 }
