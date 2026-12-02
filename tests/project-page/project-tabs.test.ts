@@ -4,7 +4,7 @@ import { buildProjectTabs, type ProjectTabsInput } from "../../src/project-page/
 const BASE = "/projects/example-org/alpha-app";
 
 function input(overrides: Partial<ProjectTabsInput> = {}): ProjectTabsInput {
-  return { basePath: BASE, requested: undefined, brokenReasons: 0, entries: 0, roadmaps: 0, changes: 0, routines: 0, hasProduction: false, hasSettings: true, ...overrides };
+  return { basePath: BASE, requested: undefined, brokenReasons: 0, entries: 0, roadmaps: 0, changes: 0, routines: 0, hasProduction: false, hasMonitoring: false, hasSettings: true, ...overrides };
 }
 
 describe("buildProjectTabs", () => {
@@ -46,6 +46,17 @@ describe("buildProjectTabs", () => {
     for (const overrides of combinations) {
       expect(buildProjectTabs(input(overrides)).current).toBe("waiting");
     }
+  });
+
+  it("shows Monitoring after Production only while Grafana is configured, and never opens it unasked (MON-1)", () => {
+    const shown = buildProjectTabs(input({ hasProduction: true, hasMonitoring: true }));
+    expect(shown.tabs.map((tab) => tab.key)).toEqual(["waiting", "roadmaps", "changes", "routines", "production", "monitoring", "settings"]);
+    expect(shown.tabs[5]).toEqual({ key: "monitoring", count: undefined, href: `${BASE}?tab=monitoring` });
+    expect(shown.current).toBe("waiting");
+    expect(buildProjectTabs(input({ hasMonitoring: true, requested: "monitoring" })).current).toBe("monitoring");
+    const hidden = buildProjectTabs(input({ hasMonitoring: false, requested: "monitoring" }));
+    expect(hidden.tabs.map((tab) => tab.key)).not.toContain("monitoring");
+    expect(hidden.current).toBe("waiting");
   });
 
   it("opens the Waiting tab when nothing is in any tab", () => {

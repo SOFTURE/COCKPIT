@@ -67,6 +67,19 @@ function sumFrames(frames: readonly z.infer<typeof frameSchema>[]): number | nul
   return Math.round(count);
 }
 
+/** What a failed `/api/ds/query` call means, as a code only (NFR-6); shared by every logs query. */
+export function getLogsQueryFailure(failure: { readonly error: string; readonly status: number | null }): LogErrorsQueryFailure {
+  if (failure.error === "core.http_refused") {
+    return "refused";
+  }
+  if (failure.error === "core.http_unexpected_answer") {
+    // A 4xx is Grafana rejecting the query (an unknown data source, a bad expression); a 2xx failed the schema.
+    const isRejected = failure.status !== null && failure.status >= 400 && failure.status < 500;
+    return isRejected ? "query_failed" : "invalid_answer";
+  }
+  return failure.error === "core.http_conflict" ? "query_failed" : "unavailable";
+}
+
 export async function queryLogErrors(source: GrafanaSource, datasourceUid: string, namespace: string): Promise<LogErrorsQueryRead> {
   const root = source.url.replace(/\/+$/, "");
   const result = await requestJson({
@@ -78,15 +91,7 @@ export async function queryLogErrors(source: GrafanaSource, datasourceUid: strin
     fetch: source.fetch,
   });
   if (!result.ok) {
-    if (result.error === "core.http_refused") {
-      return { ok: false, kind: "refused" };
-    }
-    if (result.error === "core.http_unexpected_answer") {
-      // A 4xx is Grafana rejecting the query (an unknown data source, a bad expression); a 2xx failed the schema.
-      const isRejected = result.status !== null && result.status >= 400 && result.status < 500;
-      return { ok: false, kind: isRejected ? "query_failed" : "invalid_answer" };
-    }
-    return { ok: false, kind: result.error === "core.http_conflict" ? "query_failed" : "unavailable" };
+    return { ok: false, kind: getLogsQueryFailure(result) };
   }
   const answer = result.value?.results[REF_ID];
   if (answer === undefined) {

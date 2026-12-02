@@ -164,12 +164,13 @@ describe("the production stack", () => {
     }
   });
 
-  it("hands the observability settings to the worker only, each optional and empty by default, a variable also read as a secret", () => {
-    const worker = getServiceBlock(COMPOSE, "worker");
-    const app = getServiceBlock(COMPOSE, "app");
+  it("hands the observability settings to the worker and the app (MON-1's live Monitoring tab), each optional and empty by default, a variable also read as a secret", () => {
+    const services = [getServiceBlock(COMPOSE, "worker"), getServiceBlock(COMPOSE, "app")];
     for (const name of [...OBSERVABILITY_SECRET_NAMES, ...OBSERVABILITY_VARIABLE_NAMES]) {
-      expect(worker).toContain(`\n      ${name}: \${${name}:-}\n`);
-      expect(app).not.toContain(name);
+      for (const block of services) {
+        expect(block).toContain(`\n      ${name}: \${${name}:-}\n`);
+      }
+      expect(getServiceBlock(COMPOSE, "migrate")).not.toContain(name);
     }
     for (const name of OBSERVABILITY_VARIABLE_NAMES) {
       expect(getSecretNames(DEPLOY_WORKFLOW)).toContain(name);

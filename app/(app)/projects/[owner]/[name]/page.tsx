@@ -1,13 +1,13 @@
 // A watched project's page (FR-10): its active roadmap items with their stages, queued roadmaps, open changes, the
 // owner's entries for this project (answered as in the inbox, first when there are any), links to the repository and to its history (FR-11),
 // and its health from observability and its deploy state when it reports them (FR-17), the routines COCKPIT fires
-// after it opens a cockpit issue there (CT-10), and its own settings, today its group (CT-31). A broken project opens on
-// its Error tab, which names every reason with its evidence from the overview's own row (RP-1) and asks the project to
+// after it opens a cockpit issue there (CT-10), its own settings, today its group (CT-31), and its logs live from
+// Grafana on Monitoring (MON-1). A broken project opens on its Error tab, which names every reason with its evidence from the overview's own row (RP-1) and asks the project to
 // fix itself with one cockpit issue (RP-2).
 // The sections are tabs with icons and counters (CT-5); the shown tab lives in the address (`?tab=`).
 import { ADMIN_ROLE } from "@softure-ai/auth";
 import { hasRole, requireUser } from "@softure-ai/auth/next";
-import { Activity, ExternalLink, FileQuestion, GitPullRequestArrow, History, Inbox, Map as MapIcon, Settings, Zap } from "lucide-react";
+import { Activity, ChartLine, ExternalLink, FileQuestion, GitPullRequestArrow, History, Inbox, Map as MapIcon, Settings, Zap } from "lucide-react";
 import { notFound } from "next/navigation";
 import { fillMessage, getMessages } from "../../../../../messages/index.ts";
 import config from "../../../../../softure.config.ts";
@@ -17,6 +17,9 @@ import { loadProjectDeploy } from "../../../../../src/adapters/deploy/load-deplo
 import { HealthDetails } from "../../../../../src/adapters/observability/health-chip.tsx";
 import { loadProjectHealth } from "../../../../../src/adapters/observability/load-health.ts";
 import { loadProjectLogErrors } from "../../../../../src/adapters/log-errors/load-log-errors.ts";
+import { getGrafanaSource } from "../../../../../src/adapters/observability/observability-adapter.ts";
+import { MONITORING_WINDOW_PARAM, parseMonitoringWindow } from "../../../../../src/monitoring/log-series.ts";
+import { MonitoringTab } from "../../../../../src/monitoring/monitoring-tab.tsx";
 import { DriftNotice } from "../../../../../src/drift/drift-flags.tsx";
 import { parseRepositoryName } from "../../../../../src/forge/repository-name.ts";
 import { countWaitingRows } from "../../../../../src/inbox/build-inbox.ts";
@@ -70,6 +73,7 @@ const TAB_ICONS = {
   changes: GitPullRequestArrow,
   routines: Zap,
   production: Activity,
+  monitoring: ChartLine,
   settings: Settings,
 } as const satisfies Record<ProjectTabKey, unknown>;
 
@@ -116,6 +120,8 @@ export default async function ProjectPage({ params, searchParams }: {
     changes: page.state === null ? null : page.state.openChanges.length,
     routines: routines.routines.length,
     hasProduction: health.kind !== "none" || logErrors.kind !== "none" || deploy.kind !== "none",
+    // Monitoring reads Grafana live from its own route, so only the configuration decides it, never a stored read.
+    hasMonitoring: getGrafanaSource(process.env) !== null,
     hasSettings: isAdmin,
   });
   // The open repair issue only while the Error tab is shown: one forge call, never on the other tabs (RP-2).
@@ -208,6 +214,15 @@ export default async function ProjectPage({ params, searchParams }: {
               <DeployDetails deploy={deploy} copy={messages.deploy} formatTime={formatTime} />
             </div>
           </SectionCard>
+        ) : null}
+        {tabs.current === "monitoring" ? (
+          <MonitoringTab
+            fullName={repository.fullName}
+            window={parseMonitoringWindow(query[MONITORING_WINDOW_PARAM])}
+            copy={messages.monitoring}
+            locale={config.locale}
+            timeZone={config.timezone}
+          />
         ) : null}
         {tabs.current === "settings" && healthFolder !== null ? (
           <ProjectSettingsSection

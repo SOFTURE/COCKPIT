@@ -14,7 +14,7 @@
 // Run: `npx tsx e2e/fake-forge.ts` (port FAKE_FORGE_PORT, default 3101).
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { RULES_FILE_PATHS } from "../src/adapters/observability/find-grafana-folder.ts";
-import { createLogCountAnswer, createRulesFile, createRuleStatesAnswer, type FixtureRuleState } from "../tests/support/grafana-fixture.ts";
+import { createLogCountAnswer, createLogSeriesAnswer, createRulesFile, createRuleStatesAnswer, type FixtureRuleState } from "../tests/support/grafana-fixture.ts";
 import { createReleaseBody, deployRun, platformDeployment, platformStatus } from "../tests/support/deploy-fixture.ts";
 import { createStateFixture } from "../tests/support/state-fixture.ts";
 import {
@@ -493,6 +493,33 @@ const HEALTH_REPOSITORIES: readonly FakeRepository[] = [
   },
 ];
 
+/**
+ * The Monitoring projects (MON-1): one whose logs have ERROR and WARN records in both windows, one whose folder logged
+ * nothing, and one with no folder at all.
+ */
+const MONITORING_REPOSITORIES: readonly FakeRepository[] = [
+  {
+    fullName: "example-org/monitor-busy-app",
+    hasState: true,
+    refused: {},
+    state: createStateFixture({ project: "monitor-busy-app", owner_queue: [], active_roadmap: null, open_changes: [] }),
+    rulesFile: createRulesFile("monitor-busy-alerts", [{ uid: "monitor-busy-silent", title: "Monitor busy app silent" }]),
+  },
+  {
+    fullName: "example-org/monitor-quiet-app",
+    hasState: true,
+    refused: {},
+    state: createStateFixture({ project: "monitor-quiet-app", owner_queue: [], active_roadmap: null, open_changes: [] }),
+    rulesFile: createRulesFile("monitor-quiet-alerts", [{ uid: "monitor-quiet-silent", title: "Monitor quiet app silent" }]),
+  },
+  {
+    fullName: "example-org/monitor-blank-app",
+    hasState: true,
+    refused: {},
+    state: createStateFixture({ project: "monitor-blank-app", owner_queue: [], active_roadmap: null, open_changes: [] }),
+  },
+];
+
 const deployRunUrl = (name: string, id: number) => `https://forge.example.test/example-org/${name}/actions/runs/${String(id)}`;
 
 /** The deploy projects (FR-17): deployed and verified, a failed redeploy over an earlier release, no deploy workflow. */
@@ -632,10 +659,23 @@ const RULE_STATES: readonly FixtureRuleState[] = [
   { uid: "upsilon-silent", title: "Upsilon app silent", state: "firing", folderUid: "upsilon-alerts" },
   { uid: "upsilon-errors", title: "Upsilon app logs errors", state: "inactive", folderUid: "upsilon-alerts" },
   { uid: "phi-silent", title: "Phi app silent", state: "inactive", folderUid: "phi-alerts" },
+  { uid: "monitor-busy-silent", title: "Monitor busy app silent", state: "inactive", folderUid: "monitor-busy-alerts" },
+  { uid: "monitor-quiet-silent", title: "Monitor quiet app silent", state: "inactive", folderUid: "monitor-quiet-alerts" },
 ];
 
 /** The fake Loki's ERROR/FATAL records of the last 24 hours by `service_namespace` (GH-4); any other has none. */
 const LOG_ERROR_COUNTS: Readonly<Record<string, number>> = { "upsilon-alerts": 12 };
+
+/**
+ * The fake Loki's hourly records for the Monitoring chart (MON-1) by `service_namespace`, as hours before the query's
+ * end: [hours back, count]. Records 30 hours back show only in the 7-day window. Any other namespace logged nothing.
+ */
+const LOG_SERIES: Readonly<Record<string, Readonly<Record<"error" | "warn", readonly (readonly [number, number])[]>>>> = {
+  "monitor-busy-alerts": {
+    error: [[0, 3], [2, 5]],
+    warn: [[1, 8], [30, 20]],
+  },
+};
 
 /** Fictional repositories; any other name answers 404, like one outside the token's selection. */
 /** The history's fictional projects (FR-11): one with everything, one whose release and doctor reads are refused. */
@@ -1252,6 +1292,7 @@ const FAKE_REPOSITORIES: readonly FakeRepository[] = [
   ...HISTORY_REPOSITORIES,
   ...MCP_ROADMAP_REPOSITORIES,
   ...HEALTH_REPOSITORIES,
+  ...MONITORING_REPOSITORIES,
   ...DEPLOY_REPOSITORIES,
   ...HARBOR_REPOSITORIES,
   ...DRIFT_REPOSITORIES,
@@ -1400,13 +1441,23 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       send(response, 401, { message: "Unauthorized" });
       return;
     }
-    const body = JSON.parse(await readBody(request)) as { queries?: { datasource?: { uid?: string }; expr?: string }[] };
+    const body = JSON.parse(await readBody(request)) as { queries?: { datasource?: { uid?: string }; expr?: string; queryType?: string }[]; from?: string; to?: string };
     const query = body.queries?.[0];
     if (query?.datasource?.uid !== E2E_LOGS_DATASOURCE_UID) {
       send(response, 404, { message: "Data source not found" });
       return;
     }
     const namespace = /service_namespace="([^"]+)"/.exec(query.expr ?? "")?.[1] ?? "";
+    if (query.queryType === "range") {
+      // MON-1: the hourly series of both levels, relative to the query's end; hours without records are left out.
+      const end = Number(body.to);
+      const from = Number(body.from);
+      const levels = LOG_SERIES[namespace] ?? { error: [], warn: [] };
+      const toPoints = (points: readonly (readonly [number, number])[]) =>
+        points.map(([hoursBack, count]) => [end - hoursBack * 3_600_000, count] as const).filter(([at]) => at >= from);
+      send(response, 200, createLogSeriesAnswer({ error: toPoints(levels.error), warn: toPoints(levels.warn) }));
+      return;
+    }
     send(response, 200, createLogCountAnswer(LOG_ERROR_COUNTS[namespace] ?? null));
     return;
   }

@@ -258,6 +258,37 @@ export const en = {
     },
     exploreLink: "Show in Grafana",
   },
+  monitoring: {
+    title: "Errors and warnings in the logs",
+    hint: "ERROR and WARN log records per hour, read live from Grafana and refreshed every minute while this tab is open.",
+    windowsLabel: "Time window",
+    windows: { "24h": "24 hours", "7d": "7 days" },
+    /** The window inside a sentence ("in the last {window}"). */
+    spans: { "24h": "24 hours", "7d": "7 days" },
+    chartTitle: "ERROR and WARN log records per hour, last {window}",
+    series: { error: "ERROR", warn: "WARN" },
+    totals: "{error} ERROR and {warn} WARN in the last {window}",
+    loading: "Reading the logs from Grafana…",
+    updatedAt: "Updated {time}",
+    emptyTitle: "Nothing was logged",
+    emptyDescription: "No ERROR or WARN log record in the last {window}.",
+    noFolderTitle: "No Grafana folder found",
+    noFolderDescription: "The project's logs are found through its Grafana folder, and its last health read found none. Set the folder on the Settings tab.",
+    logsNotConfiguredTitle: "Logs are not configured",
+    logsNotConfiguredDescription: "Set GRAFANA_LOGS_DATASOURCE_UID to the Loki data source to chart the project's logs.",
+    failedTitle: "The logs could not be read",
+    failures: {
+      refused: "The observability backend refused COCKPIT's token (GRAFANA_TOKEN).",
+      unavailable: "The observability backend did not answer.",
+      query_failed: "The observability backend rejected the query: check GRAFANA_LOGS_DATASOURCE_UID.",
+      invalid_answer: "The observability backend answered something that is not a query result.",
+      route: "COCKPIT could not read the logs. It tries again in a minute.",
+    },
+    chart: {
+      cursorLabel: "{title}. Use the left and right arrow keys to move between hours, Home and End to jump to the ends.",
+      tableHour: "Hour",
+    },
+  },
   wake: {
     label: "Wake-up",
     states: {
@@ -933,7 +964,7 @@ export const en = {
     noEntries: "Nothing in this project waits for you.",
     openHistory: "History",
     tabsLabel: "Sections of this project",
-    tabs: { error: "Error", waiting: "Waiting", roadmaps: "Roadmaps", changes: "Changes", production: "Production", routines: "Routines", settings: "Settings" },
+    tabs: { error: "Error", waiting: "Waiting", roadmaps: "Roadmaps", changes: "Changes", production: "Production", monitoring: "Monitoring", routines: "Routines", settings: "Settings" },
     errorTab: {
       hint: "Why COCKPIT marks this project broken, with the evidence for each reason.",
       reasonsLabel: "Why this project is broken",
