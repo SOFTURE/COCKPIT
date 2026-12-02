@@ -46,7 +46,7 @@ async function rescanUntilAnsweredEarlier(page: Page) {
   await expect(async () => {
     await page.goto("/scan-status");
     await page.getByRole("button", { name: "Scan now" }).click();
-    await page.goto(`/inbox?project=${PROJECT}`);
+    await page.goto("/inbox?view=answered");
     await expect(page.locator(`[data-answered="${PROJECT}#3"]`)).toBeVisible({ timeout: 10_000 });
   }).toPass({ intervals: [1_000], timeout: 60_000 });
 }
@@ -63,16 +63,21 @@ test("answered, put-off and settled entries say who answered and their issue onc
   await answer(page, SETTLED, "Yes");
   // The third answer settles the launch word in the project: a read after it drops it from the queue. The row already
   // shows the earlier read's time, so a settled Scan status row proves nothing here: scan until the inbox shows the
-  // answer under Answered earlier (other specs scan the shared database in parallel).
+  // answer on the Answered earlier tab (other specs scan the shared database in parallel).
   await rescanUntilAnsweredEarlier(page);
 
+  // Answered earlier: the state badge alone on the right; the issue on the left.
+  const settled = page.locator(`[data-answered="${PROJECT}#3"]`);
+  await expectListEntryRows(page, page.getByRole("list", { name: "Answers whose entry has left the project's queue" }), "13-answered-earlier");
+  await expect(settled.locator("[data-slot=list-entry-status] [data-answer-state]")).toHaveText("Sent");
+  await expect(settled.locator("[data-slot=list-entry-identity]").getByRole("link", { name: "Yes · issue #3" })).toBeVisible();
+  await expectSideHoldsStateAndControls(page, settled);
+
+  await page.goto(`/inbox?project=${PROJECT}`);
   const answered = page.locator(`[data-entry="${PROJECT}:oq-rf-1"]`);
   const putOff = page.locator(`[data-entry="${PROJECT}:oq-rf-2"]`);
-  const settled = page.locator(`[data-answered="${PROJECT}#3"]`);
   await expect(answered).toBeVisible();
   await expect(putOff).toBeVisible();
-  await expect(settled).toBeVisible();
-  await expectListEntryRows(page, page.getByRole("list", { name: "Answers whose entry has left the project's queue" }), "13-answered-earlier");
   await captureEvidence(page, { name: "01-inbox", target: (current) => current.locator("main") });
 
   // Answered: the answer badge on top of the right column; the issue and who answered on the muted line on the left.
@@ -86,10 +91,6 @@ test("answered, put-off and settled entries say who answered and their issue onc
   await expect(putOff.locator("[data-slot=list-entry-identity]").getByRole("link", { name: "Issue #2" })).toBeVisible();
   await expect(putOff).not.toContainText("Later · issue");
   await expectSideHoldsStateAndControls(page, putOff);
-  // Answered earlier: the state badge alone on the right; the issue on the left.
-  await expect(settled.locator("[data-slot=list-entry-status] [data-answer-state]")).toHaveText("Sent");
-  await expect(settled.locator("[data-slot=list-entry-identity]").getByRole("link", { name: "Yes · issue #3" })).toBeVisible();
-  await expectSideHoldsStateAndControls(page, settled);
 
   // The project page's entries are the same rows.
   await page.goto(`/projects/${PROJECT}`);

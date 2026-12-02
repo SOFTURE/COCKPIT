@@ -892,6 +892,20 @@ const ROW_FACTS_QUEUE = [
   { id: "oq-rf-3", kind: "word", source: "context/foundation/roadmap.md", item: null, since: "2026-11-12", text: "Start the row-facts launch roadmap" },
 ] as const;
 
+/** The inbox's two tabs: answering the first entry settles it, so its answer moves to the Answered earlier tab. */
+const ANSWERED_TAB_QUEUE = [
+  { id: "oq-at-1", kind: "decision", source: "context/foundation/roadmap.md", item: "AT-1", since: "2026-11-14", text: "Approve the answered-tab onboarding copy" },
+  { id: "oq-at-2", kind: "decision", source: "context/foundation/roadmap.md", item: "AT-2", since: "2026-11-15", text: "Pick the answered-tab trial length" },
+] as const;
+
+const ANSWERED_TAB_REPOSITORY: FakeRepository = {
+  fullName: "example-org/answered-tab-app",
+  hasState: true,
+  refused: {},
+  state: createStateFixture({ project: "answered-tab-app", owner_queue: [...ANSWERED_TAB_QUEUE] }),
+  stateAfterIssues: { count: 1, state: createStateFixture({ project: "answered-tab-app", owner_queue: [ANSWERED_TAB_QUEUE[1]] }) },
+};
+
 const ROW_FACTS_REPOSITORY: FakeRepository = {
   fullName: "example-org/row-facts-app",
   hasState: true,
@@ -1301,6 +1315,7 @@ const FAKE_REPOSITORIES: readonly FakeRepository[] = [
   ...PACKAGES_REPOSITORIES,
   ...GROUPED_OTHER_FAKE_REPOSITORIES,
   ROW_FACTS_REPOSITORY,
+  ANSWERED_TAB_REPOSITORY,
 ];
 
 const createdIssues = new Map<string, CreatedIssue[]>();
