@@ -52,8 +52,10 @@ const REMOVED_MAIL_NAMES = [
 /** The MCP switches (FR-13, FR-14): optional variables the app reads; empty keeps writes on and diagnostics off. */
 const MCP_VARIABLE_NAMES = ["MCP_ALLOW_WRITES", "MCP_DIAGNOSTICS"];
 
-/** The observability adapter's settings (FR-16): optional, read by the worker's scan only; unset, health stays off. */
-const OBSERVABILITY_SECRET_NAMES = ["GRAFANA_TOKEN"];
+/** The observability adapter's settings (FR-16): optional, read by the worker's scan only; unset, health stays off. The
+ * URL and the logs data source are variables, also passed as optional secrets so a value stored as a secret still
+ * reaches the worker. */
+const OBSERVABILITY_SECRET_NAMES = ["GRAFANA_TOKEN", "GRAFANA_URL", "GRAFANA_LOGS_DATASOURCE_UID"];
 const OBSERVABILITY_VARIABLE_NAMES = ["GRAFANA_URL", "GRAFANA_LOGS_DATASOURCE_UID"];
 
 /** Telemetry export (@softure-ai/observability): the gateway's Authorization header is an optional secret; the endpoint
@@ -162,7 +164,7 @@ describe("the production stack", () => {
     }
   });
 
-  it("hands the observability settings to the worker only, each optional and empty by default", () => {
+  it("hands the observability settings to the worker only, each optional and empty by default, a variable also read as a secret", () => {
     const worker = getServiceBlock(COMPOSE, "worker");
     const app = getServiceBlock(COMPOSE, "app");
     for (const name of [...OBSERVABILITY_SECRET_NAMES, ...OBSERVABILITY_VARIABLE_NAMES]) {
@@ -170,7 +172,7 @@ describe("the production stack", () => {
       expect(app).not.toContain(name);
     }
     for (const name of OBSERVABILITY_VARIABLE_NAMES) {
-      expect(getSecretNames(DEPLOY_WORKFLOW)).not.toContain(name);
+      expect(getSecretNames(DEPLOY_WORKFLOW)).toContain(name);
     }
   });
 
