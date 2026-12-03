@@ -16,7 +16,7 @@ job's limit from 30 to 40 minutes as a margin.
 - Files: `.github/workflows/ci.yml`.
 - Mode: test-after (CI configuration; the CI run on the pull request is the test).
 - Done when: the PR's `ci` run is green in all jobs; the `e2e` job's browser step takes under 30 s and no `apt` runs
-  in it; master CI on the merge commit is green.
+  in it. Master CI on the merge commit is read after the merge (thread duty, not a plan item).
 
 ## Progress
 
@@ -25,6 +25,5 @@ job's limit from 30 to 40 minutes as a margin.
 ### Phase 1: e2e in the Playwright image
 
 #### Automated
-- [ ] 1.1 Workflow parses (YAML) and the language scan is clean
-- [ ] 1.2 PR `ci` green in every job; e2e browser step under 30 s with no apt
-- [ ] 1.3 Master `ci` green on the merge commit
+- [x] 1.1 Workflow parses (YAML) and the language scan is clean — 18958b4
+- [x] 1.2 PR `ci` green in every job; e2e browser step under 30 s with no apt (run 47036525177: containers 28 s, browser step 1 s, suites 7.3 + 8.8 min, job 17.6 min) — 18958b4

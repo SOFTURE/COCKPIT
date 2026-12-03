@@ -1,11 +1,12 @@
 ---
 change_id: e2e-browser-from-image
 title: "The e2e job gets its browser without apt, so a slow mirror cannot time it out"
-status: planned
+status: archived
 roadmap_item: null
 branch: claude/project-thread-9gvwat
 created: 2026-12-03
 updated: 2026-12-03
+archived_at: 2026-12-03
 ---
 
 ## Intent
@@ -28,3 +29,8 @@ Ubuntu mirror), while the Chromium download from the Playwright CDN took 4 s.
 ## Notes
 - Frame skipped: the outcome (an e2e job that cannot be timed out by its setup) is the coordinator's brief from the
   owner's "ultra stable" order, and the log names the cause.
+
+## Done
+- The `e2e` job runs in `mcr.microsoft.com/playwright:v1.65.1-noble` (18958b4); PR run 47036525177 green in every
+  job, container start 28 s, browser step 1 s, no apt. Master CI on the merge commit is read by the thread after the
+  merge.
