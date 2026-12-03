@@ -10,7 +10,12 @@ export type PlanColumnName = "Backlog" | "Next" | "Sent" | "In progress" | "Done
 const COLUMN_KEYS: Readonly<Record<PlanColumnName, string>> = { Backlog: "backlog", Next: "next", Sent: "sent", "In progress": "in_progress", Done: "done" };
 
 export function boardColumn(page: Page, name: PlanColumnName): Locator {
-  return page.locator(`[data-slot="board-column"][data-column="${COLUMN_KEYS[name]}"]`);
+  return boardColumnByKey(page, COLUMN_KEYS[name]);
+}
+
+/** A column by its key (`backlog`, `in_progress`, …), as the MCP read names it. */
+export function boardColumnByKey(page: Page, key: string): Locator {
+  return page.locator(`[data-slot="board-column"][data-column="${key}"]`);
 }
 
 export function columnCount(column: Locator): Locator {
