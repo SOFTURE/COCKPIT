@@ -6,20 +6,23 @@ import { captureEvidence } from "./capture-evidence.ts";
 import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD, PICK_REPOSITORIES } from "./fixtures.ts";
+import { boardColumn, columnCount, expectCardIds, openSection, roadmapSection } from "./plan-board.ts";
 import { CHECKED_AT, scanUntilSettled } from "./scan-until-settled.ts";
 import { submitGroup } from "./submit-group.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
 
-// The Board's picks (PL-2): the owner moves items of two projects from Backlog to Next with the "Move to…" menu,
+// The Board's picks (PL-2, BD-1): the owner moves items of two projects from Backlog to Next with the "Move to…" menu,
 // orders Next with the keyboard, finds the same order after a reload, and moves one back; on a phone the menu works
-// from the tabs. The board is shared by every spec, so this one watches its own projects (crate-works) in a group of
-// their own and filters the board by it.
+// from the tabs; with the keyboard a card goes from Backlog to Next and the announcement names Next; a mouse drags a
+// Backlog card into the second place of Next, kept after a reload, and a drop on Sent changes nothing. The board is
+// shared by every spec, so this one watches its own projects (crate-works) in a group of their own and filters the
+// board by it.
 test.describe.configure({ mode: "serial" });
 
 const GROUP = "Crate desk";
 const [CRATE_APP, CRATE_WEB] = PICK_REPOSITORIES;
-type ColumnName = "Backlog" | "Next";
+type ColumnName = "Backlog" | "Next" | "Sent";
 let groupAddress = "";
 
 async function signIn(page: Page, path: string) {
@@ -28,31 +31,18 @@ async function signIn(page: Page, path: string) {
 }
 
 function column(page: Page, name: ColumnName): Locator {
-  return page.getByRole("region", { name, exact: true });
+  return boardColumn(page, name);
 }
 
 function roadmapGroup(page: Page, project: string, slug: string): Locator {
-  return column(page, "Backlog").locator(`[data-roadmap-group="${project}#${slug}"]`);
+  return roadmapSection(column(page, "Backlog"), project, slug);
 }
 
-/** Opens a folded Backlog group; a re-render after a move keeps it open, so it is clicked only while closed. */
-async function openGroup(group: Locator) {
-  const details = group.locator("details");
-  await expect(async () => {
-    if (!(await details.evaluate((element) => (element as HTMLDetailsElement).open))) {
-      await group.locator("summary").click();
-    }
-    await expect(group.locator("[data-card]").first()).toBeVisible({ timeout: 1_000 });
-  }).toPass();
-}
-
-/** The card IDs shown in Next, in order; the list re-renders after each move, so the read is polled. */
+/** The card IDs shown in Next, in order; the board re-renders after each move, so the read is polled. */
 async function expectNext(page: Page, ids: readonly string[]) {
   const next = column(page, "Next");
-  await expect(next.locator("[data-count]")).toHaveText(String(ids.length));
-  await expect(async () => {
-    expect(await next.locator("[data-card]").evaluateAll((elements) => elements.map((element) => element.getAttribute("data-card")))).toEqual(ids);
-  }).toPass();
+  await expect(columnCount(next)).toHaveText(String(ids.length));
+  await expectCardIds(next, ids);
 }
 
 /** Opens a card's "Move to…" menu and picks a column; the press before hydration does nothing, so it is retried. */
@@ -67,6 +57,59 @@ async function moveTo(page: Page, scope: Locator, id: string, target: "Backlog" 
     await expect(item).toBeVisible({ timeout: 1_000 });
   }).toPass();
   await item.click();
+}
+
+/**
+ * Moves a card with the keyboard: Space on its handle lifts it, the arrow moves it, Space drops it. The board starts
+ * listening for the arrows a moment after the lift, so an arrow too early is pressed again until the screen reader's
+ * announcement says the card landed; each key waits for the board to answer (lifted, moved, dropped).
+ */
+async function moveWithKeyboard(page: Page, handle: Locator, key: "ArrowUp" | "ArrowRight", announcement: string) {
+  const board = page.locator('[data-slot="board"]');
+  await waitForHydration(handle);
+  await handle.focus();
+  await page.keyboard.press("Space");
+  await expect(board).toHaveAttribute("data-sorting", "");
+  const moved = page.getByText(announcement, { exact: true });
+  await expect(async () => {
+    if ((await moved.count()) === 0) {
+      await page.keyboard.press(key);
+    }
+    await expect(moved).toBeAttached({ timeout: 1_000 });
+  }).toPass();
+  await page.keyboard.press("Space");
+  await expect(board).not.toHaveAttribute("data-sorting");
+}
+
+/** The centre of an element on the page. */
+async function getCentre(locator: Locator): Promise<Point> {
+  const box = await locator.boundingBox();
+  if (box === null) {
+    throw new Error("getCentre: the element has no box");
+  }
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * Lifts a card by its handle with the mouse (the handle lifts after 4 px) and moves the pointer along points read from
+ * the page as it is during the drag; the pointer steps through each, so the board sees every move. The board keeps the
+ * last card the pointer passed as the target, so the path decides where a drop lands. Ends with the button held.
+ */
+async function liftAndMove(page: Page, handle: Locator, getPath: (start: Point) => Promise<readonly Point[]>) {
+  await waitForHydration(handle);
+  const start = await getCentre(handle);
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x + 8, start.y + 8, { steps: 4 });
+  await expect(page.locator('[data-slot="board"]')).toHaveAttribute("data-sorting", "");
+  for (const point of await getPath(start)) {
+    await page.mouse.move(point.x, point.y, { steps: 12 });
+  }
 }
 
 test("the owner moves items of two projects to Next, orders them with the keyboard and moves one back", async ({ page }) => {
@@ -86,19 +129,19 @@ test("the owner moves items of two projects to Next, orders them with the keyboa
   await expect(page).toHaveURL(/\/plan\?group=\d+/);
   // Only the group: the filter's link also keeps the column shown then, which the later test must choose itself.
   groupAddress = `?group=${new URL(page.url()).searchParams.get("group") ?? ""}`;
-  await expect(column(page, "Backlog").locator("[data-count]")).toHaveText("4");
+  await expect(columnCount(column(page, "Backlog"))).toHaveText("4");
   await expectNext(page, []);
 
   // Backlog → Next with the menu: one item of each project; each lands last.
   const crateApp = roadmapGroup(page, CRATE_APP, "crate-v2");
-  await openGroup(crateApp);
+  await openSection(crateApp);
   await moveTo(page, crateApp, "CR-2", "Next");
   await expectNext(page, ["CR-2"]);
   const crateWeb = roadmapGroup(page, CRATE_WEB, "shop-v2");
-  await openGroup(crateWeb);
+  await openSection(crateWeb);
   await moveTo(page, crateWeb, "SH-1", "Next");
   await expectNext(page, ["CR-2", "SH-1"]);
-  await expect(column(page, "Backlog").locator("[data-count]")).toHaveText("2");
+  await expect(columnCount(column(page, "Backlog"))).toHaveText("2");
   await expect(column(page, "Backlog").locator("[data-card=CR-2], [data-card=SH-1]")).toHaveCount(0);
 
   // Each card in Next names its project and roadmap; the card it is in is off in its menu.
@@ -107,24 +150,7 @@ test("the owner moves items of two projects to Next, orders them with the keyboa
   await expect(next.locator("[data-card=SH-1] [data-card-group]")).toHaveText("crate-web · Shop v2");
 
   // The keyboard: pick SH-1 up by its handle, move it up, drop it.
-  const handle = next.getByRole("button", { name: "Reorder SH-1" });
-  await waitForHydration(handle);
-  const list = next.getByRole("list", { name: "Next, in your order" });
-  await handle.focus();
-  await page.keyboard.press("Space");
-  // Each key waits for the list to answer: lifted, then moved (the screen reader's announcement), then dropped.
-  await expect(list).toHaveAttribute("data-sorting", /.*/);
-  // The list starts listening for the arrows a moment after the lift, so an arrow too early is pressed again; the
-  // screen reader's announcement says when the move landed.
-  const moved = page.getByText("SH-1 moved to position 1 of 2.", { exact: true });
-  await expect(async () => {
-    if ((await moved.count()) === 0) {
-      await page.keyboard.press("ArrowUp");
-    }
-    await expect(moved).toBeAttached({ timeout: 1_000 });
-  }).toPass();
-  await page.keyboard.press("Space");
-  await expect(list).not.toHaveAttribute("data-sorting");
+  await moveWithKeyboard(page, next.getByRole("button", { name: "Drag SH-1" }), "ArrowUp", "SH-1 moved to Next, position 1 of 2.");
   await expectNext(page, ["SH-1", "CR-2"]);
 
   // The order is kept in COCKPIT: a reload shows the same.
@@ -137,7 +163,7 @@ test("the owner moves items of two projects to Next, orders them with the keyboa
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await expectLayout(
-      [next, next.getByRole("button", { name: "Reorder CR-2" }), next.getByRole("button", { name: "Open CR-2" }), next.getByRole("button", { name: "Move CR-2 to…" })] as const,
+      [next, next.getByRole("button", { name: "Drag CR-2" }), next.getByRole("button", { name: "Open CR-2" }), next.getByRole("button", { name: "Move CR-2 to…" })] as const,
       ([section, grip, card, menu]) => {
         expect(Math.abs(grip.y - menu.y)).toBeLessThanOrEqual(2);
         expect(grip.y + grip.height).toBeLessThanOrEqual(card.y + 1);
@@ -155,7 +181,7 @@ test("the owner moves items of two projects to Next, orders them with the keyboa
   // Next → Backlog: CR-2 goes back under its roadmap.
   await moveTo(page, next, "CR-2", "Backlog");
   await expectNext(page, ["SH-1"]);
-  await openGroup(crateApp);
+  await openSection(crateApp);
   await expect(async () => {
     expect(await crateApp.locator("[data-card]").evaluateAll((elements) => elements.map((element) => element.getAttribute("data-card")))).toEqual(["CR-1", "CR-2"]);
   }).toPass();
@@ -171,17 +197,17 @@ test("below 1280 px the menu moves cards from the column tabs", async ({ page })
   await expectNext(page, ["SH-1"]);
   const next = column(page, "Next");
   await expectTouchTarget(next.getByRole("button", { name: "Move SH-1 to…" }));
-  await expectTouchTarget(next.getByRole("button", { name: "Reorder SH-1" }));
+  await expectTouchTarget(next.getByRole("button", { name: "Drag SH-1" }));
   await expectNoSidewaysScroll(page);
 
   // From Backlog's tab, CR-1 goes to Next; Next's tab shows it after SH-1.
   await tabs.getByRole("link", { name: /^Backlog/ }).click();
   await expect(page).toHaveURL(/[?&]column=backlog/);
   const crateApp = roadmapGroup(page, CRATE_APP, "crate-v2");
-  await openGroup(crateApp);
+  await openSection(crateApp);
   await expectTouchTarget(crateApp.getByRole("button", { name: "Move CR-1 to…" }));
   await moveTo(page, crateApp, "CR-1", "Next");
-  await expect(column(page, "Backlog").locator("[data-count]")).toHaveText("2");
+  await expect(columnCount(column(page, "Backlog"))).toHaveText("2");
   await tabs.getByRole("link", { name: /^Next/ }).click();
   await expect(page).toHaveURL(/[?&]column=next/);
   await expectNext(page, ["SH-1", "CR-1"]);
@@ -198,4 +224,61 @@ test("below 1280 px the menu moves cards from the column tabs", async ({ page })
   // Back from the Next tab: SH-1 returns to Backlog.
   await moveTo(page, next, "SH-1", "Backlog");
   await expectNext(page, ["CR-1"]);
+});
+
+test("the keyboard moves a card from Backlog to Next, a mouse drags one into a place, and Sent takes no drop", async ({ page }) => {
+  test.skip(groupAddress === "", "the first test sets up the group and the picks");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signIn(page, `/plan${groupAddress}`);
+  // Next holds CR-1 from the phone test; Backlog CR-2, SH-1 and SH-2.
+  await expectNext(page, ["CR-1"]);
+  const next = column(page, "Next");
+
+  // The keyboard: SH-1 goes right into Next; the announcement names the column it lands in.
+  const crateWeb = roadmapGroup(page, CRATE_WEB, "shop-v2");
+  await openSection(crateWeb);
+  await moveWithKeyboard(page, crateWeb.getByRole("button", { name: "Drag SH-1" }), "ArrowRight", "SH-1 moved to Next, position 1 of 2.");
+  await expectNext(page, ["SH-1", "CR-1"]);
+
+  // The mouse: CR-2 is dragged onto the top of the second card in Next and lands in the second place.
+  const crateApp = roadmapGroup(page, CRATE_APP, "crate-v2");
+  await openSection(crateApp);
+  const nextCards = next.locator('[data-slot="board-card"]');
+  await liftAndMove(page, crateApp.getByRole("button", { name: "Drag CR-2" }), async () => {
+    const box = await nextCards.nth(1).boundingBox();
+    if (box === null) {
+      throw new Error("the second card in Next has no box");
+    }
+    return [{ x: box.x + box.width / 2, y: box.y + 6 }];
+  });
+  // The board shows where the card would land before the drop: the lifted card's slot, second in Next.
+  await expect(async () => {
+    expect(await nextCards.evaluateAll((elements) => elements.map((element) => element.hasAttribute("data-dragging")))).toEqual([false, true, false]);
+  }).toPass();
+  await page.mouse.up();
+  await expectNext(page, ["SH-1", "CR-2", "CR-1"]);
+  await expect(async () => {
+    await page.reload();
+    await expectNext(page, ["SH-1", "CR-2", "CR-1"]);
+  }).toPass();
+
+  // Sent follows the projects: while a card is lifted it refuses it, and a drop on it changes nothing. The pointer
+  // leaves Next sideways along CR-1's own row, so it passes no other card on its way to Sent.
+  const sent = column(page, "Sent");
+  await liftAndMove(page, next.getByRole("button", { name: "Drag CR-1" }), async (start) => {
+    const centre = await getCentre(sent);
+    return [{ x: centre.x, y: start.y }, centre];
+  });
+  await expect(sent).toHaveAttribute("data-refusing", "");
+  await expect(column(page, "Backlog")).not.toHaveAttribute("data-refusing");
+  await page.mouse.up();
+  await expect(page.locator('[data-slot="board"]')).not.toHaveAttribute("data-sorting");
+  await expect(sent).not.toHaveAttribute("data-refusing");
+  await expect(columnCount(sent)).toHaveText("0");
+  await expectNext(page, ["SH-1", "CR-2", "CR-1"]);
+  await expect(async () => {
+    await page.reload();
+    await expectNext(page, ["SH-1", "CR-2", "CR-1"]);
+  }).toPass();
+  await captureEvidence(page, { name: "03-next-dragged", target: (current) => current.locator("main") });
 });

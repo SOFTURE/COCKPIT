@@ -4,6 +4,7 @@ import { submitLogin } from "@softure-ai/testing/playwright";
 import { expect, test } from "./test.ts";
 import { FAKE_FORGE_PORT, MCP_BROADCAST, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { inboxEntryRows } from "./entry-rows.ts";
+import { boardColumnByKey, expectCardIds, openSection, roadmapSection } from "./plan-board.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
@@ -343,14 +344,13 @@ test("an assistant reads the Board column by column, as the Board page shows the
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/plan");
   for (const column of board.columns) {
-    const region = page.getByRole("region", { name: column.title, exact: true });
+    const region = boardColumnByKey(page, column.column);
     await expect(region.locator(`[data-roadmap-group^="${ROADMAP_PROJECT}#"]`)).toHaveCount(column.roadmaps.length);
     for (const roadmap of column.roadmaps) {
-      const cards = region.locator(`[data-roadmap-group="${ROADMAP_PROJECT}#${roadmap.slug}"] [data-card]`);
-      await expect(cards).toHaveCount(roadmap.items.length);
-      await expect(async () => {
-        expect(await cards.evaluateAll((elements) => elements.map((element) => element.getAttribute("data-card")))).toEqual(roadmap.items.map((item) => item.id));
-      }).toPass();
+      // Backlog's sections start folded and render their cards once opened.
+      const section = roadmapSection(region, ROADMAP_PROJECT, roadmap.slug);
+      await openSection(section);
+      await expectCardIds(section, roadmap.items.map((item) => item.id));
     }
   }
 });

@@ -1,12 +1,12 @@
 ---
 change_id: plan-board-drag-between-columns
 title: "The owner drags a Board card between Backlog and Next"
-status: new
+status: archived
 roadmap_item: BD-1
-branch: null
+branch: claude/project-thread-vw4ulx
 created: 2026-12-03
 updated: 2026-12-03
-archived_at: null
+archived_at: 2026-12-03
 ---
 
 ## Intent
@@ -52,3 +52,11 @@ Findings gathered while promoting:
 - Every CI job green before the merge; no release, tag, publish or deploy without the owner's word.
 
 ## Notes
+- 2026-12-03: implemented on branch `claude/project-thread-vw4ulx` (plan Progress all ticked); the drop-on-a-refusing-
+  column gap of the theme's Board filed as SOFTURE/AI#1636.
+
+## Summary
+The Board renders theme-notion's `Board`: Backlog and the derived columns hold one folding section per roadmap,
+Next one list in the owner's order under "Send to work"; a card's handle drags it from Backlog into a place in Next
+(stored with the new order in one transaction), back, or to a new place in Next; Sent, In progress and Done are
+read-only. The "Move to…" menu stays. Ships with the next release (`done_code (waiting: release)`).
