@@ -1,7 +1,8 @@
 // The owner's moves on the Board (PL-2): a card goes from Backlog to Next (picked, last in Next) or back, and Next is
 // put in a new order. A pick is checked against the project's stored state first, so only an item that sits in Backlog
-// can be picked; a move back or a reorder of an item no longer picked changes nothing.
-import { err, ok, type Clock, type Result } from "@softure-ai/core";
+// can be picked; a move back or a reorder of an item no longer picked changes nothing. A pick dropped into a place in
+// Next (BD-1) carries Next's shown order after the drop: the pick and the new order are stored in one transaction.
+import { err, ok, type Clock, type Err, type ErrorCode, type Result } from "@softure-ai/core";
 import type { Queryable } from "@softure-ai/db";
 import { deletePlanPick, findPlanPicks, insertPlanPick, reorderPlanPicks } from "../../modules/projects/plan-picks.ts";
 import { findReads } from "../../modules/projects/reads.ts";
@@ -24,6 +25,15 @@ export interface MovePlanItemInput {
   /** Who moved it: the signed-in member's id and shown name. */
   readonly memberId: string;
   readonly memberName: string | null;
+  /** Next's shown order once the pick sits in it (a drop into a place); without it the pick lands last. */
+  readonly order?: readonly PickRef[];
+}
+
+/** Carries a failed step's result out of the transaction, so the transaction rolls back. */
+class RolledBack extends Error {
+  constructor(readonly result: Err<ErrorCode>) {
+    super("plan pick rolled back");
+  }
 }
 
 export async function movePlanItem({ db, clock }: MovePlanItemDependencies, input: MovePlanItemInput): Promise<Result<undefined>> {
@@ -39,8 +49,31 @@ export async function movePlanItem({ db, clock }: MovePlanItemDependencies, inpu
   if (!isPickable(read, input.pick)) {
     return err(NOT_PICKABLE);
   }
-  const added = await insertPlanPick(db, { ...input.pick, pickedBy: input.memberId, pickedByName: input.memberName, pickedAt: clock.now() });
-  return added.ok ? ok(undefined) : added;
+  const row = { ...input.pick, pickedBy: input.memberId, pickedByName: input.memberName, pickedAt: clock.now() };
+  const { order } = input;
+  if (order === undefined) {
+    const added = await insertPlanPick(db, row);
+    return added.ok ? ok(undefined) : added;
+  }
+  try {
+    return await db.transaction(async (tx) => {
+      const added = await insertPlanPick(tx, row);
+      if (!added.ok) {
+        throw new RolledBack(added);
+      }
+      const reordered = await reorderPlanItems({ db: tx }, order);
+      if (!reordered.ok) {
+        throw new RolledBack(reordered);
+      }
+      return ok(undefined);
+    });
+  } catch (error) {
+    // Only the rollback's carrier is expected here; anything else is a bug and propagates.
+    if (error instanceof RolledBack) {
+      return error.result;
+    }
+    throw error;
+  }
 }
 
 /** Puts the picks shown in Next in their new order; picks the board did not show (another group) keep their places. */

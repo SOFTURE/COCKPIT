@@ -32,7 +32,8 @@ const pickSchema = z.object({
   itemId: z.string().min(1).max(40),
 });
 
-const moveSchema = z.object({ pick: pickSchema, to: z.enum(PLAN_MOVE_TARGETS) });
+// `order`: Next's shown order once a pick dropped into a place sits in it (BD-1).
+const moveSchema = z.object({ pick: pickSchema, to: z.enum(PLAN_MOVE_TARGETS), order: z.array(pickSchema).min(1).max(500).optional() });
 
 const reorderSchema = z.array(pickSchema).min(1).max(500);
 

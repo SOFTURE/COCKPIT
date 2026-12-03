@@ -32,7 +32,7 @@ updated: 2026-12-03
 - **Size:** S
 - **Tests:** e2e: drag a card from Backlog to the second place in Next, reload, same order; a drop on Sent is refused;
   the keyboard move announces the target column.
-- **Input:** context/changes/plan-board-drag-between-columns/change.md
+- **Input:** context/archive/2026-12-03-plan-board-drag-between-columns/change.md
 
 ## Owner decisions and checks
 

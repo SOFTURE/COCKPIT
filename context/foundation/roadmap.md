@@ -23,7 +23,7 @@ updated: 2026-12-03
 
 | ID | Change | Outcome | Depends on | Mode | Status |
 | --- | --- | --- | --- | --- | --- |
-| **BD-1** | `plan-board-drag-between-columns` | the owner drags a Board card between Backlog and "Next" instead of using its menu | — | autonomous | ready |
+| **BD-1** | `plan-board-drag-between-columns` | the owner drags a Board card between Backlog and "Next" instead of using its menu | — | autonomous | done_code (waiting: release) |
 | **BD-2** | `forge-rows-show-github-mark` | a list row that opens GitHub shows the GitHub mark instead of the in-app chevron | — | autonomous | blocked (SOFTURE/AI#1634) |
 | **BD-3** | `forge-links-show-github-mark` | every text link and link button that opens GitHub carries the GitHub mark | BD-2 | autonomous | blocked (SOFTURE/AI#1634) |
 | **BD-4** | `packages-group-and-project-tabs` | Packages in group and project tabs, each tab with an ok / needs-update mark | — | autonomous | blocked (SOFTURE/AI#1635) |
@@ -75,7 +75,7 @@ and Next; no local drag wiring (SOFTURE packages first).
 
 ### BD-1: Drag a card between Backlog and Next
 - **Change ID:** `plan-board-drag-between-columns`
-- **Status:** ready
+- **Status:** done_code (waiting: release)
 - **Outcome:** on a pointer device the owner drags a Board card from Backlog to Next (into a chosen place) and back,
   using the theme's board part; derived columns refuse a drop; the "Move to…" menu stays for keyboard and phone.
 - **From:** LT-1 of `roadmaps/roadmap-later.md` (promoted by the owner in #267), before that PL-5 of the roadmap
@@ -86,7 +86,7 @@ and Next; no local drag wiring (SOFTURE packages first).
 - **Size:** S
 - **Tests:** e2e: drag a card from Backlog to the second place in Next, reload, same order; a drop on Sent is refused;
   the keyboard move announces the target column.
-- **Input:** context/changes/plan-board-drag-between-columns/change.md
+- **Input:** context/archive/2026-12-03-plan-board-drag-between-columns/change.md
 
 ### BD-2: A row that opens GitHub shows the GitHub mark, not the in-app chevron
 - **Change ID:** `forge-rows-show-github-mark`
@@ -211,6 +211,13 @@ and Next; no local drag wiring (SOFTURE packages first).
     phone (`expect-touch-target.ts`);
   - evidence: Packages before/after, group strip and a chosen project, 390 and 1280, light and dark.
 - **Input:** context/changes/packages-group-and-project-tabs/change.md
+
+## Done
+
+- BD-1 (2026-12-03): a pointer drags a Board card by its handle from Backlog into a chosen place in Next and back, on
+  the theme's `Board`; Sent, In progress and Done refuse a drop; the keyboard moves a card between the columns and the
+  announcement names the column; the "Move to…" menu stays. Archive:
+  `context/archive/2026-12-03-plan-board-drag-between-columns/`.
 
 ## Owner decisions and checks
 
