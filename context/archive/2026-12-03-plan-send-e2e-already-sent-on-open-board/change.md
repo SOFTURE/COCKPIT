@@ -1,11 +1,12 @@
 ---
 change_id: plan-send-e2e-already-sent-on-open-board
 title: "Plan send e2e sends the already promoted item from the board that was open before the promotion"
-status: planned
+status: archived
 roadmap_item: null
 branch: claude/project-thread-bz79hd
 created: 2026-12-03
 updated: 2026-12-03
+archived_at: 2026-12-03
 ---
 
 ## Intent
@@ -39,3 +40,8 @@ Board that was open before the promotion.
 ## Decisions (auto)
 - The roadmap page opens in a second tab of the same context, and the Board's tab holds the scan refresh
   (`holdScanRefresh`), so nothing reloads it between the pick and the send.
+
+## Done
+- The already-sent test holds the scan refresh, promotes HL-2 in a second tab and sends from the Board it kept open; a
+  scan forced between the promotion and the send no longer changes the result (the old test failed exactly as in CI).
+- Merged with all CI jobs green; the next release carries it (release.owner: true).

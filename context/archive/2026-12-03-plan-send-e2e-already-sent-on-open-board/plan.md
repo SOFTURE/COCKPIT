@@ -17,5 +17,5 @@ assertion after that is unchanged.
 ### Phase 1: Send from the open Board
 
 #### Automated
-- [ ] 1.1 The already-sent test promotes in a second tab and sends from the Board opened before the promotion
-- [ ] 1.2 Gates green: typecheck, lint; the spec locally against a built app, repeated, and with a forced scan
+- [x] 1.1 The already-sent test promotes in a second tab and sends from the Board opened before the promotion — 50dffd8
+- [x] 1.2 Gates green: typecheck, lint; the spec locally against a built app 3 of 3 passed; with a scan forced between the promotion and the send (a fresh Board read shows HL-2 in Sent) the new test passes and the old one fails exactly as in CI (Next count 1, expected 2); plan.spec + plan-picks.spec + plan-send.spec with 4 workers 7 of 7 passed — 50dffd8
