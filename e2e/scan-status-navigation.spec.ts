@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
-import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
+import { submitLogin } from "@softure-ai/testing/playwright";
+import { expect, test } from "./test.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { holdScanRefresh } from "./hold-scan-refresh.ts";
 import { pressScanNow } from "./press-scan-now.ts";

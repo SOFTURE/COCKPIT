@@ -1,8 +1,10 @@
 import { authMessages } from "@softure-ai/auth";
 import type { Page } from "@playwright/test";
-import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
+import { submitLogin } from "@softure-ai/testing/playwright";
+import { expect, test } from "./test.ts";
 import { expectFieldHelp } from "./field-help.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
+import { waitForRepositoryList } from "./submit-repository.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
 
@@ -45,7 +47,11 @@ test("a click on the \"?\" keeps the hint open when hover opened it during the p
   await openSettings(page);
   const button = page.getByRole("region", { name: "Account" }).getByRole("button", { name: "Help: Session" });
   await waitForHydration(button);
+  // The Repository card shows a loading hint until the token's list arrives; the hint's going moves every card below it,
+  // so the press is aimed only once the list is in and the layout is final.
+  await waitForRepositoryList(page);
   await button.scrollIntoViewIfNeeded();
+  // eslint-disable-next-line no-restricted-syntax -- the layout is final here (above), and the gesture needs one aim point
   const box = await button.boundingBox();
   if (box === null) throw new Error("The \"Help: Session\" button has no box.");
   const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };

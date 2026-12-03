@@ -1,7 +1,7 @@
 // A row led by a roadmap item's ID (src/shell/item-id-columns.tsx): at 1280 and 390 px every line under the title
 // starts where the title's text starts, and the ID tag stays left of that edge, so nothing sits under the ID.
 import type { Locator, Page } from "@playwright/test";
-import { expect } from "@softure-ai/testing/playwright";
+import { expect } from "./test.ts";
 
 const WIDTHS = [
   { width: 1280, height: 900 },

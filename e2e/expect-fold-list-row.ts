@@ -2,7 +2,7 @@
 // the short badges beside the name on its line, wrapping in the room right of it (under the name on a phone), the status and the eye in the right column (beside the summary at 1280 px, under
 // it at 390 px, the eye a touch target there), and a click on the summary opens the details table in place.
 import type { Locator, Page } from "@playwright/test";
-import { expect } from "@softure-ai/testing/playwright";
+import { expect } from "./test.ts";
 import { TOUCH_TARGET_PX } from "./expect-touch-target.ts";
 import { expectNoSidewaysScroll } from "./expect-layout.ts";
 

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect } from "@softure-ai/testing/playwright";
+import { expect } from "./test.ts";
 
 /**
  * Presses Scan now and waits until the page shows its answer: from then on the page refreshes itself while the scan is

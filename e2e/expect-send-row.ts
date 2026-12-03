@@ -2,7 +2,7 @@
 // inline control and, when the row has more to do, the row menu's button after it, never wrapped. At 1280 px the column stands
 // beside the project's name; at 390 px it may wrap under it, still right-aligned, its controls touch-sized.
 import type { Locator, Page } from "@playwright/test";
-import { expect } from "@softure-ai/testing/playwright";
+import { expect } from "./test.ts";
 import { expectStateBesideControls } from "./expect-state-beside-controls.ts";
 import { TOUCH_TARGET_PX } from "./expect-touch-target.ts";
 

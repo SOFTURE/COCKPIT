@@ -1,6 +1,7 @@
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
-import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
+import { submitLogin } from "@softure-ai/testing/playwright";
+import { expect, test } from "./test.ts";
 import { addRoutine } from "./add-routine.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";

@@ -15,7 +15,7 @@ import { overview } from "./modules/overview/index.ts";
 import { projects } from "./modules/projects/index.ts";
 import { isMcpWritingAllowed } from "./src/mcp/mcp-writes.ts";
 import { MCP_SERVER_NAME, MCP_TOOL_CATALOG } from "./src/mcp/tool-catalog.ts";
-import { getScanIntervalMinutes } from "./src/scan/scan-interval.ts";
+import { getScanScheduleEvery } from "./src/scan/scan-interval.ts";
 import { SCAN_QUEUE } from "./src/scan/scan-queue.ts";
 import { FIRE_QUEUE } from "./src/routines/fire-queue.ts";
 import { SCHEDULED_TASK_QUEUE } from "./src/scheduled/scheduled-task-queue.ts";
@@ -96,7 +96,7 @@ const config = defineSoftureConfig({
         ...authJobSchedules,
         ...securityJobSchedules,
         ...mcpAccessJobSchedules,
-        [SCAN_QUEUE]: { every: `${String(getScanIntervalMinutes(process.env.SCAN_INTERVAL_MINUTES))}m` },
+        [SCAN_QUEUE]: { every: getScanScheduleEvery(process.env.SCAN_INTERVAL_MINUTES) },
         [FIRE_QUEUE]: { every: "1m" },
         [SCHEDULED_TASK_QUEUE]: { every: "1m" },
       },

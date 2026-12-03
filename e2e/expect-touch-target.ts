@@ -1,5 +1,5 @@
 import type { Locator } from "@playwright/test";
-import { expect } from "@softure-ai/testing/playwright";
+import { expect } from "./test.ts";
 
 /** The smallest height a control may have on a phone (WCAG 2.5.5). */
 export const TOUCH_TARGET_PX = 44;

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect } from "@softure-ai/testing/playwright";
+import { expect } from "./test.ts";
 import { E2E_ROUTINE_TOKEN } from "./fixtures.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
 

@@ -2,7 +2,7 @@
 // own `data-*` attribute, an icon and a word. At 1280 and 390 px it sits inside its row, never wider than the row,
 // and the page never scrolls sideways: a long word truncates inside the badge, with the whole word on hover.
 import type { Locator, Page } from "@playwright/test";
-import { expect } from "@softure-ai/testing/playwright";
+import { expect } from "./test.ts";
 
 const WIDTHS = [
   { width: 1280, height: 900 },

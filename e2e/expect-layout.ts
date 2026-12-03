@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { expect } from "@softure-ai/testing/playwright";
+import { expect } from "./test.ts";
 import { type Box, readBoxesTogether } from "./read-boxes-together.ts";
 
 type BoxesOf<T extends readonly Locator[]> = { readonly [K in keyof T]: Box };

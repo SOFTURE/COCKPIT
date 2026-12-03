@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect } from "@softure-ai/testing/playwright";
+import { expect } from "./test.ts";
 import { sendFormAction } from "./send-form-action.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
 
@@ -15,6 +15,7 @@ export async function submitGroup(page: Page, name: string, owner?: string): Pro
   await sendFormAction(page, {
     fill: async () => {
       for (const [field, value] of [[nameField, name], ...(owner === undefined ? [] : [[ownerField, owner] as const])] as const) {
+        // eslint-disable-next-line no-restricted-syntax -- sendFormAction retries fill until the press sends the action
         if ((await field.inputValue()) !== value) {
           await field.fill(value);
         }
