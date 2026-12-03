@@ -1,11 +1,12 @@
 ---
 change_id: e2e-settings-flows-under-budget
 title: "Split the long Settings e2e flows into serial tests under the 30 s budget"
-status: plan_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-kwm8en
 created: 2026-12-03
 updated: 2026-12-03
+archived_at: 2026-12-03
 ---
 
 ## Intent
@@ -26,3 +27,7 @@ one-worker step and ran past the 30 s budget (34.1 s) under four workers, waitin
 ## Notes
 - Frame skipped: test length against a fixed, documented budget; research.md holds the measurements that rule out a
   slow app step.
+
+## Done
+- Split in e3f859f and 013eb93; gates green; full e2e with 4 workers green three times (203/203 last), every new
+  test under 10 s locally.

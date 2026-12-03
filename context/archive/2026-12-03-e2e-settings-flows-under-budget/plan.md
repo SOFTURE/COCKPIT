@@ -8,8 +8,8 @@ before left in the shared database:
 2. `e2e/project-settings.spec.ts:75`: watch the project and add both groups; the tab is last, never the default, and
    its options are in order (with the evidence); a pick saves at once, survives a reload and Settings counts it.
 3. `e2e/routines.spec.ts:61`: watch the two repositories; add the routine and Test it.
-4. `e2e/grouped-broadcast-picker.spec.ts:88`: add the two groups and watch the four repositories; the picker's
-   groups and boxes; a send reaches only the picked group.
+4. `e2e/grouped-broadcast-picker.spec.ts:88`: add the two groups; watch the four repositories; the picker's groups
+   and boxes; a send reaches only the picked group.
 
 ## Key decisions
 - Split, not speed up: research.md shows no slow app step; each action answers in about 100 ms and the cost is the
@@ -29,6 +29,6 @@ before left in the shared database:
 ### Phase 1: Split the flows
 
 #### Automated
-- [ ] 1.1 Gates green: typecheck, lint, language
-- [ ] 1.2 The four specs green
-- [ ] 1.3 Full e2e green with 4 workers, every new test under 10 s
+- [x] 1.1 Gates green: typecheck, lint, language — 013eb93
+- [x] 1.2 The four specs green — 013eb93
+- [x] 1.3 Full e2e green with 4 workers, every new test under 10 s (three runs: 202/202, 202/202, 203/203; after the picker split the longest new test 7.5 s) — 013eb93
