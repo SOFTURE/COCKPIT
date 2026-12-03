@@ -1,5 +1,6 @@
 // PL-2: the owner's moves through the server: a pick is checked against the stored state, lands last, is kept once;
-// a move back removes it; a reorder of the shown picks keeps the hidden ones in place.
+// a move back removes it; a reorder of the shown picks keeps the hidden ones in place. BD-1: a pick dropped into a
+// place in Next lands there in the same write; a refused pick stores nothing.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { findPlanPicks } from "../../modules/projects/plan-picks.ts";
 import { insertRepository } from "../../modules/projects/queries.ts";
@@ -76,6 +77,32 @@ describe("movePlanItem", () => {
     expect(await movePlanItem(context, { pick: ref(ALPHA, "alpha-v2", "AV-1"), to: "backlog", ...member })).toEqual({ ok: true, value: undefined });
     expect(await movePlanItem(context, { pick: ref(ALPHA, "alpha-v2", "AV-2"), to: "backlog", ...member })).toEqual({ ok: true, value: undefined });
     expect(await order()).toEqual([]);
+  });
+
+  it("puts a pick dropped into the second place of Next there, keeping a hidden pick's place", async () => {
+    for (const target of [ref(ALPHA, "alpha-v2", "AV-1"), ref(BETA, "beta-v2", "BE-1")]) {
+      await movePlanItem(context, { pick: target, to: "next", ...member });
+    }
+    // Filtered to alpha: Next shows AV-1 only; AV-2 is dropped before it.
+    const dropped = await movePlanItem(context, { pick: ref(ALPHA, "alpha-v2", "AV-2"), to: "next", order: [ref(ALPHA, "alpha-v2", "AV-2"), ref(ALPHA, "alpha-v2", "AV-1")], ...member });
+    expect(dropped).toEqual({ ok: true, value: undefined });
+    expect(await order()).toEqual([`${ALPHA}|AV-2`, `${BETA}|BE-1`, `${ALPHA}|AV-1`]);
+  });
+
+  it("puts a pick dropped into the middle of an unfiltered Next there", async () => {
+    for (const target of [ref(ALPHA, "alpha-v2", "AV-1"), ref(BETA, "beta-v2", "BE-1")]) {
+      await movePlanItem(context, { pick: target, to: "next", ...member });
+    }
+    const order3 = [ref(ALPHA, "alpha-v2", "AV-1"), ref(ALPHA, "alpha-v2", "AV-2"), ref(BETA, "beta-v2", "BE-1")];
+    expect(await movePlanItem(context, { pick: ref(ALPHA, "alpha-v2", "AV-2"), to: "next", order: order3, ...member })).toEqual({ ok: true, value: undefined });
+    expect(await order()).toEqual([`${ALPHA}|AV-1`, `${ALPHA}|AV-2`, `${BETA}|BE-1`]);
+  });
+
+  it("stores nothing for a refused pick dropped into a place", async () => {
+    await movePlanItem(context, { pick: ref(ALPHA, "alpha-v2", "AV-1"), to: "next", ...member });
+    const refused = await movePlanItem(context, { pick: ref(ALPHA, "alpha-v2", "AV-3"), to: "next", order: [ref(ALPHA, "alpha-v2", "AV-3"), ref(ALPHA, "alpha-v2", "AV-1")], ...member });
+    expect(refused).toEqual({ ok: false, error: NOT_PICKABLE });
+    expect(await order()).toEqual([`${ALPHA}|AV-1`]);
   });
 
   it("reorders the shown picks and keeps a hidden one in its place", async () => {
