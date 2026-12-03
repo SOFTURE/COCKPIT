@@ -2,7 +2,7 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import { createSoftureEslintConfig } from "@softure-ai/config/eslint";
 
 /** Reads that answer once, with what the page shows at that instant: inside `toPass` or `expect.poll` they retry. */
-const ONE_SHOT_READS = "^(allInnerTexts|allTextContents|count|evaluateAll|innerText|innerHTML|inputValue|isChecked|isDisabled|isEditable|isEnabled|isHidden|isVisible|textContent)$";
+const ONE_SHOT_READS = "^(allInnerTexts|allTextContents|boundingBox|count|evaluateAll|innerText|innerHTML|inputValue|isChecked|isDisabled|isEditable|isEnabled|isHidden|isVisible|textContent)$";
 /** Inside a retrying block: `expect(async () => …).toPass()` or `expect.poll(() => …)`. */
 const RETRYING = "CallExpression[callee.property.name='toPass'] *, CallExpression[callee.object.name='expect'][callee.property.name='poll'] *";
 /** A reader helper (`read…`): it reads once by design, and its callers retry it. */

@@ -65,8 +65,10 @@ test("after a scan an unhealthy project is broken, a healthy one says so, and on
     await expect(explore).toBeVisible();
     await expect(explore).toHaveAttribute("href", /\/grafana\/explore\?schemaVersion=1&orgId=1&panes=.*upsilon-alerts/);
     await expect(explore).toHaveAttribute("target", "_blank");
-    const box = await logErrors.boundingBox();
-    expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(size.width);
+    await expect.poll(async () => {
+      const box = await logErrors.boundingBox();
+      return (box?.x ?? 0) + (box?.width ?? Infinity);
+    }).toBeLessThanOrEqual(size.width);
   }
   await page.setViewportSize({ width: 1280, height: 900 });
   await captureEvidence(page, { name: "01-log-errors", target: (current) => current.getByRole("region", { name: "Health" }) });
