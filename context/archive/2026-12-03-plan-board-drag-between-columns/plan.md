@@ -58,15 +58,15 @@ write fails. The "Move to…" menu stays on Backlog and Next cards (keyboard and
 ### Phase 1: Core
 
 #### Automated
-- [ ] 1.1 Unit tests for the board layout, the drop writes and the pick into a place green
+- [x] 1.1 Unit tests for the board layout, the drop writes and the pick into a place green (`plan-board-layout.test.ts` 13, `move-plan-item.test.ts` 8; the pick-into-a-place tests red first) — 618511b
 
 ### Phase 2: UI
 
 #### Automated
-- [ ] 2.1 Gates green: typecheck, lint, test
+- [x] 2.1 Gates green: typecheck, lint, test (207 files, 1625/1625) — 5834c7b
 
 ### Phase 3: e2e and evidence
 
 #### Automated
-- [ ] 3.1 Plan specs green 3 runs in a row; full e2e suite green
-- [ ] 3.2 Screenshots at 1280 and 390 px, light and dark, looked at and stored
+- [x] 3.1 `plan.spec.ts` + `plan-picks.spec.ts` + `plan-send.spec.ts` green 3 runs in a row at 4 workers (8/8 each); full suite 202/205 with `mcp.spec.ts` Board read failing on the old selectors, fixed and `mcp.spec.ts` green 8/8 (`npm run build && npx playwright test`) — b64981f
+- [x] 3.2 Screenshots at 1280 and 390 px, light and dark, looked at: project files `cockpit/evidence/plan-board-drag-between-columns/01..05-*.webp` — 655ff21

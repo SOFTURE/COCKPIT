@@ -4,28 +4,16 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-03T08:29:48Z",
+  "updated_at": "2026-12-03T09:01:17Z",
   "active_roadmap": {
     "slug": "board-drag",
     "title": "Roadmap board-drag: the owner drags a Board card between Backlog and Next",
     "status": "ready",
     "version": "1",
     "path": "context/foundation/roadmap.md",
-    "done": 0,
+    "done": 1,
     "total": 1,
-    "items": [
-      {
-        "id": "BD-1",
-        "change_id": "plan-board-drag-between-columns",
-        "outcome": "the owner drags a Board card between Backlog and \"Next\" instead of using its menu",
-        "status": "in_progress",
-        "stage": "research",
-        "since": "2026-12-03",
-        "detail": "research, since 2026-12-03; cloud session, branch `claude/project-thread-vw4ulx` — do not take in another session",
-        "prerequisites": [],
-        "mode": "autonomous"
-      }
-    ]
+    "items": []
   },
   "queued": [
     {
@@ -46,17 +34,17 @@
       ]
     }
   ],
-  "open_changes": [
+  "open_changes": [],
+  "owner_queue": [
     {
-      "change_id": "plan-board-drag-between-columns",
-      "title": "The owner drags a Board card between Backlog and Next",
-      "status": "new",
-      "roadmap_item": "BD-1",
-      "updated": "2026-12-03",
-      "stage": "research"
+      "id": "oq-9cadfae6a4",
+      "kind": "word",
+      "source": "context/foundation/roadmap.md#At a glance",
+      "item": null,
+      "since": "2026-12-03",
+      "text": "release: BD-1 merged and waiting for a release"
     }
   ],
-  "owner_queue": [],
   "last_release": {
     "version": "v2026.12.03",
     "date": "2026-12-03",
