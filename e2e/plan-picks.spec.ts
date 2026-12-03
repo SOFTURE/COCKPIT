@@ -81,13 +81,22 @@ async function moveWithKeyboard(page: Page, handle: Locator, key: "ArrowUp" | "A
   await expect(board).not.toHaveAttribute("data-sorting");
 }
 
-/** The centre of an element on the page. */
-async function getCentre(locator: Locator): Promise<Point> {
+/** The centre of an element on the page, read where the mouse is aimed (the drag needs a point, not an assertion). */
+async function readCentre(locator: Locator): Promise<Point> {
   const box = await locator.boundingBox();
   if (box === null) {
-    throw new Error("getCentre: the element has no box");
+    throw new Error("readCentre: the element has no box");
   }
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+/** The top edge of an element on the page, to aim the mouse at it. */
+async function readTop(locator: Locator): Promise<number> {
+  const box = await locator.boundingBox();
+  if (box === null) {
+    throw new Error("readTop: the element has no box");
+  }
+  return box.y;
 }
 
 interface Point {
@@ -102,7 +111,7 @@ interface Point {
  */
 async function liftAndMove(page: Page, handle: Locator, getPath: (start: Point) => Promise<readonly Point[]>) {
   await waitForHydration(handle);
-  const start = await getCentre(handle);
+  const start = await readCentre(handle);
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.mouse.move(start.x + 8, start.y + 8, { steps: 4 });
@@ -245,11 +254,9 @@ test("the keyboard moves a card from Backlog to Next, a mouse drags one into a p
   await openSection(crateApp);
   const nextCards = next.locator('[data-slot="board-card"]');
   await liftAndMove(page, crateApp.getByRole("button", { name: "Drag CR-2" }), async () => {
-    const box = await nextCards.nth(1).boundingBox();
-    if (box === null) {
-      throw new Error("the second card in Next has no box");
-    }
-    return [{ x: box.x + box.width / 2, y: box.y + 6 }];
+    const centre = await readCentre(nextCards.nth(1));
+    const top = await readTop(nextCards.nth(1));
+    return [{ x: centre.x, y: top + 6 }];
   });
   // The board shows where the card would land before the drop: the lifted card's slot, second in Next.
   await expect(async () => {
@@ -266,7 +273,7 @@ test("the keyboard moves a card from Backlog to Next, a mouse drags one into a p
   // leaves Next sideways along CR-1's own row, so it passes no other card on its way to Sent.
   const sent = column(page, "Sent");
   await liftAndMove(page, next.getByRole("button", { name: "Drag CR-1" }), async (start) => {
-    const centre = await getCentre(sent);
+    const centre = await readCentre(sent);
     return [{ x: centre.x, y: start.y }, centre];
   });
   await expect(sent).toHaveAttribute("data-refusing", "");

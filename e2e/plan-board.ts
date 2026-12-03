@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { expect } from "@softure-ai/testing/playwright";
+import { expect } from "./test.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
 
 // The Board's parts as the theme's `Board` marks them (BD-1): a column by its key (its cards carry the same
