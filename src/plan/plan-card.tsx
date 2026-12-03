@@ -2,9 +2,9 @@
 
 // One card of the board (PL-1): a roadmap item as a button (its ID, chips only when set, two lines of the outcome) that
 // opens the shared details dialog with the full outcome, status, stage, what blocks it, its prerequisites, the open
-// promotion issue and a link to the item on its roadmap page. In Backlog (PL-2) a "Move to…" menu sits beside the card;
-// in Next a line above it holds the drag handle, the card's project and roadmap, and the menu. The caller renders
-// the list item around it (a plain `li`, or the theme's `SortableItem` in Next).
+// promotion issue and a link to the item on its roadmap page. In Backlog and Next (PL-2, BD-1) a line above it holds
+// the drag handle, in Next the card's project and roadmap, and the "Move to…" menu. The board's card (the theme's
+// `Board`) renders the list item around it.
 import { Badge, DetailTable } from "@softure-ai/theme-notion";
 import { TriangleAlert } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -27,7 +27,7 @@ export interface PlanCardProps {
   readonly card: PlanCardData;
   readonly group: Pick<PlanRoadmapGroup, "projectName" | "slug" | "title">;
   readonly copy: PlanCardCopy;
-  /** Next's drag handle, before the card. */
+  /** The drag handle (Backlog and Next), before the card. */
   readonly handle?: ReactNode;
   /** The "Move to…" menu, after the card. */
   readonly menu?: ReactNode;
@@ -38,8 +38,9 @@ export interface PlanCardProps {
 /** A chip in a narrow column wraps its words instead of cutting them; the theme has no such Badge prop yet (SOFTURE/AI#1609). */
 const WRAPPING_CHIP = "h-auto min-h-5 whitespace-normal break-words";
 
+// The board's card (the theme's) draws the border and the padding; the button inside fills it.
 const CARD_CLASS =
-  "grid w-full min-w-0 gap-1.5 rounded-md border border-border bg-background p-2.5 text-left transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
+  "grid w-full min-w-0 gap-1.5 rounded-sm text-left transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 
 export function getItemHref(group: Pick<PlanRoadmapGroup, "projectName" | "slug">, id: string): string {
   return `/projects/${group.projectName}/roadmaps/${encodeURIComponent(group.slug)}#item-${id}`;
