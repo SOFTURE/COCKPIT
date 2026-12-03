@@ -14,7 +14,9 @@ import { submitGroup } from "./submit-group.ts";
 // of the projects that joined through "New projects from", and focus back on the row menu after each dialog. The
 // database is shared: every group name and owner here is used by this spec only, and no count of a shared list is
 // fixed upfront. The 1280 px flow runs as serial steps that share the two groups, each within the default test budget
-// under the CI's four-worker load: as one test it ran past the 30 s budget there (PR #151's run 45839443852).
+// under the CI's four-worker load: as one test it ran past the 30 s budget there (PR #151's run 45839443852), and so
+// did its first step while it still added the groups, watched the repositories and checked the duplicate (PR #259's
+// run 47001516611, #260). Every Settings action renders the whole layout: a step takes a few of them, not a chain.
 test.describe.configure({ mode: "serial" });
 
 // The dialogs stay open across server writes: no scan end of another spec may reload the page under them.
@@ -64,7 +66,7 @@ async function renameGroup(page: Page, from: string, to: { readonly name: string
   await expect(dialog).toHaveCount(0);
 }
 
-test("groups take the owner's new projects and refuse a duplicate name, at 1280 px", async ({ page }) => {
+test("a group is added with the owner whose new projects it takes, at 1280 px", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await openSettings(page);
 
@@ -72,26 +74,42 @@ test("groups take the owner's new projects and refuse a duplicate name, at 1280 
   await expect(groupsCard(page).locator("[data-group-result]")).toContainText("The group Atlas clients was added.");
   await addGroup(page, "Birch studio", "birch-labs");
   await expect(groupRow(page, "Birch studio")).toContainText("0 projects · new from: birch-labs");
+});
 
-  // Repositories added later join the group of their owner, whatever the owner's letter case.
+test("repositories added later join the group of their owner, whatever the owner's letter case, at 1280 px", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openSettings(page);
+
   for (const fullName of [...GROUP_OWNER_REPOSITORIES.atlas, ...GROUP_OWNER_REPOSITORIES.birch]) {
     await submitRepository(page, fullName.startsWith("birch-labs/") ? fullName.replace("birch-labs", "Birch-Labs") : fullName);
     await expect(page.getByRole("region", { name: "Watched repositories" }).getByRole("status").first()).toContainText(`${fullName} is now watched.`);
   }
-  await page.reload();
+});
+
+test("each group counts its projects and the groups are in name order, at 1280 px", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openSettings(page);
+
   await expect(groupRow(page, "Atlas clients")).toContainText("2 projects · new from: atlas-works");
   await expect(groupRow(page, "Birch studio")).toContainText("1 project · new from: birch-labs");
-  const names = await groupsCard(page).getByRole("list", { name: "Project groups" }).getByRole("listitem").allInnerTexts();
-  expect(names.findIndex((text) => text.startsWith("Atlas clients"))).toBeLessThan(names.findIndex((text) => text.startsWith("Birch studio")));
+  const list = groupsCard(page).getByRole("list", { name: "Project groups" }).getByRole("listitem");
+  // allInnerTexts does not wait: the order is read once both rows are on the page (checked above).
+  await expect(async () => {
+    const names = await list.allInnerTexts();
+    expect(names.findIndex((text) => text.startsWith("Atlas clients"))).toBeLessThan(names.findIndex((text) => text.startsWith("Birch studio")));
+  }).toPass();
   await captureEvidence(page, { name: "01-list", target: groupsCard });
+});
 
-  // A duplicate name, in another case, is a field error and keeps what was typed.
+test("a duplicate name, in another case, is a field error and keeps what was typed, at 1280 px", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await openSettings(page);
+
   await addGroup(page, "atlas CLIENTS");
   const form = groupsCard(page).getByRole("form", { name: "Project groups" });
   await expect(form.locator("[data-group-result]")).toContainText("A group with this name already exists.");
   await expect(form.getByRole("textbox", { name: "Name", exact: true })).toHaveAttribute("aria-invalid", "true");
   await expect(form.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("atlas CLIENTS");
-
 });
 
 test("a group's row menu offers Rename and Delete, and a rename keeps focus on the row, at 1280 px", async ({ page }) => {
