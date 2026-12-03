@@ -5,6 +5,7 @@ import { addRoutine } from "./add-routine.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
+import { holdScanRefresh } from "./hold-scan-refresh.ts";
 import { FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD, SEND_REPOSITORIES } from "./fixtures.ts";
 import { CHECKED_AT, scanUntilSettled } from "./scan-until-settled.ts";
 import { submitGroup } from "./submit-group.ts";
@@ -14,7 +15,7 @@ import { waitForHydration } from "./wait-for-hydration.ts";
 // The Board's "Send to work" (PL-3): the owner picks items of three projects and sends them; the two projects with the
 // cockpit label get one issue each with the promotion marker and their routines fired, the cards move to Sent with
 // their issue; the project without the label fails with a Retry and its card stays in Next. An item promoted on its
-// roadmap page while picked is reported as already sent, with no second issue. The board is shared by every spec, so
+// roadmap page (in another tab) while picked is reported as already sent, with no second issue. The board is shared by every spec, so
 // this one watches its own projects (ship-works) in a group of their own and filters the board by it.
 test.describe.configure({ mode: "serial" });
 
@@ -188,19 +189,24 @@ test("the owner sends the picks of three projects to work and sees each result",
 test("an item already promoted while picked is reported as already sent, with no second issue", async ({ page, request }) => {
   test.skip(groupAddress === "", "the first test sets up the group and the projects");
   await page.setViewportSize({ width: 1280, height: 900 });
+  // The board shown before the promotion is kept as it is: other specs' scans store the forge's issues, which would
+  // move HL-2 to Sent on any reload, so this page never reloads and its Send goes out with HL-2 still in Next.
+  await holdScanRefresh(page);
   await signIn(page, `/plan${groupAddress}`);
   await pickItem(page, SHIP_APP, "hull-v2", "HL-2");
   await expectCards(page, "Next", ["MS-1", "HL-2"]);
 
-  // Promoted on its roadmap page meanwhile: the issue exists, the board's stored issues do not know it yet.
-  await page.goto(`/projects/${SHIP_APP}/roadmaps/hull-v2`);
-  const row = page.getByRole("list", { name: "Roadmap items, in roadmap order" }).locator('[data-item="HL-2"]');
+  // Promoted on its roadmap page meanwhile, in a second tab: the issue exists, the open board does not know it.
+  const roadmapPage = await page.context().newPage();
+  await roadmapPage.setViewportSize({ width: 1280, height: 900 });
+  await roadmapPage.goto(`/projects/${SHIP_APP}/roadmaps/hull-v2`);
+  const row = roadmapPage.getByRole("list", { name: "Roadmap items, in roadmap order" }).locator('[data-item="HL-2"]');
   await row.getByRole("button", { name: "Promote HL-2 to work" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Send" }).click();
+  await roadmapPage.getByRole("alertdialog").getByRole("button", { name: "Send" }).click();
   await expect(row.getByRole("link", { name: "Sent to work · issue #2" })).toBeVisible();
   expect(await listIssues(request, SHIP_APP)).toHaveLength(2);
+  await roadmapPage.close();
 
-  await page.goto(`/plan${groupAddress}`);
   await expectCards(page, "Next", ["MS-1", "HL-2"]);
   const dialog = await openSendDialog(page);
   await dialog.getByRole("button", { name: "Send", exact: true }).click();
