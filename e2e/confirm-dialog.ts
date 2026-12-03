@@ -1,4 +1,5 @@
-import { expect, type Locator } from "@playwright/test";
+import type { Locator } from "@playwright/test";
+import { expect } from "./test.ts";
 
 /**
  * Presses a confirmation dialog's button and waits until the dialog has closed. Both confirmations (theme-notion's
