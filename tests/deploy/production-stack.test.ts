@@ -18,7 +18,7 @@ function getLockedDeployVersion(lockfile: unknown): string {
 
 /** The commit of the `deploy@<version>` tag in SOFTURE/AI that every `uses:` pin names. */
 const DEPLOY_TAG_COMMITS: Readonly<Record<string, string>> = {
-  "0.7.11": "2c6a705206b941f7148e6d9780067592d5172137",
+  "0.7.12": "9990cb13702037cc759d684313b69b5a228e19b0",
 };
 
 /** Names the repository variables give (`app-vars: toJSON(vars)`); `softure-host app add` sets APP_HOST. */
