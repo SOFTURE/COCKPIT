@@ -72,16 +72,24 @@ async function expectSettingsCount(page: Page, name: string, count: string) {
   await expect(settingsGroupRow(page, name)).toContainText(count);
 }
 
-test("the Settings tab moves the project between groups and saves at once, at 1280 px", async ({ page }) => {
+// The flow runs as serial steps that share the project and its groups, each within the default test budget under the
+// CI's four-worker load: every Settings action and page load renders the whole layout, and the first step, while it
+// also watched the project, added both groups and picked one, came to 29.3 s of the 30 s budget there (run
+// 47001516611, #260).
+test("the project to group is watched and both groups are added, at 1280 px", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await signIn(page, "/settings");
   await submitRepository(page, PROJECT);
   await expect(page.getByRole("region", { name: "Watched repositories" }).getByRole("status").first()).toContainText(`${PROJECT} is now watched.`);
   await addGroup(page, CEDAR);
   await addGroup(page, DUNE);
+});
+
+test("the Settings tab is last, never opened unasked, and offers the groups in name order, at 1280 px", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signIn(page, `/projects/${PROJECT}`);
 
   // The tab is last, without a counter, and never opened unasked.
-  await page.goto(`/projects/${PROJECT}`);
   const tabs = page.getByRole("navigation", { name: "Sections of this project" }).locator("[data-tab]");
   await expect(tabs.last()).toHaveAttribute("data-tab", "settings");
   await expect(tabs.last()).toHaveText("Settings");
@@ -92,9 +100,13 @@ test("the Settings tab moves the project between groups and saves at once, at 12
   await expect(groupCard(page).getByRole("link", { name: "Manage groups" })).toHaveAttribute("href", "/settings#project-groups-heading");
   // The options: the groups in name order, then No group last.
   await groupSelect(page).click();
-  const options = await page.getByRole("option").allInnerTexts();
-  expect(options.indexOf(CEDAR)).toBeLessThan(options.indexOf(DUNE));
-  expect(options.at(-1)).toBe("No group");
+  // allInnerTexts does not wait: the order is read until the open list holds both groups.
+  await expect(async () => {
+    const options = await page.getByRole("option").allInnerTexts();
+    expect(options.indexOf(CEDAR)).toBeGreaterThanOrEqual(0);
+    expect(options.indexOf(CEDAR)).toBeLessThan(options.indexOf(DUNE));
+    expect(options.at(-1)).toBe("No group");
+  }).toPass();
   await page.keyboard.press("Escape");
   await captureEvidence(page, { name: "01-settings-tab", target: (current) => groupCard(current) });
   await captureEvidence(page, {
@@ -105,6 +117,13 @@ test("the Settings tab moves the project between groups and saves at once, at 12
       await expect(current.getByRole("option", { name: "No group" })).toBeVisible();
     },
   });
+});
+
+test("a picked group saves at once, stays after a reload and Settings counts the project, at 1280 px", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signIn(page, `/projects/${PROJECT}?tab=settings`);
+  await waitForHydration(groupSelect(page));
+  await expect(groupSelect(page)).toHaveText("No group");
 
   await pickGroup(page, CEDAR);
   await expect(groupCard(page).locator("[data-settings-row-status]")).toHaveText("Saved");
@@ -114,8 +133,8 @@ test("the Settings tab moves the project between groups and saves at once, at 12
   await expectSettingsCount(page, CEDAR, "1 project");
 });
 
-// The flow runs as serial steps that share the project and its groups, each within the default test budget under the
-// CI's four-worker load: as one test it came to 33 s of the 30 s budget there (PR #152's run 45828585395).
+// As one test with the steps above it came to 33 s of the 30 s budget under the CI's four workers (PR #152's run
+// 45828585395).
 test("moving the project back to No group empties its group, and a group deleted elsewhere is refused", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await signIn(page, `/projects/${PROJECT}?tab=settings`);

@@ -54,16 +54,21 @@ function projectRow(page: Page, fullName: string) {
   return page.getByRole("list", { name: "Projects this broadcast went to" }).getByRole("listitem").filter({ hasText: fullName });
 }
 
-// One flow in three serial steps, each within the default test budget even under the CI's four-worker load: as one
-// test it took 12 s alone and ran past 30 s under load (master run 45782514173).
+// One flow in serial steps, each within the default test budget even under the CI's four-worker load: as one test it
+// took 12 s alone and ran past 30 s under load (master run 45782514173), and its first step, while it also watched
+// both repositories, came to 27.7 s there (run 47001516611, #260). Every Settings action renders the whole layout.
 let broadcastPath = "";
 
-test("a routine is added and its Test fires the test text", async ({ page, request }) => {
+test("the repositories whose routines fire are watched", async ({ page }) => {
   await signIn(page, "/settings");
   for (const name of [APP, WEB]) {
     await submitRepository(page, name);
     await expect(page.getByRole("status").first()).toContainText(`${name} is now watched.`);
   }
+});
+
+test("a routine is added and its Test fires the test text", async ({ page, request }) => {
+  await signIn(page, `/projects/${APP}?tab=routines`);
 
   // The fire URL is accepted and its trigger id kept; the token shows only by its last four characters.
   await addRoutine(page, APP, `https://api.anthropic.com/v1/claude_code/routines/${APP_TRIGGER}/fire`);
