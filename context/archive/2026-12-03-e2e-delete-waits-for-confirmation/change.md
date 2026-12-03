@@ -1,11 +1,12 @@
 ---
 change_id: e2e-delete-waits-for-confirmation
 title: "Delete e2e steps wait for the confirmation to close before reading the list or leaving the page"
-status: planned
+status: archived
 roadmap_item: null
 branch: claude/project-thread-lkcyzs
 created: 2026-12-03
 updated: 2026-12-03
+archived_at: 2026-12-03
 ---
 
 ## Intent
@@ -36,3 +37,9 @@ dialog closes (the action settled) before it reads the list or navigates, throug
 ## Decisions (auto)
 - One helper `confirmAndWait(dialog, button)` presses the confirm button and waits for the dialog to close; every delete
   confirmation in the suite uses it, including the two that already waited inline (one standard).
+
+## Done
+- Every delete confirmation in the e2e suite goes through `confirmAndWait`, which waits for the dialog to close (the
+  action settled) before the list is read or the page is left; with the delete's server action held 3 s the fixed
+  test passes and the old one fails exactly as in CI.
+- Merged with all CI jobs green; the next release carries it (release.owner: true). Closes #270.
