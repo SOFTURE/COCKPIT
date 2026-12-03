@@ -1,5 +1,5 @@
 // The environment every e2e app server shares: the fake forge and its fake services, the fictional tokens, jobs in the
-// app process and no scheduled scan (only the tests' Scan now scans). Each server adds its origin and database.
+// app process and no regular scan (the tests' Scan now scans). Each server adds its origin and database.
 import {
   E2E_EXTRA_FORGE_TOKEN,
   E2E_FORGE_TOKEN,
@@ -26,7 +26,7 @@ export const SERVER_ENV: Readonly<Record<string, string>> = {
   // CT-10: routines fire against the fake routines API, never api.anthropic.com.
   ROUTINES_API_URL: `${FORGE_ORIGIN}${E2E_ROUTINES_PATH}`,
   ROUTINE_TOKEN_SECRET: E2E_ROUTINE_TOKEN_SECRET,
-  // A scheduled scan would read every project in the middle of a test that did not ask for it.
+  // A regular scan would read the projects in the middle of a test that did not ask for it.
   SCAN_INTERVAL_MINUTES: "off",
 };
 

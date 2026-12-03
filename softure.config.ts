@@ -15,7 +15,7 @@ import { overview } from "./modules/overview/index.ts";
 import { projects } from "./modules/projects/index.ts";
 import { isMcpWritingAllowed } from "./src/mcp/mcp-writes.ts";
 import { MCP_SERVER_NAME, MCP_TOOL_CATALOG } from "./src/mcp/tool-catalog.ts";
-import { getScanIntervalMinutes } from "./src/scan/scan-interval.ts";
+import { getScanScheduleEvery } from "./src/scan/scan-interval.ts";
 import { SCAN_QUEUE } from "./src/scan/scan-queue.ts";
 import { FIRE_QUEUE } from "./src/routines/fire-queue.ts";
 import { SCHEDULED_TASK_QUEUE } from "./src/scheduled/scheduled-task-queue.ts";
@@ -41,9 +41,6 @@ const isUnidentifiedClientAllowed = process.env.ALLOW_UNIDENTIFIED_CLIENTS === "
 
 /** The language of the screens, MCP and the CLI's server side: `en` (default) or `pl` (APP_LOCALE). */
 const APP_LOCALE = getAppLocale(process.env.APP_LOCALE);
-
-/** The scan's period, or null when the scheduled scan is off (Scan now only). */
-const SCAN_INTERVAL_MINUTES = getScanIntervalMinutes(process.env.SCAN_INTERVAL_MINUTES);
 
 /** The app's time zone: the dates in the screens. */
 const APP_TIMEZONE = process.env.APP_TIMEZONE ?? "Europe/Warsaw";
@@ -99,7 +96,7 @@ const config = defineSoftureConfig({
         ...authJobSchedules,
         ...securityJobSchedules,
         ...mcpAccessJobSchedules,
-        ...(SCAN_INTERVAL_MINUTES === null ? {} : { [SCAN_QUEUE]: { every: `${String(SCAN_INTERVAL_MINUTES)}m` } }),
+        [SCAN_QUEUE]: { every: getScanScheduleEvery(process.env.SCAN_INTERVAL_MINUTES) },
         [FIRE_QUEUE]: { every: "1m" },
         [SCHEDULED_TASK_QUEUE]: { every: "1m" },
       },
