@@ -48,4 +48,4 @@ fixtures and away from one-shot reads and sleeps. Stress runs before and after p
 
 #### Automated
 - [x] 3.1 Stress runs before (master) and after recorded; after all green — 4cde39b. Before (master 67db55d, `npm run e2e -- --workers=4`, local 4 cores): 2/2 runs red (3 and 4 failed tests, 12.5-13 min). After: be661f2 3/3 green (7.4-7.7 min); 246a8a4 with one extra busy core 2/3 green (settings hint fixed in 4cde39b), 4cde39b loaded 1/1 and idle 2/2 green (7.4 min, 205 passed)
-- [ ] 3.2 PR CI green
+- [x] 3.2 PR CI green — abb3989 (PR #273, run https://github.com/SOFTURE/COCKPIT/actions/runs/47097536722: gates, e2e 6 min with 4 workers, deploy-dry-run, cli-package, context-doctor and CodeQL green)

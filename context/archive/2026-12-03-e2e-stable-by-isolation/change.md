@@ -1,7 +1,8 @@
 ---
 change_id: e2e-stable-by-isolation
 title: "The e2e suite is stable by construction: one app server and database per worker, no background scan, server actions settled before navigation"
-status: implementing
+status: archived
+archived_at: 2026-12-03
 roadmap_item: null
 branch: claude/project-thread-yp0dur
 created: 2026-12-03
@@ -36,6 +37,7 @@ share one database.
 - frame skipped: the failure classes are read from the CI logs listed above; the owner asked for exactly this fix.
 - Package gaps filed: SOFTURE/AI#1639 (eslint fixtures rule misses @softure-ai/testing/playwright), SOFTURE/AI#1640
   (worker-isolated server and settled actions belong in @softure-ai/testing), SOFTURE/AI#1642 (on-demand schedule).
+- Archived 2026-12-03: the e2e suite runs each Playwright worker on its own server and database with no background scan and settled server actions, guarded by lint rules; 12 of 13 full stress runs green after (the one red fixed), CI runs it once with 4 workers.
 
 ## Decisions (auto)
 - Isolation per worker (own `next start` and PGlite database per Playwright worker) instead of auditing every spec
