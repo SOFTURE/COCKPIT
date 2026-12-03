@@ -77,13 +77,17 @@ async function waitForWorkflows(page: Page) {
 
 let detailPath = "";
 
-test("a workflow run dispatches the workflow once per project, with no issue, and a turned-down dispatch shows its status with a retry", async ({ page, request }) => {
+// The flow is split into serial tests, each signing in, so each stays well inside the 30 s budget under CI load.
+test("the relay projects are watched", async ({ page }) => {
   await signIn(page, "/settings");
   for (const name of OWN_PROJECTS) {
     await submitRepository(page, name);
     await expect(page.getByRole("status").first()).toContainText(`${name} is now watched.`);
   }
+});
 
+test("a workflow run offers the runnable workflows with their typed inputs and sends once", async ({ page }) => {
+  await signIn(page, "/inbox");
   await openFromSidebar(page, { link: "Actions", path: "/actions", heading: "Actions" });
   // The sidebar lists Actions right under Broadcast.
   const main = page.getByRole("list", { name: "Main" }).getByRole("link");
@@ -143,6 +147,10 @@ test("a workflow run dispatches the workflow once per project, with no issue, an
   await expect(page.locator("[data-broadcast-kind=workflow]")).toHaveText("Run workflow · quality.yml");
   // The inputs are stored as jsonb, which keeps no order, so the page lists them by key.
   await expect(page.locator("[data-workflow-inputs]")).toHaveText("dry_run=truelevel=thoroughscope=all");
+});
+
+test("a workflow run dispatches the workflow once per project, with no issue, and a turned-down dispatch shows its status with a retry", async ({ page, request }) => {
+  await signIn(page, detailPath);
 
   // Each project gets only the inputs its own file declares.
   const sentInputs: Record<string, Record<string, string>> = {
