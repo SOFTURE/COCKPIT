@@ -4,31 +4,8 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-03T00:11:12Z",
-  "active_roadmap": {
-    "slug": "plan-board",
-    "title": "Roadmap plan-board: the owner plans what every project builds next on one board",
-    "status": "ready",
-    "version": "1",
-    "path": "context/foundation/roadmap.md",
-    "done": 4,
-    "total": 5,
-    "items": [
-      {
-        "id": "PL-5",
-        "change_id": "plan-board-drag-between-columns",
-        "outcome": "the owner drags an item between Backlog and \"Next\" instead of using its menu",
-        "status": "blocked",
-        "stage": null,
-        "since": null,
-        "detail": "SOFTURE/AI#1631: theme-notion's Board has no grouped, folding column sections",
-        "prerequisites": [
-          "PL-2"
-        ],
-        "mode": "autonomous"
-      }
-    ]
-  },
+  "updated_at": "2026-12-03T01:14:11Z",
+  "active_roadmap": null,
   "queued": [
     {
       "slug": "later",
@@ -37,30 +14,19 @@
       "path": "context/foundation/roadmaps/roadmap-later.md",
       "start_condition": "the owner picks an item up",
       "done": 0,
-      "total": 0,
-      "items": []
+      "total": 1,
+      "items": [
+        {
+          "id": "LT-1",
+          "change_id": "plan-board-drag-between-columns",
+          "outcome": "the owner drags a Board card between Backlog and \"Next\" instead of using its menu",
+          "status": "blocked"
+        }
+      ]
     }
   ],
-  "open_changes": [
-    {
-      "change_id": "plan-board-drag-between-columns",
-      "title": "Drag a card between Backlog and Next",
-      "status": "new",
-      "roadmap_item": "PL-5",
-      "updated": "2026-12-03",
-      "stage": "blocked"
-    }
-  ],
-  "owner_queue": [
-    {
-      "id": "oq-193b5b6304",
-      "kind": "word",
-      "source": "context/foundation/roadmap.md#At a glance",
-      "item": null,
-      "since": "2026-12-02",
-      "text": "release: PL-1, PL-2, PL-3, PL-4 merged and waiting for a release"
-    }
-  ],
+  "open_changes": [],
+  "owner_queue": [],
   "last_release": {
     "version": "v2026.12.02",
     "date": "2026-12-02",
