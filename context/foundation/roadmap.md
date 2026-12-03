@@ -32,7 +32,7 @@ updated: 2026-12-03
 
 **Feedback points (no new PRD FR):**
 - F-1 (owner, #267, 2026-12-03): promote LT-1 "Drag a card between Backlog and Next" to work now.
-- F-2 (owner, project chat, 2026-12-03 08:12Z, with a screenshot of the project History tab "Przegląd jakości"):
+- F-2 (owner, project chat, 2026-12-03 08:12Z, with a screenshot of the project History tab "Quality review"):
   links that lead to GitHub look like navigation inside COCKPIT (an arrow right), which misleads; a link that opens
   GitHub shows the GitHub icon instead of the arrow. Add it to the current roadmap.
 - F-3 (owner, project chat, 2026-12-03 08:20Z, with a screenshot of the Packages page): split Packages into tabs,
@@ -181,13 +181,12 @@ and Next; no local drag wiring (SOFTURE packages first).
   last package update not failed; `attention` (orange) = any package behind, any held package, or the last update
   failed or still open; `unknown` (neutral hollow mark) = the read failed or the project is not a Node project (it
   never turns a group orange on its own). Group tab = `attention` if any project is, else `ok` if any is, else
-  `unknown`. Each mark carries its text for assistive technology (`wszystko aktualne` / `wymaga aktualizacji` /
-  `brak danych`).
+  `unknown`. Each mark carries its text for assistive technology ("all current" / "needs an update" / "no data", from the `packages` message block).
 - **Layout spec:** under the page header and the scan line: the group strip (the theme's page tabs, icon = folder,
   count = projects in the group, then the status mark), "No group" last. Below it, the chosen group's project strip
   in the theme's sub level, the project name without the `owner/` prefix (full name in the tab's `title`), status
   mark after the name. With no project chosen (`/packages` or `/packages?group=<g>`), the panel shows one muted line
-  (`N z M projektów wymaga aktualizacji` or `Wszystkie pakiety aktualne`) and no card. Choosing a project tab
+  ("N of M projects need an update" or "All packages current", from the `packages` message block) and no card. Choosing a project tab
   (`?group=<g>&project=<owner/name>`) shows that project's existing card unchanged (last update, held packages,
   SOFTURE packages, Open project link). Default group = the first group in the owner's order. At 390 px both strips
   scroll sideways with the theme's overflow fade and keep the chosen tab in view; touch-size tabs; at 1280 px

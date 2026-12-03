@@ -39,7 +39,7 @@ The Packages page shows group tabs and, inside the chosen group, project tabs wi
 >   count = projects in the group, then the status mark), "No group" last. Below it, the chosen group's project strip
 >   in the theme's sub level, the project name without the `owner/` prefix (full name in the tab's `title`), status
 >   mark after the name. With no project chosen (`/packages` or `/packages?group=<g>`), the panel shows one muted line
->   (`N z M projektów wymaga aktualizacji` or `Wszystkie pakiety aktualne`) and no card. Choosing a project tab
+>   ("N of M projects need an update" or "All packages current", from the `packages` message block) and no card. Choosing a project tab
 >   (`?group=<g>&project=<owner/name>`) shows that project's existing card unchanged (last update, held packages,
 >   SOFTURE packages, Open project link). Default group = the first group in the owner's order. At 390 px both strips
 >   scroll sideways with the theme's overflow fade and keep the chosen tab in view; touch-size tabs; at 1280 px
@@ -65,7 +65,7 @@ The Packages page shows group tabs and, inside the chosen group, project tabs wi
 >   - evidence: Packages before/after, group strip and a chosen project, 390 and 1280, light and dark.
 > - **Input:** context/changes/packages-group-and-project-tabs/change.md
 
-Owner input: F-3: the owner, 2026-12-03 08:20Z in the project chat, with a screenshot of the Packages page (group "jarmatys 6", then one long card per project: last package update, held packages, every SOFTURE package with its lock and newest version and an "Aktualna" badge): "Strona pakiety też powinna być podzielona na taby i to wszystko się powinno po rozwinięciu dopiero pokazywać. Taby mogą być na właśnie grupę, a później wewnątrz taby na już projekty, wtedy bez prefiksu, bo wiadomo, że są w danej grupie i pokazywać na nagłówku taba czy jest wszystko OK zielonym checkiem lub na pomarańczowo jakiś znaczek, jeżeli coś wymaga jeszcze aktualizacji. Tak żeby móc szybko po samych tabach już zweryfikować, czy wszystkie pakiety są poprawnie poaktualizowane" (quoted as written, in Polish).
+Owner input: F-3: the owner, 2026-12-03 08:20Z in the project chat, with a screenshot of the Packages page (group "jarmatys 6", then one long card per project: last package update, held packages, every SOFTURE package with its lock and newest version and an "Current" badge): "The Packages page should also be split into tabs, and all of it should show only after opening. Tabs per group, and inside them tabs per project, then without the prefix, since they are clearly in that group; the tab header shows whether all is OK with a green check, or an orange mark if something still needs an update. So that the tabs alone let me check quickly whether every package is updated" (translated from Polish).
 
 Findings gathered while recording the item:
 - Today: `app/(app)/packages/page.tsx` renders `src/adapters/packages/packages-sections.tsx`, which groups the cards with `ProjectGroupSections` (`src/projects/project-group-sections.tsx`, CT-35) and draws each with `PackagesDetails` (`src/adapters/packages/packages-details.tsx`; `countBehind` at :156).

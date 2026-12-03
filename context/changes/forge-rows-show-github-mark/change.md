@@ -51,7 +51,7 @@ Every list row that opens a page on GitHub shows the GitHub mark where an in-app
 >   - evidence: History tabs before/after, 390 and 1280, light and dark (`softure-evidence`).
 > - **Input:** context/changes/forge-rows-show-github-mark/change.md
 
-Owner input: F-2: the owner, 2026-12-03 08:12Z in the project chat, with a screenshot of the project History tab "Przegląd jakości" (five run rows, each with a status badge and a trailing chevron): "linki które kierują do githuba nie były w tym stylu bo mnie to myli i myślę że wchodzę w ramach cockpitu, tylko jak przekierowują na githuba to zamiast arrow right to ikona githuba" (quoted as written, in Polish).
+Owner input: F-2: the owner, 2026-12-03 08:12Z in the project chat, with a screenshot of the project History tab "Quality review" (five run rows, each with a status badge and a trailing chevron): "links that lead to GitHub should not look like this, because it confuses me and I think I stay inside COCKPIT; when they redirect to GitHub, show the GitHub icon instead of the arrow right" (translated from Polish).
 
 Findings gathered while recording the item:
 - `ListEntry` in theme-notion 0.50.0 (`src/notion/List.tsx`) draws a fixed `ChevronRight` whenever `href` is set; `linkComponent` only swaps the anchor. No prop changes the trailing icon.
