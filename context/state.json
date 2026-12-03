@@ -4,16 +4,52 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-03T09:01:17Z",
+  "updated_at": "2026-12-03T10:05:50Z",
   "active_roadmap": {
     "slug": "board-drag",
     "title": "Roadmap board-drag: the owner drags a Board card between Backlog and Next",
     "status": "ready",
-    "version": "1",
+    "version": "2",
     "path": "context/foundation/roadmap.md",
     "done": 1,
-    "total": 1,
-    "items": []
+    "total": 4,
+    "items": [
+      {
+        "id": "BD-2",
+        "change_id": "forge-rows-show-github-mark",
+        "outcome": "a list row that opens GitHub shows the GitHub mark instead of the in-app chevron",
+        "status": "blocked",
+        "stage": null,
+        "since": null,
+        "detail": "SOFTURE/AI#1634",
+        "prerequisites": [],
+        "mode": "autonomous"
+      },
+      {
+        "id": "BD-3",
+        "change_id": "forge-links-show-github-mark",
+        "outcome": "every text link and link button that opens GitHub carries the GitHub mark",
+        "status": "blocked",
+        "stage": null,
+        "since": null,
+        "detail": "SOFTURE/AI#1634",
+        "prerequisites": [
+          "BD-2"
+        ],
+        "mode": "autonomous"
+      },
+      {
+        "id": "BD-4",
+        "change_id": "packages-group-and-project-tabs",
+        "outcome": "Packages in group and project tabs, each tab with an ok / needs-update mark",
+        "status": "blocked",
+        "stage": null,
+        "since": null,
+        "detail": "SOFTURE/AI#1635",
+        "prerequisites": [],
+        "mode": "autonomous"
+      }
+    ]
   },
   "queued": [
     {
@@ -34,7 +70,32 @@
       ]
     }
   ],
-  "open_changes": [],
+  "open_changes": [
+    {
+      "change_id": "forge-links-show-github-mark",
+      "title": "A text link or button that opens GitHub carries the GitHub mark",
+      "status": "new",
+      "roadmap_item": "BD-3",
+      "updated": "2026-12-03",
+      "stage": "blocked"
+    },
+    {
+      "change_id": "forge-rows-show-github-mark",
+      "title": "A row that opens GitHub shows the GitHub mark, not the in-app chevron",
+      "status": "new",
+      "roadmap_item": "BD-2",
+      "updated": "2026-12-03",
+      "stage": "blocked"
+    },
+    {
+      "change_id": "packages-group-and-project-tabs",
+      "title": "Packages in group and project tabs with a status on every tab",
+      "status": "new",
+      "roadmap_item": "BD-4",
+      "updated": "2026-12-03",
+      "stage": "blocked"
+    }
+  ],
   "owner_queue": [
     {
       "id": "oq-9cadfae6a4",
