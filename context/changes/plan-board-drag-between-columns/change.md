@@ -1,9 +1,9 @@
 ---
 change_id: plan-board-drag-between-columns
 title: "The owner drags a Board card between Backlog and Next"
-status: new
+status: plan_reviewed
 roadmap_item: BD-1
-branch: null
+branch: claude/project-thread-vw4ulx
 created: 2026-12-03
 updated: 2026-12-03
 archived_at: null
