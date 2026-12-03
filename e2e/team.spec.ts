@@ -23,8 +23,9 @@ async function signInAs(page: Page, path: string, email: string, password: strin
   await submitLogin(page, { copy: authMessages.en, email, password });
 }
 
-async function openAs(browser: Browser, path: string, email: string, password: string): Promise<Page> {
-  const page = await openPageAsNewClient(browser, { baseURL: test.info().project.use.baseURL });
+/** A second visitor's page on the worker's server (`baseURL`, the test's fixture: the project sets none). */
+async function openAs(browser: Browser, baseURL: string | undefined, path: string, email: string, password: string): Promise<Page> {
+  const page = await openPageAsNewClient(browser, { baseURL });
   await signInAs(page, path, email, password);
   return page;
 }
@@ -55,13 +56,13 @@ test("the owner sees the team, with no way to invite by mail", async ({ page }) 
   await expect(page.getByLabel("Email")).toHaveCount(0);
 });
 
-test("a teammate sees the same projects, answers an entry, and the issue and the inbox name them", async ({ browser, page, request }) => {
+test("a teammate sees the same projects, answers an entry, and the issue and the inbox name them", async ({ browser, baseURL, page, request }) => {
   await signInAs(page, "/settings", OWNER_EMAIL, OWNER_PASSWORD);
   await submitRepository(page, REPOSITORY);
   await expect(page.getByRole("status").first()).toContainText(`${REPOSITORY} is now watched.`);
   await scanUntilSettled(page, [REPOSITORY]);
 
-  const teammate = await openAs(browser, "/inbox", TEAMMATE_EMAIL, TEAMMATE_PASSWORD);
+  const teammate = await openAs(browser, baseURL, "/inbox", TEAMMATE_EMAIL, TEAMMATE_PASSWORD);
   await expect(teammate.getByRole("list", { name: "No group", exact: true }).getByRole("link", { name: REPOSITORY })).toBeVisible();
   const row = entryRow(teammate);
   const dialog = await openEntry(row);
@@ -99,8 +100,8 @@ test("a teammate sees the same projects, answers an entry, and the issue and the
   await teammate.context().close();
 });
 
-test("the owner removes the teammate, whose next request lands on the login page, and their answer keeps their name", async ({ browser, page }) => {
-  const teammate = await openAs(browser, "/inbox", TEAMMATE_EMAIL, TEAMMATE_PASSWORD);
+test("the owner removes the teammate, whose next request lands on the login page, and their answer keeps their name", async ({ browser, baseURL, page }) => {
+  const teammate = await openAs(browser, baseURL, "/inbox", TEAMMATE_EMAIL, TEAMMATE_PASSWORD);
   await expect(teammate.getByRole("heading", { name: "Inbox", level: 1 })).toBeVisible();
 
   await signInAs(page, "/settings/team", OWNER_EMAIL, OWNER_PASSWORD);
