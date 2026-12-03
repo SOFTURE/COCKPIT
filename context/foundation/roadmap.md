@@ -23,7 +23,7 @@ updated: 2026-12-03
 
 | ID | Change | Outcome | Depends on | Mode | Status |
 | --- | --- | --- | --- | --- | --- |
-| **BD-1** | `plan-board-drag-between-columns` | the owner drags a Board card between Backlog and "Next" instead of using its menu | — | autonomous | ready |
+| **BD-1** | `plan-board-drag-between-columns` | the owner drags a Board card between Backlog and "Next" instead of using its menu | — | autonomous | **in_progress** (research, since 2026-12-03; cloud session, branch `claude/project-thread-vw4ulx` — do not take in another session) |
 
 ## Order
 
@@ -54,7 +54,7 @@ and Next; no local drag wiring (SOFTURE packages first).
 
 ### BD-1: Drag a card between Backlog and Next
 - **Change ID:** `plan-board-drag-between-columns`
-- **Status:** ready
+- **Status:** in_progress (research, since 2026-12-03; cloud session, branch `claude/project-thread-vw4ulx` — do not take in another session)
 - **Outcome:** on a pointer device the owner drags a Board card from Backlog to Next (into a chosen place) and back,
   using the theme's board part; derived columns refuse a drop; the "Move to…" menu stays for keyboard and phone.
 - **From:** LT-1 of `roadmaps/roadmap-later.md` (promoted by the owner in #267), before that PL-5 of the roadmap

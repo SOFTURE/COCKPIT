@@ -4,7 +4,7 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-03T08:09:47Z",
+  "updated_at": "2026-12-03T08:29:48Z",
   "active_roadmap": {
     "slug": "board-drag",
     "title": "Roadmap board-drag: the owner drags a Board card between Backlog and Next",
@@ -18,10 +18,10 @@
         "id": "BD-1",
         "change_id": "plan-board-drag-between-columns",
         "outcome": "the owner drags a Board card between Backlog and \"Next\" instead of using its menu",
-        "status": "ready",
-        "stage": null,
-        "since": null,
-        "detail": null,
+        "status": "in_progress",
+        "stage": "research",
+        "since": "2026-12-03",
+        "detail": "research, since 2026-12-03; cloud session, branch `claude/project-thread-vw4ulx` — do not take in another session",
         "prerequisites": [],
         "mode": "autonomous"
       }
@@ -53,7 +53,7 @@
       "status": "new",
       "roadmap_item": "BD-1",
       "updated": "2026-12-03",
-      "stage": "ready"
+      "stage": "research"
     }
   ],
   "owner_queue": [],
