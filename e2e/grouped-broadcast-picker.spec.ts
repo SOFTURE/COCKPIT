@@ -83,11 +83,16 @@ const pickerTarget = (page: Page) => picker(page);
 // The 1280 px flow runs as serial steps that share the groups and their projects, each within the default test budget
 // under the CI's four-worker load: as one test of six Settings actions (each renders the whole layout), the picker's
 // checks and a send it came to 24.6 s of the 30 s budget there (run 47001516611, #260).
-test("the groups are added and their projects watched", async ({ page }) => {
+test("the two groups are added with the owners whose new projects they take", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await signIn(page, "/settings");
   await addGroup(page, WILLOW, "willow-hall");
   await addGroup(page, ROWAN, "rowan-lane");
+});
+
+test("the projects of both groups and one without a group are watched", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signIn(page, "/settings");
   for (const fullName of ALL) {
     await submitRepository(page, fullName);
     await expect(page.getByRole("region", { name: "Watched repositories" }).getByRole("status").first()).toContainText(`${fullName} is now watched.`);
