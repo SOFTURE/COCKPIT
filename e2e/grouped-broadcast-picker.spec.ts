@@ -77,15 +77,13 @@ async function createdIssues(request: APIRequestContext, fullName: string) {
   return (await answer.json()) as { title: string }[];
 }
 
-async function openBroadcast(page: Page) {
-  await page.goto("/broadcast");
-  await waitForHydration(picker(page).getByRole("button", { name: "Pick all" }));
-}
-
 /** The picker, for the evidence photographs. */
 const pickerTarget = (page: Page) => picker(page);
 
-test("the picker shows one fieldset per group, and a group's checkbox picks or clears that group only, at 1280 px", async ({ page, request }) => {
+// The 1280 px flow runs as serial steps that share the groups and their projects, each within the default test budget
+// under the CI's four-worker load: as one test of six Settings actions (each renders the whole layout), the picker's
+// checks and a send it came to 24.6 s of the 30 s budget there (run 47001516611, #260).
+test("the groups are added and their projects watched", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await signIn(page, "/settings");
   await addGroup(page, WILLOW, "willow-hall");
@@ -94,8 +92,12 @@ test("the picker shows one fieldset per group, and a group's checkbox picks or c
     await submitRepository(page, fullName);
     await expect(page.getByRole("region", { name: "Watched repositories" }).getByRole("status").first()).toContainText(`${fullName} is now watched.`);
   }
+});
 
-  await openBroadcast(page);
+test("the picker shows one fieldset per group, and a group's checkbox picks or clears that group only, at 1280 px", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signIn(page, "/broadcast");
+  await waitForHydration(picker(page).getByRole("button", { name: "Pick all" }));
   await captureEvidence(page, { name: "01-picker-all", target: pickerTarget });
 
   // Groups in name order, No group last, each with its own projects under it.
@@ -138,9 +140,15 @@ test("the picker shows one fieldset per group, and a group's checkbox picks or c
   for (const name of [ROWAN, WILLOW, "No group"]) {
     await expect(groupBox(page, name)).toHaveAttribute("aria-checked", "true");
   }
+});
 
-  // A send reaches only the picked projects: the Rowan group, picked through its box.
+test("a send reaches only the projects of the group picked through its box, at 1280 px", async ({ page, request }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signIn(page, "/broadcast");
+  await waitForHydration(picker(page).getByRole("button", { name: "Clear all" }));
+  const total = picker(page).getByText(/^\d+ of \d+ picked$/);
   await picker(page).getByRole("button", { name: "Clear all" }).click();
+  await expect(total).toHaveText(/^0 of \d+ picked$/);
   await groupBox(page, ROWAN).click();
   await expect(total).toHaveText(/^2 of \d+ picked$/);
   await page.getByLabel("Title").fill(TITLE);
