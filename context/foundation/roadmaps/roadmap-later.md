@@ -16,13 +16,13 @@ updated: 2026-12-03
 
 | ID | Change | Outcome | Depends on | Mode | Status |
 | --- | --- | --- | --- | --- | --- |
-| **LT-1** | `plan-board-drag-between-columns` | the owner drags a Board card between Backlog and "Next" instead of using its menu | — | autonomous | blocked (SOFTURE/AI#1631: theme-notion's Board has no grouped, folding column sections) |
+| **LT-1** | `plan-board-drag-between-columns` | the owner drags a Board card between Backlog and "Next" instead of using its menu | — | autonomous | carried (to roadmap.md BD-1, #267) |
 
 ## Items
 
 ### LT-1: Drag a card between Backlog and Next
 - **Change ID:** `plan-board-drag-between-columns`
-- **Status:** blocked (SOFTURE/AI#1631: theme-notion's Board has no grouped, folding column sections)
+- **Status:** carried (to roadmap.md BD-1, #267)
 - **Outcome:** on a pointer device the owner drags a Board card from Backlog to Next (into a chosen place) and back,
   using the theme's board part; derived columns refuse a drop; the "Move to…" menu stays for keyboard and phone.
 - **From:** PL-5 in the roadmap plan-board (`foundation/archive/2026-12-03-roadmap.md`), carried at its close
@@ -32,7 +32,7 @@ updated: 2026-12-03
 - **Size:** S
 - **Tests:** e2e: drag a card from Backlog to the second place in Next, reload, same order; a drop on Sent is refused;
   the keyboard move announces the target column.
-- **Input:** context/backlog/roadmap-later/plan-board-drag-between-columns/change.md
+- **Input:** context/changes/plan-board-drag-between-columns/change.md
 
 ## Owner decisions and checks
 
