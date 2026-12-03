@@ -1,6 +1,7 @@
 import { authMessages } from "@softure-ai/auth";
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
-import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
+import { submitLogin } from "@softure-ai/testing/playwright";
+import { expect, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
 import { FAKE_FORGE_PORT, GROUPED_PICKER_REPOSITORIES, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
@@ -53,7 +54,7 @@ function projectBox(page: Page, fullName: string): Locator {
 }
 
 /** The group names in the picker, in document order. */
-function groupNames(page: Page): Promise<string[]> {
+function readGroupNames(page: Page): Promise<string[]> {
   return picker(page)
     .locator("fieldset[data-group]")
     .evaluateAll((sets) => sets.map((set) => document.getElementById(set.getAttribute("aria-labelledby") ?? "")?.textContent ?? ""));
@@ -65,7 +66,7 @@ function groupNames(page: Page): Promise<string[]> {
  */
 async function expectGroupOrder(page: Page) {
   await expect(async () => {
-    const names = await groupNames(page);
+    const names = await readGroupNames(page);
     expect(names.indexOf(ROWAN)).toBeGreaterThanOrEqual(0);
     expect(names.indexOf(ROWAN)).toBeLessThan(names.indexOf(WILLOW));
     expect(names.at(-1)).toBe("No group");

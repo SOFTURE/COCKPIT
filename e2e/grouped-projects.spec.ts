@@ -1,6 +1,7 @@
 import { authMessages } from "@softure-ai/auth";
 import type { Locator, Page } from "@playwright/test";
-import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
+import { submitLogin } from "@softure-ai/testing/playwright";
+import { expect, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { GROUPED_LIST_REPOSITORIES, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
@@ -94,7 +95,7 @@ test("the projects list and the watched list show one section per group, No grou
   await expect(section(page, FIR).getByRole("heading", { level: 2 })).toHaveText(`${FIR}1`);
   // Inside a group: status order, then name; every row keeps its own status.
   await expect(projectRows(page, ELM)).toHaveCount(2);
-  expect(await projectRows(page, ELM).evaluateAll((rows) => rows.map((row) => row.getAttribute("data-project")))).toEqual([ELM_APP, ELM_DOCS]);
+  await expect.poll(() => projectRows(page, ELM).evaluateAll((rows) => rows.map((row) => row.getAttribute("data-project")))).toEqual([ELM_APP, ELM_DOCS]);
   for (const name of ALL) {
     await expect(page.locator(`[data-project="${name}"] [data-slot=fold-row-status]`)).toContainText("Waiting for you");
   }

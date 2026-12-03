@@ -2,7 +2,7 @@
 // line to its right (app/row-layout.css), the line ending at the row's right edge; at 1280 px the column stands beside
 // what the row is, at 390 px it may wrap under it.
 import type { Locator, Page } from "@playwright/test";
-import { expect } from "@softure-ai/testing/playwright";
+import { expect } from "./test.ts";
 import { expectStateBesideControls } from "./expect-state-beside-controls.ts";
 
 const WIDTHS = [

@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
-import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
+import { submitLogin } from "@softure-ai/testing/playwright";
+import { expect, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { inboxEntryRows } from "./entry-rows.ts";
 import { expectNoSidewaysScroll } from "./expect-layout.ts";
@@ -61,9 +62,11 @@ test("an answer the project settled leaves the Inbox tab and is listed under Ans
   // Answered earlier: the tab is the shown one, counts the answers it lists, and holds no inbox list.
   await expect(viewTabs(page).getByRole("link", { name: /^Answered earlier/ })).toHaveAttribute("aria-current", "page");
   await expect(settled).toContainText(PROJECT);
-  const listed = await page.getByRole("list", { name: HISTORY_LIST }).getByRole("listitem").count();
-  await expect(viewTabs(page).locator('[aria-current="page"] [data-slot=tab-bar-count]')).toHaveText(String(listed));
-  await expect(page.getByRole("region", { name: "Answered earlier", exact: true }).locator("[data-count]")).toHaveText(String(listed));
+  await expect(async () => {
+    const listed = await page.getByRole("list", { name: HISTORY_LIST }).getByRole("listitem").count();
+    await expect(viewTabs(page).locator('[aria-current="page"] [data-slot=tab-bar-count]')).toHaveText(String(listed), { timeout: 1_000 });
+    await expect(page.getByRole("region", { name: "Answered earlier", exact: true }).locator("[data-count]")).toHaveText(String(listed), { timeout: 1_000 });
+  }).toPass();
   await expect(page.getByRole("list", { name: "Entries waiting for you, oldest first" })).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Projects with entries" })).toHaveCount(0);
   await captureEvidence(page, { name: "02-answered-earlier-tab", target: (current) => current.locator("main") });

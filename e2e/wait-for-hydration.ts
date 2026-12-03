@@ -1,5 +1,5 @@
 import type { Locator } from "@playwright/test";
-import { expect } from "@softure-ai/testing/playwright";
+import { expect } from "./test.ts";
 
 /**
  * Waits until React has hydrated the element: text typed into a server-rendered form before that can be lost to the

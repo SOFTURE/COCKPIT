@@ -2,7 +2,7 @@
 // control after it on one line (app/row-layout.css), right-aligned, beside the summary at 1280 px; below `md` (390 px) the column falls under the
 // summary and the control is touch-sized.
 import type { Locator, Page } from "@playwright/test";
-import { expect } from "@softure-ai/testing/playwright";
+import { expect } from "./test.ts";
 import { expectStateBesideControls } from "./expect-state-beside-controls.ts";
 import { TOUCH_TARGET_PX } from "./expect-touch-target.ts";
 

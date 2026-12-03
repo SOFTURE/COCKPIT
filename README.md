@@ -78,7 +78,7 @@ token, and a repository no token finds names the owner that needs a token. The d
 result comes from the `context-doctor` job through Actions; its failure codes need the checks API, which a
 fine-grained token cannot read on a private repository, so there the overview shows "Doctor failing" without the
 count. The scan
-runs every `SCAN_INTERVAL_MINUTES` (15 to 60, default 30) in the job worker: inside the app process with
+runs every `SCAN_INTERVAL_MINUTES` (15 to 60, default 30; `off` leaves only Scan now) in the job worker: inside the app process with
 `JOBS_IN_APP_PROCESS=true` (needed on a PGlite directory), or as its own process with `npm run worker` on Postgres.
 
 **Language.** `APP_LOCALE` sets the language of every screen, the sign-in and token pages and the MCP tools: `en` (the default) or `pl`; any other value reads English. Dates follow it

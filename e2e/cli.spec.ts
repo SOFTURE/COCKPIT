@@ -6,20 +6,20 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
-import { clientAddressHeaders, expect, submitLogin, test } from "@softure-ai/testing/playwright";
+import { clientAddressHeaders, submitLogin } from "@softure-ai/testing/playwright";
+import { expect, test } from "./test.ts";
 import { MCP_PATH } from "../cli/call-tool.ts";
 import { CLI_BIN_FILE, packCli } from "../scripts/pack-cli.ts";
-import { E2E_PORT, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
+import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { inboxEntryRows } from "./entry-rows.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { READ_TIME, scanUntilSettled } from "./scan-until-settled.ts";
 
-// Runs the real binary against the running app. Shares the database with the other specs: it watches a repository
-// no other spec uses and looks only at its rows.
+// Runs the real binary against the running app. It watches a repository no other spec uses and looks only at its
+// rows.
 test.describe.configure({ mode: "serial" });
 
 const PROJECT = "example-org/terminal-app";
-const MCP_URL = `http://localhost:${String(E2E_PORT)}${MCP_PATH}`;
 /** The app's time zone (softure.config.ts default), so the CLI formats times as the screens do. */
 const APP_TIMEZONE = "Europe/Warsaw";
 
@@ -43,7 +43,7 @@ function runCockpit(args: readonly string[], env: Readonly<Record<string, string
  * production), and forwards the CLI's POST to the MCP endpoint unchanged otherwise. Every other request is refused,
  * so the edge reaches one fixed URL and nothing a request names.
  */
-function startEdge(): Promise<Server> {
+function startEdge(mcpUrl: string): Promise<Server> {
   const edge = createServer((request, response) => {
     if (request.method !== "POST" || request.url !== MCP_PATH) {
       response.writeHead(404).end();
@@ -59,12 +59,12 @@ function startEdge(): Promise<Server> {
       for (const [name, value] of Object.entries(clientAddressHeaders())) headers.set(name, value);
       // A fresh connection per request (`agent: false`): a pooled keep-alive socket the app has just closed would
       // turn a good request into a 502 now and then.
-      const forward = forwardRequest(MCP_URL, { method: "POST", headers: Object.fromEntries(headers), agent: false }, (answer) => {
+      const forward = forwardRequest(mcpUrl, { method: "POST", headers: Object.fromEntries(headers), agent: false }, (answer) => {
         response.writeHead(answer.statusCode ?? 502, answer.headers);
         answer.pipe(response);
       });
       forward.on("error", (error) => {
-        console.error(`e2e edge: forwarding to ${MCP_URL} failed: ${error.message}`);
+        console.error(`e2e edge: forwarding to ${mcpUrl} failed: ${error.message}`);
         response.writeHead(502).end();
       });
       forward.end(Buffer.concat(chunks));
@@ -77,8 +77,9 @@ let edge: Server;
 let edgeOrigin: string;
 let packageDir: string;
 
-test.beforeAll(async () => {
-  edge = await startEdge();
+test.beforeAll(async ({ workerOrigin }) => {
+  if (workerOrigin === undefined) throw new Error("cli.spec: the CLI runs against the worker's own server (isolatedServer)");
+  edge = await startEdge(`${workerOrigin}${MCP_PATH}`);
   edgeOrigin = `http://127.0.0.1:${String((edge.address() as AddressInfo).port)}`;
   packageDir = await mkdtemp(path.join(tmpdir(), "cockpit-cli-package-"));
   await packCli({ rootDir: process.cwd(), outDir: packageDir });

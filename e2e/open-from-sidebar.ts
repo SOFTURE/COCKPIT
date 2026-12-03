@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect } from "@softure-ai/testing/playwright";
+import { expect } from "./test.ts";
 
 /** What one answer of the server may take in the specs (Playwright's default expect timeout). */
 const ANSWER_MS = 5_000;

@@ -54,11 +54,9 @@ jobs:
             echo "::warning::The e2e container image does not carry the browser of $(npx playwright --version); set its tag to that version in .github/workflows/ci.yml."
           fi
       - run: npm run build
-      - run: npm run e2e
-      # The same suite again with twice the workers: the specs share one database and scan it in parallel, so a race
-      # between them fails here on the pull request instead of now and then on master. No retries in either run.
-      - name: e2e under load
-        run: npm run e2e -- --workers=4
+      # One run with a worker per core: each worker has its own app server and database (e2e/test.ts), so the specs
+      # cannot race each other, and the load stays that of four parallel workers. No retries.
+      - run: npm run e2e -- --workers=4
       # The artifact cannot always be downloaded, so the page snapshot at each failure is printed in the log too.
       - name: Print the page at each e2e failure
         if: failure()

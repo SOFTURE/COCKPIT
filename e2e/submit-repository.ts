@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect } from "@softure-ai/testing/playwright";
+import { expect } from "./test.ts";
 import { en } from "../messages/en.ts";
 import type { AppMessages } from "../messages/index.ts";
 import { sendFormAction } from "./send-form-action.ts";
@@ -26,6 +26,7 @@ export async function submitRepository(page: Page, name: string, copy: Repositor
   await waitForHydration(field);
   await sendFormAction(page, {
     fill: async () => {
+      // eslint-disable-next-line no-restricted-syntax -- sendFormAction retries fill until the press sends the action
       if ((await field.inputValue()) !== name) {
         await field.fill(name);
       }

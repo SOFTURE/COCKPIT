@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "@softure-ai/testing/playwright";
+import { expect, test } from "./test.ts";
 
 /** A read time as the screens print it ("Dec 1, 2026, 8:57 AM"). */
 export const READ_TIME = /^\w{3} \d+, \d{4}/;
@@ -15,7 +15,7 @@ const SCAN_RETRY_MS = 40_000;
 /**
  * Presses Scan now until every named project's row on Scan status shows what it expects, `CHECKED_AT` for a plain list.
  *
- * The specs share one database and scan it in parallel. Since @softure-ai/jobs 0.1.15 a press of Scan now while a scan
+ * The specs of a worker share its database (e2e/test.ts), and an earlier test's scan may still run. Since @softure-ai/jobs 0.1.15 a press of Scan now while a scan
  * runs queues one follow-up scan behind it (SOFTURE/AI#1454), and every later press joins that follow-up, so a press
  * after this spec added its repositories is read by the follow-up. The retry stays as a guard for a press that joined
  * a pending run that listed the repositories before they were added.

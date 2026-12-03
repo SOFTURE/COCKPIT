@@ -2,7 +2,7 @@
 // roomy density. Photographs the list first for the change's evidence (with E2E_EVIDENCE_DIR set, see
 // capture-evidence.ts), then checks every item of it.
 import type { Locator, Page } from "@playwright/test";
-import { expect } from "@softure-ai/testing/playwright";
+import { expect } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 
 /** How far the middles of a row's arrow and its right column may sit apart (half a pixel of rounding either way). */
@@ -34,6 +34,7 @@ export async function expectListEntryRows(page: Page, list: Locator, name: strin
  * the right column share one middle, so a trash can, a switch or a badge never sits lower than the arrow beside it.
  */
 async function expectArrowLevelWithColumn(items: Locator): Promise<void> {
+  // eslint-disable-next-line no-restricted-syntax -- runs only inside expectListEntryRows' toPass above
   const offsets = await items.evaluateAll((elements) =>
     elements.flatMap((item) => {
       const arrow = item.querySelector("[data-slot=list-entry-arrow]");

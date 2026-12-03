@@ -6,7 +6,8 @@
 // each dispatch shows the run it started, refreshed by the scan: running, then its conclusion once the run finished.
 import type { APIRequestContext, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
-import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
+import { submitLogin } from "@softure-ai/testing/playwright";
+import { expect, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectResultBadge } from "./expect-result-badge.ts";
 import { expectSendRowLayout } from "./expect-send-row.ts";

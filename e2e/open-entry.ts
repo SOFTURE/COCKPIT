@@ -1,7 +1,7 @@
 // An owner entry's answer lives in its details dialog (readable inbox): click the row's title, which opens the dialog
 // on every row, answered or not, and return the dialog.
 import type { Locator } from "@playwright/test";
-import { expect } from "@softure-ai/testing/playwright";
+import { expect } from "./test.ts";
 
 export async function openEntry(row: Locator): Promise<Locator> {
   await row.locator("[data-entry-title]").click();

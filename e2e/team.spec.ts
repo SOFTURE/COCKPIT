@@ -1,6 +1,7 @@
 import type { Browser, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
-import { expect, openPageAsNewClient, submitLogin, test } from "@softure-ai/testing/playwright";
+import { openPageAsNewClient, submitLogin } from "@softure-ai/testing/playwright";
+import { expect, test } from "./test.ts";
 import { expectStateInRightColumn } from "./expect-row-state.ts";
 import { inboxEntryRows } from "./entry-rows.ts";
 import { FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD, TEAMMATE_EMAIL, TEAMMATE_PASSWORD } from "./fixtures.ts";

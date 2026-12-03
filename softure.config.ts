@@ -42,6 +42,9 @@ const isUnidentifiedClientAllowed = process.env.ALLOW_UNIDENTIFIED_CLIENTS === "
 /** The language of the screens, MCP and the CLI's server side: `en` (default) or `pl` (APP_LOCALE). */
 const APP_LOCALE = getAppLocale(process.env.APP_LOCALE);
 
+/** The scan's period, or null when the scheduled scan is off (Scan now only). */
+const SCAN_INTERVAL_MINUTES = getScanIntervalMinutes(process.env.SCAN_INTERVAL_MINUTES);
+
 /** The app's time zone: the dates in the screens. */
 const APP_TIMEZONE = process.env.APP_TIMEZONE ?? "Europe/Warsaw";
 
@@ -96,7 +99,7 @@ const config = defineSoftureConfig({
         ...authJobSchedules,
         ...securityJobSchedules,
         ...mcpAccessJobSchedules,
-        [SCAN_QUEUE]: { every: `${String(getScanIntervalMinutes(process.env.SCAN_INTERVAL_MINUTES))}m` },
+        ...(SCAN_INTERVAL_MINUTES === null ? {} : { [SCAN_QUEUE]: { every: `${String(SCAN_INTERVAL_MINUTES)}m` } }),
         [FIRE_QUEUE]: { every: "1m" },
         [SCHEDULED_TASK_QUEUE]: { every: "1m" },
       },

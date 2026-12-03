@@ -1,6 +1,7 @@
 import { authMessages } from "@softure-ai/auth";
 import type { Locator, Page } from "@playwright/test";
-import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
+import { submitLogin } from "@softure-ai/testing/playwright";
+import { expect, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { GROUPED_OTHER_REPOSITORIES, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
@@ -26,7 +27,7 @@ async function signIn(page: Page, path: string) {
   await submitLogin(page, { copy: authMessages.en, email: OWNER_EMAIL, password: OWNER_PASSWORD });
 }
 
-function sectionLabels(scope: Locator): Promise<string[]> {
+function readSectionLabels(scope: Locator): Promise<string[]> {
   return scope.locator("section[aria-label^='Group: ']").evaluateAll((sections) => sections.map((section) => section.getAttribute("aria-label") ?? ""));
 }
 
@@ -50,7 +51,7 @@ async function addGroup(page: Page, name: string, owner: string) {
  */
 async function expectSectionOrder(scope: Locator, { present, absent }: { readonly present: readonly string[]; readonly absent: readonly string[] }) {
   await expect(async () => {
-    const labels = await sectionLabels(scope);
+    const labels = await readSectionLabels(scope);
     for (const group of present) {
       expect(labels).toContain(`Group: ${group}`);
     }

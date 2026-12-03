@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
-import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
+import { submitLogin } from "@softure-ai/testing/playwright";
+import { expect, test } from "./test.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { pressScanNow } from "./press-scan-now.ts";
 import { CHECKED_AT } from "./scan-until-settled.ts";
@@ -87,7 +88,8 @@ test("Scan status stops refreshing itself once the scan it queued is over", asyn
       refreshes += 1;
     }
   });
-  // Three of the old 2-second refreshes.
+  // Three of the old 2-second refreshes: proving that nothing happens takes a window of time.
+  // eslint-disable-next-line no-restricted-syntax -- the assertion is the absence of refreshes during this window
   await page.waitForTimeout(6_000);
   expect(refreshes).toBe(0);
 });
