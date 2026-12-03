@@ -4,7 +4,7 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-02T23:26:00Z",
+  "updated_at": "2026-12-03T00:11:12Z",
   "active_roadmap": {
     "slug": "plan-board",
     "title": "Roadmap plan-board: the owner plans what every project builds next on one board",
@@ -21,7 +21,7 @@
         "status": "blocked",
         "stage": null,
         "since": null,
-        "detail": "SOFTURE/AI#1607: theme-notion has no part that moves a card between lists",
+        "detail": "SOFTURE/AI#1631: theme-notion's Board has no grouped, folding column sections",
         "prerequisites": [
           "PL-2"
         ],
@@ -47,7 +47,7 @@
       "title": "Drag a card between Backlog and Next",
       "status": "new",
       "roadmap_item": "PL-5",
-      "updated": "2026-12-02",
+      "updated": "2026-12-03",
       "stage": "blocked"
     }
   ],

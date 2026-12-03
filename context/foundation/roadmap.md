@@ -11,7 +11,7 @@ updated: 2026-12-02
 
 > Run-wide orders, read by orchestrators (not parsed):
 > - Push main branch: no
-> - Archive roadmap: at the end, before the release; PL-5 is carried to `roadmaps/roadmap-later.md` when SOFTURE/AI#1607
+> - Archive roadmap: at the end, before the release; PL-5 is carried to `roadmaps/roadmap-later.md` when SOFTURE/AI#1631
 >   has not shipped by then
 > - Release: ordered by the owner on 2026-12-02 12:15Z in the project chat ("deploy at the end", translated): one release
 >   and one deploy after PL-1..PL-4 are merged and master CI is green, after the integration and e2e pass over the
@@ -29,7 +29,7 @@ updated: 2026-12-02
 | **PL-2** | `plan-board-owner-picks-next` | the owner moves items from Backlog to "Next" and orders them there; the pick is kept in COCKPIT and shared by the team | PL-1 | autonomous | done_code (2026-12-02; waiting: release) |
 | **PL-3** | `plan-board-sends-picks-to-projects` | one "Send to work" button turns every item in "Next" into its project's cockpit issue and wakes the project | PL-2 | autonomous | done_code (2026-12-02; waiting: release) |
 | **PL-4** | `plan-board-in-mcp` | an assistant reads the same board over MCP, column by column | PL-1 | autonomous | done_code (2026-12-02; waiting: release) |
-| **PL-5** | `plan-board-drag-between-columns` | the owner drags an item between Backlog and "Next" instead of using its menu | PL-2 | autonomous | blocked (SOFTURE/AI#1607: theme-notion has no part that moves a card between lists) |
+| **PL-5** | `plan-board-drag-between-columns` | the owner drags an item between Backlog and "Next" instead of using its menu | PL-2 | autonomous | blocked (SOFTURE/AI#1631: theme-notion's Board has no grouped, folding column sections) |
 
 ## Order
 
@@ -236,7 +236,7 @@ limits per column.
 
 ### PL-5: Drag a card between Backlog and Next
 - **Change ID:** `plan-board-drag-between-columns`
-- **Status:** blocked (SOFTURE/AI#1607: theme-notion has no part that moves a card between lists)
+- **Status:** blocked (SOFTURE/AI#1631: theme-notion's Board has no grouped, folding column sections)
 - **Outcome:** on a pointer device the owner drags a card from Backlog to Next (into a chosen place) and back, using the
   theme's board part once it ships; derived columns refuse a drop; the "Move to…" menu stays for keyboard and phone.
 - **Prerequisites:** PL-2
