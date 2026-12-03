@@ -1,7 +1,7 @@
 ---
 change_id: e2e-stable-by-isolation
 title: "The e2e suite is stable by construction: one app server and database per worker, no background scan, server actions settled before navigation"
-status: planned
+status: implementing
 roadmap_item: null
 branch: claude/project-thread-yp0dur
 created: 2026-12-03
@@ -34,10 +34,16 @@ share one database.
 
 ## Notes
 - frame skipped: the failure classes are read from the CI logs listed above; the owner asked for exactly this fix.
+- Package gaps filed: SOFTURE/AI#1639 (eslint fixtures rule misses @softure-ai/testing/playwright), SOFTURE/AI#1640
+  (worker-isolated server and settled actions belong in @softure-ai/testing), SOFTURE/AI#1642 (on-demand schedule).
 
 ## Decisions (auto)
 - Isolation per worker (own `next start` and PGlite database per Playwright worker) instead of auditing every spec
   for shared-database assumptions: it removes the whole class, and each worker scans only its own projects.
-- The scheduled scan can be switched off (`SCAN_INTERVAL_MINUTES=off`, Scan now only); the e2e servers use it, so
-  no scan starts that no test asked for.
+- The regular scan can be switched off (`SCAN_INTERVAL_MINUTES=off`); the e2e servers use it, so no scan starts that
+  no test asked for. Scan now needs a schedule (`runScheduleNow` refuses a queue without one, `jobs.not_a_schedule`)
+  and @softure-ai/jobs has no schedule without periods, so `off` keeps the longest period (`7d`): one run when the
+  server starts (empty database) and one each Thursday 00:00 UTC (SOFTURE/AI#1642 asks for an on-demand schedule).
+- Repeating specs in one run (`--repeat-each`) is not a valid stress check here: the fake forge keeps its issues,
+  dispatches and runs across repeats, so the second repeat sees the first one's data. Stress is full runs instead.
 - The CI e2e job runs the suite once with 4 workers: the second run existed only for shared-database races.

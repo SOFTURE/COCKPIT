@@ -34,18 +34,18 @@ fixtures and away from one-shot reads and sleeps. Stress runs before and after p
 ### Phase 1: Scheduled scan can be switched off
 
 #### Automated
-- [ ] 1.1 `SCAN_INTERVAL_MINUTES=off` drops the scan schedule, with unit tests
+- [x] 1.1 `SCAN_INTERVAL_MINUTES=off` drops the scan schedule, with unit tests — c2f305f (`off` keeps a `7d` period, see change.md Decisions; tests/scan/scan-interval.test.ts 5 passed)
 
 ### Phase 2: Isolated server per worker and settled actions
 
 #### Automated
-- [ ] 2.1 Worker fixture starts an app server and database per worker; `baseURL` follows it
-- [ ] 2.2 Context fixture settles in-flight server actions before goto, reload, goBack, goForward
-- [ ] 2.3 Specs and helpers take `test` from `e2e/test.ts`; lint rules guard it, one-shot reads and sleeps
-- [ ] 2.4 CI runs the e2e suite once with 4 workers
+- [x] 2.1 Worker fixture starts an app server and database per worker; `baseURL` follows it — bf99120, be661f2
+- [x] 2.2 Context fixture settles in-flight server actions before goto, reload, goBack, goForward — bf99120
+- [x] 2.3 Specs and helpers take `test` from `e2e/test.ts`; lint rules guard it, one-shot reads and sleeps — bf99120, 7bb24ef, 246a8a4, 4cde39b
+- [x] 2.4 CI runs the e2e suite once with 4 workers — bf99120
 
 ### Phase 3: Proof
 
 #### Automated
-- [ ] 3.1 Stress runs before (master) and after recorded; after all green
+- [x] 3.1 Stress runs before (master) and after recorded; after all green — 4cde39b. Before (master 67db55d, `npm run e2e -- --workers=4`, local 4 cores): 2/2 runs red (3 and 4 failed tests, 12.5-13 min). After: be661f2 3/3 green (7.4-7.7 min); 246a8a4 with one extra busy core 2/3 green (settings hint fixed in 4cde39b), 4cde39b loaded 1/1 and idle 2/2 green (7.4 min, 205 passed)
 - [ ] 3.2 PR CI green
