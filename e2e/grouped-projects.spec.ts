@@ -8,6 +8,7 @@ import { submitRepository } from "./submit-repository.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
 import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
 import { submitGroup } from "./submit-group.ts";
+import { confirmAndWait } from "./confirm-dialog.ts";
 
 // The projects list and Settings' watched list in the owner's project groups (CT-32): one section per group in name
 // order with its count, No group last, every row keeping its status; a project moved on its Settings tab (CT-31) moves
@@ -165,7 +166,7 @@ test("a deleted group's projects show under No group on the projects list", asyn
   await waitForHydration(menu);
   await menu.click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
-  await page.getByRole("alertdialog", { name: `Delete the group ${FIR}?` }).getByRole("button", { name: "Delete" }).click();
+  await confirmAndWait(page.getByRole("alertdialog", { name: `Delete the group ${FIR}?` }), "Delete");
   await expect(row).toHaveCount(0);
 
   await page.goto("/projects");

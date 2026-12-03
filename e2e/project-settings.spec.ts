@@ -9,6 +9,7 @@ import { submitRepository } from "./submit-repository.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
 import { expectLayout } from "./expect-layout.ts";
 import { submitGroup } from "./submit-group.ts";
+import { confirmAndWait } from "./confirm-dialog.ts";
 
 // A project's Settings tab (CT-31): the last tab, never the default, whose group select saves at once ("Saved"), moves
 // the project between the owner's groups (Settings counts it), goes back to the stored group on a refusal, and is a
@@ -159,7 +160,7 @@ test("a group deleted elsewhere is refused with a field error and the select goe
   await waitForHydration(menu);
   await menu.click();
   await other.getByRole("menuitem", { name: "Delete" }).click();
-  await other.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await confirmAndWait(other.getByRole("alertdialog"), "Delete");
   await expect(settingsGroupRow(other, DUNE)).toHaveCount(0);
   await other.close();
   await pickGroup(page, DUNE);

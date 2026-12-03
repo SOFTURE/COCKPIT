@@ -10,6 +10,7 @@ import { OWNER_EMAIL, OWNER_PASSWORD, SCHEDULED_REPOSITORIES, SCHEDULED_TASKS } 
 import { submitRepository } from "./submit-repository.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
 import { expectLayout } from "./expect-layout.ts";
+import { confirmAndWait } from "./confirm-dialog.ts";
 
 // The Scheduled tasks page (CT-37): the sidebar item after Broadcast, the Scheduled tab soonest first and the Done tab
 // newest first, Run now and Delete in a row's menu, a done row opening its broadcast, the empty state. Then the task
@@ -138,8 +139,7 @@ test("Delete asks first: Cancel keeps the task, Delete removes it", async ({ pag
   await expect(row(scheduledList(page), DELETED)).toHaveCount(1);
 
   await (await openMenu(page, DELETED)).getByRole("menuitem", { name: "Delete" }).click();
-  await confirm.getByRole("button", { name: "Delete" }).click();
-  await expect(confirm).toHaveCount(0);
+  await confirmAndWait(confirm, "Delete");
   await expect(row(scheduledList(page), DELETED)).toHaveCount(0);
   await expect(titles(scheduledList(page))).resolves.toEqual([RUN_NOW, KEPT]);
 });
