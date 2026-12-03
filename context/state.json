@@ -4,8 +4,29 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-03T03:11:57Z",
-  "active_roadmap": null,
+  "updated_at": "2026-12-03T08:09:47Z",
+  "active_roadmap": {
+    "slug": "board-drag",
+    "title": "Roadmap board-drag: the owner drags a Board card between Backlog and Next",
+    "status": "ready",
+    "version": "1",
+    "path": "context/foundation/roadmap.md",
+    "done": 0,
+    "total": 1,
+    "items": [
+      {
+        "id": "BD-1",
+        "change_id": "plan-board-drag-between-columns",
+        "outcome": "the owner drags a Board card between Backlog and \"Next\" instead of using its menu",
+        "status": "ready",
+        "stage": null,
+        "since": null,
+        "detail": null,
+        "prerequisites": [],
+        "mode": "autonomous"
+      }
+    ]
+  },
   "queued": [
     {
       "slug": "later",
@@ -20,12 +41,21 @@
           "id": "LT-1",
           "change_id": "plan-board-drag-between-columns",
           "outcome": "the owner drags a Board card between Backlog and \"Next\" instead of using its menu",
-          "status": "blocked"
+          "status": "carried"
         }
       ]
     }
   ],
-  "open_changes": [],
+  "open_changes": [
+    {
+      "change_id": "plan-board-drag-between-columns",
+      "title": "The owner drags a Board card between Backlog and Next",
+      "status": "new",
+      "roadmap_item": "BD-1",
+      "updated": "2026-12-03",
+      "stage": "ready"
+    }
+  ],
   "owner_queue": [],
   "last_release": {
     "version": "v2026.12.03",
