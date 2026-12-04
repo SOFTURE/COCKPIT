@@ -24,9 +24,9 @@ updated: 2026-12-04
 | ID | Change | Outcome | Depends on | Mode | Status |
 | --- | --- | --- | --- | --- | --- |
 | **BD-1** | `plan-board-drag-between-columns` | the owner drags a Board card between Backlog and "Next" instead of using its menu | — | autonomous | done |
-| **BD-2** | `forge-rows-show-github-mark` | a list row that opens GitHub shows the GitHub mark instead of the in-app chevron | — | autonomous | done_code (waiting: release) |
+| **BD-2** | `forge-rows-show-github-mark` | a list row that opens GitHub shows the GitHub mark instead of the in-app chevron | — | autonomous | done |
 | **BD-3** | `forge-links-show-github-mark` | every text link and link button that opens GitHub carries the GitHub mark | BD-2 | autonomous | blocked (SOFTURE/AI#1634) |
-| **BD-4** | `packages-group-and-project-tabs` | Packages in group and project tabs, each tab with an ok / needs-update mark | — | autonomous | done_code (waiting: release) |
+| **BD-4** | `packages-group-and-project-tabs` | Packages in group and project tabs, each tab with an ok / needs-update mark | — | autonomous | done |
 
 ## Order
 
@@ -90,7 +90,7 @@ and Next; no local drag wiring (SOFTURE packages first).
 
 ### BD-2: A row that opens GitHub shows the GitHub mark, not the in-app chevron
 - **Change ID:** `forge-rows-show-github-mark`
-- **Status:** done_code (waiting: release)
+- **Status:** done
 - **Outcome:** every list row that opens a page on GitHub (a workflow run, a pull request, a release, an issue) shows
   the GitHub mark where an in-app row shows its chevron, so the owner tells at a glance that the row leaves COCKPIT;
   rows that stay inside COCKPIT keep the chevron.
@@ -163,7 +163,7 @@ and Next; no local drag wiring (SOFTURE packages first).
 
 ### BD-4: Packages in group and project tabs with a status on every tab
 - **Change ID:** `packages-group-and-project-tabs`
-- **Status:** done_code (waiting: release)
+- **Status:** done
 - **Outcome:** the Packages page shows one tab per project group, and inside the chosen group one tab per project
   (named without the group prefix: `ASYSTENT`, not `jarmatys/ASYSTENT`); every tab header carries a status mark
   (green check: every SOFTURE package current and nothing held; orange mark: something still needs an update), so
@@ -227,6 +227,8 @@ and Next; no local drag wiring (SOFTURE packages first).
   every tab with the theme's status mark (a group shows its worst project's); a project's card only once its tab is
   chosen, one summary line before; the shown tabs in the address. Per-tab full-name tooltip waits for SOFTURE/AI#1658.
   Archive: `context/archive/2026-12-04-packages-group-and-project-tabs/`.
+- **BD-2** `forge-rows-show-github-mark`: released: v2026.12.04-2
+- **BD-4** `packages-group-and-project-tabs`: released: v2026.12.04-2
 
 ## Owner decisions and checks
 
