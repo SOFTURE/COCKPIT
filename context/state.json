@@ -4,7 +4,7 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-04T10:51:39Z",
+  "updated_at": "2026-12-04T10:56:33Z",
   "active_roadmap": {
     "slug": "board-drag",
     "title": "Roadmap board-drag: the owner drags a Board card between Backlog and Next",
@@ -79,12 +79,12 @@
   ],
   "owner_queue": [
     {
-      "id": "oq-9cadfae6a4",
+      "id": "oq-58f3bb72ad",
       "kind": "word",
       "source": "context/foundation/roadmap.md#At a glance",
       "item": null,
-      "since": "2026-12-03",
-      "text": "release: BD-1, BD-4 merged and waiting for a release"
+      "since": "2026-12-04",
+      "text": "release: BD-4 merged and waiting for a release"
     }
   ],
   "last_release": {

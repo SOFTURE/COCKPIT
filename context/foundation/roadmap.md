@@ -4,7 +4,7 @@ roadmap: board-drag
 version: 2
 status: ready
 prd_version: 6
-updated: 2026-12-03
+updated: 2026-12-04
 ---
 
 # Roadmap board-drag: the owner drags a Board card between Backlog and Next
@@ -23,7 +23,7 @@ updated: 2026-12-03
 
 | ID | Change | Outcome | Depends on | Mode | Status |
 | --- | --- | --- | --- | --- | --- |
-| **BD-1** | `plan-board-drag-between-columns` | the owner drags a Board card between Backlog and "Next" instead of using its menu | — | autonomous | done_code (waiting: release) |
+| **BD-1** | `plan-board-drag-between-columns` | the owner drags a Board card between Backlog and "Next" instead of using its menu | — | autonomous | done |
 | **BD-2** | `forge-rows-show-github-mark` | a list row that opens GitHub shows the GitHub mark instead of the in-app chevron | — | autonomous | blocked (SOFTURE/AI#1634) |
 | **BD-3** | `forge-links-show-github-mark` | every text link and link button that opens GitHub carries the GitHub mark | BD-2 | autonomous | blocked (SOFTURE/AI#1634) |
 | **BD-4** | `packages-group-and-project-tabs` | Packages in group and project tabs, each tab with an ok / needs-update mark | — | autonomous | done_code (waiting: release) |
@@ -75,7 +75,7 @@ and Next; no local drag wiring (SOFTURE packages first).
 
 ### BD-1: Drag a card between Backlog and Next
 - **Change ID:** `plan-board-drag-between-columns`
-- **Status:** done_code (waiting: release)
+- **Status:** done
 - **Outcome:** on a pointer device the owner drags a Board card from Backlog to Next (into a chosen place) and back,
   using the theme's board part; derived columns refuse a drop; the "Move to…" menu stays for keyboard and phone.
 - **From:** LT-1 of `roadmaps/roadmap-later.md` (promoted by the owner in #267), before that PL-5 of the roadmap
@@ -218,6 +218,7 @@ and Next; no local drag wiring (SOFTURE packages first).
   the theme's `Board`; Sent, In progress and Done refuse a drop; the keyboard moves a card between the columns and the
   announcement names the column; the "Move to…" menu stays. Archive:
   `context/archive/2026-12-03-plan-board-drag-between-columns/`.
+- **BD-1** `plan-board-drag-between-columns`: released: v2026.12.04
 - BD-4 (2026-12-04): Packages in group tabs and, inside the chosen group, project tabs without the `owner/` prefix,
   every tab with the theme's status mark (a group shows its worst project's); a project's card only once its tab is
   chosen, one summary line before; the shown tabs in the address. Per-tab full-name tooltip waits for SOFTURE/AI#1658.
