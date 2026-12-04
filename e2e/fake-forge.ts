@@ -41,6 +41,7 @@ import {
   GROUP_OWNER_REPOSITORIES,
   GROUPED_LIST_REPOSITORIES,
   GROUPED_OTHER_REPOSITORIES,
+  PACKAGES_TABS_REPOSITORIES,
   GROUPED_PICKER_REPOSITORIES,
   GROUPED_SIDEBAR_REPOSITORIES,
   PICK_REPOSITORIES,
@@ -956,6 +957,26 @@ const PACKAGES_REPOSITORIES: readonly FakeRepository[] = [
   },
 ];
 
+/** BD-4: a project behind npm and a current one, of two fictional owners (each its own group). */
+const PACKAGES_TABS_FAKE_REPOSITORIES: readonly FakeRepository[] = [
+  {
+    fullName: PACKAGES_TABS_REPOSITORIES.behind,
+    hasState: true,
+    refused: {},
+    state: createStateFixture({ project: "birch-behind-app", owner_queue: [], active_roadmap: null, open_changes: [] }),
+    pulls: [updatePull(PACKAGES_TABS_REPOSITORIES.behind, { number: 90, state: "closed", mergedAt: "2026-11-24T03:00:00Z", sha: "ddd444", createdAt: "2026-11-24T02:00:00Z" })],
+    rawFiles: nodeFiles("birch-behind-app", { "@softure-ai/skills": "0.35.0", "@softure-ai/auth": "0.2.23" }),
+  },
+  {
+    fullName: PACKAGES_TABS_REPOSITORIES.current,
+    hasState: true,
+    refused: {},
+    state: createStateFixture({ project: "cedar-current-app", owner_queue: [], active_roadmap: null, open_changes: [] }),
+    pulls: [updatePull(PACKAGES_TABS_REPOSITORIES.current, { number: 91, state: "closed", mergedAt: "2026-11-24T03:00:00Z", sha: "eee555", createdAt: "2026-11-24T02:00:00Z" })],
+    rawFiles: nodeFiles("cedar-current-app", { "@softure-ai/auth": "0.2.23" }),
+  },
+];
+
 /** CT-35: projects of two fictional owners and one of no group on Scan status, Packages and Deploys. */
 function groupedOtherRepository(fullName: string, options: { readonly hasDeploy: boolean }): FakeRepository {
   const name = fullName.split("/")[1] ?? fullName;
@@ -1557,6 +1578,7 @@ const FAKE_REPOSITORIES: readonly FakeRepository[] = [
   ...ERROR_TAB_REPOSITORIES,
   ...PACKAGES_REPOSITORIES,
   ...GROUPED_OTHER_FAKE_REPOSITORIES,
+  ...PACKAGES_TABS_FAKE_REPOSITORIES,
   ...PLAN_FAKE_REPOSITORIES,
   ...PICK_FAKE_REPOSITORIES,
   ...SEND_FAKE_REPOSITORIES,

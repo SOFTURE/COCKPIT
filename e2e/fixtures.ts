@@ -78,6 +78,14 @@ export const GROUPED_OTHER_REPOSITORIES = {
   stray: ["example-org/stray-app"],
 } as const;
 /**
+ * The Packages tabs e2e (BD-4): one project of each fictional owner, each joining the group that takes new projects
+ * from it: Birch's is behind npm, Cedar's is current. Only e2e/packages-tabs.spec.ts watches them.
+ */
+export const PACKAGES_TABS_REPOSITORIES = {
+  behind: "birch-crate/birch-behind-app",
+  current: "cedar-crate/cedar-current-app",
+} as const;
+/**
  * The grouped sidebar e2e (CT-33): repositories of two fictional forge owners, each joining the group that takes new
  * projects from it, and one project of no group. Only e2e/grouped-sidebar.spec.ts watches them.
  */

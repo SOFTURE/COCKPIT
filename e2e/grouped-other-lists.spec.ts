@@ -11,7 +11,7 @@ import { submitGroup } from "./submit-group.ts";
 
 // Scan status, Packages and Deploys in the owner's project groups (CT-35), laid out like the Projects page (CT-32): one
 // section per group in name order with its count, No group last, an empty group left out (Hazel has no app with a deploy
-// workflow), every row unchanged. The database is shared: the groups and repositories here are used by this spec only,
+// workflow), every row unchanged; Packages shows the same groups as tabs (BD-4). The database is shared: the groups and repositories here are used by this spec only,
 // and no count or position of another spec's group is fixed.
 test.describe.configure({ mode: "serial" });
 
@@ -65,6 +65,27 @@ async function expectSectionOrder(scope: Locator, { present, absent }: { readonl
   }).toPass();
 }
 
+function packagesGroupTab(page: Page, group: string): Locator {
+  return page.getByRole("navigation", { name: "Project groups", exact: true }).getByRole("link", { name: new RegExp(`^${group} ?\\d+ ?, `) });
+}
+
+function packagesProjectTabs(page: Page, group: string): Locator {
+  return page.getByRole("navigation", { name: `Projects in ${group}`, exact: true }).getByRole("link");
+}
+
+/** Packages' group tabs: Hazel before Oak, No group last (polled: the strip may not have rendered yet). */
+async function expectGroupTabOrder(page: Page) {
+  const strip = page.getByRole("navigation", { name: "Project groups", exact: true });
+  await expect(async () => {
+    const labels = await strip.getByRole("link").allTextContents();
+    const hazel = labels.findIndex((label) => label.startsWith(HAZEL));
+    const oak = labels.findIndex((label) => label.startsWith(OAK));
+    expect(hazel).toBeGreaterThanOrEqual(0);
+    expect(hazel).toBeLessThan(oak);
+    expect(labels.at(-1)).toMatch(/^No group/);
+  }).toPass();
+}
+
 async function expectNoSideScroll(page: Page) {
   await expectNoSidewaysScroll(page);
 }
@@ -93,19 +114,21 @@ test("Scan status, Packages and Deploys show one section per group, No group las
   await expect(oakScan.first().locator("[data-slot=list-entry-status]")).toHaveText("Read");
   await expect(card.getByRole("list", { name: "Projects by last read: No group", exact: true }).getByRole("listitem").filter({ hasText: STRAY_APP })).toHaveCount(1);
 
-  // Packages: the project cards under their group's heading.
+  // Packages: group tabs in the same order (BD-4), each group's projects as tabs without their owner.
   await page.goto("/packages");
   const main = page.locator("main");
-  await expect(main.getByRole("region", { name: OAK_APP, exact: true })).toBeVisible();
+  await expectGroupTabOrder(page);
+  await packagesGroupTab(page, OAK).click();
+  await expect(packagesGroupTab(page, OAK)).toHaveAttribute("aria-current", "page");
   await captureEvidence(page, { name: "02-packages", target: (current) => current.locator("main") });
-  await expectSectionOrder(main, { present: [OAK, HAZEL], absent: [] });
-  await expect(section(main, OAK).getByRole("heading", { level: 2, name: OAK })).toHaveText(`${OAK}2`);
-  await expect(section(main, OAK).getByRole("region", { name: OAK_APP, exact: true })).toBeVisible();
-  await expect(section(main, OAK).getByRole("region", { name: OAK_DOCS, exact: true })).toBeVisible();
-  await expect(section(main, HAZEL).getByRole("region", { name: HAZEL_APP, exact: true })).toBeVisible();
-  await expect(section(main, "No group").getByRole("region", { name: STRAY_APP, exact: true })).toBeVisible();
-  await expectLayout([main.getByText(/^(Last scan finished|No scan has finished yet)/), main.locator("section[aria-label^='Group: ']").first()], ([lastScan, firstSection]) => {
-    expect(lastScan.y).toBeLessThan(firstSection.y);
+  await expect(packagesGroupTab(page, OAK)).toHaveAccessibleName(new RegExp(`^${OAK} ?2 ?, `));
+  await expect(packagesProjectTabs(page, OAK)).toHaveText([/^oak-app/, /^oak-docs/]);
+  await packagesGroupTab(page, HAZEL).click();
+  await expect(packagesProjectTabs(page, HAZEL)).toHaveText([/^hazel-app/]);
+  await packagesGroupTab(page, "No group").click();
+  await expect(packagesProjectTabs(page, "No group").filter({ hasText: /^stray-app/ })).toHaveCount(1);
+  await expectLayout([main.getByText(/^(Last scan finished|No scan has finished yet)/), page.getByRole("navigation", { name: "Project groups", exact: true })], ([lastScan, strip]) => {
+    expect(lastScan.y).toBeLessThan(strip.y);
   });
 
   // Deploys: only apps with a deploy workflow; Hazel has none, so no Hazel section.
@@ -133,12 +156,11 @@ test.describe("on a 390 px phone", () => {
     await expectNoSideScroll(page);
 
     await page.goto("/packages");
-    const main = page.locator("main");
-    await expect(section(main, HAZEL).getByRole("region", { name: HAZEL_APP, exact: true })).toBeVisible();
-    await expectSectionOrder(main, { present: [OAK, HAZEL], absent: [] });
+    await expectGroupTabOrder(page);
     await expectNoSideScroll(page);
 
     await page.goto("/deploys");
+    const main = page.locator("main");
     await expect(section(main, OAK).getByRole("heading", { level: 2 })).toHaveText(`${OAK}1`);
     await expectSectionOrder(main, { present: [OAK], absent: [HAZEL] });
     await expect(main.getByRole("list", { name: `Apps with a deploy source: ${OAK}`, exact: true }).locator(`[data-project="${OAK_APP}"]`)).toBeVisible();

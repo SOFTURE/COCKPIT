@@ -36,6 +36,12 @@ function card(page: Page, name: string) {
   return page.getByRole("region", { name, exact: true });
 }
 
+/** Opens one project's tab by its deep link (BD-4: a card shows only once its project tab is chosen). */
+async function openProject(page: Page, name: string) {
+  await page.goto(`/packages?project=${encodeURIComponent(name)}`);
+  await expect(card(page, name)).toBeVisible();
+}
+
 test("the Packages page shows each project's last update, held packages and versions behind npm", async ({ page }) => {
   await signIn(page, "/settings");
   for (const name of PROJECTS) {
@@ -48,6 +54,7 @@ test("the Packages page shows each project's last update, held packages and vers
 
   await page.goto("/");
   await openFromSidebar(page, { link: "Packages", path: "/packages", heading: "Packages" });
+  await openProject(page, "example-org/packages-merged-app");
 
   // Merged, with one key package behind the newest on npm.
   const merged = card(page, "example-org/packages-merged-app");
@@ -71,10 +78,12 @@ test("the Packages page shows each project's last update, held packages and vers
   await expect(merged).toContainText("Nothing held back.");
 
   // Open and red, named by its failing job.
+  await openProject(page, "example-org/packages-red-app");
   const red = card(page, "example-org/packages-red-app");
   await expect(red.locator('[data-package-update="failed"]')).toHaveText("Red: e2e");
 
   // A held package with its issue.
+  await openProject(page, "example-org/packages-held-app");
   const held = card(page, "example-org/packages-held-app");
   const heldUi = held.locator('[data-held-package="@softure-ai/ui"]');
   await expect(heldUi.getByRole("link", { name: "SOFTURE/AI#123" })).toHaveAttribute("href", /\/SOFTURE\/AI\/issues\/123$/);
@@ -83,6 +92,7 @@ test("the Packages page shows each project's last update, held packages and vers
   await expect(held.locator('[data-package="@softure-ai/ui"]')).toHaveAttribute("data-package-behind", "true");
 
   // No update yet.
+  await openProject(page, "example-org/packages-new-app");
   const none = card(page, "example-org/packages-new-app").locator('[data-package-update="none"]');
   await expect(none).toHaveText("No package update yet");
   await expectFieldHelp(page, {
@@ -91,13 +101,13 @@ test("the Packages page shows each project's last update, held packages and vers
     describes: none,
   });
 
-  // A project without package.json is left out.
-  await expect(card(page, "example-org/alpha-app")).toHaveCount(0);
+  // A project without package.json is left out: it has no project tab.
+  await expect(page.getByRole("navigation", { name: /^Projects in / }).getByRole("link", { name: /^alpha-app ?, / })).toHaveCount(0);
 });
 
 test("the Packages page fits a phone at 390 px", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await signIn(page, "/packages");
+  await signIn(page, `/packages?project=${encodeURIComponent("example-org/packages-held-app")}`);
   await expect(card(page, "example-org/packages-held-app")).toBeVisible();
   await expectNoSidewaysScroll(page);
 });
