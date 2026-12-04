@@ -4,27 +4,16 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-03T10:05:50Z",
+  "updated_at": "2026-12-04T10:51:16Z",
   "active_roadmap": {
     "slug": "board-drag",
     "title": "Roadmap board-drag: the owner drags a Board card between Backlog and Next",
     "status": "ready",
     "version": "2",
     "path": "context/foundation/roadmap.md",
-    "done": 1,
+    "done": 2,
     "total": 4,
     "items": [
-      {
-        "id": "BD-2",
-        "change_id": "forge-rows-show-github-mark",
-        "outcome": "a list row that opens GitHub shows the GitHub mark instead of the in-app chevron",
-        "status": "blocked",
-        "stage": null,
-        "since": null,
-        "detail": "SOFTURE/AI#1634",
-        "prerequisites": [],
-        "mode": "autonomous"
-      },
       {
         "id": "BD-3",
         "change_id": "forge-links-show-github-mark",
@@ -80,14 +69,6 @@
       "stage": "blocked"
     },
     {
-      "change_id": "forge-rows-show-github-mark",
-      "title": "A row that opens GitHub shows the GitHub mark, not the in-app chevron",
-      "status": "new",
-      "roadmap_item": "BD-2",
-      "updated": "2026-12-03",
-      "stage": "blocked"
-    },
-    {
       "change_id": "packages-group-and-project-tabs",
       "title": "Packages in group and project tabs with a status on every tab",
       "status": "new",
@@ -103,7 +84,7 @@
       "source": "context/foundation/roadmap.md#At a glance",
       "item": null,
       "since": "2026-12-03",
-      "text": "release: BD-1 merged and waiting for a release"
+      "text": "release: BD-1, BD-2 merged and waiting for a release"
     }
   ],
   "last_release": {

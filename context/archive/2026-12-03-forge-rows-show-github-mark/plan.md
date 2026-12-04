@@ -40,10 +40,10 @@ inside COCKPIT the chevron and no mark.
 ### Phase 1: Shared forge row
 
 #### Automated
-- [ ] 1.1 Unit tests for the forge row link green (red first), gates green
+- [x] 1.1 Unit tests for the forge row link green (red first), gates green (typecheck, lint, test 210 files, 1649/1649) — b19f118
 
 ### Phase 2: e2e guard and evidence
 
 #### Automated
-- [ ] 2.1 History and routines specs green 3 runs in a row, full suite green
-- [ ] 2.2 Screenshots before/after at 1280 and 390 px, light and dark, looked at and stored
+- [x] 2.1 History and routines specs green 3 runs in a row (16/16 each, 4 workers); full suite 206 passed, 1 skipped (`npm run build && npx playwright test`) — b19f118
+- [x] 2.2 Screenshots before/after at 1280 and 390 px, light and dark, looked at: project files `cockpit/evidence/forge-rows-show-github-mark/18,19,22..25-*.webp` (36 files) — b19f118

@@ -1,12 +1,12 @@
 ---
 change_id: forge-rows-show-github-mark
 title: "A row that opens GitHub shows the GitHub mark, not the in-app chevron"
-status: planned
+status: archived
 roadmap_item: BD-2
 branch: claude/project-thread-ail7w6
 created: 2026-12-03
 updated: 2026-12-04
-archived_at: null
+archived_at: 2026-12-04
 ---
 
 ## Intent
@@ -49,7 +49,7 @@ Every list row that opens a page on GitHub shows the GitHub mark where an in-app
 >     the mark, and a `ListEntry` link inside COCKPIT has the chevron (a new forge row that skips the shared component
 >     fails the suite);
 >   - evidence: History tabs before/after, 390 and 1280, light and dark (`softure-evidence`).
-> - **Input:** context/changes/forge-rows-show-github-mark/change.md
+> - **Input:** context/archive/2026-12-03-forge-rows-show-github-mark/change.md
 
 Owner input: F-2: the owner, 2026-12-03 08:12Z in the project chat, with a screenshot of the project History tab "Quality review" (five run rows, each with a status badge and a trailing chevron): "links that lead to GitHub should not look like this, because it confuses me and I think I stay inside COCKPIT; when they redirect to GitHub, show the GitHub icon instead of the arrow right" (translated from Polish).
 
@@ -68,3 +68,10 @@ Findings gathered while recording the item:
 ## Notes
 - 2026-12-04: SOFTURE/AI#1634 closed; theme-notion 0.51.0 (already on master, `^0.51.0`) ships `ListEntry` `external`, `GitHubIcon` and `ExternalTextLink`. No theme bump needed.
 - `frame` skipped: the owner named the problem and the look (F-2); nothing to reframe.
+
+## Summary
+Every list row that opens GitHub (History CI, Quality review, Merges, Releases, the doctor's run, fired cockpit issues)
+shows the GitHub mark where an in-app row shows its chevron, opens a new tab without a referrer and announces "opens
+GitHub in a new tab"; in-app rows keep the chevron. One shared helper (`src/shell/forge-row-link.tsx`) on theme-notion
+0.51.0's `ListEntry external`; the e2e list check guards it app-wide. Ships with the next release
+(`done_code (waiting: release)`).

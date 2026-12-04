@@ -24,7 +24,7 @@ updated: 2026-12-03
 | ID | Change | Outcome | Depends on | Mode | Status |
 | --- | --- | --- | --- | --- | --- |
 | **BD-1** | `plan-board-drag-between-columns` | the owner drags a Board card between Backlog and "Next" instead of using its menu | — | autonomous | done_code (waiting: release) |
-| **BD-2** | `forge-rows-show-github-mark` | a list row that opens GitHub shows the GitHub mark instead of the in-app chevron | — | autonomous | blocked (SOFTURE/AI#1634) |
+| **BD-2** | `forge-rows-show-github-mark` | a list row that opens GitHub shows the GitHub mark instead of the in-app chevron | — | autonomous | done_code (waiting: release) |
 | **BD-3** | `forge-links-show-github-mark` | every text link and link button that opens GitHub carries the GitHub mark | BD-2 | autonomous | blocked (SOFTURE/AI#1634) |
 | **BD-4** | `packages-group-and-project-tabs` | Packages in group and project tabs, each tab with an ok / needs-update mark | — | autonomous | blocked (SOFTURE/AI#1635) |
 
@@ -90,7 +90,7 @@ and Next; no local drag wiring (SOFTURE packages first).
 
 ### BD-2: A row that opens GitHub shows the GitHub mark, not the in-app chevron
 - **Change ID:** `forge-rows-show-github-mark`
-- **Status:** blocked (SOFTURE/AI#1634)
+- **Status:** done_code (waiting: release)
 - **Outcome:** every list row that opens a page on GitHub (a workflow run, a pull request, a release, an issue) shows
   the GitHub mark where an in-app row shows its chevron, so the owner tells at a glance that the row leaves COCKPIT;
   rows that stay inside COCKPIT keep the chevron.
@@ -124,7 +124,7 @@ and Next; no local drag wiring (SOFTURE packages first).
     the mark, and a `ListEntry` link inside COCKPIT has the chevron (a new forge row that skips the shared component
     fails the suite);
   - evidence: History tabs before/after, 390 and 1280, light and dark (`softure-evidence`).
-- **Input:** context/changes/forge-rows-show-github-mark/change.md
+- **Input:** context/archive/2026-12-03-forge-rows-show-github-mark/change.md
 
 ### BD-3: A text link or button that opens GitHub carries the GitHub mark
 - **Change ID:** `forge-links-show-github-mark`
@@ -218,6 +218,10 @@ and Next; no local drag wiring (SOFTURE packages first).
   the theme's `Board`; Sent, In progress and Done refuse a drop; the keyboard moves a card between the columns and the
   announcement names the column; the "Move to…" menu stays. Archive:
   `context/archive/2026-12-03-plan-board-drag-between-columns/`.
+- BD-2 (2026-12-04): every list row that opens GitHub (History tabs, the doctor's run, fired cockpit issues) shows the
+  GitHub mark in the chevron's place and announces the new tab, through one shared helper on theme-notion 0.51.0's
+  `ListEntry external`; the e2e list check guards it app-wide. Archive:
+  `context/archive/2026-12-03-forge-rows-show-github-mark/`.
 
 ## Owner decisions and checks
 
