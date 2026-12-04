@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { openFoldListRow } from "./expect-fold-list-row.ts";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
@@ -28,7 +28,7 @@ test("a project whose checks run on pull requests only shows its last merged pul
 
   // The overview: the CI chip says the result, links the run and names the pull request it comes from.
   await page.goto("/projects");
-  const row = page.locator(`[data-project="${PROJECT}"]`);
+  const row = shown(page.locator(`[data-project="${PROJECT}"]`));
   await expect(row.locator('[data-run-chip="failed"]')).toHaveText("CI failed");
   // The run and its pull request are linked in the opened row's details.
   await openFoldListRow(row);
@@ -44,9 +44,9 @@ test("a project whose checks run on pull requests only shows its last merged pul
 
   // Over MCP the overview's CI carries the same source.
   await page.goto("/account/mcp");
-  await page.getByLabel("Name", { exact: true }).fill("CI reader");
+  await shown(page.getByLabel("Name", { exact: true })).fill("CI reader");
   await page.getByRole("button", { name: "Create token" }).click();
-  await expect(page.getByText("This token can only read.")).toBeVisible();
+  await expect(shown(page.getByText("This token can only read."))).toBeVisible();
   const token = /sftmcp_[A-Za-z0-9_-]+/.exec(await page.content())?.[0];
   expect(token).toBeDefined();
   const response = await request.post("/api/mcp", {

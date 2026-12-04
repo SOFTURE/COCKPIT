@@ -1,5 +1,6 @@
 import nextVitals from "eslint-config-next/core-web-vitals";
 import { createSoftureEslintConfig } from "@softure-ai/config/eslint";
+import { cockpitE2ePlugin } from "./eslint/shown-page-locator.mjs";
 
 /** Reads that answer once, with what the page shows at that instant: inside `toPass` or `expect.poll` they retry. */
 const ONE_SHOT_READS = "^(allInnerTexts|allTextContents|boundingBox|count|evaluateAll|innerText|innerHTML|inputValue|isChecked|isDisabled|isEditable|isEnabled|isHidden|isVisible|textContent)$";
@@ -16,7 +17,9 @@ const e2eGuards = [
     name: "cockpit/e2e-fixtures",
     files: ["e2e/**/*.ts"],
     ignores: ["e2e/test.ts"],
+    plugins: { cockpit: cockpitE2ePlugin },
     rules: {
+      "cockpit/shown-page-locator": "error",
       "no-restricted-imports": [
         "error",
         {

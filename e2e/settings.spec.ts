@@ -1,7 +1,7 @@
 import { authMessages } from "@softure-ai/auth";
 import type { Page } from "@playwright/test";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { expectFieldHelp } from "./field-help.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
 import { waitForRepositoryList } from "./submit-repository.ts";
@@ -85,7 +85,7 @@ test("log out signs the owner out", async ({ page }) => {
   // before it lands cancels it and still carries the session (master CI on PR #255, run of 2026-12-02 19:28Z).
   await expect(page).toHaveURL(/\/login(\?|$)/u, { timeout: 15_000 });
   await page.goto("/settings");
-  await expect(page.getByLabel("Email")).toBeVisible();
+  await expect(shown(page.getByLabel("Email"))).toBeVisible();
 });
 
 test.describe("on a 390 px phone", () => {

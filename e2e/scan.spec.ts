@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { expectStateInRightColumn } from "./expect-row-state.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
@@ -33,5 +33,5 @@ test("Scan now reads a project and shows another's failure with its reason", asy
   await expect(epsilon).toContainText("does not match the state contract");
   await expectStateInRightColumn(page, epsilon, "State invalid");
   await expectListEntryRows(page, noGroup, "25-scan-status");
-  await expect(page.getByText("Last scan finished")).toBeVisible({ timeout: 10_000 });
+  await expect(shown(page.getByText("Last scan finished"))).toBeVisible({ timeout: 10_000 });
 });

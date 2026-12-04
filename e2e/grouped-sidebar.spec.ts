@@ -1,7 +1,7 @@
 import { authMessages } from "@softure-ai/auth";
 import type { Locator, Page } from "@playwright/test";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
 import { GROUPED_SIDEBAR_REPOSITORIES, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
@@ -33,7 +33,7 @@ async function signIn(page: Page, path: string) {
 
 /** The sidebar on screen: the fixed column on a desktop, the open sheet on a phone. */
 function sidebar(page: Page): Locator {
-  return page.locator('[data-sidebar="sidebar"]:visible');
+  return shown(page.locator('[data-sidebar="sidebar"]:visible'));
 }
 
 function groupLinks(page: Page, group: string): Locator {
@@ -53,7 +53,7 @@ async function openSheetOnPhone(page: Page) {
   const toggle = page.getByRole("button", { name: "Toggle sidebar" });
   await waitForHydration(toggle);
   await toggle.click();
-  const sheet = page.locator('[data-mobile="true"][data-sidebar="sidebar"]');
+  const sheet = shown(page.locator('[data-mobile="true"][data-sidebar="sidebar"]'));
   await expect(sheet).toBeVisible();
   // The sheet slides in from the left edge; it is in place once its left edge reaches the screen's.
   await expect.poll(async () => Math.round((await sheet.boundingBox())?.x ?? -1)).toBe(0);
@@ -127,7 +127,7 @@ test.describe("on a 390 px phone", () => {
       await expectTouchTarget(link);
     }
     // The groups scroll inside the sidebar; the footer stays on the 844 px screen.
-    await expectLayout([page.locator('[data-sidebar="footer"]:visible')], ([footer]) => {
+    await expectLayout([shown(page.locator('[data-sidebar="footer"]:visible'))], ([footer]) => {
       expect(footer.y + footer.height).toBeLessThanOrEqual(844);
     });
 

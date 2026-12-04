@@ -1,7 +1,7 @@
 import { authMessages } from "@softure-ai/auth";
 import type { Locator, Page } from "@playwright/test";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { GROUPED_LIST_REPOSITORIES, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
@@ -81,7 +81,7 @@ test("the projects list and the watched list show one section per group, No grou
 
   await page.goto("/projects");
   await expect(page.getByRole("heading", { name: "Projects", level: 1 })).toBeVisible();
-  const main = page.locator("main");
+  const main = shown(page.locator("main"));
   // Groups in name order, No group last; the "Last scan" line above the first section.
   const labels = await sectionLabels(main);
   expect(labels.indexOf(`Group: ${ELM}`)).toBeGreaterThanOrEqual(0);
@@ -97,11 +97,11 @@ test("the projects list and the watched list show one section per group, No grou
   await expect(projectRows(page, ELM)).toHaveCount(2);
   await expect.poll(() => projectRows(page, ELM).evaluateAll((rows) => rows.map((row) => row.getAttribute("data-project")))).toEqual([ELM_APP, ELM_DOCS]);
   for (const name of ALL) {
-    await expect(page.locator(`[data-project="${name}"] [data-slot=fold-row-status]`)).toContainText("Waiting for you");
+    await expect(shown(page.locator(`[data-project="${name}"] [data-slot=fold-row-status]`))).toContainText("Waiting for you");
   }
   await expect(projectRows(page, FIR)).toHaveCount(1);
-  await expect(projectRows(page, "No group").and(page.locator(`[data-project="${LOOSE_APP}"]`))).toHaveCount(1);
-  await captureEvidence(page, { name: "01-projects", target: (current) => current.locator("main") });
+  await expect(projectRows(page, "No group").and(shown(page.locator(`[data-project="${LOOSE_APP}"]`)))).toHaveCount(1);
+  await captureEvidence(page, { name: "01-projects", target: (current) => shown(current.locator("main")) });
 
   // Settings' watched list: the same sections inside its card.
   await page.goto("/settings");
@@ -124,7 +124,7 @@ test("the projects list and the watched list show one section per group, No grou
   await expect(section(page, FIR)).toHaveCount(0);
   await moveProject(page, FIR_APP, "No group");
   await page.goto("/projects");
-  await expect(projectRows(page, "No group").and(page.locator(`[data-project="${FIR_APP}"]`))).toHaveCount(1);
+  await expect(projectRows(page, "No group").and(shown(page.locator(`[data-project="${FIR_APP}"]`)))).toHaveCount(1);
   await expect(projectRows(page, ELM)).toHaveCount(2);
   await moveProject(page, FIR_APP, FIR);
   await page.goto("/projects");
@@ -138,7 +138,7 @@ test.describe("on a 390 px phone", () => {
     await signIn(page, "/projects");
     await expect(section(page, ELM).getByRole("heading", { level: 2 })).toHaveText(`${ELM}2`);
     await expect(projectRows(page, ELM)).toHaveCount(2);
-    const labels = await sectionLabels(page.locator("main"));
+    const labels = await sectionLabels(shown(page.locator("main")));
     expect(labels.indexOf(`Group: ${ELM}`)).toBeLessThan(labels.indexOf(`Group: ${FIR}`));
     expect(labels.at(-1)).toBe("Group: No group");
     // 24 px between sections, 4 px between a heading and its list.
@@ -172,6 +172,6 @@ test("a deleted group's projects show under No group on the projects list", asyn
 
   await page.goto("/projects");
   await expect(section(page, FIR)).toHaveCount(0);
-  await expect(projectRows(page, "No group").and(page.locator(`[data-project="${FIR_APP}"]`))).toHaveCount(1);
+  await expect(projectRows(page, "No group").and(shown(page.locator(`[data-project="${FIR_APP}"]`)))).toHaveCount(1);
   await expect(projectRows(page, ELM)).toHaveCount(2);
 });

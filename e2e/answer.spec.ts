@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { E2E_FORGE_TOKEN, FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { inboxEntryRows } from "./entry-rows.ts";
 import { submitRepository } from "./submit-repository.ts";
@@ -144,7 +144,7 @@ test("a page refresh while the answer is on its way keeps the dialog's answer an
     });
   });
   // The header's Refresh sits behind the dialog: once its scan ends, the page asks for its data again (CT-9).
-  await page.locator('[aria-label="Refresh of every project"] button').evaluate((button) => {
+  await shown(page.locator('[aria-label="Refresh of every project"] button')).evaluate((button) => {
     (button as HTMLButtonElement).click();
   });
   await refreshAsked;
@@ -165,10 +165,10 @@ test("a page refresh while the answer is on its way keeps the dialog's answer an
     await page.unrouteAll({ behavior: "ignoreErrors" });
   }
 
-  const shown = page.getByRole("dialog");
-  await expect(shown.getByRole("status").last()).toContainText("The project has no cockpit label, so no issue was created.");
-  await expect(shown.getByRole("button", { name: "Send answer" })).toBeEnabled();
-  await expect(shown.locator('[data-answer-state="sending"]')).toHaveCount(0);
+  const openDialog = page.getByRole("dialog");
+  await expect(openDialog.getByRole("status").last()).toContainText("The project has no cockpit label, so no issue was created.");
+  await expect(openDialog.getByRole("button", { name: "Send answer" })).toBeEnabled();
+  await expect(openDialog.locator('[data-answer-state="sending"]')).toHaveCount(0);
 });
 
 test("an answer turns done once its issue is closed, even after the issue lost the cockpit label", async ({ page, request }) => {

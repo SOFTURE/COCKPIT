@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { expectFieldHelp } from "./field-help.ts";
 import { E2E_ROUTINE_TOKEN, FAKE_FORGE_PORT, MCP_BROADCAST, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { openFromSidebar } from "./open-from-sidebar.ts";
@@ -103,7 +103,7 @@ async function addRoutine(page: Page, fullName: string, trigger: string) {
   await dialog.getByLabel("Token", { exact: true }).fill(E2E_ROUTINE_TOKEN);
   await dialog.getByRole("button", { name: "Add routine" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.locator("[data-routines]").getByRole("listitem")).toHaveCount(1);
+  await expect(shown(page.locator("[data-routines]")).getByRole("listitem")).toHaveCount(1);
 }
 
 /** The card that lists the projects, for the evidence photographs (an open menu shows within its box). */
@@ -122,8 +122,8 @@ test("a broadcast becomes one cockpit issue per labelled project, and a project 
   await watch(page, OWN_PROJECTS);
 
   await openFromSidebar(page, { link: "Broadcast", path: "/broadcast", heading: "Broadcast" });
-  await page.getByLabel("Title").fill(TITLE);
-  await page.getByLabel("Message").fill("Bump `@softure-ai/skills` and run the doctor with `--fix`.");
+  await shown(page.getByLabel("Title")).fill(TITLE);
+  await shown(page.getByLabel("Message")).fill("Bump `@softure-ai/skills` and run the doctor with `--fix`.");
   await pickOwnProjects(page);
   await page.getByRole("button", { name: "Send broadcast" }).click();
 
@@ -152,7 +152,7 @@ test("a broadcast becomes one cockpit issue per labelled project, and a project 
   await captureEvidence(page, {
     name: "02-menu-open",
     // The whole page, since an open menu can reach past the card.
-    target: (current) => current.locator("main"),
+    target: (current) => shown(current.locator("main")),
     prepare: async (current) => {
       await projectRow(current, "example-org/herald-web").getByRole("button", { name: "More actions for example-org/herald-web" }).click();
       await expect(current.getByRole("menu")).toBeVisible();
@@ -208,7 +208,7 @@ test("the broadcast lists its projects as entry rows and the Sent tab counts it"
   expect(detailPath).toMatch(/^\/broadcast\/[0-9a-f-]{36}$/);
   await signIn(page, detailPath);
   await expectListEntryRows(page, page.getByRole("list", { name: "Projects this broadcast went to" }), "15-broadcast-detail");
-  await expect(page.locator("[data-broadcast-origin]")).toHaveCount(0);
+  await expect(shown(page.locator("[data-broadcast-origin]"))).toHaveCount(0);
   // "New" and "Sent" are tabs; the Sent tab counts the broadcasts and keeps itself in the address.
   await openFromSidebar(page, { link: "Broadcast", path: "/broadcast", heading: "Broadcast" });
   const tabs = page.getByRole("navigation", { name: "Broadcast sections" });
@@ -243,16 +243,16 @@ test("a broadcast ordered over MCP shows its client next to the sender, on the l
 
   await row.getByRole("link", { name: MCP_BROADCAST.title }).click();
   await expect(page.getByRole("heading", { level: 1, name: MCP_BROADCAST.title })).toBeVisible();
-  const header = page.locator("[data-broadcast-origin=mcp]");
+  const header = shown(page.locator("[data-broadcast-origin=mcp]"));
   await expect(header).toHaveText(`MCP · ${MCP_BROADCAST.client}`);
-  await expect(page.getByText(`by ${OWNER_EMAIL}`)).toContainText(`MCP · ${MCP_BROADCAST.client}`);
-  await captureEvidence(page, { name: "02-detail-mcp", target: (current) => current.locator("main") });
+  await expect(shown(page.getByText(`by ${OWNER_EMAIL}`))).toContainText(`MCP · ${MCP_BROADCAST.client}`);
+  await captureEvidence(page, { name: "02-detail-mcp", target: (current) => shown(current.locator("main")) });
 });
 
 test("sending the same form twice creates no second issue", async ({ page, request }) => {
   await signIn(page, "/broadcast");
-  await page.getByLabel("Title").fill("Run the doctor");
-  await page.getByLabel("Message").fill("Run the doctor and fix what it finds.");
+  await shown(page.getByLabel("Title")).fill("Run the doctor");
+  await shown(page.getByLabel("Message")).fill("Run the doctor and fix what it finds.");
   await pickOwnProjects(page);
   // The second submit of the same form arrives while the first one is still sending.
   await page.evaluate(() => {
@@ -315,7 +315,7 @@ test.describe("on a 390 px phone", () => {
       await expectTouchTarget(row);
     }
     for (const control of [
-      page.getByLabel("Title"),
+      shown(page.getByLabel("Title")),
       page.getByRole("button", { name: "Pick all" }),
       page.getByRole("button", { name: "Clear all" }),
       page.getByRole("button", { name: "Send broadcast" }),

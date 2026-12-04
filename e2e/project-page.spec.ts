@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { projectEntryRows } from "./entry-rows.ts";
 import { expectLinesUnderTitle } from "./expect-id-columns.ts";
@@ -101,7 +101,7 @@ test("the projects for the project page are watched and read", async ({ page }) 
 test("a project page opens from the overview on its Waiting tab, with tabs that carry icons and counters", async ({ page }) => {
   await signIn(page, "/projects");
   // The overview links to the page.
-  await page.locator('[data-project="example-org/omicron-app"]').getByRole("link", { name: "example-org/omicron-app", exact: true }).click();
+  await shown(page.locator('[data-project="example-org/omicron-app"]')).getByRole("link", { name: "example-org/omicron-app", exact: true }).click();
   await expect(page.getByRole("heading", { name: "example-org/omicron-app", level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open the repository" })).toHaveAttribute("href", `${FORGE}/example-org/omicron-app`);
 
@@ -202,7 +202,7 @@ test("a project without an active roadmap says so", async ({ page }) => {
 
 test("the read status sits on the row of History and Open the repository, on the right, at both widths", async ({ page }) => {
   await signIn(page, "/projects/example-org/omicron-app");
-  const header = page.locator('[data-slot="page-header"]');
+  const header = shown(page.locator('[data-slot="page-header"]'));
   const history = page.getByRole("link", { name: "History", exact: true });
   const status = header.locator('[data-slot="page-status"]');
   const badge = status.locator("[data-read-status]");
@@ -215,7 +215,7 @@ test("the read status sits on the row of History and Open the repository, on the
     expect(read.x, "the badge sits right of the buttons").toBeGreaterThan(button.x + button.width);
     expect(line.x + line.width, "the status ends on the header's right edge").toBeCloseTo(box.x + box.width, 0);
   });
-  await captureEvidence(page, { name: "01-project-header", target: (current) => current.locator('[data-slot="page-header"]') });
+  await captureEvidence(page, { name: "01-project-header", target: (current) => shown(current.locator('[data-slot="page-header"]')) });
   // On a phone the status may wrap under the buttons, but it keeps to the right and nothing scrolls sideways.
   await page.setViewportSize({ width: 390, height: 844 });
   await expectLayout([status, header], ([line, box]) => {
@@ -236,7 +236,7 @@ test("when the last read failed the page keeps the last good data and names the 
   await expect(failure).toContainText("The last read failed: Not readable");
   await expect(failure).toContainText(/The page shows the last good read, from \w{3} \d+, \d{4}/);
   await page.goto("/projects/example-org/pi-app?tab=roadmaps");
-  await expect(page.getByText("The last read failed")).toHaveCount(0);
+  await expect(shown(page.getByText("The last read failed"))).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Roadmap items, in roadmap order" }).getByRole("listitem")).toContainText("AL-1");
 });
 
@@ -252,7 +252,7 @@ test("a roadmap opens inside COCKPIT, parsed from its file: items with status, d
 
   await expect(page.getByRole("heading", { name: "Omicron v1", level: 1 })).toBeVisible({ timeout: OPEN_FROM_FORGE_MS });
   await expect(page.getByRole("link", { name: "Open on GitHub" })).toHaveAttribute("href", `${FORGE}/example-org/omicron-app/blob/main/context/foundation/roadmap.md`);
-  await expect(page.locator("[data-fallback]")).toHaveCount(0);
+  await expect(shown(page.locator("[data-fallback]"))).toHaveCount(0);
   const items = page.getByRole("list", { name: "Roadmap items, in roadmap order" }).locator(":scope > li");
   await expect(items).toHaveCount(8);
   await expect(items.locator("[data-stage]")).toHaveText([
@@ -266,7 +266,7 @@ test("a roadmap opens inside COCKPIT, parsed from its file: items with status, d
     "Ready",
   ]);
   await expect(items.locator("[data-status-detail]")).toHaveText(["Stage: implement 2/3", "waits for an upstream fix"]);
-  const search = page.locator('[data-item="OM-4"]');
+  const search = shown(page.locator('[data-item="OM-4"]'));
   await expect(search).toContainText("Search across notes");
   await expect(search).toContainText("ranked by how recently it changed.");
   await search.getByText("Search across notes").click();
@@ -276,14 +276,14 @@ test("a roadmap opens inside COCKPIT, parsed from its file: items with status, d
   await expectOneRowInset(search);
   // The status detail and the outcome start where the title starts, not under the ID (both widths).
   await expectLinesUnderTitle(page, search, { lines: 2 });
-  await captureEvidence(page, { name: "01-roadmap-items", target: (current) => current.locator("[aria-labelledby=roadmap-items]") });
+  await captureEvidence(page, { name: "01-roadmap-items", target: (current) => shown(current.locator("[aria-labelledby=roadmap-items]")) });
   // CT-25: the status sits in the FoldRow's right column (beside the bar at 1280 px, under it at 390 px).
   await expectFoldRowColumn(page, search, { hasAction: false });
-  await expectFoldRowColumn(page, page.locator('[data-item="OM-6"]'), { hasAction: false });
+  await expectFoldRowColumn(page, shown(page.locator('[data-item="OM-6"]')), { hasAction: false });
   // A link to another item scrolls to that item's row.
   await search.getByRole("link", { name: "OM-3" }).click();
   await expect(page).toHaveURL(/#item-OM-3$/);
-  await expect(page.locator('[data-item="OM-3"]')).toBeInViewport();
+  await expect(shown(page.locator('[data-item="OM-3"]'))).toBeInViewport();
   // The item closes again on its bar.
   await search.getByText("Search across notes").click();
   await expect(search.getByRole("table", { name: "Details of OM-4" })).toBeHidden();
@@ -313,7 +313,7 @@ test("a roadmap opens inside COCKPIT, parsed from its file: items with status, d
   // The progress sits on the overview's header row.
   await expect(page.getByRole("region", { name: "Overview" }).locator("[data-overview-progress]")).toContainText("0 of 5 done");
   // A messy item reads cleanly: the owner step apart, the change once, no HTML comments.
-  const team = page.locator('[data-item="OV-1"]');
+  const team = shown(page.locator('[data-item="OV-1"]'));
   await expect(team.locator("[data-owner-step-badge]")).toHaveText("Owner step");
   await expect(team.locator("[data-outcome]")).not.toContainText("TEAM_INVITE_SECRET");
   await team.getByText("shared notes per team").click();
@@ -330,7 +330,7 @@ test("a roadmap opens inside COCKPIT, parsed from its file: items with status, d
 test("a roadmap whose file cannot be read shows the state's items and says why", async ({ page }) => {
   await signIn(page, "/projects/example-org/pi-app?tab=roadmaps");
   await page.getByRole("region", { name: "Active roadmap" }).getByRole("link", { name: "Open the roadmap" }).click();
-  const notice = page.locator("[data-fallback]");
+  const notice = shown(page.locator("[data-fallback]"));
   await expect(notice).toContainText("The roadmap file could not be read", { timeout: OPEN_FROM_FORGE_MS });
   await expect(notice).toContainText("does not find the file");
   await expect(page.getByRole("list", { name: "Roadmap items, in roadmap order" })).toContainText("AL-1");
@@ -361,7 +361,7 @@ test.describe("on a 390 px phone", () => {
   test("the roadmap view fits without horizontal scroll", async ({ page }) => {
     await signIn(page, "/projects/example-org/omicron-app/roadmaps/omicron-v1");
     await expect(page.getByRole("heading", { name: "Omicron v1", level: 1 })).toBeVisible({ timeout: OPEN_FROM_FORGE_MS });
-    await page.locator('[data-item="OM-4"]').getByText("Search across notes").click();
+    await shown(page.locator('[data-item="OM-4"]')).getByText("Search across notes").click();
     await expectNoSidewaysScroll(page);
   });
 });

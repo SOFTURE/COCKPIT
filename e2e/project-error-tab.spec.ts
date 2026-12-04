@@ -1,7 +1,7 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { addRoutine } from "./add-routine.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
@@ -76,7 +76,7 @@ test("a broken project opens on its Error tab with every reason's evidence; a he
 
   await page.goto(`/projects/${BROKEN}`);
   await expect(page.getByRole("region", { name: "Broken" })).toBeVisible();
-  await captureEvidence(page, { name: "01-error-tab", target: (current) => current.locator("main") });
+  await captureEvidence(page, { name: "01-error-tab", target: (current) => shown(current.locator("main")) });
 });
 
 async function listIssues(request: APIRequestContext, fullName = BROKEN) {
@@ -134,7 +134,7 @@ test("one press, after a confirmation, asks the broken project to fix itself onc
 
   // The routine was fired for the issue, as after any new cockpit issue (CT-10).
   await page.goto(`/projects/${BROKEN}?tab=routines`);
-  const fired = page.locator("[data-fired-issues]").getByRole("listitem");
+  const fired = shown(page.locator("[data-fired-issues]")).getByRole("listitem");
   await expect(fired).toHaveCount(1);
   await expect(fired.getByRole("link", { name: `#1 ${REPAIR_TITLE}` })).toHaveCount(1);
   // The fire went through, so the row also links the session it started.

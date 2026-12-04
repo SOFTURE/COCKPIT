@@ -1,10 +1,10 @@
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 
 // Without a session: the login page and a fresh bookmark must show the icon too.
 test("the login page links the tab and home screen icons, and both load without a session", async ({ page, request }) => {
   await page.goto("/login");
-  const iconHref = await page.locator('head link[rel="icon"]').first().getAttribute("href");
-  const appleIconHref = await page.locator('head link[rel="apple-touch-icon"]').first().getAttribute("href");
+  const iconHref = await shown(page.locator('head link[rel="icon"]')).first().getAttribute("href");
+  const appleIconHref = await shown(page.locator('head link[rel="apple-touch-icon"]')).first().getAttribute("href");
   expect(iconHref).toMatch(/^\/icon\b/);
   expect(appleIconHref).toMatch(/^\/apple-icon\b/);
 

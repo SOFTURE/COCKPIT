@@ -1,7 +1,7 @@
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { E2E_FLAKY_TRIGGER, E2E_ROUTINE_TOKEN, FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectStateInRightColumn } from "./expect-row-state.ts";
@@ -73,7 +73,7 @@ test("a routine is added and its Test fires the test text", async ({ page, reque
 
   // The fire URL is accepted and its trigger id kept; the token shows only by its last four characters.
   await addRoutine(page, APP, `https://api.anthropic.com/v1/claude_code/routines/${APP_TRIGGER}/fire`);
-  const routine = page.locator("[data-routines]").getByRole("listitem");
+  const routine = shown(page.locator("[data-routines]")).getByRole("listitem");
   await expect(routine).toContainText(APP_TRIGGER);
   await expect(routine.locator("[data-routine-provider]")).toHaveText("Claude Code");
   await expect(routine).toContainText(`token ••••${E2E_ROUTINE_TOKEN.slice(-4)}`);
@@ -103,13 +103,13 @@ test("a broadcast fires each project's routine once and shows a failed fire", as
   const group = page.getByRole("group", { name: "Projects" });
   await group.getByRole("button", { name: "Clear all" }).click();
   await expect(group.getByText(/^\d+ of \d+ picked$/)).toHaveText(/^0 of \d+ picked$/);
-  await page.getByLabel("Title").fill(TITLE);
-  await page.getByLabel("Message").fill("Run the doctor and report what it finds.");
+  await shown(page.getByLabel("Title")).fill(TITLE);
+  await shown(page.getByLabel("Message")).fill("Run the doctor and report what it finds.");
   for (const name of [APP, WEB]) {
     await group.getByRole("checkbox", { name, exact: true }).click();
   }
   await expect(group.getByText(/^\d+ of \d+ picked$/)).toHaveText(/^2 of \d+ picked$/);
-  await expect(page.getByLabel("Title")).toHaveValue(TITLE);
+  await expect(shown(page.getByLabel("Title"))).toHaveValue(TITLE);
   await page.getByRole("button", { name: "Send broadcast" }).click();
   await expect(page).toHaveURL(/\/broadcast\/[0-9a-f-]{36}$/);
 
@@ -158,10 +158,10 @@ test("Retry recovers the failed fire and the Routines tab shows it", async ({ pa
 
   // The project's Routines tab shows the last call and the issue's fire.
   await page.goto(`/projects/${WEB}?tab=routines`);
-  const webRoutine = page.locator("[data-routines]").getByRole("listitem");
+  const webRoutine = shown(page.locator("[data-routines]")).getByRole("listitem");
   await expect(webRoutine.locator("[data-last-call-badge]")).toContainText("HTTP 200 · ");
   // One row per issue: its number, title and fire time on the left, a green Fired badge on the right (CT-15).
-  const firedRow = page.locator("[data-fired-issues]").getByRole("listitem");
+  const firedRow = shown(page.locator("[data-fired-issues]")).getByRole("listitem");
   await expect(firedRow).toHaveCount(1);
   await expect(firedRow.getByRole("link", { name: `#1 COCKPIT command: ${TITLE}` })).toHaveCount(1);
   await expect(firedRow.locator("[data-fired-at]")).toHaveText(/^fired \S/);
@@ -170,8 +170,8 @@ test("Retry recovers the failed fire and the Routines tab shows it", async ({ pa
   await expect(firedRow.locator("[data-fired-badge]")).toHaveText("Fired");
   await expectResultBadge(page, firedRow, { attribute: ["data-fired-badge", "fired"], tone: "success", word: "Fired" });
   await expectStateInRightColumn(page, firedRow, "Fired");
-  await expectListEntryRows(page, page.locator("[data-routines]"), "21-routines");
-  await expectListEntryRows(page, page.locator("[data-fired-issues]"), "22-fired-issues");
+  await expectListEntryRows(page, shown(page.locator("[data-routines]")), "21-routines");
+  await expectListEntryRows(page, shown(page.locator("[data-fired-issues]")), "22-fired-issues");
   await expect(firedRow.getByRole("button", { name: /^Retry waking/ })).toHaveCount(0);
 });
 
@@ -187,7 +187,7 @@ interface ToolsRoutine {
 
 async function openToolsRoutine(page: Page): Promise<ToolsRoutine> {
   await signIn(page, `/projects/${TOOLS}?tab=routines`);
-  const routine = page.locator("[data-routines]").getByRole("listitem");
+  const routine = shown(page.locator("[data-routines]")).getByRole("listitem");
   await expect(routine).toHaveCount(1);
   const menuButton = routine.getByRole("button", { name: "More actions for Coordinator" });
   await waitForHydration(menuButton);
@@ -220,7 +220,7 @@ test("a routine row shows its field hints and its layout once added", async ({ p
   await page.keyboard.press("Escape");
 
   await addRoutine(page, TOOLS, "trig_e2e_signal_tools");
-  const routine = page.locator("[data-routines]").getByRole("listitem");
+  const routine = shown(page.locator("[data-routines]")).getByRole("listitem");
   await expectRoutineRowLayout(page, routine);
   await captureEvidence(page, { name: "01-row-new", target: routinesCard });
 });
@@ -395,7 +395,7 @@ test("a routine is deleted from its row menu after the confirmation", async ({ p
   await captureEvidence(page, { name: "03-row-tested", target: routinesCard });
   await captureEvidence(page, {
     name: "04-row-menu-open",
-    target: (shot) => shot.locator("main"),
+    target: (shot) => shown(shot.locator("main")),
     prepare: async () => {
       await menuButton.click();
       await expect(menu.getByRole("menuitem")).toHaveCount(3);
@@ -403,7 +403,7 @@ test("a routine is deleted from its row menu after the confirmation", async ({ p
   });
   await captureEvidence(page, {
     name: "05-delete-dialog",
-    target: (shot) => shot.locator("body"),
+    target: (shot) => shown(shot.locator("body")),
     prepare: async () => {
       await (await openRowMenu(page, routine)).getByRole("menuitem", { name: "Delete" }).click();
       await expect(confirm).toBeVisible();
@@ -433,5 +433,5 @@ test("a routine is deleted from its row menu after the confirmation", async ({ p
   release();
   await expect(confirm).toHaveCount(0);
   await page.unroute("**/projects/**");
-  await expect(page.locator("[data-routines]")).toHaveCount(0);
+  await expect(shown(page.locator("[data-routines]"))).toHaveCount(0);
 });

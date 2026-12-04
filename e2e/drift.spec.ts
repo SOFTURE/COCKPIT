@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { submitRepository } from "./submit-repository.ts";
@@ -26,11 +26,11 @@ test("a release not settled and a finished roadmap still live are flagged, a set
   await scanUntilSettled(page, PROJECTS);
 
   await page.goto("/projects");
-  const released = page.locator('[data-project="example-org/drift-released-app"] [data-drift]');
+  const released = shown(page.locator('[data-project="example-org/drift-released-app"] [data-drift]'));
   await expect(released).toHaveText("Release v3.2.0 not settled");
   await expect(released).toHaveAttribute("title", /Settles it: wt-roadmap\.py released v3\.2\.0/);
-  await expect(page.locator('[data-project="example-org/drift-finished-app"] [data-drift]')).toHaveText("Finished roadmap still live");
-  await expect(page.locator('[data-project="example-org/drift-settled-app"] [data-drift]')).toHaveCount(0);
+  await expect(shown(page.locator('[data-project="example-org/drift-finished-app"] [data-drift]'))).toHaveText("Finished roadmap still live");
+  await expect(shown(page.locator('[data-project="example-org/drift-settled-app"] [data-drift]'))).toHaveCount(0);
 
   await page.goto("/projects/example-org/drift-released-app");
   const notice = page.getByRole("region", { name: "The context drifts from the forge" });
@@ -43,5 +43,5 @@ test("a release not settled and a finished roadmap still live are flagged, a set
   );
 
   await page.goto("/projects/example-org/drift-settled-app");
-  await expect(page.locator("[data-drift-notice]")).toHaveCount(0);
+  await expect(shown(page.locator("[data-drift-notice]"))).toHaveCount(0);
 });

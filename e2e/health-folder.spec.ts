@@ -1,7 +1,7 @@
 import { authMessages } from "@softure-ai/auth";
 import type { Locator, Page } from "@playwright/test";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
 import { holdScanRefresh } from "./hold-scan-refresh.ts";
@@ -45,7 +45,7 @@ function source(page: Page): Locator {
 }
 
 function projectRow(page: Page): Locator {
-  return page.locator(`[data-project="${PROJECT}"]`);
+  return shown(page.locator(`[data-project="${PROJECT}"]`));
 }
 
 async function openSettingsTab(page: Page) {
@@ -129,7 +129,7 @@ test("an admin turns health off and the chip disappears at the next scan, at 128
 
   await scanUntil(page, (row) => expect(row.locator("[data-health]")).toHaveCount(0, { timeout: 1_000 }));
   await page.goto(`/projects/${PROJECT}`);
-  await expect(page.locator('[data-tab="production"]')).toHaveCount(0);
+  await expect(shown(page.locator('[data-tab="production"]'))).toHaveCount(0);
   await openSettingsTab(page);
   // Off keeps the folder set by hand, for when health is turned back on.
   await expect(folderField(page)).toHaveValue("omega-alerts");

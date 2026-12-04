@@ -1,7 +1,7 @@
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { addRoutine } from "./add-routine.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
@@ -177,7 +177,7 @@ test("the owner sends the picks of three projects to work and sees each result",
   await expect(details.getByRole("link", { name: "#1" })).toHaveAttribute("href", /\/issues\/1$/);
   await page.keyboard.press("Escape");
   await expect(details).toHaveCount(0);
-  await captureEvidence(page, { name: "03-board-after-send", target: (current) => current.locator("main") });
+  await captureEvidence(page, { name: "03-board-after-send", target: (current) => shown(current.locator("main")) });
 });
 
 test("an item already promoted while picked is reported as already sent, with no second issue", async ({ page, request }) => {

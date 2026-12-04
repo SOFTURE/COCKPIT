@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { pressScanNow } from "./press-scan-now.ts";
 import { CHECKED_AT } from "./scan-until-settled.ts";
@@ -77,7 +77,7 @@ test("the header fits a phone: the menu on the left, the refresh on the right, n
 test("Scan status stops refreshing itself once the scan it queued is over", async ({ page }) => {
   await signIn(page, "/scan-status");
   await pressScanNow(page);
-  await expect(page.getByText("A scan is running or waiting for the worker.")).toBeHidden({ timeout: 30_000 });
+  await expect(shown(page.getByText("A scan is running or waiting for the worker."))).toBeHidden({ timeout: 30_000 });
   // The header's Refresh reloads the page once when it sees the scan end; once it says when the projects were last read
   // and the network is quiet, that reload is done too.
   await expect(page.getByRole("group", { name: "Refresh of every project" })).toContainText(/Last read|Not read yet/, { timeout: 30_000 });

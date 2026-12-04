@@ -1,7 +1,7 @@
 import { authMessages } from "@softure-ai/auth";
 import type { Locator, Page } from "@playwright/test";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
 import { holdScanRefresh } from "./hold-scan-refresh.ts";
@@ -113,7 +113,7 @@ test("the Settings tab is last, never opened unasked, and offers the groups in n
   await captureEvidence(page, { name: "01-settings-tab", target: (current) => groupCard(current) });
   await captureEvidence(page, {
     name: "02-settings-tab-open",
-    target: (current) => current.locator("main"),
+    target: (current) => shown(current.locator("main")),
     prepare: async (current) => {
       await groupSelect(current).click();
       await expect(current.getByRole("option", { name: "No group" })).toBeVisible();

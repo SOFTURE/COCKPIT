@@ -1,7 +1,7 @@
 import type { Browser, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { openPageAsNewClient, submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { expectStateInRightColumn } from "./expect-row-state.ts";
 import { inboxEntryRows } from "./entry-rows.ts";
 import { FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD, TEAMMATE_EMAIL, TEAMMATE_PASSWORD } from "./fixtures.ts";
@@ -53,7 +53,7 @@ test("the owner sees the team, with no way to invite by mail", async ({ page }) 
   await expect(page.getByRole("button", { name: "Send invitation" })).toHaveCount(0);
   await page.goto("/settings/team?tab=invite");
   await expect(page.getByRole("list", { name: "Team members" }).getByRole("listitem").filter({ hasText: OWNER_EMAIL })).toBeVisible();
-  await expect(page.getByLabel("Email")).toHaveCount(0);
+  await expect(shown(page.getByLabel("Email"))).toHaveCount(0);
 });
 
 test("a teammate sees the same projects, answers an entry, and the issue and the inbox name them", async ({ browser, baseURL, page, request }) => {
@@ -116,7 +116,7 @@ test("the owner removes the teammate, whose next request lands on the login page
 
   await member.getByRole("button", { name: `Remove ${TEAMMATE_EMAIL}` }).click();
   await confirm.getByRole("button", { name: "Remove", exact: true }).click();
-  await expect(page.getByText("The teammate was removed from the team.")).toBeVisible();
+  await expect(shown(page.getByText("The teammate was removed from the team."))).toBeVisible();
   await expect(page.getByRole("list", { name: "Team members" }).getByRole("listitem").filter({ hasText: TEAMMATE_EMAIL })).toHaveCount(0);
 
   await teammate.reload();

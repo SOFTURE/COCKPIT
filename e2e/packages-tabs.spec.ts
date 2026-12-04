@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
@@ -73,15 +73,15 @@ test("each group tab carries its worst project's mark, project tabs drop the own
   await expect(behindTab).toHaveAccessibleName(/^birch-behind-app ?, needs an update$/);
   await expect(projectStrip(page, BIRCH)).not.toContainText("birch-crate/");
   await expect(projectStrip(page, BIRCH).locator("[aria-current=page]")).toHaveCount(0);
-  await expect(page.locator("[data-packages-summary]")).toHaveText("1 of 1 projects need an update.");
-  await expect(page.locator("[data-packages-details]")).toHaveCount(0);
-  await captureEvidence(page, { name: "01-group-strip", target: (current) => current.locator("main") });
+  await expect(shown(page.locator("[data-packages-summary]"))).toHaveText("1 of 1 projects need an update.");
+  await expect(shown(page.locator("[data-packages-details]"))).toHaveCount(0);
+  await captureEvidence(page, { name: "01-group-strip", target: (current) => shown(current.locator("main")) });
 
   await groupTab(page, CEDAR).click();
   await expect(projectTab(page, CEDAR, "cedar-current-app")).toHaveAccessibleName(/^cedar-current-app ?, all current$/);
   await expect(projectTab(page, CEDAR, "cedar-current-app").locator("[data-slot=tab-bar-status]")).toHaveAttribute("data-tone", "success");
-  await expect(page.locator("[data-packages-summary]")).toHaveText("All packages current.");
-  await expect(page.locator("[data-packages-details]")).toHaveCount(0);
+  await expect(shown(page.locator("[data-packages-summary]"))).toHaveText("All packages current.");
+  await expect(shown(page.locator("[data-packages-details]"))).toHaveCount(0);
 });
 
 test("choosing a project shows its card, the address keeps group and project, a reload keeps both", async ({ page }) => {
@@ -95,9 +95,9 @@ test("choosing a project shows its card, the address keeps group and project, a 
   await expect(projectTab(page, BIRCH, "birch-behind-app")).toHaveAttribute("aria-current", "page");
   const behind = card(page, BEHIND);
   await expect(behind.locator('[data-package="@softure-ai/skills"] [data-package-version="behind"]')).toHaveText("Behind");
-  await expect(page.locator("[data-packages-summary]")).toHaveCount(0);
+  await expect(shown(page.locator("[data-packages-summary]"))).toHaveCount(0);
   expect(readQuery(page)).toEqual({ group: birchGroup, project: BEHIND });
-  await captureEvidence(page, { name: "02-chosen-project", target: (current) => current.locator("main") });
+  await captureEvidence(page, { name: "02-chosen-project", target: (current) => shown(current.locator("main")) });
 
   await page.reload();
   await expect(projectTab(page, BIRCH, "birch-behind-app")).toHaveAttribute("aria-current", "page");
@@ -117,7 +117,7 @@ test("a project the group does not hold falls back to the group with no project 
   await page.goto(`${birchHref}&project=${encodeURIComponent(CURRENT)}`);
   await expect(groupTab(page, BIRCH)).toHaveAttribute("aria-current", "page");
   await expect(projectStrip(page, BIRCH).locator("[aria-current=page]")).toHaveCount(0);
-  await expect(page.locator("[data-packages-summary]")).toBeVisible();
+  await expect(shown(page.locator("[data-packages-summary]"))).toBeVisible();
   await expect(card(page, CURRENT)).toHaveCount(0);
 });
 
