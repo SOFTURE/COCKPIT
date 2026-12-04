@@ -26,6 +26,7 @@ export const en = {
   },
   forgeLink: {
     hint: "opens GitHub in a new tab",
+    newTabHint: "opens in a new tab",
   },
   refresh: {
     groupLabel: "Refresh of every project",

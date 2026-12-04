@@ -2,7 +2,6 @@
 // items, orders and the owner's steps; the state's items when the file cannot be read. A queued roadmap, or one of its
 // open items, is promoted to work from here.
 import { requireUser } from "@softure-ai/auth/next";
-import { ExternalLink } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getMessages } from "../../../../../../../messages/index.ts";
 import config from "../../../../../../../softure.config.ts";
@@ -82,7 +81,6 @@ export default async function RoadmapPage({ params }: { readonly params: Promise
           {hasOpenItems || wholeSent !== null ? <PromoteForm {...formProps} itemId={null} sent={wholeSent} /> : null}
           {wholePromotion === null ? null : <span data-promotion-wake="roadmap" className="contents">{renderWake(wholePromotion.number)}</span>}
           <ActionLink href={fileLink} isExternal>
-            <ExternalLink aria-hidden="true" />
             {copy.openFile}
           </ActionLink>
         </>

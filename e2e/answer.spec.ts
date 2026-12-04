@@ -9,6 +9,7 @@ import { scanUntilSettled } from "./scan-until-settled.ts";
 import { closeEntry, openEntry, sendAnswer } from "./open-entry.ts";
 import { expectNoSidewaysScroll } from "./expect-layout.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
+import { expectOutboundLinks } from "./expect-outbound-links.ts";
 
 // Shares the database with the other specs: it watches repositories no other spec uses and looks only at their rows.
 test.describe.configure({ mode: "serial" });
@@ -54,6 +55,7 @@ test("an answer with a note becomes one cockpit issue and the entry shows sent w
   await expect(dialog.getByRole("link", { name: "Yes · issue #1" })).toBeVisible();
   await closeEntry(dialog);
   await expect(row.getByRole("link", { name: "Yes · issue #1" })).toBeVisible();
+  await expectOutboundLinks(page);
   await page.reload();
   await expect(entryRow(page, "Approve the theta-app pricing page")).toContainText("Sent");
   await expect(entryRow(page, "Approve the theta-app pricing page").getByRole("link", { name: "Yes · issue #1" })).toBeVisible();

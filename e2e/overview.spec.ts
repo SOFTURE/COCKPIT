@@ -10,6 +10,7 @@ import { scanUntilSettled } from "./scan-until-settled.ts";
 import { expectResultBadge } from "./expect-result-badge.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectNoSidewaysScroll } from "./expect-layout.ts";
+import { expectOutboundLinks } from "./expect-outbound-links.ts";
 
 // Shares the database with the other specs: it watches repositories no other spec uses and looks only at their rows.
 test.describe.configure({ mode: "serial" });
@@ -53,6 +54,7 @@ test("after a scan the overview shows each project's status on its row with the 
   await captureEvidence(page, { name: "11-overview", target: () => noGroup });
   await expectFoldListRow(page, kappa, { name: "example-org/kappa-app", href: "/projects/example-org/kappa-app" });
   const kappaDetails = await openFoldListRow(kappa);
+  await expectOutboundLinks(page, 2);
   await expect(kappaDetails.locator('[data-detail="roadmap"]')).toContainText("alpha-v1 1/3 · Alpha v1");
   // Each state in the open table carries its badge's colour: a failing doctor red; counts stay uncoloured.
   await expect(kappaDetails.locator('[data-detail="doctor"] [data-tone]').first()).toHaveAttribute("data-tone", "danger");

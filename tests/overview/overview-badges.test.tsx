@@ -91,8 +91,8 @@ describe("the details table", () => {
   it("links the runs, the pull request they come from and the doctor's run", () => {
     const markup = renderToStaticMarkup(<OverviewRow row={buildRow({ ci: FROM_PULL })} formatTime={FORMAT_TIME} {...all} />);
     expect(markup).toContain('href="https://forge.example.test/runs/1"');
-    expect(markup).toMatch(/<a href="https:\/\/forge\.example\.test\/pull\/12"[^>]*>from PR #12<\/a>/);
-    expect(markup).toMatch(/<a href="https:\/\/forge\.example\.test\/runs\/2"[^>]*>Doctor OK<\/a>/);
+    expect(markup).toMatch(/<a [^>]*href="https:\/\/forge\.example\.test\/pull\/12"[^>]*>from PR #12<span/);
+    expect(markup).toMatch(/<a [^>]*href="https:\/\/forge\.example\.test\/runs\/2"[^>]*>Doctor OK<span/);
   });
 
   it("gives every state its badge's tone: done green, failed red, waiting or missing orange; counts and times none", () => {
@@ -120,7 +120,7 @@ describe("the details table", () => {
     const markup = renderToStaticMarkup(<OverviewRow row={buildRow({ ci: FROM_PULL })} formatTime={FORMAT_TIME} {...all} />);
     const table = markup.slice(markup.indexOf('data-slot="detail-table"'));
     expect(table).toMatch(/<span class="text-green" data-tone="success">Release v1\.4\.0 \(2026-11-03\)<\/span>/);
-    expect(table).toMatch(/<span class="text-red" data-tone="danger"><span><a href="https:\/\/forge\.example\.test\/runs\/1"/);
+    expect(table).toMatch(/<span class="text-red" data-tone="danger"><span><a [^>]*class="[^"]*text-inherit[^"]*" href="https:\/\/forge\.example\.test\/runs\/1"/);
     expect(table).toMatch(/<span class="text-orange" data-tone="warning">3 \(unanswered: 2\)<\/span>/);
     expect(table).toMatch(/>2<\/td>/);
   });

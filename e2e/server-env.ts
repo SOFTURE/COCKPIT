@@ -10,19 +10,22 @@ import {
   E2E_ROUTINE_TOKEN_SECRET,
   E2E_ROUTINES_PATH,
   FAKE_FORGE_PORT,
+  FAKE_SERVICES_PORT,
 } from "./fixtures.ts";
 
 export const FORGE_ORIGIN = `http://127.0.0.1:${String(FAKE_FORGE_PORT)}`;
+/** Grafana and the npm registry: the fake forge's second origin, never the forge's own. */
+const SERVICES_ORIGIN = `http://127.0.0.1:${String(FAKE_SERVICES_PORT)}`;
 
 export const SERVER_ENV: Readonly<Record<string, string>> = {
   FORGE_API_URL: FORGE_ORIGIN,
   FORGE_TOKEN: E2E_FORGE_TOKEN,
   FORGE_EXTRA_TOKENS: E2E_EXTRA_FORGE_TOKEN,
-  GRAFANA_URL: `${FORGE_ORIGIN}${E2E_GRAFANA_PATH}`,
+  GRAFANA_URL: `${SERVICES_ORIGIN}${E2E_GRAFANA_PATH}`,
   GRAFANA_TOKEN: E2E_GRAFANA_TOKEN,
   GRAFANA_LOGS_DATASOURCE_UID: E2E_LOGS_DATASOURCE_UID,
   JOBS_IN_APP_PROCESS: "true",
-  NPM_REGISTRY_URL: `${FORGE_ORIGIN}${E2E_NPM_PATH}`,
+  NPM_REGISTRY_URL: `${SERVICES_ORIGIN}${E2E_NPM_PATH}`,
   // CT-10: routines fire against the fake routines API, never api.anthropic.com.
   ROUTINES_API_URL: `${FORGE_ORIGIN}${E2E_ROUTINES_PATH}`,
   ROUTINE_TOKEN_SECRET: E2E_ROUTINE_TOKEN_SECRET,

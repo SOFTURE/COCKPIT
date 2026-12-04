@@ -14,6 +14,7 @@ import { getDoctorTone, getHealthTone } from "../status/state-colors.ts";
 import type { OverviewDoctor, OverviewRow as OverviewRowData, OverviewRun } from "./build-overview.ts";
 import { getReleaseBadge, getRoadmapBadge, getRunBadge, getRunBadgeTone, getWaitingBadge, type ShortBadge } from "./describe-overview-badges.ts";
 import { describeDoctor, describeRelease, describeRoadmap, describeRun, describeRunSource } from "./describe-overview-row.ts";
+import { OutboundLink } from "../shell/outbound-link.tsx";
 
 type Copy = AppMessages["overview"];
 type FormatTime = (date: Date) => string;
@@ -35,15 +36,15 @@ function RunDetail({ copy, label, run, formatTime }: { readonly copy: Copy; read
   const source = describeRunSource(copy, run);
   return (
     <span>
-      <a href={run.url} rel="noreferrer" target="_blank" className={LINK_CLASS}>
+      <OutboundLink href={run.url} className={LINK_CLASS}>
         {text}
-      </a>
+      </OutboundLink>
       {run.pullRequest === null || source === null ? null : (
         <>
           {" · "}
-          <a href={run.pullRequest.url} rel="noreferrer" target="_blank" className={LINK_CLASS} title={copy.runFromPullRequestHint}>
+          <OutboundLink href={run.pullRequest.url} className={LINK_CLASS} title={copy.runFromPullRequestHint}>
             {source}
-          </a>
+          </OutboundLink>
         </>
       )}
     </span>
@@ -58,9 +59,9 @@ function DoctorDetail({ copy, doctor }: { readonly copy: Copy; readonly doctor: 
       {url === null ? (
         <span>{text}</span>
       ) : (
-        <a href={url} rel="noreferrer" target="_blank" className={LINK_CLASS}>
+        <OutboundLink href={url} className={LINK_CLASS}>
           {text}
-        </a>
+        </OutboundLink>
       )}
       {hint === undefined ? null : <span className="text-small text-muted-foreground">{hint}</span>}
     </span>

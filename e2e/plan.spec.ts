@@ -10,6 +10,7 @@ import { boardColumn, columnCount, columnHeading, expectCardIds, openSection, ro
 import { CHECKED_AT, scanUntilSettled } from "./scan-until-settled.ts";
 import { submitGroup } from "./submit-group.ts";
 import { submitRepository } from "./submit-repository.ts";
+import { expectOutboundLinks } from "./expect-outbound-links.ts";
 
 // The Board (PL-1): every open roadmap item of every watched project in five columns, under its roadmap. The board
 // shows every project of the shared database, so this spec puts its own projects in a group of their own and filters
@@ -117,6 +118,7 @@ test("the Board shows each project's items in their columns, under their roadmap
   }).toPass();
   await sent.getByRole("button", { name: "Open PV-2" }).click();
   await expect(dialog.getByRole("link", { name: "#101" })).toHaveAttribute("href", /\/plank-works\/plank-app\/issues\/101$/);
+  await expectOutboundLinks(page);
   await expect(async () => {
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden({ timeout: 1_000 });

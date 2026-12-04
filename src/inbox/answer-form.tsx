@@ -8,6 +8,7 @@ import { INITIAL_ANSWER_FORM_STATE, type AnswerFormState } from "./answer-form-s
 import { getAnswerLabel, type EntryKind } from "./answer-label.ts";
 import { ANSWERS, type Answer } from "./answer-marker.ts";
 import { MAX_NOTE_LENGTH } from "../decisions/answer-limits.ts";
+import { OutboundLink } from "../shell/outbound-link.tsx";
 
 export interface AnswerFormProps {
   readonly copy: AppMessages["inbox"];
@@ -33,9 +34,7 @@ export function AnswerForm({ copy, projectKey, projectName, entryId, entryText, 
   if (state.status === "sent") {
     return (
       <p role="status" className="text-small">
-        <a href={state.issueUrl} className="underline underline-offset-2" rel="noreferrer" target="_blank">
-          {state.message}
-        </a>
+        <OutboundLink href={state.issueUrl}>{state.message}</OutboundLink>
       </p>
     );
   }

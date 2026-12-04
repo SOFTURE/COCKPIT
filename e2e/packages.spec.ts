@@ -12,6 +12,7 @@ import { expectListEntryRows } from "./expect-list-entry-rows.ts";
 import { expectResultBadge } from "./expect-result-badge.ts";
 import { holdScanRefresh } from "./hold-scan-refresh.ts";
 import { expectNoSidewaysScroll } from "./expect-layout.ts";
+import { expectOutboundLinks } from "./expect-outbound-links.ts";
 
 // CT-1: the nightly package updates of every watched project, from the fake forge's pull requests, runs and files
 // and its fake npm registry (e2e/fake-forge.ts). Shares the database with the other specs: it watches repositories no
@@ -60,6 +61,7 @@ test("the Packages page shows each project's last update, held packages and vers
   const merged = card(page, "example-org/packages-merged-app");
   await expect(merged.locator('[data-package-update="merged"]')).toHaveText("Merged");
   await expect(merged.getByRole("link", { name: "#50" })).toHaveAttribute("href", "https://forge.example.test/example-org/packages-merged-app/pull/50");
+  await expectOutboundLinks(page);
   await expect(merged).toContainText("1 behind");
   const skills = merged.locator('[data-package="@softure-ai/skills"]');
   await expect(skills).toHaveAttribute("data-package-behind", "true");

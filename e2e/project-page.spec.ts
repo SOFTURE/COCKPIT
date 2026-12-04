@@ -14,6 +14,7 @@ import { scanUntilSettled } from "./scan-until-settled.ts";
 import { expectListEntryRows } from "./expect-list-entry-rows.ts";
 import { closeEntry, openEntry, sendAnswer } from "./open-entry.ts";
 import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
+import { expectOutboundLinks } from "./expect-outbound-links.ts";
 
 // Shares the database with the other specs: it watches repositories no other spec uses and looks only at their pages.
 test.describe.configure({ mode: "serial" });
@@ -104,6 +105,7 @@ test("a project page opens from the overview on its Waiting tab, with tabs that 
   await shown(page.locator('[data-project="example-org/omicron-app"]')).getByRole("link", { name: "example-org/omicron-app", exact: true }).click();
   await expect(page.getByRole("heading", { name: "example-org/omicron-app", level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open the repository" })).toHaveAttribute("href", `${FORGE}/example-org/omicron-app`);
+  await expectOutboundLinks(page);
 
   // CT-5: the sections are tabs with icons and counters; what waits for the owner opens first.
   await expectTab(page, "waiting", "Waiting", 1);

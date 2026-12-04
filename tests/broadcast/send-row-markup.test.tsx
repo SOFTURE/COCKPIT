@@ -62,7 +62,9 @@ describe("a broadcast project row", () => {
   it("keeps the Issue link inline and puts Retry the fire in the menu when both are there", () => {
     const line = actionsLine(render(send({ wake: wake(true) })));
     expect(countControls(line)).toBe(2);
-    expect(line).toMatch(/<a[^>]*href="https:\/\/forge\.example\.test\/example-org\/alpha-app\/issues\/4"[^>]*rel="noreferrer"[^>]*target="_blank"/);
+    const issueLink = /<a [^>]*href="https:\/\/forge\.example\.test\/example-org\/alpha-app\/issues\/4"[^>]*>/.exec(line)?.[0] ?? "";
+    expect(issueLink).toContain('rel="noreferrer"');
+    expect(issueLink).toContain('target="_blank"');
     expect(line).toContain("Issue #4");
     expect(line).toContain('aria-label="More actions for example-org/alpha-app"');
     expect(line).toContain('data-slot="row-actions-menu-trigger"');

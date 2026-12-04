@@ -8,6 +8,7 @@ import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { holdScanRefresh } from "./hold-scan-refresh.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { submitRepository } from "./submit-repository.ts";
+import { expectOutboundLinks } from "./expect-outbound-links.ts";
 
 // MON-1: a project's Monitoring tab charts its ERROR and WARN log records per hour from the fake Grafana of
 // e2e/fake-forge.ts (busy: errors 3 and 5, warnings 8 in the last 24 hours plus 20 more 30 hours back; quiet: nothing;
@@ -264,6 +265,7 @@ test("the alerts section lists every rule firing first, opens one to its history
   await expect(link).toHaveText("Open the alert list in Grafana");
   await expect(link).toHaveAttribute("target", "_blank");
   await expect(link).toHaveAttribute("href", /\/grafana\/alerting\/list\?search=namespace/);
+  await expectOutboundLinks(page);
 
   // The refresh: one more read of the alerts route after a minute on the page's clock, the list still shown.
   const refreshed = page.waitForResponse((response) => ALERTS_ROUTE.test(response.url()) && response.status() === 200);

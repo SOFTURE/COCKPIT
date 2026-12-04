@@ -4,7 +4,7 @@
 // A dispatch's row (WD-1) says on which ref and when it ran, with a link to its run once known; its run's state (WD-3)
 // sits beside the send state, as the project history shows runs. A failed one names the HTTP status next to the token.
 import { Button, ListEntry, ListItem } from "@softure-ai/theme-notion";
-import { ExternalLink, RotateCw } from "lucide-react";
+import { RotateCw } from "lucide-react";
 import type { ReactNode } from "react";
 import { fillMessage, type AppMessages } from "../../messages/index.ts";
 import { getRetryWakeFields, IssueFireBadges, RetryWakeForm } from "../routines/wake-chip.tsx";
@@ -15,6 +15,7 @@ import { RunResultBadge } from "../shell/run-result-badge.tsx";
 import type { RunResult } from "../forge/runs.ts";
 import type { DispatchRunState, SendView } from "./build-broadcast-view.ts";
 import { SendStatus } from "./send-status.tsx";
+import { OUTBOUND_ANCHOR, OutboundLink, OutboundLinkMark } from "../shell/outbound-link.tsx";
 
 // 44 px on a phone, the theme's 28 px control from md up (as on Settings).
 const CONTROL_SIZE = "md:h-7 md:px-2.5";
@@ -63,8 +64,8 @@ function InlineControl({ control, broadcastId, send, messages, actions }: Omit<S
     case "issue":
       return send.issueUrl === null || send.issueNumber === null ? null : (
         <Button asChild variant="outline" size="touch" className={CONTROL_SIZE}>
-          <a href={send.issueUrl} rel="noreferrer" target="_blank">
-            <ExternalLink aria-hidden="true" />
+          <a href={send.issueUrl} {...OUTBOUND_ANCHOR}>
+            <OutboundLinkMark href={send.issueUrl} />
             {fillMessage(copy.issue, { number: send.issueNumber })}
           </a>
         </Button>
@@ -120,9 +121,7 @@ export function SendRow({ broadcastId, send, kind, messages, actions, formatTime
                 {send.dispatch.run.url === null ? null : (
                   <>
                     {" · "}
-                    <a href={send.dispatch.run.url} rel="noreferrer" target="_blank" className="underline underline-offset-2">
-                      {copy.openRun}
-                    </a>
+                    <OutboundLink href={send.dispatch.run.url}>{copy.openRun}</OutboundLink>
                   </>
                 )}
               </p>

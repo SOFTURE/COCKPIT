@@ -3,6 +3,7 @@
 // badge on top of the right column. The same line in the inbox, on the project page and in "Answered earlier".
 import type { ReactNode } from "react";
 import { fillMessage, type AppMessages } from "../../messages/index.ts";
+import { OutboundLink } from "../shell/outbound-link.tsx";
 
 // Facts apart by a gap, not a "·", so a wrapped line never ends on a lone separator on a phone.
 const FACT_LINE_CLASS = "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-small text-muted-foreground";
@@ -19,9 +20,9 @@ export function IssueReference({ url, children }: IssueLinkProps) {
     return <span className="text-foreground">{children}</span>;
   }
   return (
-    <a href={url} className={ISSUE_LINK_CLASS} rel="noreferrer" target="_blank">
+    <OutboundLink href={url} className={ISSUE_LINK_CLASS}>
       {children}
-    </a>
+    </OutboundLink>
   );
 }
 

@@ -66,7 +66,8 @@ describe("the last package update", () => {
   });
 
   it("says open once, as its badge", () => {
-    const markup = render([], { ...pull, state: "open" });
+    // The pull request link's announced hint ("opens … in a new tab", BD-3) is not a visible word.
+    const markup = render([], { ...pull, state: "open" }).replace(/<span class="sr-only">[^<]*<\/span>/g, "");
     expect(countText(markup, "open")).toBe(1);
     expect(countText(markup, "opened")).toBe(0);
   });

@@ -38,6 +38,7 @@ import {
   E2E_ROUTINE_TOKEN,
   E2E_ROUTINES_PATH,
   FAKE_FORGE_PORT,
+  FAKE_SERVICES_PORT,
   GROUP_OWNER_REPOSITORIES,
   GROUPED_LIST_REPOSITORIES,
   GROUPED_OTHER_REPOSITORIES,
@@ -1978,11 +1979,15 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   }
 }
 
-const server = createServer((request, response) => {
+function answer(request: IncomingMessage, response: ServerResponse): void {
   handle(request, response).catch((error: unknown) => {
     console.error(`fake forge: answering ${request.method ?? "?"} ${request.url ?? "?"} failed: ${error instanceof Error ? error.message : "unknown"}`);
     send(response, 500, { message: "Fake forge failure" });
   });
-});
+}
 
-server.listen(FAKE_FORGE_PORT, "127.0.0.1");
+// One state, two origins: the forge's, and the services' (Grafana, npm) that production serves from other hosts. The
+// forge's origin (which Playwright waits for) opens only once the services' is listening.
+createServer(answer).listen(FAKE_SERVICES_PORT, "127.0.0.1", () => {
+  createServer(answer).listen(FAKE_FORGE_PORT, "127.0.0.1");
+});

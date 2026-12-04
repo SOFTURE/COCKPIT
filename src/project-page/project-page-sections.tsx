@@ -3,7 +3,7 @@
 // the open changes. A roadmap opens inside COCKPIT; its file on the forge stays one click away on that view. Every
 // list is the theme's list row (CT-19, CT-26): what the row is on the left, its state on top of the right column.
 import { Badge, List, ListEntry, ListItem, MiniProgress, Status } from "@softure-ai/theme-notion";
-import { ArrowRight, CircleCheck, CircleDashed, CircleDot, CircleSlash, Circle, ExternalLink, type LucideIcon } from "lucide-react";
+import { ArrowRight, CircleCheck, CircleDashed, CircleDot, CircleSlash, Circle, type LucideIcon } from "lucide-react";
 import { ActionLink } from "../shell/action-link.tsx";
 import { AppLink } from "../shell/app-link.tsx";
 import type { ReactNode } from "react";
@@ -17,6 +17,7 @@ import { ItemIdColumns } from "../shell/item-id-columns.tsx";
 import { SectionCard } from "../shell/section-card.tsx";
 import type { ReadFailureDetail } from "../../modules/projects/reads.ts";
 import type { ProjectPage, ProjectPageChange, ProjectPageFailure, ProjectPageItem, ProjectPageQueued, ProjectPageRoadmap } from "./build-project-page.ts";
+import { OutboundLink } from "../shell/outbound-link.tsx";
 
 type Copy = AppMessages["projectPage"];
 type StatusCopy = AppMessages["roadmapView"];
@@ -57,9 +58,9 @@ export function StatusPill({ group, children, title, isCount = false }: { readon
 
 export function ExternalAnchor({ href, children, label }: { readonly href: string; readonly children: ReactNode; readonly label?: string }) {
   return (
-    <a href={href} aria-label={label} className="inline-flex min-w-0 items-center gap-1 underline-offset-2 hover:underline" rel="noreferrer" target="_blank">
+    <OutboundLink href={href} aria-label={label} className="min-w-0">
       {children}
-    </a>
+    </OutboundLink>
   );
 }
 
@@ -162,7 +163,6 @@ function RoadmapItemRow({ item, copy, statusCopy }: { readonly item: ProjectPage
                   {item.since === null ? null : <span>{fillMessage(copy.since, { date: item.since })}</span>}
                   {item.link === null ? null : (
                     <ExternalAnchor href={item.link}>
-                      <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
                       {copy.openChange}
                     </ExternalAnchor>
                   )}

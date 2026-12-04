@@ -7,7 +7,7 @@
 // The sections are tabs with icons and counters (CT-5); the shown tab lives in the address (`?tab=`).
 import { ADMIN_ROLE } from "@softure-ai/auth";
 import { hasRole, requireUser } from "@softure-ai/auth/next";
-import { Activity, ChartLine, ExternalLink, FileQuestion, GitPullRequestArrow, History, Inbox, Map as MapIcon, Settings, Zap } from "lucide-react";
+import { Activity, ChartLine, FileQuestion, GitPullRequestArrow, History, Inbox, Map as MapIcon, Settings, Zap } from "lucide-react";
 import { notFound } from "next/navigation";
 import { fillMessage, getMessages } from "../../../../../messages/index.ts";
 import config from "../../../../../softure.config.ts";
@@ -141,7 +141,6 @@ export default async function ProjectPage({ params, searchParams }: {
             {copy.openHistory}
           </ActionLink>
           <ActionLink href={page.links.repository} isExternal>
-            <ExternalLink aria-hidden="true" />
             {copy.openRepository}
           </ActionLink>
         </>

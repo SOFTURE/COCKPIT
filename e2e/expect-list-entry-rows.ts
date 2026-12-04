@@ -5,6 +5,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
+import { expectOutboundLinks } from "./expect-outbound-links.ts";
 
 /** How far the middles of a row's arrow and its right column may sit apart (half a pixel of rounding either way). */
 const MIDDLE_TOLERANCE = 1;
@@ -35,6 +36,8 @@ export async function expectListEntryRows(page: Page, list: Locator, name: strin
     await expectArrowLevelWithColumn(items);
     await expectTrailingIconByDestination(items);
   }).toPass();
+  // BD-3: the page's text links and link buttons that leave COCKPIT, around the list.
+  await expectOutboundLinks(page, 0);
 }
 
 /**

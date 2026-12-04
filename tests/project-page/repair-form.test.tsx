@@ -43,8 +43,11 @@ describe("RepairForm", () => {
       <RepairForm copy={en.projectPage.errorTab.repair} repositoryKey={KEY} projectName={KEY} open={{ number: 3, url: ISSUE_URL, title: "t" }} action={action} />,
     );
 
-    expect(html).toContain(`<a href="${ISSUE_URL}" rel="noreferrer" target="_blank"`);
-    expect(html).toMatch(/data-repair-issue="">Repair already asked · issue #3<\/a>/);
+    const link = /<a [^>]*data-repair-issue=""[^>]*>/.exec(html)?.[0] ?? "";
+    expect(link).toContain(`href="${ISSUE_URL}"`);
+    expect(link).toContain('target="_blank"');
+    expect(link).toContain('rel="noreferrer"');
+    expect(html).toMatch(/data-repair-issue="">Repair already asked · issue #3<span/);
     expect(html).not.toContain("data-repair=\"\"");
   });
 
