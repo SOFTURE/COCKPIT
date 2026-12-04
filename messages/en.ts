@@ -24,6 +24,9 @@ export const en = {
     signedInAs: "Signed in as {email}",
     pageLoading: "Loading the page…",
   },
+  forgeLink: {
+    hint: "opens GitHub in a new tab",
+  },
   refresh: {
     groupLabel: "Refresh of every project",
     button: "Refresh",

@@ -26,6 +26,9 @@ export const pl: AppMessages = {
     signedInAs: "Zalogowano jako {email}",
     pageLoading: "Wczytywanie strony…",
   },
+  forgeLink: {
+    hint: "otwiera GitHub w nowej karcie",
+  },
   refresh: {
     groupLabel: "Odświeżanie wszystkich projektów",
     button: "Odśwież",

@@ -104,7 +104,7 @@ export function RoutinesSection({ tab, repositoryKey, fullName, messages, action
   readonly tab: RoutinesTab;
   readonly repositoryKey: string;
   readonly fullName: string;
-  readonly messages: Pick<AppMessages, "routines" | "wake">;
+  readonly messages: Pick<AppMessages, "routines" | "wake" | "forgeLink">;
   readonly actions: RoutineActions;
   readonly formatTime: (date: Date) => string;
 }) {

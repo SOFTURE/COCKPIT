@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
 import { expect, test } from "./test.ts";
@@ -6,7 +6,7 @@ import { expectStateInRightColumn } from "./expect-row-state.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { captureEvidence } from "./capture-evidence.ts";
-import { expectListEntryRows } from "./expect-list-entry-rows.ts";
+import { expectListEntryRows, expectTrailingIcons } from "./expect-list-entry-rows.ts";
 import { expectNoSidewaysScroll } from "./expect-layout.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
 
@@ -19,6 +19,25 @@ async function signIn(page: Page, path: string) {
 }
 
 const FULL = "/projects/example-org/history-full-app/history";
+
+/**
+ * BD-2: every row of a History list opens the forge in a new tab and shows the GitHub mark where an in-app row shows its
+ * chevron, in the chevron's box, at 1280 and at 390 px.
+ */
+async function expectForgeRows(page: Page, list: Locator, name: string) {
+  await expectListEntryRows(page, list, name);
+  const rows = list.locator(":scope > li");
+  await expect(rows.locator("[data-slot=list-entry-arrow] [data-slot=github-icon]").first()).toBeVisible();
+  await expect(rows.locator("[data-slot=list-entry-arrow]:not(:has([data-slot=github-icon]))")).toHaveCount(0);
+  await expect(rows.locator(".lucide-chevron-right")).toHaveCount(0);
+  await expect(rows.first().getByRole("link")).toHaveAccessibleName(/\(opens GitHub in a new tab\)$/);
+  const viewport = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectTrailingIcons(list);
+  if (viewport !== null) {
+    await page.setViewportSize(viewport);
+  }
+}
 
 function tabs(page: Page) {
   return page.getByRole("navigation", { name: "History sections" });
@@ -53,7 +72,7 @@ test("a project's history opens on CI from the project page, with every tab's co
   await expect(ci.nth(0).locator("[data-slot=result-badge][data-tone=danger] svg")).toHaveCount(1);
   await expect(ci.nth(0)).toContainText(/started Nov 20, 2026/);
   await expect(ci.nth(0).getByRole("link")).toHaveAttribute("href", "https://forge.example.test/runs/ci-2026-11-20T10:00:00Z");
-  await expectListEntryRows(page, page.getByRole("list", { name: "Latest CI runs" }), "18-history-ci");
+  await expectForgeRows(page, page.getByRole("list", { name: "Latest CI runs" }), "18-history-ci");
   // CT-19: a run's result sits on top of the row's right column.
   await expectStateInRightColumn(page, ci.nth(0), "Failed");
   // A tab shows only its own section.
@@ -67,6 +86,7 @@ test("the quality review tab opens by its address", async ({ page }) => {
   await expect(reviews).toHaveCount(2);
   await expect(reviews.nth(1)).toContainText("Passed");
   await expect(reviews.nth(1).locator("[data-slot=result-badge][data-tone=success] svg")).toHaveCount(1);
+  await expectForgeRows(page, page.getByRole("list", { name: "Latest quality-review runs" }), "23-history-quality-review");
 });
 
 test("the merges tab lists the latest ten merges, newest first", async ({ page }) => {
@@ -81,7 +101,7 @@ test("the merges tab lists the latest ten merges, newest first", async ({ page }
   await expect(merges.nth(0).locator("[data-slot=result-badge][data-tone=success] svg")).toHaveCount(1);
   await expect(merges.nth(0)).toContainText(/Nov 20, 2026/);
   await expectStateInRightColumn(page, merges.nth(0), "Merged");
-  await expectListEntryRows(page, page.getByRole("list", { name: "Latest merges into the main branch" }), "19-history-merges");
+  await expectForgeRows(page, page.getByRole("list", { name: "Latest merges into the main branch" }), "19-history-merges");
   await expect(merges.nth(0).getByRole("link")).toHaveAttribute("href", "https://forge.example.test/example-org/history-full-app/pull/12");
   await expect(merges.nth(9)).toContainText("#3 History change 3");
   await expect(page.getByRole("region", { name: "Recent merges" })).not.toContainText("History change 13");
@@ -95,6 +115,7 @@ test("the releases tab lists the latest five releases, the draft left out", asyn
   await expect(releases.nth(0).locator("[data-slot=result-badge][data-tone=muted]")).toContainText("Prerelease");
   await expect(releases.nth(1).locator("[data-slot=result-badge][data-tone=success]")).toContainText("Published");
   await expect(releases.nth(4)).toContainText("v1.2.0");
+  await expectForgeRows(page, page.getByRole("list", { name: "Latest releases" }), "24-history-releases");
   await expect(page.getByRole("region", { name: "Releases" })).not.toContainText("v2.0.0");
 });
 
@@ -108,6 +129,7 @@ test("the doctor tab lists the findings with their codes and files, and an unkno
   await expect(run).toContainText("Latest commit on the main branch");
   await expect(run.locator("[data-slot=result-badge][data-tone=danger]")).toHaveText("Failed");
   await expect(run.getByRole("link")).toHaveAttribute("href", "https://forge.example.test/checks/111");
+  await expectForgeRows(page, page.getByRole("list", { name: "The doctor's run" }), "25-history-doctor-run");
   const findings = page.getByRole("list", { name: "Doctor findings, with their codes and files" }).getByRole("listitem");
   await expect(findings).toHaveCount(2);
   await expect(findings.nth(0)).toContainText("roadmap-left");

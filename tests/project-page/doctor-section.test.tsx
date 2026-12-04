@@ -11,7 +11,7 @@ const COPY = getMessages("en").projectHistory;
 const RUN = "https://forge.example.test/checks/111";
 
 function render(doctor: DoctorFindings): string {
-  return renderToStaticMarkup(<DoctorSection block={{ status: "ok", value: doctor }} copy={COPY} />);
+  return renderToStaticMarkup(<DoctorSection block={{ status: "ok", value: doctor }} copy={COPY} forgeHint="opens GitHub in a new tab" />);
 }
 
 describe("the doctor's run row", () => {

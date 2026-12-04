@@ -31,7 +31,7 @@ const NONE: FireView = { routineName: null, status: "no_routine", httpStatus: nu
 describe("a Recent fires row", () => {
   it("shows the issue, the fire's time and a green Fired badge with the routine in its tooltip, and no Retry", () => {
     const markup = renderRow("fired", [SENT], false);
-    expect(markup).toContain(">#77 COCKPIT command: Test</a>");
+    expect(markup).toContain(">#77 COCKPIT command: Test<span class=\"sr-only\"> (opens GitHub in a new tab)</span></a>");
     expect(markup).toContain(">fired 25 Nov, 13:00</span>");
     const badge = getResultBadge(markup, "data-fired-badge", "fired");
     expect(badge.attributes["data-color"]).toBe("green");
