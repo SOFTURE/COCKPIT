@@ -77,9 +77,9 @@ let edge: Server;
 let edgeOrigin: string;
 let packageDir: string;
 
-test.beforeAll(async ({ workerOrigin }) => {
-  if (workerOrigin === undefined) throw new Error("cli.spec: the CLI runs against the worker's own server (isolatedServer)");
-  edge = await startEdge(`${workerOrigin}${MCP_PATH}`);
+test.beforeAll(async ({ appServer }) => {
+  if (appServer === null) throw new Error("cli.spec: the CLI runs against the worker's own server (isolatedServer)");
+  edge = await startEdge(`${appServer.baseURL}${MCP_PATH}`);
   edgeOrigin = `http://127.0.0.1:${String((edge.address() as AddressInfo).port)}`;
   packageDir = await mkdtemp(path.join(tmpdir(), "cockpit-cli-package-"));
   await packCli({ rootDir: process.cwd(), outDir: packageDir });

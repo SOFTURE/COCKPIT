@@ -38,8 +38,6 @@ const e2eGuards = [
       ],
     },
   },
-  // Playwright's fixture callback is named `use`, which the React hooks rule takes for a hook.
-  { name: "cockpit/e2e-fixture-module", files: ["e2e/test.ts"], rules: { "react-hooks/rules-of-hooks": "off" } },
 ];
 
 const config = [

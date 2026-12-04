@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getScanIntervalMinutes, getScanScheduleEvery } from "../../src/scan/scan-interval.ts";
+import { getScanIntervalMinutes, getScanSchedule, getScheduleIntervalMinutes } from "../../src/scan/scan-interval.ts";
 
 describe("getScanIntervalMinutes", () => {
   it("reads 30 minutes when the variable is missing or empty", () => {
@@ -22,9 +22,21 @@ describe("getScanIntervalMinutes", () => {
     }
   });
 
-  it("gives the job schedule the period in minutes, and the weekly period when off", () => {
-    expect(getScanScheduleEvery(undefined)).toBe("30m");
-    expect(getScanScheduleEvery("45")).toBe("45m");
-    expect(getScanScheduleEvery("off")).toBe("7d");
+  it("gives the job schedule the period in minutes, and a schedule that runs only on Scan now when off", () => {
+    expect(getScanSchedule(undefined)).toEqual({ every: "30m" });
+    expect(getScanSchedule("45")).toEqual({ every: "45m" });
+    expect(getScanSchedule("off")).toEqual({ manual: true });
+  });
+});
+
+describe("getScheduleIntervalMinutes", () => {
+  it("reads the schedule's period in whole minutes", () => {
+    expect(getScheduleIntervalMinutes({ everySeconds: 1_800 })).toBe(30);
+    expect(getScheduleIntervalMinutes({ everySeconds: 2_700 })).toBe(45);
+  });
+
+  it("has no interval without a schedule or for one that runs only on demand", () => {
+    expect(getScheduleIntervalMinutes(null)).toBeNull();
+    expect(getScheduleIntervalMinutes({ everySeconds: null })).toBeNull();
   });
 });

@@ -6,12 +6,6 @@ export const MIN_SCAN_INTERVAL_MINUTES = 15;
 export const MAX_SCAN_INTERVAL_MINUTES = 60;
 /** The value that switches the regular scan off. */
 export const SCAN_SCHEDULE_OFF = "off";
-/**
- * The scan's schedule when it is off. Scan now needs a schedule to run (@softure-ai/jobs `runScheduleNow`), and the job
- * scheduler has no schedule without periods yet (SOFTURE/AI#1642), so `off` takes its longest period: one run when the
- * worker starts (on a fresh database: nothing to read) and one at each week's start, Thursday 00:00 UTC.
- */
-export const OFF_SCHEDULE_EVERY = "7d";
 
 /** The scan's period in minutes, or `null` when the regular scan is off. */
 export function getScanIntervalMinutes(value: string | undefined): number | null {
@@ -30,8 +24,21 @@ export function getScanIntervalMinutes(value: string | undefined): number | null
   return minutes;
 }
 
-/** The scan queue's schedule period for @softure-ai/jobs: `<n>m`, or the weekly period when the regular scan is off. */
-export function getScanScheduleEvery(value: string | undefined): string {
+/** The scan queue's schedule as @softure-ai/jobs takes it: a period, or on demand only. */
+export type ScanSchedule = { readonly every: string } | { readonly manual: true };
+
+/**
+ * The scan queue's schedule for @softure-ai/jobs: every `<n>` minutes, or, when the regular scan is off, a schedule that
+ * runs only on demand. Scan now needs a schedule to run (`runScheduleNow`); an on-demand one never runs by itself, not
+ * even when a worker starts.
+ */
+export function getScanSchedule(value: string | undefined): ScanSchedule {
   const minutes = getScanIntervalMinutes(value);
-  return minutes === null ? OFF_SCHEDULE_EVERY : `${String(minutes)}m`;
+  return minutes === null ? { manual: true } : { every: `${String(minutes)}m` };
+}
+
+/** The interval the scan status shows, in minutes: none without a schedule or for one that runs only on demand. */
+export function getScheduleIntervalMinutes(schedule: { readonly everySeconds: number | null } | null): number | null {
+  if (schedule === null || schedule.everySeconds === null) return null;
+  return Math.round(schedule.everySeconds / 60);
 }
