@@ -64,6 +64,7 @@ export default async function InboxPage({ searchParams }: {
     <PageLayout
       title={copy.title}
       description={copy.description}
+      actionsPlacement="title-row"
       actions={
         <ActionLink href={INBOX_HISTORY_PATH}>
           <History aria-hidden="true" />

@@ -3,7 +3,7 @@ import { authMessages } from "@softure-ai/auth";
 import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
 import { captureEvidence } from "./capture-evidence.ts";
 import { inboxEntryRows } from "./entry-rows.ts";
-import { expectNoSidewaysScroll } from "./expect-layout.ts";
+import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
 import { holdScanRefresh } from "./hold-scan-refresh.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
@@ -47,6 +47,13 @@ test("an answer the project settled leaves the inbox and is listed on the Answer
   await expect(projectTabs(page)).toBeVisible();
   await expect(historyLink(page)).toHaveAttribute("href", "/inbox/history");
   await expect(historyLink(page)).toHaveText("Answered earlier");
+  // On a desktop the link sits on the title's row, on the right: its middle inside the title's height, right of it.
+  await expectLayout([page.getByRole("heading", { level: 1 }), historyLink(page)], ([title, link]) => {
+    const middle = link.y + link.height / 2;
+    expect(middle).toBeGreaterThan(title.y);
+    expect(middle).toBeLessThan(title.y + title.height);
+    expect(link.x).toBeGreaterThan(title.x + title.width);
+  });
   const row = inboxEntryRows(page).filter({ hasText: SETTLED });
   const dialog = await openEntry(row);
   await dialog.getByRole("group", { name: "Your answer" }).getByRole("button", { name: "Yes" }).click();
@@ -123,6 +130,11 @@ test.describe("on a 390 px phone", () => {
     await holdScanRefresh(page);
     await signIn(page, "/inbox");
     await expectTouchTarget(historyLink(page));
+    // On a phone the link sits under the title, at its left edge.
+    await expectLayout([page.getByRole("heading", { level: 1 }), historyLink(page)], ([title, link]) => {
+      expect(link.y).toBeGreaterThanOrEqual(title.y + title.height);
+      expect(Math.abs(link.x - title.x)).toBeLessThanOrEqual(1);
+    });
     await expectNoSidewaysScroll(page);
     await page.waitForLoadState("load");
     await historyLink(page).click();
