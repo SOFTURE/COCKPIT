@@ -4,14 +4,14 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-04T10:30:26Z",
+  "updated_at": "2026-12-04T10:56:33Z",
   "active_roadmap": {
     "slug": "board-drag",
     "title": "Roadmap board-drag: the owner drags a Board card between Backlog and Next",
     "status": "ready",
     "version": "2",
     "path": "context/foundation/roadmap.md",
-    "done": 1,
+    "done": 2,
     "total": 4,
     "items": [
       {
@@ -36,17 +36,6 @@
         "prerequisites": [
           "BD-2"
         ],
-        "mode": "autonomous"
-      },
-      {
-        "id": "BD-4",
-        "change_id": "packages-group-and-project-tabs",
-        "outcome": "Packages in group and project tabs, each tab with an ok / needs-update mark",
-        "status": "blocked",
-        "stage": null,
-        "since": null,
-        "detail": "SOFTURE/AI#1635",
-        "prerequisites": [],
         "mode": "autonomous"
       }
     ]
@@ -86,17 +75,18 @@
       "roadmap_item": "BD-2",
       "updated": "2026-12-03",
       "stage": "blocked"
-    },
-    {
-      "change_id": "packages-group-and-project-tabs",
-      "title": "Packages in group and project tabs with a status on every tab",
-      "status": "new",
-      "roadmap_item": "BD-4",
-      "updated": "2026-12-03",
-      "stage": "blocked"
     }
   ],
-  "owner_queue": [],
+  "owner_queue": [
+    {
+      "id": "oq-58f3bb72ad",
+      "kind": "word",
+      "source": "context/foundation/roadmap.md#At a glance",
+      "item": null,
+      "since": "2026-12-04",
+      "text": "release: BD-4 merged and waiting for a release"
+    }
+  ],
   "last_release": {
     "version": "v2026.12.03",
     "date": "2026-12-03",
