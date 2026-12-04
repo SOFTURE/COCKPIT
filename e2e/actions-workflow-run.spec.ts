@@ -7,7 +7,7 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectResultBadge } from "./expect-result-badge.ts";
 import { expectSendRowLayout } from "./expect-send-row.ts";
@@ -70,8 +70,8 @@ async function pickOwnProjects(page: Page) {
 
 /** Waits until the run form has read the projects' workflows. */
 async function waitForWorkflows(page: Page) {
-  const select = page.locator("[data-broadcast-workflow-select]");
-  await waitForHydration(page.getByLabel("Title"));
+  const select = shown(page.locator("[data-broadcast-workflow-select]"));
+  await waitForHydration(shown(page.getByLabel("Title")));
   await expect(select).toBeVisible();
 }
 
@@ -95,9 +95,9 @@ test("a workflow run offers the runnable workflows with their typed inputs and s
   const tabs = page.getByRole("navigation", { name: "Action sections" });
   await expect(tabs.getByRole("link", { name: /^Run$/ })).toHaveAttribute("aria-current", "page");
   await expect(tabs.getByRole("link", { name: /^Runs/ })).toHaveAttribute("href", "/actions?tab=runs");
-  await expect(page.getByLabel("Message")).toHaveCount(0);
+  await expect(shown(page.getByLabel("Message"))).toHaveCount(0);
   await waitForWorkflows(page);
-  await page.getByLabel("Title").fill(TITLE);
+  await shown(page.getByLabel("Title")).fill(TITLE);
   await pickOwnProjects(page);
   const send = page.getByRole("button", { name: "Run workflow" });
   // No workflow picked yet: nothing to send.
@@ -105,29 +105,29 @@ test("a workflow run offers the runnable workflows with their typed inputs and s
 
   // Only the workflows that take `workflow_dispatch` are offered: not the push-only deploy, not the lint file that does
   // not parse, which is named as not runnable instead.
-  await expect(page.locator("[data-broadcast-workflow-not-runnable]")).toHaveText(
+  await expect(shown(page.locator("[data-broadcast-workflow-not-runnable]"))).toHaveText(
     "Not offered, its file could not be read or parsed: .github/workflows/lint.yml in example-org/relay-app.",
   );
-  await page.locator("[data-broadcast-workflow-select]").click();
+  await shown(page.locator("[data-broadcast-workflow-select]")).click();
   await expect(page.getByRole("option")).toHaveText([/^Nightly · \.github\/workflows\/nightly\.yml · 1 of 3 projects$/, /^Quality review · \.github\/workflows\/quality\.yml · 3 of 3 projects$/]);
   // The nightly run exists in one of the three picked projects; the form says which ones cannot run it.
   await page.getByRole("option", { name: /Nightly/ }).click();
-  await expect(page.locator("[data-broadcast-workflow-missing]")).toHaveText(
+  await expect(shown(page.locator("[data-broadcast-workflow-missing]"))).toHaveText(
     "Cannot be run in: example-org/relay-docs, example-org/relay-web. These projects will fail unless you clear them.",
   );
-  await expect(page.locator("[data-workflow-input-fields]")).toContainText("This workflow declares no inputs.");
-  await page.locator("[data-broadcast-workflow-select]").click();
+  await expect(shown(page.locator("[data-workflow-input-fields]"))).toContainText("This workflow declares no inputs.");
+  await shown(page.locator("[data-broadcast-workflow-select]")).click();
   await page.getByRole("option", { name: /Quality review · \.github\/workflows\/quality\.yml · 3 of 3 projects/ }).click();
-  await expect(page.locator("[data-broadcast-workflow-missing]")).toHaveCount(0);
+  await expect(shown(page.locator("[data-broadcast-workflow-missing]"))).toHaveCount(0);
 
   // One typed field per input: the text pre-filled with its default, the choice empty and required, the boolean a
   // checkbox that relay-web does not declare.
-  const scope = page.locator("[data-workflow-input=scope]");
+  const scope = shown(page.locator("[data-workflow-input=scope]"));
   await expect(scope.locator('input[name="input.scope"]')).toHaveValue("all");
   await expect(scope).toContainText("What the review covers");
-  const level = page.locator("[data-workflow-input=level]");
+  const level = shown(page.locator("[data-workflow-input=level]"));
   await expect(level).toContainText("required");
-  const dryRun = page.locator("[data-workflow-input=dry_run]");
+  const dryRun = shown(page.locator("[data-workflow-input=dry_run]"));
   await expect(dryRun.locator("[data-workflow-input-missing]")).toHaveText("Not declared in example-org/relay-web: sent only where it is declared.");
   // A missing required input keeps the send off.
   await expect(send).toBeDisabled();
@@ -137,16 +137,16 @@ test("a workflow run offers the runnable workflows with their typed inputs and s
   await dryRun.getByRole("checkbox").click();
   await expect(dryRun.getByRole("checkbox")).toBeChecked();
   await expect(send).toBeEnabled();
-  await captureEvidence(page, { name: "01-compose", target: (current) => current.locator("main") });
+  await captureEvidence(page, { name: "01-compose", target: (current) => shown(current.locator("main")) });
 
   await send.click();
   await expect(page).toHaveURL(/\/actions\/[0-9a-f-]{36}$/);
   detailPath = new URL(page.url()).pathname;
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITLE);
   await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Actions" })).toHaveAttribute("href", "/actions");
-  await expect(page.locator("[data-broadcast-kind=workflow]")).toHaveText("Run workflow · quality.yml");
+  await expect(shown(page.locator("[data-broadcast-kind=workflow]"))).toHaveText("Run workflow · quality.yml");
   // The inputs are stored as jsonb, which keeps no order, so the page lists them by key.
-  await expect(page.locator("[data-workflow-inputs]")).toHaveText("dry_run=truelevel=thoroughscope=all");
+  await expect(shown(page.locator("[data-workflow-inputs]"))).toHaveText("dry_run=truelevel=thoroughscope=all");
 });
 
 test("a workflow run dispatches the workflow once per project, with no issue, and a turned-down dispatch shows its status with a retry", async ({ page, request }) => {
@@ -173,7 +173,7 @@ test("a workflow run dispatches the workflow once per project, with no issue, an
   await expect(rejected).toContainText("The forge turned the dispatch down");
   await expect(rejected).toContainText("HTTP 422");
   await expectSendRowLayout(page, rejected, { inline: (actions) => actions.getByRole("button", { name: "Retry example-org/relay-docs" }), hasMenu: false });
-  await captureEvidence(page, { name: "02-detail", target: (current) => current.locator("main") });
+  await captureEvidence(page, { name: "02-detail", target: (current) => shown(current.locator("main")) });
 
   // A retry dispatches again and fails again with the same status; the dispatched projects are left alone.
   await rejected.getByRole("button", { name: "Retry example-org/relay-docs" }).click();
@@ -197,7 +197,7 @@ test("the scan shows each dispatch's run: running, then its conclusion once the 
   for (const name of ["example-org/relay-app", "example-org/relay-web"]) {
     await expectResultBadge(page, projectRow(page, name), { attribute: ["data-dispatch-run", "running"], tone: "muted", word: "Running" });
   }
-  await expect(page.locator("main")).toContainText("0 passed · 2 running · 1 failed.");
+  await expect(shown(page.locator("main"))).toContainText("0 passed · 2 running · 1 failed.");
 
   const finish = await request.post(`http://127.0.0.1:${String(FAKE_FORGE_PORT)}/__runs/example-org/relay-app/7000`, { data: { conclusion: "failure" } });
   expect(finish.ok()).toBe(true);
@@ -208,7 +208,7 @@ test("the scan shows each dispatch's run: running, then its conclusion once the 
   await expectResultBadge(page, failedRun, { attribute: ["data-dispatch-run", "failed"], tone: "danger", word: "Failed" });
   await expect(failedRun.getByRole("link", { name: "Open the run" })).toHaveAttribute("href", `http://127.0.0.1:${String(FAKE_FORGE_PORT)}/example-org/relay-app/actions/runs/7000`);
   await expectResultBadge(page, projectRow(page, "example-org/relay-web"), { attribute: ["data-dispatch-run", "running"], tone: "muted", word: "Running" });
-  await captureEvidence(page, { name: "04-runs", target: (current) => current.locator("main") });
+  await captureEvidence(page, { name: "04-runs", target: (current) => shown(current.locator("main")) });
 });
 
 test("the Runs tab lists the run with its workflow and counts, and Broadcast shows neither the run nor a kind switch", async ({ page }) => {
@@ -223,11 +223,11 @@ test("the Runs tab lists the run with its workflow and counts, and Broadcast sho
 
   await page.goto("/broadcast?tab=sent");
   await expect(page.getByRole("heading", { name: "Broadcast", level: 1 })).toBeVisible();
-  await expect(page.locator("main")).not.toContainText(TITLE);
+  await expect(shown(page.locator("main"))).not.toContainText(TITLE);
   await page.goto("/broadcast");
-  await expect(page.getByLabel("Message")).toBeVisible();
+  await expect(shown(page.getByLabel("Message"))).toBeVisible();
   await expect(page.getByRole("tab", { name: "Run workflow" })).toHaveCount(0);
-  await expect(page.locator("[data-broadcast-kind-switch]")).toHaveCount(0);
+  await expect(shown(page.locator("[data-broadcast-kind-switch]"))).toHaveCount(0);
 });
 
 test("an old Broadcast link to a run lands on its Actions page", async ({ page }) => {
@@ -244,21 +244,21 @@ test.describe("on a 390 px phone", () => {
   test("the workflow select and the typed inputs are touch-sized and nothing scrolls sideways", async ({ page }) => {
     await signIn(page, "/actions");
     await waitForWorkflows(page);
-    for (const control of [page.getByRole("button", { name: "Run workflow" }), page.locator("[data-broadcast-workflow-select]")]) {
+    for (const control of [page.getByRole("button", { name: "Run workflow" }), shown(page.locator("[data-broadcast-workflow-select]"))]) {
       await expectTouchTarget(control);
     }
     // A picked workflow's long label is cut inside the select, never widening the form past the screen.
     await pickOwnProjects(page);
-    await page.locator("[data-broadcast-workflow-select]").click();
+    await shown(page.locator("[data-broadcast-workflow-select]")).click();
     await page.getByRole("option", { name: /Quality review · \.github\/workflows\/quality\.yml/ }).click();
     for (const control of [
-      page.locator('[data-workflow-input=scope] input[name="input.scope"]'),
-      page.locator("[data-workflow-input=level]").getByRole("combobox"),
-      page.locator("[data-workflow-input=dry_run]").locator("label"),
+      shown(page.locator('[data-workflow-input=scope] input[name="input.scope"]')),
+      shown(page.locator("[data-workflow-input=level]")).getByRole("combobox"),
+      shown(page.locator("[data-workflow-input=dry_run]")).locator("label"),
     ]) {
       await expectTouchTarget(control);
     }
-    await expectLayout([page.locator("form").filter({ has: page.locator("[data-broadcast-workflow-select]") })], ([formBox]) => {
+    await expectLayout([shown(page.locator("form")).filter({ has: page.locator("[data-broadcast-workflow-select]") })], ([formBox]) => {
       expect(formBox.x + formBox.width).toBeLessThanOrEqual(390);
     });
     await expectNoSidewaysScroll(page);

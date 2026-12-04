@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect } from "./test.ts";
+import { expect, shown } from "./test.ts";
 import { en } from "../messages/en.ts";
 import type { AppMessages } from "../messages/index.ts";
 import { sendFormAction } from "./send-form-action.ts";
@@ -9,7 +9,7 @@ type RepositoryCopy = AppMessages["repositories"];
 
 /** Waits until the Repository field on Settings searches the token's list (for specs that pick from it). */
 export async function waitForRepositoryList(page: Page, copy: RepositoryCopy = en.repositories): Promise<void> {
-  await expect(page.getByPlaceholder(copy.searchPlaceholder)).toBeVisible({ timeout: 15_000 });
+  await expect(shown(page.getByPlaceholder(copy.searchPlaceholder))).toBeVisible({ timeout: 15_000 });
 }
 
 /**

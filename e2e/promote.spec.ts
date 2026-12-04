@@ -1,7 +1,7 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectFoldRowColumn } from "./expect-fold-row-column.ts";
@@ -43,7 +43,7 @@ test("an item of the later roadmap is promoted to work once, after a confirmatio
   // One button per row, in the right column under the status.
   await expect(itemRow(page, "LT-1").getByRole("button", { name: "Promote LT-1 to work" })).toHaveCount(1);
   await expectFoldRowColumn(page, itemRow(page, "LT-1"), { hasAction: true });
-  await captureEvidence(page, { name: "02-roadmap-promote", target: (current) => current.locator("[aria-labelledby=roadmap-items]") });
+  await captureEvidence(page, { name: "02-roadmap-promote", target: (current) => shown(current.locator("[aria-labelledby=roadmap-items]")) });
 
   await itemRow(page, "LT-1").getByRole("button", { name: "Promote LT-1 to work" }).click();
   const dialog = page.getByRole("alertdialog");
@@ -87,12 +87,12 @@ test("the whole later roadmap is promoted once and its open items point at that 
   await expect(page.getByRole("button", { name: /Promote/ })).toHaveCount(0);
   // The whole roadmap's promotion shows where its issue went: this project has no routine, so nothing was fired,
   // with a Retry. Item rows keep their state and control on one line, without fires.
-  const wholeWake = page.locator('[data-promotion-wake="roadmap"]');
+  const wholeWake = shown(page.locator('[data-promotion-wake="roadmap"]'));
   await expect(wholeWake.locator("[data-fire]")).toHaveText("No routine to fire");
   await expect(wholeWake.getByRole("button", { name: `Retry waking ${PROJECT} for issue #2` })).toBeVisible();
-  await expect(page.locator("[aria-labelledby=roadmap-items] [data-fire]")).toHaveCount(0);
+  await expect(shown(page.locator("[aria-labelledby=roadmap-items] [data-fire]"))).toHaveCount(0);
   await expectFoldRowColumn(page, itemRow(page, "LT-1"), { hasAction: true });
-  await captureEvidence(page, { name: "03-roadmap-promoted-wake", target: (current) => current.locator("main") });
+  await captureEvidence(page, { name: "03-roadmap-promoted-wake", target: (current) => shown(current.locator("main")) });
 
   const issues = await listIssues(request);
   expect(issues).toHaveLength(2);
@@ -107,7 +107,7 @@ test.describe("on a 390 px phone", () => {
 
   test("the promote controls are at least 44 px high and nothing scrolls sideways", async ({ page }) => {
     await signIn(page, ROADMAP_PATH);
-    for (const link of await page.locator("[data-promoted]").all()) {
+    for (const link of await shown(page.locator("[data-promoted]")).all()) {
       await expectTouchTarget(link);
     }
     await expectNoSidewaysScroll(page);

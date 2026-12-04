@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { inboxEntryRows } from "./entry-rows.ts";
 import { expectSideHoldsStateAndControls } from "./expect-side-holds-state-and-controls.ts";
@@ -48,7 +48,7 @@ async function rescanUntilAnsweredEarlier(page: Page) {
     await page.goto("/scan-status");
     await page.getByRole("button", { name: "Scan now" }).click();
     await page.goto("/inbox/history");
-    await expect(page.locator(`[data-answered="${PROJECT}#3"]`)).toBeVisible({ timeout: 10_000 });
+    await expect(shown(page.locator(`[data-answered="${PROJECT}#3"]`))).toBeVisible({ timeout: 10_000 });
   }).toPass({ intervals: [1_000], timeout: 60_000 });
 }
 
@@ -68,18 +68,18 @@ test("answered, put-off and settled entries say who answered and their issue onc
   await rescanUntilAnsweredEarlier(page);
 
   // Answered earlier: the state badge alone on the right; the issue on the left.
-  const settled = page.locator(`[data-answered="${PROJECT}#3"]`);
+  const settled = shown(page.locator(`[data-answered="${PROJECT}#3"]`));
   await expectListEntryRows(page, page.getByRole("list", { name: "Answers whose entry has left the project's queue" }), "13-answered-earlier");
   await expect(settled.locator("[data-slot=list-entry-status] [data-answer-state]")).toHaveText("Sent");
   await expect(settled.locator("[data-slot=list-entry-identity]").getByRole("link", { name: "Yes · issue #3" })).toBeVisible();
   await expectSideHoldsStateAndControls(page, settled);
 
   await page.goto(`/inbox?project=${PROJECT}`);
-  const answered = page.locator(`[data-entry="${PROJECT}:oq-rf-1"]`);
-  const putOff = page.locator(`[data-entry="${PROJECT}:oq-rf-2"]`);
+  const answered = shown(page.locator(`[data-entry="${PROJECT}:oq-rf-1"]`));
+  const putOff = shown(page.locator(`[data-entry="${PROJECT}:oq-rf-2"]`));
   await expect(answered).toBeVisible();
   await expect(putOff).toBeVisible();
-  await captureEvidence(page, { name: "01-inbox", target: (current) => current.locator("main") });
+  await captureEvidence(page, { name: "01-inbox", target: (current) => shown(current.locator("main")) });
 
   // Answered: the answer badge on top of the right column; the issue and who answered on the muted line on the left.
   await expect(answered.locator("[data-slot=list-entry-status] [data-answer-state]")).toHaveText("Sent");
@@ -106,7 +106,7 @@ test("answered, put-off and settled entries say who answered and their issue onc
 
 test("merges and releases say their state once, the time under the title", async ({ page }) => {
   await signIn(page, `/projects/${PROJECT}/history?tab=merges`);
-  const merge = page.locator('[data-merge="80"]');
+  const merge = shown(page.locator('[data-merge="80"]'));
   await expect(merge).toBeVisible();
   await captureEvidence(page, { name: "03-history-merges", target: () => region(page, "Recent merges") });
   await expect(merge.locator("[data-slot=list-entry-status]")).toHaveText("Merged");
@@ -116,15 +116,15 @@ test("merges and releases say their state once, the time under the title", async
   await expectSideHoldsStateAndControls(page, merge);
 
   await page.goto(`/projects/${PROJECT}/history?tab=releases`);
-  const release = page.locator('[data-release="v1.0.0"]');
+  const release = shown(page.locator('[data-release="v1.0.0"]'));
   await expect(release).toBeVisible();
   await captureEvidence(page, { name: "04-history-releases", target: () => region(page, "Releases") });
   await expect(release.locator("[data-slot=list-entry-status]")).toHaveText("Published");
   await expect(release.locator("[data-slot=list-entry-identity]")).toContainText("Nov 20, 2026");
   await expect(release).not.toContainText(/published/);
   await expectSideHoldsStateAndControls(page, release);
-  await expect(page.locator('[data-release="v1.1.0-rc.1"] [data-slot=list-entry-status]')).toHaveText("Prerelease");
-  await expectSideHoldsStateAndControls(page, page.locator('[data-release="v1.1.0-rc.1"]'));
+  await expect(shown(page.locator('[data-release="v1.1.0-rc.1"] [data-slot=list-entry-status]'))).toHaveText("Prerelease");
+  await expectSideHoldsStateAndControls(page, shown(page.locator('[data-release="v1.1.0-rc.1"]')));
 });
 
 test("held packages name their issue on the left and the last update says merged once", async ({ page }) => {

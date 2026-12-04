@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectListEntryRows } from "./expect-list-entry-rows.ts";
 import { expectResultBadge } from "./expect-result-badge.ts";
@@ -71,7 +71,7 @@ async function openSheetOnPhone(page: Page) {
   const toggle = page.getByRole("button", { name: "Toggle sidebar" });
   await waitForHydration(toggle);
   await toggle.click();
-  const sheet = page.locator('[data-mobile="true"][data-sidebar="sidebar"]');
+  const sheet = shown(page.locator('[data-mobile="true"][data-sidebar="sidebar"]'));
   await expect(sheet).toBeVisible();
   await expect.poll(async () => Math.round((await sheet.boundingBox())?.x ?? -1)).toBe(0);
 }
@@ -82,7 +82,7 @@ test("the sidebar item after Broadcast and Actions opens the page, marked as the
     await page.setViewportSize(size);
     await page.goto("/inbox");
     await openSheetOnPhone(page);
-    const navigation = page.locator('[data-sidebar="sidebar"]:visible').getByRole("list", { name: "Main" });
+    const navigation = shown(page.locator('[data-sidebar="sidebar"]:visible')).getByRole("list", { name: "Main" });
     await expect(async () => {
       const labels = await navigation.getByRole("link").allInnerTexts();
       expect(labels.indexOf("Scheduled tasks")).toBe(labels.indexOf("Actions") + 1);
@@ -117,7 +117,7 @@ test("the Scheduled tab lists the tasks soonest first and the Done tab starts em
   await page.setViewportSize({ width: 1280, height: 900 });
   await captureEvidence(page, {
     name: "02-row-menu",
-    target: (current) => current.locator("main"),
+    target: (current) => shown(current.locator("main")),
     prepare: async (current) => {
       await openMenu(current, RUN_NOW);
     },
@@ -125,15 +125,15 @@ test("the Scheduled tab lists the tasks soonest first and the Done tab starts em
 
   await page.getByRole("link", { name: /^Done\s*0$/ }).click();
   await expect(page).toHaveURL(/\/scheduled\?tab=done$/);
-  await expect(page.getByText("A task shows here once it has been sent.")).toBeVisible();
-  await captureEvidence(page, { name: "03-done-empty", target: (current) => current.locator("main") });
+  await expect(shown(page.getByText("A task shows here once it has been sent."))).toBeVisible();
+  await captureEvidence(page, { name: "03-done-empty", target: (current) => shown(current.locator("main")) });
 });
 
 test("Delete asks first: Cancel keeps the task, Delete removes it", async ({ page }) => {
   await signIn(page, "/scheduled");
   await captureEvidence(page, {
     name: "04-delete-dialog",
-    target: (current) => current.locator("body"),
+    target: (current) => shown(current.locator("body")),
     prepare: async (current) => {
       await (await openMenu(current, DELETED)).getByRole("menuitem", { name: "Delete" }).click();
       await expect(current.getByRole("alertdialog", { name: `Delete ${DELETED}?` })).toBeVisible();
@@ -256,14 +256,14 @@ test("New task opens an empty dialog starting tomorrow 08:00, and Schedule adds 
   await page.setViewportSize({ width: 1280, height: 900 });
   await captureEvidence(page, {
     name: "01-new-empty",
-    target: (current) => current.locator("body"),
+    target: (current) => shown(current.locator("body")),
     prepare: async (current) => {
       await openNewTask(current);
     },
   });
   await captureEvidence(page, {
     name: "02-new-filled",
-    target: (current) => current.locator("body"),
+    target: (current) => shown(current.locator("body")),
     prepare: async (current) => {
       await fillTask(await openNewTask(current), { title: "Weekly code quality check", prompt: "Check the code quality and file what you find." });
     },
@@ -304,7 +304,7 @@ test("a refused save keeps the values and shows the error under its field", asyn
   await page.setViewportSize({ width: 1280, height: 900 });
   await captureEvidence(page, {
     name: "03-errors",
-    target: (current) => current.locator("body"),
+    target: (current) => shown(current.locator("body")),
     prepare: async (current) => {
       const dialog = await openNewTask(current);
       await dialog.getByRole("textbox", { name: "Title" }).fill("Almanac too early");
@@ -344,7 +344,7 @@ test("Edit opens the task's values, a new time moves the row, and Escape saves n
 
   await captureEvidence(page, {
     name: "04-edit",
-    target: (current) => current.locator("body"),
+    target: (current) => shown(current.locator("body")),
     prepare: async (current) => {
       await (await openMenu(current, title)).getByRole("menuitem", { name: "Edit" }).click();
       await expect(taskDialog(current, "Edit task")).toBeVisible();
@@ -436,7 +436,7 @@ test("a repeating and a paused task show their state beside their controls, and 
   await captureEvidence(page, { name: "05-repeating-and-paused-rows", target: (current) => scheduledList(current) });
   await captureEvidence(page, {
     name: "06-dialog-repeat",
-    target: (current) => current.locator("body"),
+    target: (current) => shown(current.locator("body")),
     prepare: async (current) => {
       await (await openMenu(current, weekly)).getByRole("menuitem", { name: "Edit" }).click();
       const weeklyChoice = taskDialog(current, "Edit task").getByRole("radio", { name: /^Weekly on / });

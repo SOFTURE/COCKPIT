@@ -1,7 +1,7 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { FAKE_FORGE_PORT, MCP_BROADCAST, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { inboxEntryRows } from "./entry-rows.ts";
 import { boardColumnByKey, expectCardIds, openSection, roadmapSection } from "./plan-board.ts";
@@ -65,12 +65,12 @@ async function callRaw(request: APIRequestContext, token: string, name: string, 
 
 async function issueToken(page: Page, name: string, canWrite: boolean): Promise<string | undefined> {
   await page.goto("/account/mcp");
-  await page.getByLabel("Name", { exact: true }).fill(name);
+  await shown(page.getByLabel("Name", { exact: true })).fill(name);
   if (canWrite) {
-    await page.getByLabel("Allow changes").check();
+    await shown(page.getByLabel("Allow changes")).check();
   }
   await page.getByRole("button", { name: "Create token" }).click();
-  await expect(page.getByText(canWrite ? "This token can read and change data." : "This token can only read.")).toBeVisible();
+  await expect(shown(page.getByText(canWrite ? "This token can read and change data." : "This token can only read."))).toBeVisible();
   return /sftmcp_[A-Za-z0-9_-]+/.exec(await page.content())?.[0];
 }
 
@@ -83,10 +83,10 @@ test("an assistant with a read token reads the same inbox, overview and project 
   await page.goto("/settings");
   await page.getByRole("link", { name: "Manage tokens" }).click();
   await expect(page).toHaveURL(/\/account\/mcp$/);
-  await expect(page.getByText("get_overview").first()).toBeVisible();
-  await page.getByLabel("Name", { exact: true }).fill("Phone assistant");
+  await expect(shown(page.getByText("get_overview")).first()).toBeVisible();
+  await shown(page.getByLabel("Name", { exact: true })).fill("Phone assistant");
   await page.getByRole("button", { name: "Create token" }).click();
-  await expect(page.getByText("This token can only read.")).toBeVisible();
+  await expect(shown(page.getByText("This token can only read."))).toBeVisible();
   const token = /sftmcp_[A-Za-z0-9_-]+/.exec(await page.content())?.[0];
   expect(token).toBeDefined();
   if (token === undefined) return;
@@ -120,7 +120,7 @@ test("an assistant with a read token reads the same inbox, overview and project 
   expect(numbers?.unanswered).toBe(2);
 
   await page.goto("/projects");
-  const overviewRow = page.locator(`[data-project="${PROJECT}"]`);
+  const overviewRow = shown(page.locator(`[data-project="${PROJECT}"]`));
   await expect(overviewRow).toHaveCount(1);
   await expect(overviewRow).toContainText(`Waiting ${String(numbers?.waiting)}`);
   await expect(overviewRow).toContainText(`${String(numbers?.activeRoadmap.slug)} ${String(numbers?.activeRoadmap.done)}/${String(numbers?.activeRoadmap.total)}`);
@@ -268,7 +268,7 @@ test("an assistant lists a project's roadmaps as the project page counts them an
 
   // The token page lists both roadmap tools in its tool list, at every width and theme.
   // The innermost section holding the heading: the tool list itself.
-  const tools = page.locator("section", { has: page.getByRole("heading", { name: "What an assistant can do" }) }).last();
+  const tools = shown(page.locator("section", { has: page.getByRole("heading", { name: "What an assistant can do" }) })).last();
   for (const size of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(size);
     for (const colorScheme of ["light", "dark"] as const) {
@@ -323,7 +323,7 @@ test("an assistant reads the Board column by column, as the Board page shows the
   const token = await issueToken(page, "Board assistant", false);
   expect(token).toBeDefined();
   if (token === undefined) return;
-  const tools = page.locator("section", { has: page.getByRole("heading", { name: "What an assistant can do" }) }).last();
+  const tools = shown(page.locator("section", { has: page.getByRole("heading", { name: "What an assistant can do" }) })).last();
   await expect(tools.getByText("get_plan_board", { exact: true })).toBeVisible();
 
   const board = (await callTool(request, token, "get_plan_board", { project: ROADMAP_PROJECT })) as { filter: unknown; columns: PlanBoardColumn[] };
@@ -363,7 +363,7 @@ test("an assistant with a write token promotes a queued roadmap as the Promote b
   expect(readToken).toBeDefined();
   expect(writeToken).toBeDefined();
   if (readToken === undefined || writeToken === undefined) return;
-  const tools = page.locator("section", { has: page.getByRole("heading", { name: "What an assistant can do" }) }).last();
+  const tools = shown(page.locator("section", { has: page.getByRole("heading", { name: "What an assistant can do" }) })).last();
   await expect(tools.getByText("promote_roadmap", { exact: true })).toBeVisible();
 
   const refused = await callRaw(request, readToken, "promote_roadmap", { project: ROADMAP_PROJECT, slug: "ledger-v2" });

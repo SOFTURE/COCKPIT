@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 
 async function signIn(page: Page) {
@@ -14,7 +14,7 @@ async function signIn(page: Page) {
  * indents its text), both in one frame so a sheet still sliding in moves both alike.
  */
 async function getLogoutOffset(page: Page): Promise<number> {
-  return page.locator('[data-sidebar="footer"]:visible').evaluate((footer) => {
+  return shown(page.locator('[data-sidebar="footer"]:visible')).evaluate((footer) => {
     const getTextLeft = (element: Element | null): number => {
       if (element === null) throw new Error("sidebar footer: an expected element is missing");
       const range = document.createRange();
@@ -31,7 +31,7 @@ async function getLogoutOffset(page: Page): Promise<number> {
  * runs on the shared database.
  */
 async function waitForFooterAnimations(page: Page) {
-  const footer = await page.locator('[data-sidebar="footer"]:visible').elementHandle();
+  const footer = await shown(page.locator('[data-sidebar="footer"]:visible')).elementHandle();
   await page.waitForFunction(
     (element) =>
       element !== null &&
@@ -45,7 +45,7 @@ async function waitForFooterAnimations(page: Page) {
 }
 
 async function expectFooterAligned(page: Page) {
-  await expect(page.locator('[data-sidebar="footer"]:visible button', { hasText: "Log out" })).toBeVisible();
+  await expect(shown(page.locator('[data-sidebar="footer"]:visible button', { hasText: "Log out" }))).toBeVisible();
   await waitForFooterAnimations(page);
   expect(Math.abs(await getLogoutOffset(page))).toBeLessThanOrEqual(1);
 }

@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { expectStateInRightColumn } from "./expect-row-state.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
@@ -175,7 +175,7 @@ test.describe("on a 390 px phone", () => {
     }
     for (const key of ["ci", "quality-review", "merges", "releases", "doctor"]) {
       await page.goto(`${FULL}?tab=${key}`);
-      await expect(page.locator(`[data-tab-panel="${key}"]`)).toBeVisible();
+      await expect(shown(page.locator(`[data-tab-panel="${key}"]`))).toBeVisible();
       await expectNoSidewaysScroll(page);
     }
   });

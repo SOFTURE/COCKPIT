@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
@@ -227,7 +227,7 @@ test("the alerts section lists every rule firing first, opens one to its history
   await page.clock.install();
   await signIn(page, `/projects/${ALERTS}?tab=monitoring`);
   // The alert rules come first on the tab, before the chart and the log lines.
-  const sections = page.locator('[role="region"][aria-labelledby^="monitoring-"]');
+  const sections = shown(page.locator('[role="region"][aria-labelledby^="monitoring-"]'));
   await expect(sections).toHaveCount(3);
   await expect(sections.first()).toHaveAttribute("aria-labelledby", "monitoring-alerts");
 

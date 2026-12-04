@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { mcpAccessMessages } from "@softure-ai/mcp-access";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { en } from "../messages/en.ts";
 import { fillMessage } from "../messages/index.ts";
 import { authPl } from "../messages/packages/auth-pl.ts";
@@ -100,7 +100,7 @@ const EVIDENCE_SCREENS = [
 test("the sign-in page speaks Polish and the html element says so", async ({ page }) => {
   expect(ENGLISH_PHRASES.length).toBeGreaterThan(300);
   await expectNoEnglishCopy(page, "/login");
-  await expect(page.locator("html")).toHaveAttribute("lang", "pl");
+  await expect(shown(page.locator("html"))).toHaveAttribute("lang", "pl");
   await expect(page.getByRole("button", { name: authPl.login.submit })).toBeVisible();
 });
 

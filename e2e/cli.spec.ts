@@ -7,7 +7,7 @@ import path from "node:path";
 import type { Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { clientAddressHeaders, submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { MCP_PATH } from "../cli/call-tool.ts";
 import { CLI_BIN_FILE, packCli } from "../scripts/pack-cli.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
@@ -116,9 +116,9 @@ test("the terminal prints the same overview, inbox and project as the screens", 
   await scanUntilSettled(page, [PROJECT]);
 
   await page.goto("/account/mcp");
-  await page.getByLabel("Name", { exact: true }).fill("Terminal");
+  await shown(page.getByLabel("Name", { exact: true })).fill("Terminal");
   await page.getByRole("button", { name: "Create token" }).click();
-  await expect(page.getByText("This token can only read.")).toBeVisible();
+  await expect(shown(page.getByText("This token can only read."))).toBeVisible();
   const token = /sftmcp_[A-Za-z0-9_-]+/.exec(await page.content())?.[0] ?? "";
   expect(token).not.toBe("");
   const env = { COCKPIT_URL: edgeOrigin, COCKPIT_TOKEN: token };
@@ -128,7 +128,7 @@ test("the terminal prints the same overview, inbox and project as the screens", 
   const [, roadmap, queued, changes, waiting, ...chips] = readRow(overview.stdout, PROJECT);
   expect(roadmap).toBe("terminal-v1 2/5");
   await page.goto("/projects");
-  const screenRow = page.locator(`[data-project="${PROJECT}"]`);
+  const screenRow = shown(page.locator(`[data-project="${PROJECT}"]`));
   await expect(screenRow).toContainText(`${String(roadmap)} · Terminal v1`);
   // The screen's row keeps the numbers in its details table (the owner's word, 2026-12-01).
   await expect(screenRow.locator('[data-detail="queued"] td')).toHaveText(String(queued));

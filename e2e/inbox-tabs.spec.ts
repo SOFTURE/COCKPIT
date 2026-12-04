@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { inboxEntryRows } from "./entry-rows.ts";
 import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
@@ -82,7 +82,7 @@ test("an answer the project settled leaves the inbox and is listed on the Answer
   await expect(page.getByRole("list", { name: "Entries waiting for you, oldest first" })).toHaveCount(0);
   await expect(projectTabs(page)).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Main" }).getByRole("link", { name: /^Inbox/ })).toHaveAttribute("aria-current", "page");
-  await captureEvidence(page, { name: "02-answered-earlier-page", target: (current) => current.locator("main") });
+  await captureEvidence(page, { name: "02-answered-earlier-page", target: (current) => shown(current.locator("main")) });
 
   // Back to the inbox through the crumbs: the other entry still waits; the settled answer is not listed there. A
   // scan's end must not replace the navigation, so the scan refresh is held and the click waits for the new document.
@@ -92,8 +92,8 @@ test("an answer the project settled leaves the inbox and is listed on the Answer
   await page.waitForURL((url) => `${url.pathname}${url.search}` === "/inbox", { waitUntil: "load" });
   await expect(inboxEntryRows(page).filter({ hasText: WAITING })).toBeVisible();
   await expect(page.getByRole("list", { name: HISTORY_LIST })).toHaveCount(0);
-  await expect(page.locator(`[data-answered^="${PROJECT}#"]`)).toHaveCount(0);
-  await captureEvidence(page, { name: "01-inbox", target: (current) => current.locator("main") });
+  await expect(shown(page.locator(`[data-answered^="${PROJECT}#"]`))).toHaveCount(0);
+  await captureEvidence(page, { name: "01-inbox", target: (current) => shown(current.locator("main")) });
 
   // The header link opens the page, and the old tab address still leads there.
   await historyLink(page).click();

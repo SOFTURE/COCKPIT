@@ -1,7 +1,7 @@
 import { authMessages } from "@softure-ai/auth";
 import type { Locator, Page } from "@playwright/test";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD, PLAN_REPOSITORIES } from "./fixtures.ts";
@@ -52,7 +52,7 @@ test("the Board shows each project's items in their columns, under their roadmap
   await page.getByRole("button", { name: /^Group:\s*All projects/ }).click();
   await page.getByRole("menuitemradio", { name: GROUP }).click();
   await expect(page).toHaveURL(/\/plan\?group=\d+/);
-  await expect(page.locator(`[data-group-filter]`)).not.toHaveAttribute("data-group-filter", "all");
+  await expect(shown(page.locator(`[data-group-filter]`))).not.toHaveAttribute("data-group-filter", "all");
   // Only the group: the filter's link also keeps the column shown then, which the later test must choose itself.
   groupAddress = `?group=${new URL(page.url()).searchParams.get("group") ?? ""}`;
   await expect(page.getByRole("button", { name: new RegExp(`^Group:\\s*${GROUP}`) })).toBeVisible();
@@ -62,7 +62,7 @@ test("the Board shows each project's items in their columns, under their roadmap
     await expect(columnHeading(boardColumn(page, name))).toHaveText(name);
     await expect(columnCount(boardColumn(page, name))).toHaveText(String(count));
   }
-  await expect(page.locator("[data-plan-unreadable]")).toHaveText(`Not shown, the state of these projects does not read: ${PLANK_LOST}`);
+  await expect(shown(page.locator("[data-plan-unreadable]"))).toHaveText(`Not shown, the state of these projects does not read: ${PLANK_LOST}`);
 
   // Backlog: the queued roadmap and the put-off one, folded until opened.
   const backlog = boardColumn(page, "Backlog");
@@ -98,7 +98,7 @@ test("the Board shows each project's items in their columns, under their roadmap
   await expectCardIds(done, ["PK-1", "PK-2"]);
   await expect(done.locator("[data-card=PK-2] [data-card-chip=deploy]")).toHaveText("Waits for deploy");
   await expect(done.locator("[data-card=PK-1] [data-card-chip]")).toHaveCount(0);
-  await expect(page.locator("[data-card=PK-6], [data-card=PV-3]")).toHaveCount(0);
+  await expect(shown(page.locator("[data-card=PK-6], [data-card=PV-3]"))).toHaveCount(0);
 
   // The roadmap header links to its roadmap page.
   await expect(roadmapSection(sent, PLANK_APP, "plank-v1").locator("[data-roadmap-link]")).toHaveAttribute("href", `/projects/${PLANK_APP}/roadmaps/plank-v1`);
@@ -143,7 +143,7 @@ test("the Board shows each project's items in their columns, under their roadmap
     await expectNoSidewaysScroll(page);
   }
   await page.emulateMedia({ colorScheme: "light" });
-  await captureEvidence(page, { name: "01-board", target: (current) => current.locator("main") });
+  await captureEvidence(page, { name: "01-board", target: (current) => shown(current.locator("main")) });
 });
 
 test("below 1280 px the Board shows one column at a time behind tabs, kept in the address", async ({ page }) => {
@@ -172,5 +172,5 @@ test("below 1280 px the Board shows one column at a time behind tabs, kept in th
     });
   }
   await page.emulateMedia({ colorScheme: "light" });
-  await captureEvidence(page, { name: "02-board-sent", target: (current) => current.locator("main") });
+  await captureEvidence(page, { name: "02-board-sent", target: (current) => shown(current.locator("main")) });
 });

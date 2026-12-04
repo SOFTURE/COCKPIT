@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
@@ -56,7 +56,7 @@ test("after a scan a project's page shows its version in production and its last
   await page.goto("/projects/example-org/omega-docs");
   await expect(page.getByRole("heading", { name: "example-org/omega-docs", level: 1 })).toBeVisible();
   await expect(page.getByRole("region", { name: "Deploy" })).toHaveCount(0);
-  await expect(page.locator('[data-tab="production"]')).toHaveCount(0);
+  await expect(shown(page.locator('[data-tab="production"]'))).toHaveCount(0);
 });
 
 test("a site a hosting platform deploys shows the deployment live in production and its last deployment", async ({ page }) => {
@@ -88,6 +88,6 @@ test("a site a hosting platform deploys shows the deployment live in production 
   await expect(row.locator('[data-deploy-production="known"]')).toBeVisible();
   await expectNoSidewaysScroll(page);
   await page.goto(`/projects/${SITE}?tab=production`);
-  await expect(page.locator('[data-deploy-version="production"]')).toHaveText("a1a1a1a");
+  await expect(shown(page.locator('[data-deploy-version="production"]'))).toHaveText("a1a1a1a");
   await expectNoSidewaysScroll(page);
 });

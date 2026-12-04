@@ -1,7 +1,7 @@
 import { authMessages } from "@softure-ai/auth";
 import type { Locator, Page } from "@playwright/test";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
@@ -70,7 +70,7 @@ async function moveWithKeyboard(page: Page, handle: Locator, key: "ArrowUp" | "A
   await handle.focus();
   await page.keyboard.press("Space");
   await expect(board).toHaveAttribute("data-sorting", "");
-  const moved = page.getByText(announcement, { exact: true });
+  const moved = shown(page.getByText(announcement, { exact: true }));
   await expect(async () => {
     if ((await moved.count()) === 0) {
       await page.keyboard.press(key);
@@ -185,7 +185,7 @@ test("the owner moves items of two projects to Next, orders them with the keyboa
     await expectNoSidewaysScroll(page);
   }
   await page.emulateMedia({ colorScheme: "light" });
-  await captureEvidence(page, { name: "01-next-ordered", target: (current) => current.locator("main") });
+  await captureEvidence(page, { name: "01-next-ordered", target: (current) => shown(current.locator("main")) });
 
   // Next → Backlog: CR-2 goes back under its roadmap.
   await moveTo(page, next, "CR-2", "Backlog");
@@ -228,7 +228,7 @@ test("below 1280 px the menu moves cards from the column tabs", async ({ page })
     });
   }
   await page.emulateMedia({ colorScheme: "light" });
-  await captureEvidence(page, { name: "02-next-phone", target: (current) => current.locator("main") });
+  await captureEvidence(page, { name: "02-next-phone", target: (current) => shown(current.locator("main")) });
 
   // Back from the Next tab: SH-1 returns to Backlog.
   await moveTo(page, next, "SH-1", "Backlog");
@@ -287,5 +287,5 @@ test("the keyboard moves a card from Backlog to Next, a mouse drags one into a p
     await page.reload();
     await expectNext(page, ["SH-1", "CR-2", "CR-1"]);
   }).toPass();
-  await captureEvidence(page, { name: "03-next-dragged", target: (current) => current.locator("main") });
+  await captureEvidence(page, { name: "03-next-dragged", target: (current) => shown(current.locator("main")) });
 });

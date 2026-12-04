@@ -1,6 +1,6 @@
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { expectNoSidewaysScroll } from "./expect-layout.ts";
 
@@ -27,8 +27,8 @@ test("a visitor without a session reaches only the login page", async ({ page, r
 
 test("nobody can sign up", async ({ page }) => {
   await page.goto("/register");
-  await expect(page.getByLabel(copy.fields.email)).toHaveCount(0);
-  await expect(page.getByText(copy.register.closedTitle)).toBeVisible();
+  await expect(shown(page.getByLabel(copy.fields.email))).toHaveCount(0);
+  await expect(shown(page.getByText(copy.register.closedTitle))).toBeVisible();
 });
 
 test("the health endpoint answers ok without a session", async ({ request }) => {

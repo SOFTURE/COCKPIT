@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect } from "./test.ts";
+import { expect, shown } from "./test.ts";
 import { E2E_ROUTINE_TOKEN } from "./fixtures.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
 
@@ -22,7 +22,7 @@ export async function addRoutine(page: Page, fullName: string, trigger: string) 
   await dialog.getByLabel("Token", { exact: true }).fill(E2E_ROUTINE_TOKEN);
   await dialog.getByRole("button", { name: "Add routine" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.locator("[data-routines]").getByRole("listitem")).toHaveCount(1);
+  await expect(shown(page.locator("[data-routines]")).getByRole("listitem")).toHaveCount(1);
   // A new routine starts enabled.
-  await expect(page.locator("[data-routines]").getByRole("switch", { name: "Routine Coordinator enabled" })).toBeChecked();
+  await expect(shown(page.locator("[data-routines]")).getByRole("switch", { name: "Routine Coordinator enabled" })).toBeChecked();
 }

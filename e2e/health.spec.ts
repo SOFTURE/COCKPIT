@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
@@ -28,26 +28,26 @@ test("after a scan an unhealthy project is broken, a healthy one says so, and on
   await scanUntilSettled(page, PROJECTS);
 
   await page.goto("/projects");
-  const upsilon = page.locator('[data-project="example-org/upsilon-app"]');
+  const upsilon = shown(page.locator('[data-project="example-org/upsilon-app"]'));
   await expect(upsilon.locator("[data-slot=fold-row-status]")).toContainText("Broken");
   await expect(upsilon).toContainText("Its observability backend reports alerts firing.");
   await expect(upsilon.locator('[data-health="unhealthy"]')).toHaveText("Unhealthy: 1 alert firing");
   await expect(upsilon.locator('[data-health="unhealthy"]')).toHaveAttribute("title", "Upsilon app silent");
 
-  const phi = page.locator('[data-project="example-org/phi-app"]');
+  const phi = shown(page.locator('[data-project="example-org/phi-app"]'));
   await expect(phi.locator("[data-slot=fold-row-status]")).toContainText("Idle");
   await expect(phi.locator('[data-health="healthy"]')).toHaveText("Healthy");
   await expect(phi.locator('[data-health="healthy"]')).toHaveAttribute("data-tone", "success");
 
   // A source that fails shows unknown with the reason and does not make the project broken.
-  const chi = page.locator('[data-project="example-org/chi-app"]');
+  const chi = shown(page.locator('[data-project="example-org/chi-app"]'));
   await expect(chi.locator("[data-slot=fold-row-status]")).toContainText("Idle");
   await expect(chi.locator('[data-health="unknown"]')).toHaveText("Health unknown");
   await expect(chi.locator('[data-health="unknown"]')).toHaveAttribute("title", /None of its alert rules is in the observability backend/);
 
   // No rules file: nothing extra, status computed as before.
-  await expect(page.locator('[data-project="example-org/psi-app"]')).toHaveCount(1);
-  await expect(page.locator('[data-project="example-org/psi-app"] [data-health]')).toHaveCount(0);
+  await expect(shown(page.locator('[data-project="example-org/psi-app"]'))).toHaveCount(1);
+  await expect(shown(page.locator('[data-project="example-org/psi-app"] [data-health]'))).toHaveCount(0);
 
   await page.goto("/projects/example-org/upsilon-app?tab=production");
   const details = page.getByRole("region", { name: "Health" });
@@ -79,7 +79,7 @@ test("after a scan an unhealthy project is broken, a healthy one says so, and on
   await page.goto("/projects/example-org/psi-app");
   await expect(page.getByRole("heading", { name: "example-org/psi-app", level: 1 })).toBeVisible();
   await expect(page.getByRole("region", { name: "Health" })).toHaveCount(0);
-  await expect(page.locator('[data-tab="production"]')).toHaveCount(0);
+  await expect(shown(page.locator('[data-tab="production"]'))).toHaveCount(0);
 });
 
 // GH-1: the folder comes from a rules file at any known path, or else from the repository name.
@@ -96,11 +96,11 @@ test("a project with its rules file at grafana/alert-rules.json and one without 
 
   await page.goto("/projects");
   // Every rule of the folder counts: the firing one is not in sigma's rules file.
-  const sigma = page.locator('[data-project="example-org/sigma-health-app"]');
+  const sigma = shown(page.locator('[data-project="example-org/sigma-health-app"]'));
   await expect(sigma.locator("[data-slot=fold-row-status]")).toContainText("Broken");
   await expect(sigma.locator('[data-health="unhealthy"]')).toHaveText("Unhealthy: 1 alert firing");
   await expect(sigma.locator('[data-health="unhealthy"]')).toHaveAttribute("title", "Sigma app slow");
-  const lambda = page.locator('[data-project="example-org/lambda-health-app"]');
+  const lambda = shown(page.locator('[data-project="example-org/lambda-health-app"]'));
   await expect(lambda.locator("[data-slot=fold-row-status]")).toContainText("Idle");
   await expect(lambda.locator('[data-health="healthy"]')).toHaveText("Healthy");
 

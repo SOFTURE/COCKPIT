@@ -1,6 +1,6 @@
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { expectFieldHelp } from "./field-help.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { waitForRepositoryList } from "./submit-repository.ts";
@@ -13,7 +13,7 @@ test("a repository is found by a fragment of its name, picked, added and no long
   await page.goto("/settings");
   await submitLogin(page, { copy: authMessages.en, email: OWNER_EMAIL, password: OWNER_PASSWORD });
   await waitForRepositoryList(page);
-  const field = page.getByLabel("Repository", { exact: true });
+  const field = shown(page.getByLabel("Repository", { exact: true }));
   // The field's hint is a "?" beside its label and stays the field's description.
   await expectFieldHelp(page, {
     button: page.getByRole("button", { name: "Help: Repository" }),
@@ -33,14 +33,14 @@ test("a repository is found by a fragment of its name, picked, added and no long
   await waitForRepositoryList(page);
   await field.click();
   await field.pressSequentially("zeta-picker");
-  await expect(page.getByText("No readable repository matches.")).toBeVisible();
+  await expect(shown(page.getByText("No readable repository matches."))).toBeVisible();
 });
 
 test("Enter with nothing highlighted adds the name as typed", async ({ page }) => {
   await page.goto("/settings");
   await submitLogin(page, { copy: authMessages.en, email: OWNER_EMAIL, password: OWNER_PASSWORD });
   await waitForRepositoryList(page);
-  const field = page.getByLabel("Repository", { exact: true });
+  const field = shown(page.getByLabel("Repository", { exact: true }));
   await field.fill("example-org/no-such-app");
   await field.press("Escape");
   await field.press("Enter");

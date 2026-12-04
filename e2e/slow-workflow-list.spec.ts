@@ -1,6 +1,6 @@
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { en } from "../messages/en.ts";
 import { fillMessage } from "../messages/index.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD, SLOW_WORKFLOWS_DELAY_MS } from "./fixtures.ts";
@@ -40,6 +40,6 @@ test("Actions and the sidebar respond before the slow workflow list arrives", as
 
   // Back on Actions, the workflows fill in once the forge answers (the read started above is shared, then cached).
   await page.goto("/actions");
-  await expect(page.locator("[data-broadcast-workflow-select]")).toBeVisible({ timeout: 2 * SLOW_WORKFLOWS_DELAY_MS });
+  await expect(shown(page.locator("[data-broadcast-workflow-select]"))).toBeVisible({ timeout: 2 * SLOW_WORKFLOWS_DELAY_MS });
   await expect(page.getByRole("status", { name: copy.loading })).toHaveCount(0);
 });

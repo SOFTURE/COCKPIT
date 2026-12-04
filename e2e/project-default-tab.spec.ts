@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
@@ -57,7 +57,7 @@ test("a project's page opens on Waiting whatever the project reports", async ({ 
   // The owner's case: production data, nothing waiting.
   await page.goto(`/projects/${PRODUCTION_ONLY}`);
   await expect(tab(page, "production")).toHaveCount(1);
-  await captureEvidence(page, { name: "01-project-page-without-tab", target: (current) => current.locator("main") });
+  await captureEvidence(page, { name: "01-project-page-without-tab", target: (current) => shown(current.locator("main")) });
 
   for (const size of WIDTHS) {
     await page.setViewportSize(size);

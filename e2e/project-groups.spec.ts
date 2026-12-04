@@ -1,7 +1,7 @@
 import { authMessages } from "@softure-ai/auth";
 import type { Locator, Page } from "@playwright/test";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
 import { holdScanRefresh } from "./hold-scan-refresh.ts";
@@ -126,7 +126,7 @@ test("a group's row menu offers Rename and Delete, and a rename keeps focus on t
   await captureEvidence(page, {
     name: "02-menu",
     // The menu opens over the card's lower edge: the photograph takes the page's main column.
-    target: (current) => current.locator("main"),
+    target: (current) => shown(current.locator("main")),
     prepare: async (current) => {
       await current.getByRole("button", { name: "More actions for Birch studio" }).click();
     },

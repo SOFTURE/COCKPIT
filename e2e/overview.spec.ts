@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { expectFoldListRow, openFoldListRow } from "./expect-fold-list-row.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { openFromSidebar } from "./open-from-sidebar.ts";
@@ -43,7 +43,7 @@ test("after a scan the overview shows each project's status on its row with the 
     await expect(noGroup.locator(`[data-project="${name}"] [data-slot=fold-row-status]`)).toContainText(status);
   }
 
-  const kappa = page.locator('[data-project="example-org/kappa-app"]');
+  const kappa = shown(page.locator('[data-project="example-org/kappa-app"]'));
   await expect(kappa).toContainText("The last CI run on its main branch failed.");
   // The owner's word (2026-12-01): short badges whose colour says done or not; the name and the eye open the project,
   // the rest of the row folds open to the details.
@@ -62,20 +62,20 @@ test("after a scan the overview shows each project's status on its row with the 
   await expect(kappa).toContainText("Its context doctor fails on the main branch");
   await expect(kappa.locator('[data-doctor="failing"]')).toHaveText("Doctor: 3 failures");
   await expect(kappa.locator('[data-doctor="failing"]')).toHaveAttribute("title", "archive.unstamped ×1, roadmap.stale ×2");
-  await expect(page.locator('[data-project="example-org/xi-app"] [data-doctor="ok"]')).toHaveText("Doctor OK");
+  await expect(shown(page.locator('[data-project="example-org/xi-app"] [data-doctor="ok"]'))).toHaveText("Doctor OK");
   // Success reads green, work in progress blue, failure red.
-  await expect(page.locator('[data-project="example-org/xi-app"] [data-doctor="ok"]')).toHaveAttribute("data-tone", "success");
+  await expect(shown(page.locator('[data-project="example-org/xi-app"] [data-doctor="ok"]'))).toHaveAttribute("data-tone", "success");
   await expect(kappa.locator('[data-doctor="failing"]')).toHaveAttribute("data-tone", "danger");
-  await expect(page.locator('[data-project="example-org/lambda-app"] [data-doctor="pending"]')).toHaveAttribute("data-tone", "muted");
-  await expect(page.locator('[data-project="example-org/lambda-app"] [data-doctor="pending"]')).toHaveText("Doctor pending");
+  await expect(shown(page.locator('[data-project="example-org/lambda-app"] [data-doctor="pending"]'))).toHaveAttribute("data-tone", "muted");
+  await expect(shown(page.locator('[data-project="example-org/lambda-app"] [data-doctor="pending"]'))).toHaveText("Doctor pending");
   await expectResultBadge(page, kappa, { attribute: ["data-doctor", "failing"], tone: "danger", word: "Doctor: 3 failures" });
-  await expect(page.locator('[data-project="example-org/nu-app"] [data-doctor="missing"]')).toHaveText("No doctor job");
+  await expect(shown(page.locator('[data-project="example-org/nu-app"] [data-doctor="missing"]'))).toHaveText("No doctor job");
   // Without Checks: read the codes come from the doctor job's log line (Actions: read).
-  const doctorLog = page.locator('[data-project="example-org/doctor-log-app"] [data-doctor="failing"]');
+  const doctorLog = shown(page.locator('[data-project="example-org/doctor-log-app"] [data-doctor="failing"]'));
   await expect(doctorLog).toHaveText("Doctor: 3 failures");
   await expect(doctorLog).toHaveAttribute("title", "roadmap-left ×1, state-stale ×2");
 
-  const mu = page.locator('[data-project="example-org/mu-app"]');
+  const mu = shown(page.locator('[data-project="example-org/mu-app"]'));
   const muBadges = mu.locator("[data-row-badges]");
   await expect(mu.locator('[data-roadmap="none"]')).toHaveText("No active roadmap");
   await expect(mu.locator('[data-roadmap="none"]')).toHaveAttribute("data-tone", "muted");
@@ -95,7 +95,7 @@ test("after a scan the overview shows each project's status on its row with the 
   await expect(muDetails.locator('[data-detail="ci"]')).toContainText("CI passed");
   await expect(muDetails.locator('[data-detail="read"] td')).not.toBeEmpty();
   await captureEvidence(page, { name: "10-overview-badges", target: () => mu });
-  await expect(page.locator('[data-project="example-org/xi-app"]')).toContainText("Waiting 1");
+  await expect(shown(page.locator('[data-project="example-org/xi-app"]'))).toContainText("Waiting 1");
 
   // FR-8: the sidebar shows each project's status as an icon that keeps its word.
   // example-org belongs to no group: its projects list under the sidebar's No group (CT-33).

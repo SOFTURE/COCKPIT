@@ -1,7 +1,7 @@
 import { authMessages } from "@softure-ai/auth";
 import type { Locator, Page } from "@playwright/test";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { GROUPED_OTHER_REPOSITORIES, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
@@ -116,11 +116,11 @@ test("Scan status, Packages and Deploys show one section per group, No group las
 
   // Packages: group tabs in the same order (BD-4), each group's projects as tabs without their owner.
   await page.goto("/packages");
-  const main = page.locator("main");
+  const main = shown(page.locator("main"));
   await expectGroupTabOrder(page);
   await packagesGroupTab(page, OAK).click();
   await expect(packagesGroupTab(page, OAK)).toHaveAttribute("aria-current", "page");
-  await captureEvidence(page, { name: "02-packages", target: (current) => current.locator("main") });
+  await captureEvidence(page, { name: "02-packages", target: (current) => shown(current.locator("main")) });
   await expect(packagesGroupTab(page, OAK)).toHaveAccessibleName(new RegExp(`^${OAK} ?2 ?, `));
   await expect(packagesProjectTabs(page, OAK)).toHaveText([/^oak-app/, /^oak-docs/]);
   await packagesGroupTab(page, HAZEL).click();
@@ -134,7 +134,7 @@ test("Scan status, Packages and Deploys show one section per group, No group las
   // Deploys: only apps with a deploy workflow; Hazel has none, so no Hazel section.
   await page.goto("/deploys");
   await expect(main.locator(`[data-project="${OAK_APP}"]`)).toBeVisible();
-  await captureEvidence(page, { name: "03-deploys", target: (current) => current.locator("main") });
+  await captureEvidence(page, { name: "03-deploys", target: (current) => shown(current.locator("main")) });
   await expectSectionOrder(main, { present: [OAK], absent: [HAZEL] });
   const oakDeploys = main.getByRole("list", { name: `Apps with a deploy source: ${OAK}`, exact: true });
   await expect(section(main, OAK).getByRole("heading", { level: 2 })).toHaveText(`${OAK}1`);
@@ -160,7 +160,7 @@ test.describe("on a 390 px phone", () => {
     await expectNoSideScroll(page);
 
     await page.goto("/deploys");
-    const main = page.locator("main");
+    const main = shown(page.locator("main"));
     await expect(section(main, OAK).getByRole("heading", { level: 2 })).toHaveText(`${OAK}1`);
     await expectSectionOrder(main, { present: [OAK], absent: [HAZEL] });
     await expect(main.getByRole("list", { name: `Apps with a deploy source: ${OAK}`, exact: true }).locator(`[data-project="${OAK_APP}"]`)).toBeVisible();

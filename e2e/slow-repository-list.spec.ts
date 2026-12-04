@@ -1,6 +1,6 @@
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { en } from "../messages/en.ts";
 import { fillMessage } from "../messages/index.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
@@ -18,12 +18,12 @@ test("a name typed before the token's list arrives stays in the one field and ad
   await page.goto("/settings");
   const field = page.getByRole("combobox", { name: copy.nameLabel, exact: true });
   // The field's "?" hint follows the list's state.
-  await expect(page.locator("#repository-hint")).toHaveText(copy.loadingHint);
+  await expect(shown(page.locator("#repository-hint"))).toHaveText(copy.loadingHint);
   await field.fill(TYPED);
 
   // The list arrives: the same field now searches it.
-  await expect(page.locator("#repository-hint")).toHaveText(copy.pickHint, { timeout: 15_000 });
-  await expect(page.getByPlaceholder(copy.searchPlaceholder)).toHaveCount(1);
+  await expect(shown(page.locator("#repository-hint"))).toHaveText(copy.pickHint, { timeout: 15_000 });
+  await expect(shown(page.getByPlaceholder(copy.searchPlaceholder))).toHaveCount(1);
   await expect(field).toHaveCount(1);
   await expect(field).toHaveValue(TYPED);
 

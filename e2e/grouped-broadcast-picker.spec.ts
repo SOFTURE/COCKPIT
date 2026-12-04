@@ -1,7 +1,7 @@
 import { authMessages } from "@softure-ai/auth";
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { submitLogin } from "@softure-ai/testing/playwright";
-import { expect, test } from "./test.ts";
+import { expect, shown, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
 import { FAKE_FORGE_PORT, GROUPED_PICKER_REPOSITORIES, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
@@ -157,8 +157,8 @@ test("a send reaches only the projects of the group picked through its box, at 1
   await expect(total).toHaveText(/^0 of \d+ picked$/);
   await groupBox(page, ROWAN).click();
   await expect(total).toHaveText(/^2 of \d+ picked$/);
-  await page.getByLabel("Title").fill(TITLE);
-  await page.getByLabel("Message").fill("Run the code quality review and report what it finds.");
+  await shown(page.getByLabel("Title")).fill(TITLE);
+  await shown(page.getByLabel("Message")).fill("Run the code quality review and report what it finds.");
   await page.getByRole("button", { name: "Send broadcast" }).click();
   await expect(page).toHaveURL(/\/broadcast\/[0-9a-f-]{36}$/);
   for (const fullName of [ROWAN_APP, ROWAN_DOCS]) {
