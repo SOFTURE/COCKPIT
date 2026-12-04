@@ -25,7 +25,7 @@ updated: 2026-12-04
 | --- | --- | --- | --- | --- | --- |
 | **BD-1** | `plan-board-drag-between-columns` | the owner drags a Board card between Backlog and "Next" instead of using its menu | — | autonomous | done |
 | **BD-2** | `forge-rows-show-github-mark` | a list row that opens GitHub shows the GitHub mark instead of the in-app chevron | — | autonomous | done |
-| **BD-3** | `forge-links-show-github-mark` | every text link and link button that opens GitHub carries the GitHub mark | BD-2 | autonomous | blocked (SOFTURE/AI#1634) |
+| **BD-3** | `forge-links-show-github-mark` | every text link and link button that opens GitHub carries the GitHub mark | BD-2 | autonomous | in_progress |
 | **BD-4** | `packages-group-and-project-tabs` | Packages in group and project tabs, each tab with an ok / needs-update mark | — | autonomous | done |
 
 ## Order
@@ -128,7 +128,7 @@ and Next; no local drag wiring (SOFTURE packages first).
 
 ### BD-3: A text link or button that opens GitHub carries the GitHub mark
 - **Change ID:** `forge-links-show-github-mark`
-- **Status:** blocked (SOFTURE/AI#1634)
+- **Status:** in_progress (blocker SOFTURE/AI#1634 closed: theme-notion 0.51.0 ships `ExternalTextLink` and `GitHubIcon`)
 - **Outcome:** every text link and link button that opens GitHub (issue, pull request, run links on Overview, Inbox,
   Broadcast, Board, Packages, Deploys, the project page and its error tab) shows the GitHub mark before its text
   through one shared component; links to other sites (Grafana, the deployed site) keep the generic external-link

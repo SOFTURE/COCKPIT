@@ -1,11 +1,11 @@
 ---
 change_id: forge-links-show-github-mark
 title: "A text link or button that opens GitHub carries the GitHub mark"
-status: new
+status: plan_reviewed
 roadmap_item: BD-3
-branch: null
+branch: claude/project-thread-b5exve
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-04
 archived_at: null
 ---
 
@@ -62,3 +62,4 @@ Findings gathered while recording the item:
 - Every CI job green before the merge; no release, tag, publish or deploy without the owner's word.
 
 ## Notes
+- Research done; frame skipped: the owner framed the problem (F-2) and BD-2 settled the standard.
