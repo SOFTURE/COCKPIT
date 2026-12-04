@@ -15,7 +15,8 @@ import { RunResultBadge } from "../shell/run-result-badge.tsx";
 import type { RunResult } from "../forge/runs.ts";
 import type { DispatchRunState, SendView } from "./build-broadcast-view.ts";
 import { SendStatus } from "./send-status.tsx";
-import { OUTBOUND_ANCHOR, OutboundLink, OutboundLinkMark } from "../shell/outbound-link.tsx";
+import { OUTBOUND_ANCHOR } from "../shell/outbound-anchor.ts";
+import { OutboundLink, OutboundLinkMark } from "../shell/outbound-link.tsx";
 
 // 44 px on a phone, the theme's 28 px control from md up (as on Settings).
 const CONTROL_SIZE = "md:h-7 md:px-2.5";

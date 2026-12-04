@@ -5,7 +5,7 @@ import { expect, shown, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { addRoutine } from "./add-routine.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
-import { FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
+import { FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD, FAKE_FORGE_ORIGIN } from "./fixtures.ts";
 import { holdScanRefresh } from "./hold-scan-refresh.ts";
 import { readBoxesTogether } from "./read-boxes-together.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
@@ -21,8 +21,8 @@ test.describe.configure({ mode: "serial" });
 
 const BROKEN = "example-org/error-tab-app";
 const HEALTHY = "example-org/error-tab-healthy-app";
-const RUN_URL = "https://forge.example.test/runs/ci-2026-11-24T10:00:00Z";
-const DOCTOR_URL = "https://forge.example.test/checks/131";
+const RUN_URL = `${FAKE_FORGE_ORIGIN}/runs/ci-2026-11-24T10:00:00Z`;
+const DOCTOR_URL = `${FAKE_FORGE_ORIGIN}/checks/131`;
 const WIDTHS = [
   { width: 1280, height: 900 },
   { width: 390, height: 844 },

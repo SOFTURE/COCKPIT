@@ -9,11 +9,11 @@ import {
   E2E_NPM_PATH,
   E2E_ROUTINE_TOKEN_SECRET,
   E2E_ROUTINES_PATH,
-  FAKE_FORGE_PORT,
+  FAKE_FORGE_ORIGIN,
   FAKE_SERVICES_PORT,
 } from "./fixtures.ts";
 
-export const FORGE_ORIGIN = `http://127.0.0.1:${String(FAKE_FORGE_PORT)}`;
+export const FORGE_ORIGIN = FAKE_FORGE_ORIGIN;
 /** Grafana and the npm registry: the fake forge's second origin, never the forge's own. */
 const SERVICES_ORIGIN = `http://127.0.0.1:${String(FAKE_SERVICES_PORT)}`;
 

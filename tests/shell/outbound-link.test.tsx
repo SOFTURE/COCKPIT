@@ -114,9 +114,9 @@ describe("renderInlineMarkdown", () => {
 });
 
 describe("one outbound link", () => {
-  it("leaves no hand-written new-tab anchor in the app: every one goes through outbound-link.tsx", () => {
+  it("leaves no hand-written new-tab anchor in the app: every one goes through the outbound link or its anchor", () => {
     const offenders = [...findSources(path.join(ROOT, "src")), ...findSources(path.join(ROOT, "app"))]
-      .filter((file) => !file.endsWith(path.join("shell", "outbound-link.tsx")))
+      .filter((file) => !file.endsWith(path.join("shell", "outbound-anchor.ts")))
       .filter((file) => /target=["{]|target:\s*"_blank"/.test(readFileSync(file, "utf8")))
       .map((file) => path.relative(ROOT, file));
     expect(offenders).toEqual([]);

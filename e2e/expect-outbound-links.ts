@@ -3,14 +3,14 @@
 // the external-link icon otherwise, at the theme's 14 px, without a referrer; a link inside COCKPIT carries neither.
 // A hand-written forge link that skips `OutboundLink` fails here.
 import type { Page } from "@playwright/test";
-import { FAKE_FORGE_PORT } from "./fixtures.ts";
+import { FAKE_FORGE_ORIGIN } from "./fixtures.ts";
 import { expect, shown } from "./test.ts";
 
 /**
- * The hosts (with their port) of the forge's web pages: GitHub, the fake forge's fixture pages, and the fake forge
- * itself (the issues and runs it creates). Grafana and npm live on the fake server's other port (`FAKE_SERVICES_PORT`).
+ * The hosts (with their port) of the forge's web pages: GitHub, and the fake forge the e2e servers read. Grafana and
+ * npm live on the fake server's other port (`FAKE_SERVICES_PORT`), as they live on other hosts in production.
  */
-const FORGE_HOSTS = ["github.com", "forge.example.test", `127.0.0.1:${String(FAKE_FORGE_PORT)}`];
+const FORGE_HOSTS = ["github.com", new URL(FAKE_FORGE_ORIGIN).host];
 /** The theme's text-link icon (`*:size-3.5`) and a link button's icon (the theme's `Button` draws `size-4`). */
 const TEXT_LINK_ICON_SIZE = 14;
 const BUTTON_ICON_SIZE = 16;

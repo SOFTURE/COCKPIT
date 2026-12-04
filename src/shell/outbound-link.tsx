@@ -4,7 +4,7 @@
 // theme's external-link icon. The look is the theme's `ExternalTextLink` (the same as a BD-2 forge row); COCKPIT only
 // picks the icon by the link's host and supplies its own copy. The forge origin and the copy come from
 // `OutboundLinkProvider` in the app layout, so no caller threads them.
-import { describeExternalLink, EXTERNAL_LINK_REL, ExternalTextLink, GitHubIcon } from "@softure-ai/theme-notion";
+import { describeExternalLink, ExternalTextLink, GitHubIcon } from "@softure-ai/theme-notion";
 import { ExternalLink } from "lucide-react";
 import { createContext, useContext, type ComponentProps, type ReactNode } from "react";
 
@@ -64,7 +64,7 @@ export function OutboundLink({ href, className, children, ...props }: OutboundLi
 
 /**
  * The icon and the announced hint of a link button that leaves COCKPIT (an outline `Button asChild` around an anchor
- * spread with `OUTBOUND_ANCHOR`): put inside the anchor, before its text, in the button's icon slot.
+ * spread with `OUTBOUND_ANCHOR` from `outbound-anchor.ts`): put inside the anchor, before its text, in the button's icon slot.
  */
 export function OutboundLinkMark({ href }: { readonly href: string }) {
   const target = useLinkTarget(href);
@@ -75,6 +75,3 @@ export function OutboundLinkMark({ href }: { readonly href: string }) {
     </>
   );
 }
-
-/** The `target` and `rel` of an anchor around `OutboundLinkMark`: a new tab, no referrer. */
-export const OUTBOUND_ANCHOR = { target: "_blank", rel: EXTERNAL_LINK_REL } as const;

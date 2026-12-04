@@ -156,7 +156,7 @@ test("the lines section lists the newest lines of the window, opens one, links E
   await expect(details).toContainText("example-worker");
 
   const explore = list.locator("[data-log-lines-explore]");
-  await expect(explore).toHaveText("Open in Grafana Explore");
+  await expect(explore).toHaveText("Open in Grafana Explore (opens in a new tab)");
   await expect(explore).toHaveAttribute("target", "_blank");
   const exploreUrl = new URL((await explore.getAttribute("href")) ?? "");
   expect(exploreUrl.pathname).toMatch(/\/explore$/);
@@ -262,7 +262,7 @@ test("the alerts section lists every rule firing first, opens one to its history
   await expect(unchanged.getByRole("table", { name: "State changes of Alerts app database probe" })).toContainText("No state change in the last 30 days.");
 
   const link = list.locator("[data-alert-rules-link]");
-  await expect(link).toHaveText("Open the alert list in Grafana");
+  await expect(link).toHaveText("Open the alert list in Grafana (opens in a new tab)");
   await expect(link).toHaveAttribute("target", "_blank");
   await expect(link).toHaveAttribute("href", /\/grafana\/alerting\/list\?search=namespace/);
   await expectOutboundLinks(page);

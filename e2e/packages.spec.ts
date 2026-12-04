@@ -4,7 +4,7 @@ import { submitLogin } from "@softure-ai/testing/playwright";
 import { expect, test } from "./test.ts";
 import { expectFieldHelp } from "./field-help.ts";
 import { expectStateInRightColumn } from "./expect-row-state.ts";
-import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
+import { OWNER_EMAIL, OWNER_PASSWORD, FAKE_FORGE_ORIGIN } from "./fixtures.ts";
 import { openFromSidebar } from "./open-from-sidebar.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
@@ -60,7 +60,7 @@ test("the Packages page shows each project's last update, held packages and vers
   // Merged, with one key package behind the newest on npm.
   const merged = card(page, "example-org/packages-merged-app");
   await expect(merged.locator('[data-package-update="merged"]')).toHaveText("Merged");
-  await expect(merged.getByRole("link", { name: "#50" })).toHaveAttribute("href", "https://forge.example.test/example-org/packages-merged-app/pull/50");
+  await expect(merged.getByRole("link", { name: "#50" })).toHaveAttribute("href", `${FAKE_FORGE_ORIGIN}/example-org/packages-merged-app/pull/50`);
   await expectOutboundLinks(page);
   await expect(merged).toContainText("1 behind");
   const skills = merged.locator('[data-package="@softure-ai/skills"]');
