@@ -6,7 +6,7 @@ import { captureEvidence } from "./capture-evidence.ts";
 import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD, PICK_REPOSITORIES } from "./fixtures.ts";
-import { boardColumn, columnCount, expectCardIds, openSection, roadmapSection } from "./plan-board.ts";
+import { boardColumn, boardRoot, columnCount, expectCardIds, openSection, roadmapSection } from "./plan-board.ts";
 import { CHECKED_AT, scanUntilSettled } from "./scan-until-settled.ts";
 import { submitGroup } from "./submit-group.ts";
 import { submitRepository } from "./submit-repository.ts";
@@ -65,7 +65,7 @@ async function moveTo(page: Page, scope: Locator, id: string, target: "Backlog" 
  * announcement says the card landed; each key waits for the board to answer (lifted, moved, dropped).
  */
 async function moveWithKeyboard(page: Page, handle: Locator, key: "ArrowUp" | "ArrowRight", announcement: string) {
-  const board = page.locator('[data-slot="board"]');
+  const board = boardRoot(page);
   await waitForHydration(handle);
   await handle.focus();
   await page.keyboard.press("Space");
@@ -115,7 +115,7 @@ async function liftAndMove(page: Page, handle: Locator, getPath: (start: Point) 
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.mouse.move(start.x + 8, start.y + 8, { steps: 4 });
-  await expect(page.locator('[data-slot="board"]')).toHaveAttribute("data-sorting", "");
+  await expect(boardRoot(page)).toHaveAttribute("data-sorting", "");
   for (const point of await getPath(start)) {
     await page.mouse.move(point.x, point.y, { steps: 12 });
   }
@@ -279,7 +279,7 @@ test("the keyboard moves a card from Backlog to Next, a mouse drags one into a p
   await expect(sent).toHaveAttribute("data-refusing", "");
   await expect(column(page, "Backlog")).not.toHaveAttribute("data-refusing");
   await page.mouse.up();
-  await expect(page.locator('[data-slot="board"]')).not.toHaveAttribute("data-sorting");
+  await expect(boardRoot(page)).not.toHaveAttribute("data-sorting");
   await expect(sent).not.toHaveAttribute("data-refusing");
   await expect(columnCount(sent)).toHaveText("0");
   await expectNext(page, ["SH-1", "CR-2", "CR-1"]);
