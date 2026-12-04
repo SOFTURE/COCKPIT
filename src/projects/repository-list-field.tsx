@@ -7,14 +7,12 @@ import { Button } from "@softure-ai/theme-notion";
 import { RotateCw } from "lucide-react";
 import { useCallback, useState } from "react";
 import { fillMessage, type AppMessages } from "../../messages/index.ts";
+import { ACTION_SIZE } from "../shell/action-link.tsx";
 import { useClientRead } from "../shell/use-client-read.ts";
 import { AddRepositoryForm, type AddRepositoryFormState } from "./add-repository-form.tsx";
 import { createTimeFormatter } from "./format-time.ts";
 import type { RepositorySuggestions } from "./load-repository-suggestions.ts";
 import { REPOSITORY_SUGGESTIONS_URL, repositorySuggestionsSchema } from "./repository-suggestions-route.ts";
-
-/** Touch-sized on a phone, compact from md up (as Settings' other actions). */
-const ACTION_SIZE = "md:h-7 md:px-2.5";
 
 export interface RepositoryListFieldProps {
   readonly copy: AppMessages["repositories"];

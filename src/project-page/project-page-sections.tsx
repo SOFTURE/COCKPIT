@@ -2,8 +2,9 @@
 // (answered exactly as in the inbox), the active roadmap with its progress and open items, the queued roadmaps and
 // the open changes. A roadmap opens inside COCKPIT; its file on the forge stays one click away on that view. Every
 // list is the theme's list row (CT-19, CT-26): what the row is on the left, its state on top of the right column.
-import { Badge, Button, List, ListEntry, ListItem, MiniProgress, Status } from "@softure-ai/theme-notion";
+import { Badge, List, ListEntry, ListItem, MiniProgress, Status } from "@softure-ai/theme-notion";
 import { ArrowRight, CircleCheck, CircleDashed, CircleDot, CircleSlash, Circle, ExternalLink, type LucideIcon } from "lucide-react";
+import { ActionLink } from "../shell/action-link.tsx";
 import { AppLink } from "../shell/app-link.tsx";
 import type { ReactNode } from "react";
 import { fillMessage, type AppMessages } from "../../messages/index.ts";
@@ -25,9 +26,6 @@ export function describeStatus(copy: StatusCopy, status: string): string {
   return (copy.statuses as Readonly<Record<string, string>>)[status] ?? status.replaceAll("_", " ");
 }
 type FormatTime = (date: Date) => string;
-
-/** 44 px on a phone, the theme's 28 px control from md up (as on Settings). */
-export const ACTION_SIZE = "md:h-7 md:px-2.5";
 
 /** The text colour of a roadmap status group, the same on the project page and the roadmap view. */
 const STATUS_TEXT_COLORS: Readonly<Record<StatusGroup, "green" | "blue" | "red" | "gray">> = {
@@ -82,21 +80,6 @@ export function Section({ id, title, aside, children }: { readonly id: string; r
 
 export function Muted({ children }: { readonly children: ReactNode }) {
   return <p className="text-small text-muted-foreground">{children}</p>;
-}
-
-/** An outline button that is a link: inside COCKPIT, or to the forge in a new tab. */
-export function ActionLink({ href, children, isExternal = false }: { readonly href: string; readonly children: ReactNode; readonly isExternal?: boolean }) {
-  return (
-    <Button asChild variant="outline" size="touch" className={ACTION_SIZE}>
-      {isExternal ? (
-        <a href={href} rel="noreferrer" target="_blank">
-          {children}
-        </a>
-      ) : (
-        <AppLink href={href}>{children}</AppLink>
-      )}
-    </Button>
-  );
 }
 
 /** Why the last read failed and what the page still shows: the `state_unreadable` row of the Error tab (RP-1). */

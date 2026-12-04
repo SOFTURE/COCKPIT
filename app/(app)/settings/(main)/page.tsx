@@ -1,8 +1,5 @@
 import { ADMIN_ROLE } from "@softure-ai/auth";
 import { getAuthMessages, hasRole, requireUser } from "@softure-ai/auth/next";
-import { Button } from "@softure-ai/theme-notion";
-import { AppLink } from "../../../../src/shell/app-link.tsx";
-import type { ReactNode } from "react";
 import { fillMessage, getMessages } from "../../../../messages/index.ts";
 import config, { TEAM_PATH } from "../../../../softure.config.ts";
 import { createTimeFormatter } from "../../../../src/projects/format-time.ts";
@@ -14,6 +11,7 @@ import { ProjectGroupsSection } from "../../../../src/projects/project-groups-se
 import { WatchedRepositoryList } from "../../../../src/projects/watched-repository-list.tsx";
 import { SettingsRow } from "../../../../src/settings/settings-row.tsx";
 import { SignOutForm } from "../../../../src/settings/sign-out-form.tsx";
+import { ACTION_SIZE, ActionLink } from "../../../../src/shell/action-link.tsx";
 import { PageLayout } from "../../../../src/shell/page-layout.tsx";
 import { SectionCard } from "../../../../src/shell/section-card.tsx";
 import {
@@ -24,17 +22,6 @@ import {
   removeRepositoryAction,
   renameProjectGroupAction,
 } from "../actions.ts";
-
-// Every action on this screen: 44 px on a phone, the theme's 28 px control from md up.
-const ACTION_SIZE = "md:h-7 md:px-2.5";
-
-function ActionLink({ href, children }: { readonly href: string; readonly children: ReactNode }) {
-  return (
-    <Button asChild variant="outline" size="touch" className={ACTION_SIZE}>
-      <AppLink href={href}>{children}</AppLink>
-    </Button>
-  );
-}
 
 export default async function SettingsPage() {
   await requireUser();
