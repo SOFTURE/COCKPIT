@@ -1,9 +1,9 @@
 // The blocks of a project's history (FR-11), one per tab (CT-21): CI runs, quality-review runs, merges, releases and the
 // doctor's findings. Each row is the theme's list row (CT-19, CT-26): what it is on the left (a run, merge or release opens on
-// the forge), its state as a result badge on top of the right column. Every run, the doctor's included, is the shared
+// the forge with the GitHub mark), its state as a result badge on top of the right column. Every run, the doctor's included, is the shared
 // `RunRow`: the row itself opens the run, so no tab has a loose "Open the run" link. A block whose read failed says why in its own
 // tab; the others render as usual. An empty block says so in one line.
-import { ExternalRowLink } from "../../shell/external-row-link.tsx";
+import { getForgeRowLink } from "../../shell/forge-row-link.tsx";
 import { RunRow } from "../../shell/run-row.tsx";
 import { List, ListEntry, ListItem, Status } from "@softure-ai/theme-notion";
 import { CircleX, GitMerge, Tag, TriangleAlert } from "lucide-react";
@@ -58,13 +58,12 @@ function RowList({ label, children }: { readonly label: string; readonly childre
   );
 }
 
-function MergeRow({ merge, copy, formatTime }: { readonly merge: ForgeMerge; readonly copy: Copy; readonly formatTime: FormatTime }) {
+function MergeRow({ merge, copy, forgeHint, formatTime }: { readonly merge: ForgeMerge; readonly copy: Copy; readonly forgeHint: string; readonly formatTime: FormatTime }) {
   return (
     <ListItem>
       <ListEntry
         title={`#${String(merge.number)} ${merge.title}`}
-        href={merge.url}
-        linkComponent={ExternalRowLink}
+        {...getForgeRowLink(merge.url, forgeHint)}
         data-merge={String(merge.number)}
         status={
           <ResultBadge tone="success" icon={GitMerge} data-merge-state="merged">
@@ -83,7 +82,7 @@ function MergeRow({ merge, copy, formatTime }: { readonly merge: ForgeMerge; rea
   );
 }
 
-export function MergesSection({ block, copy, formatTime }: { readonly block: HistoryBlock<readonly ForgeMerge[]>; readonly copy: Copy; readonly formatTime: FormatTime }) {
+export function MergesSection({ block, copy, forgeHint, formatTime }: { readonly block: HistoryBlock<readonly ForgeMerge[]>; readonly copy: Copy; readonly forgeHint: string; readonly formatTime: FormatTime }) {
   return (
     <Section id="recent-merges" title={copy.mergesTitle}>
       <Block block={block} copy={copy}>
@@ -93,7 +92,7 @@ export function MergesSection({ block, copy, formatTime }: { readonly block: His
           ) : (
             <RowList label={copy.mergesLabel}>
               {merges.map((merge) => (
-                <MergeRow key={merge.number} merge={merge} copy={copy} formatTime={formatTime} />
+                <MergeRow key={merge.number} merge={merge} copy={copy} forgeHint={forgeHint} formatTime={formatTime} />
               ))}
             </RowList>
           )
@@ -103,13 +102,12 @@ export function MergesSection({ block, copy, formatTime }: { readonly block: His
   );
 }
 
-function ReleaseRow({ release, copy, formatTime }: { readonly release: ForgeReleaseEntry; readonly copy: Copy; readonly formatTime: FormatTime }) {
+function ReleaseRow({ release, copy, forgeHint, formatTime }: { readonly release: ForgeReleaseEntry; readonly copy: Copy; readonly forgeHint: string; readonly formatTime: FormatTime }) {
   return (
     <ListItem>
       <ListEntry
         title={<span className="break-all">{release.version}</span>}
-        href={release.url}
-        linkComponent={ExternalRowLink}
+        {...getForgeRowLink(release.url, forgeHint)}
         data-release={release.version}
         status={
           // A published release is done; a prerelease is not final yet, so it reads as pending.
@@ -129,7 +127,7 @@ function ReleaseRow({ release, copy, formatTime }: { readonly release: ForgeRele
   );
 }
 
-export function ReleasesSection({ block, copy, formatTime }: { readonly block: HistoryBlock<readonly ForgeReleaseEntry[]>; readonly copy: Copy; readonly formatTime: FormatTime }) {
+export function ReleasesSection({ block, copy, forgeHint, formatTime }: { readonly block: HistoryBlock<readonly ForgeReleaseEntry[]>; readonly copy: Copy; readonly forgeHint: string; readonly formatTime: FormatTime }) {
   return (
     <Section id="releases" title={copy.releasesTitle}>
       <Block block={block} copy={copy}>
@@ -139,7 +137,7 @@ export function ReleasesSection({ block, copy, formatTime }: { readonly block: H
           ) : (
             <RowList label={copy.releasesLabel}>
               {releases.map((release) => (
-                <ReleaseRow key={release.version} release={release} copy={copy} formatTime={formatTime} />
+                <ReleaseRow key={release.version} release={release} copy={copy} forgeHint={forgeHint} formatTime={formatTime} />
               ))}
             </RowList>
           )
@@ -149,11 +147,12 @@ export function ReleasesSection({ block, copy, formatTime }: { readonly block: H
   );
 }
 
-function RunList({ label, empty, runs, copy, formatTime }: {
+function RunList({ label, empty, runs, copy, forgeHint, formatTime }: {
   readonly label: string;
   readonly empty: string;
   readonly runs: readonly HistoryRun[];
   readonly copy: Copy;
+  readonly forgeHint: string;
   readonly formatTime: FormatTime;
 }) {
   return runs.length === 0 ? (
@@ -167,6 +166,7 @@ function RunList({ label, empty, runs, copy, formatTime }: {
           url={run.url}
           result={run.result}
           resultLabel={copy.runResults[run.result]}
+          forgeHint={forgeHint}
           rowData={{ "data-run": run.result }}
           badgeData={{ "data-run-result": run.result }}
         />
@@ -183,14 +183,14 @@ function CiSource({ source, copy }: { readonly source: HistoryRuns["ciPullReques
   );
 }
 
-export function CiSection({ block, copy, formatTime }: { readonly block: HistoryBlock<HistoryRuns>; readonly copy: Copy; readonly formatTime: FormatTime }) {
+export function CiSection({ block, copy, forgeHint, formatTime }: { readonly block: HistoryBlock<HistoryRuns>; readonly copy: Copy; readonly forgeHint: string; readonly formatTime: FormatTime }) {
   return (
     <Section id="ci-runs" title={copy.ciHeading}>
       <Block block={block} copy={copy}>
         {(runs) => (
           <>
             <CiSource source={runs.ciPullRequest} copy={copy} />
-            <RunList label={copy.ciLabel} empty={copy.noCiRuns} runs={runs.ci} copy={copy} formatTime={formatTime} />
+            <RunList label={copy.ciLabel} empty={copy.noCiRuns} runs={runs.ci} copy={copy} forgeHint={forgeHint} formatTime={formatTime} />
           </>
         )}
       </Block>
@@ -198,11 +198,11 @@ export function CiSection({ block, copy, formatTime }: { readonly block: History
   );
 }
 
-export function QualityReviewSection({ block, copy, formatTime }: { readonly block: HistoryBlock<HistoryRuns>; readonly copy: Copy; readonly formatTime: FormatTime }) {
+export function QualityReviewSection({ block, copy, forgeHint, formatTime }: { readonly block: HistoryBlock<HistoryRuns>; readonly copy: Copy; readonly forgeHint: string; readonly formatTime: FormatTime }) {
   return (
     <Section id="quality-review-runs" title={copy.qualityReviewHeading}>
       <Block block={block} copy={copy}>
-        {(runs) => <RunList label={copy.qualityReviewLabel} empty={copy.noQualityReviewRuns} runs={runs.qualityReview} copy={copy} formatTime={formatTime} />}
+        {(runs) => <RunList label={copy.qualityReviewLabel} empty={copy.noQualityReviewRuns} runs={runs.qualityReview} copy={copy} forgeHint={forgeHint} formatTime={formatTime} />}
       </Block>
     </Section>
   );
@@ -215,7 +215,7 @@ const DOCTOR_RESULTS: Readonly<Record<Exclude<DoctorFindings["kind"], "missing">
   failing: "failed",
 };
 
-function DoctorBody({ doctor, copy }: { readonly doctor: DoctorFindings; readonly copy: Copy }) {
+function DoctorBody({ doctor, copy, forgeHint }: { readonly doctor: DoctorFindings; readonly copy: Copy; readonly forgeHint: string }) {
   if (doctor.kind === "missing") {
     return <Muted>{copy.doctorMissing}</Muted>;
   }
@@ -227,6 +227,7 @@ function DoctorBody({ doctor, copy }: { readonly doctor: DoctorFindings; readonl
         url={doctor.url}
         result={result}
         resultLabel={copy.runResults[result]}
+        forgeHint={forgeHint}
         rowData={{ "data-doctor-run": doctor.kind }}
         badgeData={{ "data-doctor-state": doctor.kind }}
       />
@@ -264,11 +265,11 @@ function DoctorBody({ doctor, copy }: { readonly doctor: DoctorFindings; readonl
   );
 }
 
-export function DoctorSection({ block, copy }: { readonly block: HistoryBlock<DoctorFindings>; readonly copy: Copy }) {
+export function DoctorSection({ block, copy, forgeHint }: { readonly block: HistoryBlock<DoctorFindings>; readonly copy: Copy; readonly forgeHint: string }) {
   return (
     <Section id="doctor-findings" title={copy.doctorTitle}>
       <Block block={block} copy={copy}>
-        {(doctor) => <DoctorBody doctor={doctor} copy={copy} />}
+        {(doctor) => <DoctorBody doctor={doctor} copy={copy} forgeHint={forgeHint} />}
       </Block>
     </Section>
   );

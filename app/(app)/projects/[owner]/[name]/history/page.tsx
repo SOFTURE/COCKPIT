@@ -58,11 +58,11 @@ export default async function ProjectHistoryPage({ params, searchParams }: {
         tabs={tabs.tabs.map((tab) => ({ key: tab.key, label: copy.tabs[tab.key], href: tab.href, icon: TAB_ICONS[tab.key], count: tab.count }))}
       />
       <TabPanel current={tabs.current}>
-        {tabs.current === "ci" ? <CiSection block={history.runs} copy={copy} formatTime={formatTime} /> : null}
-        {tabs.current === "quality-review" ? <QualityReviewSection block={history.runs} copy={copy} formatTime={formatTime} /> : null}
-        {tabs.current === "merges" ? <MergesSection block={history.merges} copy={copy} formatTime={formatTime} /> : null}
-        {tabs.current === "releases" ? <ReleasesSection block={history.releases} copy={copy} formatTime={formatTime} /> : null}
-        {tabs.current === "doctor" ? <DoctorSection block={history.doctor} copy={copy} /> : null}
+        {tabs.current === "ci" ? <CiSection block={history.runs} copy={copy} forgeHint={messages.forgeLink.hint} formatTime={formatTime} /> : null}
+        {tabs.current === "quality-review" ? <QualityReviewSection block={history.runs} copy={copy} forgeHint={messages.forgeLink.hint} formatTime={formatTime} /> : null}
+        {tabs.current === "merges" ? <MergesSection block={history.merges} copy={copy} forgeHint={messages.forgeLink.hint} formatTime={formatTime} /> : null}
+        {tabs.current === "releases" ? <ReleasesSection block={history.releases} copy={copy} forgeHint={messages.forgeLink.hint} formatTime={formatTime} /> : null}
+        {tabs.current === "doctor" ? <DoctorSection block={history.doctor} copy={copy} forgeHint={messages.forgeLink.hint} /> : null}
       </TabPanel>
     </PageLayout>
   );

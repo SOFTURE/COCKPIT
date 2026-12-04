@@ -117,6 +117,7 @@ describe("the history badges", () => {
       <MergesSection
         block={{ status: "ok", value: [{ number: 80, title: "Row change", url: "https://forge.example.test/pull/80", mergedAt: "2026-11-23T10:00:00Z", author: "example-dev", headSha: null }] }}
         copy={MESSAGES.projectHistory}
+        forgeHint={MESSAGES.forgeLink.hint}
         formatTime={formatTime}
       />,
     );
@@ -136,6 +137,7 @@ describe("the history badges", () => {
           ],
         }}
         copy={MESSAGES.projectHistory}
+        forgeHint={MESSAGES.forgeLink.hint}
         formatTime={formatTime}
       />,
     );
