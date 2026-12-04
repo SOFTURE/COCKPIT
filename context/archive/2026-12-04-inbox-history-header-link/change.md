@@ -1,11 +1,12 @@
 ---
 change_id: inbox-history-header-link
 title: "Answered earlier leaves the inbox's tab row for a quiet history link in the page header"
-status: plan_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-2v087a
 created: 2026-12-04
 updated: 2026-12-04
+archived_at: 2026-12-04
 ---
 
 ## Intent
@@ -33,5 +34,13 @@ own.
 
 ## Decisions (auto)
 - The link carries no count: the owner does not care about the history, so it stays low-key.
+- The link sits on the title's row, on the right, from md up (`PageLayout actionsPlacement="title-row"`), under the
+  description on a phone; the theme lacks the option (SOFTURE/AI#1652).
 - The history page is `/inbox/history`: title "Answered earlier", crumbs Inbox › Answered earlier, the list in the same
   section card as before. The sidebar keeps Inbox active there (`isActivePath`).
+
+## Done
+- The inbox has one tab row (its projects); "Answered earlier" is a quiet outline link on the right of the title row
+  opening `/inbox/history`; the old `?view=answered` redirects there.
+- `ActionLink` is one shared shell component; `PageLayout` can place actions on the title row.
+- Merged with all CI jobs green; the next release carries it (release.owner: true).
