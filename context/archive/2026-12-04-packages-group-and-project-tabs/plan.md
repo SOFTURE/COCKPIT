@@ -37,10 +37,11 @@ chosen.
 ### Phase 1: Shared grouped tabs, packages status and page
 
 #### Automated
-- [ ] 1.1 `getPackagesTabStatus` and the group rule with unit tests for every case of the roadmap item
-- [ ] 1.2 Grouped-tabs model and component: prefix stripped, status label in each tab's name, fallbacks (unit)
-- [ ] 1.3 Packages page in group and project tabs, summary line without a chosen project
-- [ ] 1.4 e2e: packages.spec (two groups, marks, no card before choosing, address, reload, stale project, keyboard,
-  390/1280 layout and touch targets), row-facts and grouped-other-lists updated, run green against a built app
-- [ ] 1.5 Gates green: typecheck, lint, test
-- [ ] 1.6 Evidence 390/1280, light/dark, looked at
+- [x] 1.1 `getPackagesTabStatus` and the group rule with unit tests for every case of the roadmap item — 018e660
+- [x] 1.2 Grouped-tabs model and component: prefix stripped, status label in each tab's name, fallbacks (unit); per-tab `title` is SOFTURE/AI#1658 — 018e660
+- [x] 1.3 Packages page in group and project tabs, summary line without a chosen project — 018e660
+- [x] 1.4 e2e: packages.spec (two groups, marks, no card before choosing, address, reload, stale project, keyboard,
+  390/1280 layout and touch targets), row-facts and grouped-other-lists updated: packages-tabs + packages + row-facts +
+  grouped-other-lists 14 of 14 passed against a built app (2 workers) — 018e660
+- [x] 1.5 Gates green: typecheck, lint, test (full vitest run exit 0; the three new test files 25 of 25) — 018e660
+- [x] 1.6 Evidence 390/1280, light/dark, looked at: `/mnt/project-files/cockpit/evidence/packages-group-and-project-tabs/01-group-strip-after-1280-light.webp`, `/mnt/project-files/cockpit/evidence/packages-group-and-project-tabs/02-chosen-project-after-390-dark.webp` (and the other widths and themes) — 018e660
