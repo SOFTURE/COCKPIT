@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { softurePlaywrightUse } from "@softure-ai/testing/playwright";
+import { softurePlaywrightUse, type IsolatedServerWorkerFixtures } from "@softure-ai/testing/playwright";
 import {
   E2E_POLISH_DATABASE_URL,
   E2E_POLISH_PORT,
@@ -11,9 +11,10 @@ import {
   SLOW_LIST_PATH,
 } from "./e2e/fixtures.ts";
 import { FORGE_ORIGIN, getServerEnv } from "./e2e/server-env.ts";
+import { WORKER_SERVER } from "./e2e/worker-server.ts";
 
 // Black-box tests of the built app (`npm run build` first). Every worker of the `chromium` project starts its own server
-// on a fresh, migrated PGlite directory with the owner account (e2e/test.ts, e2e/prepare.ts); the other projects share
+// on a fresh, migrated PGlite directory with the owner account (e2e/worker-server.ts, e2e/prepare.ts); the other projects share
 // one server each, started here.
 const POLISH_ORIGIN = `http://localhost:${String(E2E_POLISH_PORT)}`;
 const SLOW_LIST_ORIGIN = `http://localhost:${String(E2E_SLOW_LIST_PORT)}`;
@@ -23,7 +24,7 @@ const SLOW_REPOSITORY_LIST_SPEC = /slow-repository-list\.spec\.ts$/;
 const SLOW_WORKFLOW_LIST_SPEC = /slow-workflow-list\.spec\.ts$/;
 const REFRESH_SPEC = /header-refresh\.spec\.ts$/;
 
-export default defineConfig<{ isolatedServer: boolean }>({
+export default defineConfig<object, Pick<IsolatedServerWorkerFixtures, "isolatedServer">>({
   testDir: "./e2e",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
@@ -36,7 +37,7 @@ export default defineConfig<{ isolatedServer: boolean }>({
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"], isolatedServer: true }, testIgnore: [POLISH_SPEC, SLOW_REPOSITORY_LIST_SPEC, SLOW_WORKFLOW_LIST_SPEC, REFRESH_SPEC] },
+    { name: "chromium", use: { ...devices["Desktop Chrome"], isolatedServer: WORKER_SERVER }, testIgnore: [POLISH_SPEC, SLOW_REPOSITORY_LIST_SPEC, SLOW_WORKFLOW_LIST_SPEC, REFRESH_SPEC] },
     // The same build with APP_LOCALE=pl: no English copy may show (CV-3).
     { name: "polish", use: { ...devices["Desktop Chrome"], baseURL: POLISH_ORIGIN }, testMatch: POLISH_SPEC },
     // The same build whose forge lists the token's repositories and the workflows slowly: Settings before the list arrives
