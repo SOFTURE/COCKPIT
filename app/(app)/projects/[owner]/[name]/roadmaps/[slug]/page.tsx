@@ -8,7 +8,7 @@ import { getMessages } from "../../../../../../../messages/index.ts";
 import config from "../../../../../../../softure.config.ts";
 import { PageLayout } from "../../../../../../../src/shell/page-layout.tsx";
 import { parseRepositoryName } from "../../../../../../../src/forge/repository-name.ts";
-import { ActionLink } from "../../../../../../../src/project-page/project-page-sections.tsx";
+import { ActionLink } from "../../../../../../../src/shell/action-link.tsx";
 import { loadWatchedRepositories } from "../../../../../../../src/projects/load-repositories.ts";
 import { splitRoadmapTitle } from "../../../../../../../src/roadmap/build-roadmap-view.ts";
 import { loadRoadmapView } from "../../../../../../../src/roadmap/load-roadmap-view.ts";

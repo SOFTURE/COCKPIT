@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HistoryRow } from "../../src/inbox/build-inbox.ts";
-import { ANSWERED_KEEP_DAYS, getInboxViewHref, getRecentHistory, pickInboxView } from "../../src/inbox/inbox-view.ts";
+import { ANSWERED_KEEP_DAYS, getRecentHistory, INBOX_HISTORY_PATH, isLegacyHistoryView } from "../../src/inbox/inbox-view.ts";
 
 const NOW = new Date("2026-12-10T12:00:00Z");
 
@@ -37,19 +37,18 @@ describe("getRecentHistory", () => {
   });
 });
 
-describe("pickInboxView", () => {
-  it("shows Answered earlier only when the address asks for it", () => {
-    expect(pickInboxView("answered")).toBe("answered");
-    expect(pickInboxView("inbox")).toBe("inbox");
-    expect(pickInboxView(undefined)).toBe("inbox");
-    expect(pickInboxView("unknown")).toBe("inbox");
-    expect(pickInboxView(["answered", "inbox"])).toBe("inbox");
+describe("isLegacyHistoryView", () => {
+  it("sends only the old Answered earlier tab address to the history page", () => {
+    expect(isLegacyHistoryView("answered")).toBe(true);
+    expect(isLegacyHistoryView("inbox")).toBe(false);
+    expect(isLegacyHistoryView(undefined)).toBe(false);
+    expect(isLegacyHistoryView("unknown")).toBe(false);
+    expect(isLegacyHistoryView(["answered", "inbox"])).toBe(false);
   });
 });
 
-describe("getInboxViewHref", () => {
-  it("links the Inbox tab to the inbox itself and Answered earlier to ?view=answered", () => {
-    expect(getInboxViewHref("/inbox", "inbox")).toBe("/inbox");
-    expect(getInboxViewHref("/inbox", "answered")).toBe("/inbox?view=answered");
+describe("INBOX_HISTORY_PATH", () => {
+  it("is a page below the inbox, so the sidebar keeps Inbox active there", () => {
+    expect(INBOX_HISTORY_PATH).toBe("/inbox/history");
   });
 });

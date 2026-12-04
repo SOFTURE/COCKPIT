@@ -46,7 +46,7 @@ async function rescanUntilAnsweredEarlier(page: Page) {
   await expect(async () => {
     await page.goto("/scan-status");
     await page.getByRole("button", { name: "Scan now" }).click();
-    await page.goto("/inbox?view=answered");
+    await page.goto("/inbox/history");
     await expect(page.locator(`[data-answered="${PROJECT}#3"]`)).toBeVisible({ timeout: 10_000 });
   }).toPass({ intervals: [1_000], timeout: 60_000 });
 }

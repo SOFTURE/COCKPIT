@@ -31,8 +31,8 @@ import { loadOpenRepair } from "../../../../../src/project-page/load-open-repair
 import { RepairForm } from "../../../../../src/project-page/repair-form.tsx";
 import { loadProjectPage } from "../../../../../src/project-page/load-project-page.ts";
 import { buildProjectTabs, type ProjectTabKey } from "../../../../../src/project-page/project-tabs.ts";
+import { ActionLink } from "../../../../../src/shell/action-link.tsx";
 import {
-  ActionLink,
   ChangesSection,
   EntriesSection,
   QueuedSection,
