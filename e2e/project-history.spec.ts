@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
-import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
+import { submitLogin } from "@softure-ai/testing/playwright";
+import { expect, test } from "./test.ts";
 import { expectStateInRightColumn } from "./expect-row-state.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";

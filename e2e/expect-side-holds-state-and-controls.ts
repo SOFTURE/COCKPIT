@@ -2,7 +2,7 @@
 // the column sits in a badge, a status or a control; no plain text, no link as a reference. Checked at 1280 and 390 px,
 // where the column may wrap under what the row is, and the page never scrolls sideways.
 import type { Locator, Page } from "@playwright/test";
-import { expect } from "@softure-ai/testing/playwright";
+import { expect } from "./test.ts";
 import { expectNoSidewaysScroll } from "./expect-layout.ts";
 
 const WIDTHS = [

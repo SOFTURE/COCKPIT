@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
-import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
+import { submitLogin } from "@softure-ai/testing/playwright";
+import { expect, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { inboxEntryRows } from "./entry-rows.ts";
 import { expectSideHoldsStateAndControls } from "./expect-side-holds-state-and-controls.ts";

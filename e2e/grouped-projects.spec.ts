@@ -1,6 +1,7 @@
 import { authMessages } from "@softure-ai/auth";
 import type { Locator, Page } from "@playwright/test";
-import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
+import { submitLogin } from "@softure-ai/testing/playwright";
+import { expect, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { GROUPED_LIST_REPOSITORIES, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
@@ -8,6 +9,7 @@ import { submitRepository } from "./submit-repository.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
 import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
 import { submitGroup } from "./submit-group.ts";
+import { confirmAndWait } from "./confirm-dialog.ts";
 
 // The projects list and Settings' watched list in the owner's project groups (CT-32): one section per group in name
 // order with its count, No group last, every row keeping its status; a project moved on its Settings tab (CT-31) moves
@@ -93,7 +95,7 @@ test("the projects list and the watched list show one section per group, No grou
   await expect(section(page, FIR).getByRole("heading", { level: 2 })).toHaveText(`${FIR}1`);
   // Inside a group: status order, then name; every row keeps its own status.
   await expect(projectRows(page, ELM)).toHaveCount(2);
-  expect(await projectRows(page, ELM).evaluateAll((rows) => rows.map((row) => row.getAttribute("data-project")))).toEqual([ELM_APP, ELM_DOCS]);
+  await expect.poll(() => projectRows(page, ELM).evaluateAll((rows) => rows.map((row) => row.getAttribute("data-project")))).toEqual([ELM_APP, ELM_DOCS]);
   for (const name of ALL) {
     await expect(page.locator(`[data-project="${name}"] [data-slot=fold-row-status]`)).toContainText("Waiting for you");
   }
@@ -165,7 +167,7 @@ test("a deleted group's projects show under No group on the projects list", asyn
   await waitForHydration(menu);
   await menu.click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
-  await page.getByRole("alertdialog", { name: `Delete the group ${FIR}?` }).getByRole("button", { name: "Delete" }).click();
+  await confirmAndWait(page.getByRole("alertdialog", { name: `Delete the group ${FIR}?` }), "Delete");
   await expect(row).toHaveCount(0);
 
   await page.goto("/projects");

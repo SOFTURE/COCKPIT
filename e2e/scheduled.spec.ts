@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
-import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
+import { submitLogin } from "@softure-ai/testing/playwright";
+import { expect, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectListEntryRows } from "./expect-list-entry-rows.ts";
 import { expectResultBadge } from "./expect-result-badge.ts";
@@ -10,6 +11,7 @@ import { OWNER_EMAIL, OWNER_PASSWORD, SCHEDULED_REPOSITORIES, SCHEDULED_TASKS } 
 import { submitRepository } from "./submit-repository.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
 import { expectLayout } from "./expect-layout.ts";
+import { confirmAndWait } from "./confirm-dialog.ts";
 
 // The Scheduled tasks page (CT-37): the sidebar item after Broadcast, the Scheduled tab soonest first and the Done tab
 // newest first, Run now and Delete in a row's menu, a done row opening its broadcast, the empty state. Then the task
@@ -40,8 +42,13 @@ function doneList(page: Page): Locator {
   return page.getByRole("list", { name: "Sent tasks", exact: true });
 }
 
-function titles(list: Locator): Promise<string[]> {
+function readTitles(list: Locator): Promise<string[]> {
   return list.locator("[data-slot=list-entry-identity] [data-slot=list-entry-title]").allInnerTexts();
+}
+
+/** The number on the Done tab's link. */
+async function readDoneCount(link: Locator): Promise<number> {
+  return Number((await link.innerText()).replace(/\D/g, ""));
 }
 
 function row(list: Locator, title: string): Locator {
@@ -76,9 +83,11 @@ test("the sidebar item after Broadcast and Actions opens the page, marked as the
     await page.goto("/inbox");
     await openSheetOnPhone(page);
     const navigation = page.locator('[data-sidebar="sidebar"]:visible').getByRole("list", { name: "Main" });
-    const labels = await navigation.getByRole("link").allInnerTexts();
-    expect(labels.indexOf("Scheduled tasks")).toBe(labels.indexOf("Actions") + 1);
-    expect(labels.indexOf("Actions")).toBe(labels.indexOf("Broadcast") + 1);
+    await expect(async () => {
+      const labels = await navigation.getByRole("link").allInnerTexts();
+      expect(labels.indexOf("Scheduled tasks")).toBe(labels.indexOf("Actions") + 1);
+      expect(labels.indexOf("Actions")).toBe(labels.indexOf("Broadcast") + 1);
+    }).toPass();
     const item = navigation.getByRole("link", { name: "Scheduled tasks" });
     if (size.width < MOBILE_BREAKPOINT_PX) {
       await expectTouchTarget(item);
@@ -97,7 +106,7 @@ test("the sidebar item after Broadcast and Actions opens the page, marked as the
 test("the Scheduled tab lists the tasks soonest first and the Done tab starts empty", async ({ page }) => {
   await signIn(page, "/scheduled");
   await expect(page.getByRole("link", { name: /^Scheduled\s*3$/ })).toHaveAttribute("aria-current", "page");
-  await expect(titles(scheduledList(page))).resolves.toEqual([RUN_NOW, DELETED, KEPT]);
+  await expect.poll(() => readTitles(scheduledList(page))).toEqual([RUN_NOW, DELETED, KEPT]);
   const first = row(scheduledList(page), RUN_NOW);
   await expect(first).toContainText("2 projects · Run the context doctor and fix what it names.");
   await expect(first.locator("[data-planned-time]")).toContainText(/in 2 days/);
@@ -138,10 +147,9 @@ test("Delete asks first: Cancel keeps the task, Delete removes it", async ({ pag
   await expect(row(scheduledList(page), DELETED)).toHaveCount(1);
 
   await (await openMenu(page, DELETED)).getByRole("menuitem", { name: "Delete" }).click();
-  await confirm.getByRole("button", { name: "Delete" }).click();
-  await expect(confirm).toHaveCount(0);
+  await confirmAndWait(confirm, "Delete");
   await expect(row(scheduledList(page), DELETED)).toHaveCount(0);
-  await expect(titles(scheduledList(page))).resolves.toEqual([RUN_NOW, KEPT]);
+  await expect.poll(() => readTitles(scheduledList(page))).toEqual([RUN_NOW, KEPT]);
 });
 
 test("Run now sends the task to its projects and moves it to Done, whose row opens its broadcast", async ({ page }) => {
@@ -155,7 +163,7 @@ test("Run now sends the task to its projects and moves it to Done, whose row ope
   await page.goto("/scheduled");
   await (await openMenu(page, RUN_NOW)).getByRole("menuitem", { name: "Run now" }).click();
   await expect(row(scheduledList(page), RUN_NOW)).toHaveCount(0);
-  await expect(titles(scheduledList(page))).resolves.toEqual([KEPT]);
+  await expect.poll(() => readTitles(scheduledList(page))).toEqual([KEPT]);
   await expect(page.getByRole("link", { name: /^Done\s*1$/ })).toBeVisible();
 
   await page.getByRole("link", { name: /^Done\s*1$/ }).click();
@@ -266,7 +274,7 @@ test("a refused save keeps the values and shows the error under its field", asyn
   await signIn(page, "/scheduled");
   for (const size of WIDTHS) {
     await page.setViewportSize(size);
-    const before = await titles(scheduledList(page));
+    const before = await readTitles(scheduledList(page));
     const dialog = await openNewTask(page);
     await dialog.getByRole("textbox", { name: "Title" }).fill("Almanac too early");
     await dialog.getByLabel("Date", { exact: true }).fill(yesterday());
@@ -290,7 +298,7 @@ test("a refused save keeps the values and shows the error under its field", asyn
 
     await dialog.locator("[data-slot=dialog-footer]").getByRole("button", { name: "Cancel" }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(titles(scheduledList(page))).resolves.toEqual(before);
+    await expect.poll(() => readTitles(scheduledList(page))).toEqual(before);
   }
 
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -353,6 +361,7 @@ async function checkWeeklyTask(page: Page, size: (typeof WIDTHS)[number]) {
   const dialog = await openNewTask(page);
   await fillTask(dialog, { title, prompt: "Check the code quality every week." });
   const choice = dialog.getByRole("radiogroup", { name: "Repeat" });
+  // eslint-disable-next-line no-restricted-syntax -- the dialog's default date, rendered with the dialog, never changes while it is open
   const weekday = await dialog.getByLabel("Date", { exact: true }).inputValue().then((day) =>
     new Intl.DateTimeFormat("en", { weekday: "long", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`)),
   );
@@ -378,16 +387,19 @@ async function checkWeeklyTask(page: Page, size: (typeof WIDTHS)[number]) {
   await expect(created).toContainText("2 projects · weekly · Check the code quality every week.");
   // The date and time, without the "in 17 hours" that moves while the test runs.
   // The badge is a flex box, so innerText puts its time and its relative part on separate lines: split on the dot.
-  const planned = (await created.locator("[data-planned-time]").innerText()).split(/\s*·\s*/)[0] ?? "";
-  expect(planned).toMatch(/8:00/);
-  expect(planned).not.toMatch(/\bin \d/);
+  let planned = "";
+  await expect(async () => {
+    planned = (await created.locator("[data-planned-time]").innerText()).split(/\s*·\s*/)[0] ?? "";
+    expect(planned).toMatch(/8:00/);
+    expect(planned).not.toMatch(/\bin \d/);
+  }).toPass();
   await expect(created.locator("[data-planned-time]")).toContainText("8:00");
 
   const doneLink = page.getByRole("link", { name: /^Done\s*\d+$/ });
-  const doneBefore = Number((await doneLink.innerText()).replace(/\D/g, ""));
+  const doneBefore = await readDoneCount(doneLink);
   await (await openMenu(page, title)).getByRole("menuitem", { name: "Run now" }).click();
   // The other width's test runs its own task at the same time, so the count may grow by more than this run.
-  await expect.poll(async () => Number((await doneLink.innerText()).replace(/\D/g, ""))).toBeGreaterThan(doneBefore);
+  await expect.poll(() => readDoneCount(doneLink)).toBeGreaterThan(doneBefore);
   await expect(row(scheduledList(page), title)).toHaveCount(1);
   await expect(row(scheduledList(page), title).locator("[data-planned-time]")).toContainText(planned);
 

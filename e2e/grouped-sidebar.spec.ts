@@ -1,6 +1,7 @@
 import { authMessages } from "@softure-ai/auth";
 import type { Locator, Page } from "@playwright/test";
-import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
+import { submitLogin } from "@softure-ai/testing/playwright";
+import { expect, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
 import { GROUPED_SIDEBAR_REPOSITORIES, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
@@ -39,7 +40,7 @@ function groupLinks(page: Page, group: string): Locator {
   return sidebar(page).getByRole("list", { name: group, exact: true }).getByRole("link");
 }
 
-function groupLabels(page: Page): Promise<string[]> {
+function readGroupLabels(page: Page): Promise<string[]> {
   return sidebar(page)
     .locator('[data-sidebar="group-label"]')
     .evaluateAll((labels) => labels.map((label) => label.textContent ?? ""));
@@ -70,7 +71,7 @@ async function expectGroupsInOrder(page: Page) {
   await expect(groupLinks(page, "No group").filter({ hasText: LOOSE_APP })).toHaveCount(1);
   // `evaluateAll` does not wait: the sidebar's refresh can re-render it between reads, so the reads run until they pass.
   await expect(async () => {
-    const labels = await groupLabels(page);
+    const labels = await readGroupLabels(page);
     expect(labels).not.toContain("Projects");
     expect(labels.indexOf(MAPLE)).toBeGreaterThanOrEqual(0);
     expect(labels.indexOf(MAPLE)).toBeLessThan(labels.indexOf(PINE));

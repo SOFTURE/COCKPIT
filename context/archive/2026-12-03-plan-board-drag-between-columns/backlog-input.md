@@ -1,8 +1,8 @@
 ---
 change_id: plan-board-drag-between-columns
 title: "Drag a card between Backlog and Next"
-status: new
-roadmap_item: PL-5
+status: backlog
+roadmap_item: LT-1
 branch: null
 created: 2026-12-02
 updated: 2026-12-03
@@ -22,7 +22,7 @@ on a pointer device the owner drags a card from Backlog to Next (into a chosen p
 > - **Size:** S
 > - **Tests:** e2e: drag a card from Backlog to the second place in Next, reload, same order; a drop on Sent is refused;
 >   the keyboard move announces the target column.
-> - **Input:** context/changes/plan-board-drag-between-columns/change.md
+> - **Input:** context/backlog/roadmap-later/plan-board-drag-between-columns/change.md
 
 Findings gathered while shaping the roadmap plan-board:
 - Blocked on SOFTURE/AI#1607 (theme-notion Board part). AGENTS.md: a gap any app would hit is a package issue, never

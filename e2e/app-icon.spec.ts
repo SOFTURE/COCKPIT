@@ -1,4 +1,4 @@
-import { expect, test } from "@softure-ai/testing/playwright";
+import { expect, test } from "./test.ts";
 
 // Without a session: the login page and a fresh bookmark must show the icon too.
 test("the login page links the tab and home screen icons, and both load without a session", async ({ page, request }) => {

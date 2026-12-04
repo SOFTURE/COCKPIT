@@ -1,5 +1,6 @@
 import { authMessages } from "@softure-ai/auth";
-import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
+import { submitLogin } from "@softure-ai/testing/playwright";
+import { expect, test } from "./test.ts";
 import { en } from "../messages/en.ts";
 import { fillMessage } from "../messages/index.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD, SLOW_WORKFLOWS_DELAY_MS } from "./fixtures.ts";

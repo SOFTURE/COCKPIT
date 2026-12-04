@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
-import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
+import { submitLogin } from "@softure-ai/testing/playwright";
+import { expect, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { inboxEntryRows } from "./entry-rows.ts";
 import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
@@ -74,8 +75,10 @@ test("an answer the project settled leaves the inbox and is listed on the Answer
   // Answered earlier: its own page under the inbox, counts the answers it lists, and holds no inbox list or tabs.
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Answered earlier");
   await expect(settled).toContainText(PROJECT);
-  const listed = await page.getByRole("list", { name: HISTORY_LIST }).getByRole("listitem").count();
-  await expect(page.getByRole("region", { name: "Answered earlier", exact: true }).locator("[data-count]")).toHaveText(String(listed));
+  await expect(async () => {
+    const listed = await page.getByRole("list", { name: HISTORY_LIST }).getByRole("listitem").count();
+    await expect(page.getByRole("region", { name: "Answered earlier", exact: true }).locator("[data-count]")).toHaveText(String(listed), { timeout: 1_000 });
+  }).toPass();
   await expect(page.getByRole("list", { name: "Entries waiting for you, oldest first" })).toHaveCount(0);
   await expect(projectTabs(page)).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Main" }).getByRole("link", { name: /^Inbox/ })).toHaveAttribute("aria-current", "page");

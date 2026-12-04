@@ -7,6 +7,7 @@ import { findRepositories } from "../../modules/projects/queries.ts";
 import { findReads, type ReadStatus } from "../../modules/projects/reads.ts";
 import config from "../../softure.config.ts";
 import { getDatabase } from "../database.ts";
+import { getScheduleIntervalMinutes } from "./scan-interval.ts";
 import { SCAN_QUEUE } from "./scan-queue.ts";
 
 export interface ProjectScanRow {
@@ -44,7 +45,7 @@ export async function loadScanStatus(): Promise<ScanStatus> {
   const scan = stats.find((queue) => queue.queue === SCAN_QUEUE);
   const schedule = scan?.schedule ?? null;
   return {
-    intervalMinutes: schedule === null ? null : Math.round(schedule.everySeconds / 60),
+    intervalMinutes: getScheduleIntervalMinutes(schedule),
     lastSucceededAt: schedule?.lastSucceededAt ?? null,
     failureCode: schedule?.isFailing === true ? schedule.lastFailureCode : null,
     isScanning: scan !== undefined && (scan.counts.pending > 0 || scan.counts.running > 0),

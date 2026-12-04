@@ -1,7 +1,7 @@
 // PL-1: the board's markup: five columns in order with their counts, Next's empty state, Backlog's groups folded and
-// the other columns' open, the column shown below 1280 px, and a card's chips only when set. PL-2: the "Move to…" menu on
-// Backlog and Next cards only, and Next as one ordered list whose cards name their project and roadmap. PL-3: "Send to
-// work" at the top of Next only, off while Next is empty.
+// the other columns' open, the column shown below 1280 px, and a card's chips only when set. PL-2, BD-1: the drag handle
+// and the "Move to…" menu on Backlog and Next cards only, Sent, In progress and Done read-only, and Next as one ordered
+// list whose cards name their project and roadmap. PL-3: "Send to work" at the top of Next only, off while Next is empty.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { en } from "../../messages/en.ts";
@@ -27,7 +27,7 @@ const BOARD: PlanBoard = {
   columns: [
     { key: "backlog", count: 2, groups: [group("alpha-v2", "queued", [card("AV-1")]), group("later", "later", [card("LT-1", { status: "blocked", isBlocked: true })])] },
     { key: "next", count: 0, groups: [] },
-    { key: "sent", count: 1, groups: [group("alpha-v1", "active", [card("AL-4")])] },
+    { key: "sent", count: 1, groups: [group("alpha-v1", "active", [card("AL-4", { status: "blocked", isBlocked: true })])] },
     { key: "in_progress", count: 1, groups: [group("alpha-v1", "active", [card("AL-3", { status: "in_progress", stage: "implement 1/2" })])] },
     { key: "done", count: 1, groups: [group("alpha-v1", "active", [card("AL-2", { status: "done_code", waitsForDeploy: true })])] },
   ],
@@ -51,27 +51,36 @@ const PICKED: PlanBoard = {
   ),
 };
 
+function columnHtml(html: string, key: string): string {
+  const start = html.indexOf(`data-slot="board-column" data-column="${key}"`);
+  const end = html.indexOf('data-slot="board-column" data-column=', start + 1);
+  return html.slice(start, end === -1 ? undefined : end);
+}
+
 describe("PlanBoardView", () => {
   const html = render();
 
   it("renders the five columns in order, each with its count", () => {
-    const columns = [...html.matchAll(/data-column="([a-z_]+)" data-column-count="(\d+)"/g)].map((match) => `${match[1] ?? ""}:${match[2] ?? ""}`);
+    const columns = [...html.matchAll(/data-slot="board-column" data-column="([a-z_]+)"/g)].map((match) => {
+      const key = match[1] ?? "";
+      return `${key}:${/data-slot="board-column-count"[^>]*>(\d+)</.exec(columnHtml(html, key))?.[1] ?? ""}`;
+    });
     expect(columns).toEqual(["backlog:2", "next:0", "sent:1", "in_progress:1", "done:1"]);
   });
 
-  it("shows Next's empty state", () => {
-    expect(html).toContain(en.plan.nextEmpty);
+  it("shows Next's empty state once, in its header", () => {
+    expect(html.match(new RegExp(en.plan.nextEmpty, "g"))).toHaveLength(1);
+    expect(columnHtml(html, "next")).toContain(`data-column-empty="">${en.plan.nextEmpty}<`);
   });
 
   it("shows Send to work in Next only, off while Next is empty", () => {
     expect(html.match(/data-send-picks=""/g)).toHaveLength(1);
-    const next = html.slice(html.indexOf('data-column="next"'), html.indexOf('data-column="sent"'));
-    expect(next).toMatch(/<button[^>]*disabled=""[^>]*data-send-picks=""[^>]*>.*Send to work<\/button>/);
+    expect(columnHtml(html, "next")).toMatch(/<button[^>]*disabled=""[^>]*data-send-picks=""[^>]*>.*Send to work<\/button>/);
   });
 
-  it("folds Backlog's roadmap groups and opens the others", () => {
-    const groups = [...html.matchAll(/data-roadmap-group="[^"]*#([a-z0-9-]+)"[^>]*>\s*(?:<[^>]*>\s*)*?<details([^>]*)>/g)].map((match) => [match[1], /\bopen=""/.test(match[2] ?? "")]);
-    expect(groups).toEqual([
+  it("folds Backlog's roadmap sections and opens the others", () => {
+    const sections = [...html.matchAll(/data-section="[^"]*#([a-z0-9-]+)"[\s\S]*?aria-expanded="(true|false)"/g)].map((match) => [match[1], match[2] === "true"]);
+    expect(sections).toEqual([
       ["alpha-v2", false],
       ["later", false],
       ["alpha-v1", true],
@@ -81,11 +90,16 @@ describe("PlanBoardView", () => {
   });
 
   it("hides every column but the shown one below 1280 px", () => {
-    const hidden = [...render("sent").matchAll(/class="min-w-0( max-xl:hidden)?" data-column="([a-z_]+)"/g)].map((match) => [match[2], match[1] !== undefined]);
-    expect(hidden).toEqual([
-      ["backlog", true],
-      ["next", true],
-      ["sent", false],
+    expect(render("sent")).toContain("max-xl:[&amp;&gt;[data-slot=board-column]:not([data-column=sent])]:hidden");
+    expect(render("next")).toContain("max-xl:[&amp;&gt;[data-slot=board-column]:not([data-column=next])]:hidden");
+  });
+
+  it("makes Sent, In progress and Done read-only and Backlog and Next movable", () => {
+    const disabled = [...html.matchAll(/data-slot="board-column" data-column="([a-z_]+)"( data-disabled="")?/g)].map((match) => [match[1], match[2] !== undefined]);
+    expect(disabled).toEqual([
+      ["backlog", false],
+      ["next", false],
+      ["sent", true],
       ["in_progress", true],
       ["done", true],
     ]);
@@ -96,7 +110,7 @@ describe("PlanBoardView", () => {
     expect(html).toContain('data-roadmap-kind-chip="active">Active<');
   });
 
-  it("shows a card's chips only when set", () => {
+  it("shows a card's chips only when set (folded Backlog cards are not rendered)", () => {
     expect(html.match(/data-card-chip="stage">implement 1\/2</g)).toHaveLength(1);
     expect(html.match(/data-card-chip="blocked"/g)).toHaveLength(1);
     expect(html.match(/data-card-chip="deploy"/g)).toHaveLength(1);
@@ -107,8 +121,13 @@ describe("PlanBoardView", () => {
     expect(html).toContain('href="/projects/example-org/alpha-app/roadmaps/later"');
   });
 
-  it("gives the Move to menu to Backlog cards and to no card of Sent, In progress or Done", () => {
-    expect([...html.matchAll(/aria-label="Move ([A-Z]+-\d+) to…"/g)].map((match) => match[1])).toEqual(["AV-1", "LT-1"]);
+  it("renders the cards of open sections only, keyed by project, roadmap and item", () => {
+    expect([...html.matchAll(/data-slot="board-card" data-id="([^"]+)"/g)].map((match) => match[1])).toEqual(["k|alpha-v1|AL-4", "k|alpha-v1|AL-3", "k|alpha-v1|AL-2"]);
+  });
+
+  it("gives the drag handle and the Move to menu to no card of Sent, In progress or Done", () => {
+    expect(html).not.toContain('aria-label="Drag ');
+    expect(html).not.toContain('aria-label="Move AL-');
   });
 });
 
@@ -116,20 +135,18 @@ describe("PlanBoardView, Next with picks", () => {
   const html = render("next", PICKED);
 
   it("lists the picks in one ordered list, in the owner's order across projects", () => {
-    const list = html.slice(html.indexOf("data-next-list"), html.indexOf('data-column="sent"'));
-    expect([...list.matchAll(/data-card="([A-Z]+-\d+)"/g)].map((match) => match[1])).toEqual(["BE-2", "AV-2", "AV-3"]);
-    expect(html.match(/data-next-list/g)).toHaveLength(1);
-    expect(html).toContain('aria-label="Next, in your order"');
+    expect([...columnHtml(html, "next").matchAll(/data-card="([A-Z]+-\d+)"/g)].map((match) => match[1])).toEqual(["BE-2", "AV-2", "AV-3"]);
+    expect(columnHtml(html, "next").match(/data-slot="board-column-list"/g)).toHaveLength(1);
   });
 
   it("names each pick's project and roadmap, gives it a drag handle and the Move to menu", () => {
-    expect([...html.matchAll(/data-card-group="">([^<]*)</g)].map((match) => match[1])).toEqual([
+    expect([...html.matchAll(/data-card-group="">([^<]+)</g)].map((match) => match[1])).toEqual([
       "beta-app · Title beta-v2",
       "alpha-app · Title alpha-v2",
       "alpha-app · Title alpha-v2",
     ]);
-    expect([...html.matchAll(/aria-label="Reorder ([A-Z]+-\d+)"/g)].map((match) => match[1])).toEqual(["BE-2", "AV-2", "AV-3"]);
-    expect([...html.matchAll(/aria-label="Move ([A-Z]+-\d+) to…"/g)].map((match) => match[1])).toEqual(["AV-1", "LT-1", "BE-2", "AV-2", "AV-3"]);
+    expect([...html.matchAll(/aria-label="Drag ([A-Z]+-\d+)"/g)].map((match) => match[1])).toEqual(["BE-2", "AV-2", "AV-3"]);
+    expect([...html.matchAll(/aria-label="Move ([A-Z]+-\d+) to…"/g)].map((match) => match[1])).toEqual(["BE-2", "AV-2", "AV-3"]);
   });
 
   it("drops the empty state once Next holds a pick", () => {
@@ -137,8 +154,23 @@ describe("PlanBoardView, Next with picks", () => {
   });
 
   it("turns Send to work on above the picks", () => {
-    const next = html.slice(html.indexOf('data-column="next"'), html.indexOf('data-column="sent"'));
+    const next = columnHtml(html, "next");
     expect(next).toMatch(/<button(?![^>]*disabled="")[^>]*data-send-picks=""/);
-    expect(next.indexOf("data-send-picks")).toBeLessThan(next.indexOf("data-next-list"));
+    expect(next.indexOf("data-send-picks")).toBeLessThan(next.indexOf('data-slot="board-card"'));
+  });
+});
+
+describe("PlanBoardView, an open Backlog section", () => {
+  const html = render("backlog", {
+    ...BOARD,
+    columns: BOARD.columns.map((column) => (column.key === "sent" ? { ...column, count: 0, groups: [] } : column)),
+  });
+
+  it("names the Backlog sections for the fold button by repository and title", () => {
+    expect([...html.matchAll(/data-slot="board-section-toggle" aria-label="([^"]+)"/g)].map((match) => match[1])).toEqual(["alpha-app · Title alpha-v2", "alpha-app · Title later", "alpha-app · Title alpha-v1", "alpha-app · Title alpha-v1"]);
+  });
+
+  it("shows the theme's empty line in an empty derived column", () => {
+    expect(columnHtml(html, "sent")).toContain(`data-slot="board-column-empty"`);
   });
 });

@@ -1,6 +1,7 @@
 import { authMessages } from "@softure-ai/auth";
 import type { Locator, Page } from "@playwright/test";
-import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
+import { submitLogin } from "@softure-ai/testing/playwright";
+import { expect, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
 import { holdScanRefresh } from "./hold-scan-refresh.ts";
@@ -142,8 +143,7 @@ test("the Health card's controls are touch targets and a refusal names the field
   await expectTouchTarget(folderField(page));
   await expectTouchTarget(healthCard(page).getByRole("button", { name: "Save" }));
   await expectTouchTarget(healthCard(page).getByRole("switch", { name: "Read health" }));
-  const fieldBox = await folderField(page).boundingBox();
-  expect(fieldBox?.width ?? 0).toBeGreaterThan(200);
+  await expect.poll(async () => (await folderField(page).boundingBox())?.width ?? 0).toBeGreaterThan(200);
   await saveFolder(page, "a".repeat(41));
   await expect(healthCard(page).getByText("A folder UID has only letters, digits, - and _, at most 40.")).toBeVisible();
   // The page never scrolls sideways.

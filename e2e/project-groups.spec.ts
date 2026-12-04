@@ -1,6 +1,7 @@
 import { authMessages } from "@softure-ai/auth";
 import type { Locator, Page } from "@playwright/test";
-import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
+import { submitLogin } from "@softure-ai/testing/playwright";
+import { expect, test } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
 import { holdScanRefresh } from "./hold-scan-refresh.ts";
@@ -9,6 +10,7 @@ import { submitRepository } from "./submit-repository.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
 import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
 import { submitGroup } from "./submit-group.ts";
+import { confirmAndWait } from "./confirm-dialog.ts";
 
 // Project groups on Settings (CT-30): add, the duplicate field error, rename and delete from the row menu, the counts
 // of the projects that joined through "New projects from", and focus back on the row menu after each dialog. The
@@ -166,8 +168,7 @@ test("deleting a group asks first, and its project falls to No group, at 1280 px
   await expect(groupRow(page, "Birch workshop").getByRole("button", { name: "More actions for Birch workshop" })).toBeFocused();
 
   await (await openRowMenu(page, "Birch workshop")).getByRole("menuitem", { name: "Delete" }).click();
-  await confirm.getByRole("button", { name: "Delete" }).click();
-  await expect(confirm).toHaveCount(0);
+  await confirmAndWait(confirm, "Delete");
   await expect(groupRow(page, "Birch workshop")).toHaveCount(0);
   // Its project fell to No group; the other group keeps its own.
   await expect(groupRow(page, "Atlas clients")).toContainText("2 projects · new from: atlas-works");
@@ -211,7 +212,7 @@ test.describe("on a 390 px phone", () => {
     await (await openRowMenu(page, "Phone hobby")).getByRole("menuitem", { name: "Delete" }).click();
     const confirm = page.getByRole("alertdialog", { name: "Delete the group Phone hobby?" });
     await expect(confirm).toContainText("Its 0 projects move to No group.");
-    await confirm.getByRole("button", { name: "Delete" }).click();
+    await confirmAndWait(confirm, "Delete");
     await expect(groupRow(page, "Phone hobby")).toHaveCount(0);
 
     await expectNoSidewaysScroll(page);

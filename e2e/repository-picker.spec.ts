@@ -1,10 +1,12 @@
 import { authMessages } from "@softure-ai/auth";
-import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
+import { submitLogin } from "@softure-ai/testing/playwright";
+import { expect, test } from "./test.ts";
 import { expectFieldHelp } from "./field-help.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { waitForRepositoryList } from "./submit-repository.ts";
 
-// The Repository field offers the repositories the token can read. Only this spec adds `zeta-picker-app`.
+// The Repository field offers the repositories the token can read. Only this spec adds `zeta-picker-app`, and the
+// fragment it types matches no other repository, whatever an earlier test of the worker watched.
 const PICKED = "example-org/zeta-picker-app";
 
 test("a repository is found by a fragment of its name, picked, added and no longer offered", async ({ page }) => {
@@ -19,7 +21,7 @@ test("a repository is found by a fragment of its name, picked, added and no long
     describes: page.getByRole("combobox", { name: "Repository", exact: true }),
   });
   await field.click();
-  await field.pressSequentially("picker");
+  await field.pressSequentially("zeta-picker");
   const options = page.getByRole("option");
   await expect(options).toHaveText([PICKED]);
   await options.first().click();
@@ -30,7 +32,7 @@ test("a repository is found by a fragment of its name, picked, added and no long
   await page.reload();
   await waitForRepositoryList(page);
   await field.click();
-  await field.pressSequentially("picker");
+  await field.pressSequentially("zeta-picker");
   await expect(page.getByText("No readable repository matches.")).toBeVisible();
 });
 

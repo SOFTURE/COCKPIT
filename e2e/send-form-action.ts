@@ -1,5 +1,5 @@
 import type { Page, Request } from "@playwright/test";
-import { expect } from "@softure-ai/testing/playwright";
+import { expect } from "./test.ts";
 
 /** How long a press has to send its action before it counts as a press that submitted nothing. */
 const ACTION_SENT_MS = 5_000;

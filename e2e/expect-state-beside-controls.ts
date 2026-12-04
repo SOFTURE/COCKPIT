@@ -1,7 +1,7 @@
 // COCKPIT's row standard (app/row-layout.css): a row's state and its controls share one line on the right, the state
 // on the left of the controls, their middles level. Only when both do not fit in the row's width (a long badge on a
 // phone) the controls wrap under the state. Every row layout check calls this with the boxes it measured.
-import { expect } from "@softure-ai/testing/playwright";
+import { expect } from "./test.ts";
 
 interface Box {
   readonly x: number;

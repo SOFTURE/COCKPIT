@@ -1,12 +1,14 @@
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
-import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
+import { submitLogin } from "@softure-ai/testing/playwright";
+import { expect, test } from "./test.ts";
 import { addRoutine } from "./add-routine.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
 import { holdScanRefresh } from "./hold-scan-refresh.ts";
 import { FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD, SEND_REPOSITORIES } from "./fixtures.ts";
+import { boardColumn, columnCount, expectCardIds, openSection, roadmapSection } from "./plan-board.ts";
 import { CHECKED_AT, scanUntilSettled } from "./scan-until-settled.ts";
 import { submitGroup } from "./submit-group.ts";
 import { submitRepository } from "./submit-repository.ts";
@@ -42,19 +44,13 @@ async function listFires(request: APIRequestContext, trigger: string) {
 }
 
 function column(page: Page, name: ColumnName): Locator {
-  return page.getByRole("region", { name, exact: true });
+  return boardColumn(page, name);
 }
 
-/** Opens a folded Backlog group; a re-render after a move keeps it open, so it is clicked only while closed. */
+/** Opens a folded Backlog section and returns it. */
 async function openGroup(page: Page, project: string, slug: string): Promise<Locator> {
-  const group = column(page, "Backlog").locator(`[data-roadmap-group="${project}#${slug}"]`);
-  const details = group.locator("details");
-  await expect(async () => {
-    if (!(await details.evaluate((element) => (element as HTMLDetailsElement).open))) {
-      await group.locator("summary").click();
-    }
-    await expect(group.locator("[data-card]").first()).toBeVisible({ timeout: 1_000 });
-  }).toPass();
+  const group = roadmapSection(column(page, "Backlog"), project, slug);
+  await openSection(group);
   return group;
 }
 
@@ -74,13 +70,11 @@ async function pickItem(page: Page, project: string, slug: string, id: string) {
   await expect(column(page, "Next").locator(`[data-card="${id}"]`)).toBeVisible();
 }
 
-/** The card IDs shown in a column, in order; the column re-renders after a send, so the read is polled. */
+/** The card IDs shown in a column, in order (its sections open); the column re-renders after a send. */
 async function expectCards(page: Page, name: ColumnName, ids: readonly string[]) {
   const target = column(page, name);
-  await expect(target.locator("[data-count]")).toHaveText(String(ids.length));
-  await expect(async () => {
-    expect(await target.locator("[data-card]").evaluateAll((elements) => elements.map((element) => element.getAttribute("data-card")))).toEqual(ids);
-  }).toPass();
+  await expect(columnCount(target)).toHaveText(String(ids.length));
+  await expectCardIds(target, ids);
 }
 
 /** Opens the send dialog from Next; the press before hydration does nothing, so it is retried. */
@@ -119,7 +113,7 @@ test("the owner sends the picks of three projects to work and sees each result",
   await page.getByRole("menuitemradio", { name: GROUP }).click();
   await expect(page).toHaveURL(/\/plan\?group=\d+/);
   groupAddress = `?group=${new URL(page.url()).searchParams.get("group") ?? ""}`;
-  await expect(column(page, "Backlog").locator("[data-count]")).toHaveText("4");
+  await expect(columnCount(column(page, "Backlog"))).toHaveText("4");
   // Nothing picked: the button is there and off.
   await expect(column(page, "Next").getByRole("button", { name: "Send to work" })).toBeDisabled();
 

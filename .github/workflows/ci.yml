@@ -30,9 +30,14 @@ jobs:
       - run: npm test
       - run: npx softure-observability grafana check
 
+  # Runs in the official Playwright image: Chromium and its system libraries are already there, so the job never waits
+  # on the runner's Ubuntu mirror (an `apt` fetch there once took 9 minutes and timed the job out). Keep the tag equal
+  # to @playwright/test in package-lock.json; the browser step below warns when it falls behind.
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -40,13 +45,18 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      # A no-op when the image matches @playwright/test; otherwise only the browser is downloaded (seconds, no apt).
+      - name: Browser from the image
+        run: |
+          before="$(ls "$PLAYWRIGHT_BROWSERS_PATH")"
+          npx playwright install chromium
+          if [ "$before" != "$(ls "$PLAYWRIGHT_BROWSERS_PATH")" ]; then
+            echo "::warning::The e2e container image does not carry the browser of $(npx playwright --version); set its tag to that version in .github/workflows/ci.yml."
+          fi
       - run: npm run build
-      - run: npm run e2e
-      # The same suite again with twice the workers: the specs share one database and scan it in parallel, so a race
-      # between them fails here on the pull request instead of now and then on master. No retries in either run.
-      - name: e2e under load
-        run: npm run e2e -- --workers=4
+      # One run with a worker per core: each worker has its own app server and database (e2e/test.ts), so the specs
+      # cannot race each other, and the load stays that of four parallel workers. No retries.
+      - run: npm run e2e -- --workers=4
       # The artifact cannot always be downloaded, so the page snapshot at each failure is printed in the log too.
       - name: Print the page at each e2e failure
         if: failure()

@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
-import { expect, submitLogin, test } from "@softure-ai/testing/playwright";
+import { submitLogin } from "@softure-ai/testing/playwright";
+import { expect, test } from "./test.ts";
 import { expectFieldHelp } from "./field-help.ts";
 import { E2E_ROUTINE_TOKEN, FAKE_FORGE_PORT, MCP_BROADCAST, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { openFromSidebar } from "./open-from-sidebar.ts";
@@ -12,6 +13,7 @@ import { waitForHydration } from "./wait-for-hydration.ts";
 import { expectListEntryRows } from "./expect-list-entry-rows.ts";
 import { expectResultBadge } from "./expect-result-badge.ts";
 import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
+import { confirmAndWait } from "./confirm-dialog.ts";
 
 // Shares the database with the other specs: it watches repositories no other spec uses, and sends only to them.
 test.describe.configure({ mode: "serial" });
@@ -293,7 +295,7 @@ test("a sent broadcast is deleted from the list only after its confirmation dial
   await expect(row).toHaveCount(1);
 
   await row.getByRole("button", { name: "Delete Run the doctor" }).click();
-  await confirm.getByRole("button", { name: "Delete", exact: true }).click();
+  await confirmAndWait(confirm, "Delete");
   await expect(history.getByRole("listitem").filter({ hasText: "Run the doctor" })).toHaveCount(0);
   await expect(history.getByRole("listitem").filter({ hasText: TITLE })).toHaveCount(1);
 
