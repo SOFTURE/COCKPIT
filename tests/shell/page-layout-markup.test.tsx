@@ -47,10 +47,11 @@ describe("the page layout", () => {
     const plain = renderToStaticMarkup(<PageLayout title="Fictional screen" actions={<a href="/history">History</a>} />);
     expect(plain).toMatch(/<header data-slot="page-header" class="flex flex-col">/);
     const titleRow = renderToStaticMarkup(<PageLayout title="Fictional screen" actionsPlacement="title-row" actions={<a href="/history">History</a>} />);
-    const header = (/<header data-slot="page-header" class="([^"]*)">/.exec(titleRow)?.[1] ?? "").replaceAll("&amp;", "&").replaceAll("&gt;", ">");
+    // The markup escapes `&` and `>` in the class names.
+    const header = /<header data-slot="page-header" class="([^"]*)">/.exec(titleRow)?.[1] ?? "";
     expect(header).toContain("md:grid");
-    expect(header).toContain("md:[&>:last-child]:col-start-2");
-    expect(header).toContain("md:[&>:last-child]:row-start-1");
+    expect(header).toContain("md:[&amp;&gt;:last-child]:col-start-2");
+    expect(header).toContain("md:[&amp;&gt;:last-child]:row-start-1");
     // The actions are the header's last child, so the grid moves exactly them.
     expect(titleRow).toMatch(/<a href="\/history">History<\/a><\/div><\/header>/);
   });
