@@ -3,7 +3,7 @@ import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
 import { expect, shown, test } from "./test.ts";
 import { expectStateInRightColumn } from "./expect-row-state.ts";
-import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
+import { OWNER_EMAIL, OWNER_PASSWORD, FAKE_FORGE_ORIGIN } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectListEntryRows, expectTrailingIcons } from "./expect-list-entry-rows.ts";
@@ -71,7 +71,7 @@ test("a project's history opens on CI from the project page, with every tab's co
   await expect(ci.nth(0)).toContainText("Failed");
   await expect(ci.nth(0).locator("[data-slot=result-badge][data-tone=danger] svg")).toHaveCount(1);
   await expect(ci.nth(0)).toContainText(/started Nov 20, 2026/);
-  await expect(ci.nth(0).getByRole("link")).toHaveAttribute("href", "https://forge.example.test/runs/ci-2026-11-20T10:00:00Z");
+  await expect(ci.nth(0).getByRole("link")).toHaveAttribute("href", `${FAKE_FORGE_ORIGIN}/runs/ci-2026-11-20T10:00:00Z`);
   await expectForgeRows(page, page.getByRole("list", { name: "Latest CI runs" }), "18-history-ci");
   // CT-19: a run's result sits on top of the row's right column.
   await expectStateInRightColumn(page, ci.nth(0), "Failed");
@@ -102,7 +102,7 @@ test("the merges tab lists the latest ten merges, newest first", async ({ page }
   await expect(merges.nth(0)).toContainText(/Nov 20, 2026/);
   await expectStateInRightColumn(page, merges.nth(0), "Merged");
   await expectForgeRows(page, page.getByRole("list", { name: "Latest merges into the main branch" }), "19-history-merges");
-  await expect(merges.nth(0).getByRole("link")).toHaveAttribute("href", "https://forge.example.test/example-org/history-full-app/pull/12");
+  await expect(merges.nth(0).getByRole("link")).toHaveAttribute("href", `${FAKE_FORGE_ORIGIN}/example-org/history-full-app/pull/12`);
   await expect(merges.nth(9)).toContainText("#3 History change 3");
   await expect(page.getByRole("region", { name: "Recent merges" })).not.toContainText("History change 13");
 });
@@ -128,7 +128,7 @@ test("the doctor tab lists the findings with their codes and files, and an unkno
   await expect(run).toHaveCount(1);
   await expect(run).toContainText("Latest commit on the main branch");
   await expect(run.locator("[data-slot=result-badge][data-tone=danger]")).toHaveText("Failed");
-  await expect(run.getByRole("link")).toHaveAttribute("href", "https://forge.example.test/checks/111");
+  await expect(run.getByRole("link")).toHaveAttribute("href", `${FAKE_FORGE_ORIGIN}/checks/111`);
   await expectForgeRows(page, page.getByRole("list", { name: "The doctor's run" }), "25-history-doctor-run");
   const findings = page.getByRole("list", { name: "Doctor findings, with their codes and files" }).getByRole("listitem");
   await expect(findings).toHaveCount(2);

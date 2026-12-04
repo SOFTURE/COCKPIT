@@ -3,7 +3,7 @@ import { authMessages } from "@softure-ai/auth";
 import { openFoldListRow } from "./expect-fold-list-row.ts";
 import { submitLogin } from "@softure-ai/testing/playwright";
 import { expect, shown, test } from "./test.ts";
-import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
+import { OWNER_EMAIL, OWNER_PASSWORD, FAKE_FORGE_ORIGIN } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 
@@ -11,7 +11,7 @@ import { scanUntilSettled } from "./scan-until-settled.ts";
 test.describe.configure({ mode: "serial" });
 
 const PROJECT = "example-org/pr-checks-app";
-const PULL_URL = "https://forge.example.test/example-org/pr-checks-app/pull/12";
+const PULL_URL = `${FAKE_FORGE_ORIGIN}/example-org/pr-checks-app/pull/12`;
 const OPEN_MARKER = "<<<cockpit:untrusted-data>>>";
 const CLOSE_MARKER = "<<<cockpit:end-untrusted-data>>>";
 
@@ -33,7 +33,7 @@ test("a project whose checks run on pull requests only shows its last merged pul
   // The run and its pull request are linked in the opened row's details.
   await openFoldListRow(row);
   await expect(row.getByRole("link", { name: "from PR #12" })).toHaveAttribute("href", PULL_URL);
-  await expect(row.getByRole("link", { name: /^CI failed/ })).toHaveAttribute("href", "https://forge.example.test/runs/pr-checks-1201");
+  await expect(row.getByRole("link", { name: /^CI failed/ })).toHaveAttribute("href", `${FAKE_FORGE_ORIGIN}/runs/pr-checks-1201`);
   await expect(row).toContainText("The CI of its last merged pull request, PR #12, failed (its main branch has no CI run).");
 
   // The history tab: the CI list holds the pull request's head runs, headed by the pull request.
@@ -64,7 +64,7 @@ test("a project whose checks run on pull requests only shows its last merged pul
   expect(project?.ci).toEqual({
     kind: "run",
     result: "failed",
-    url: "https://forge.example.test/runs/pr-checks-1201",
+    url: `${FAKE_FORGE_ORIGIN}/runs/pr-checks-1201`,
     at: "2026-11-05T08:20:00Z",
     pullRequest: { number: 12, url: PULL_URL },
   });

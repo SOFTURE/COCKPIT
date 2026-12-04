@@ -59,7 +59,7 @@ test("an answer the project settled leaves the inbox and is listed on the Answer
   const dialog = await openEntry(row);
   await dialog.getByRole("group", { name: "Your answer" }).getByRole("button", { name: "Yes" }).click();
   await sendAnswer(dialog);
-  await expect(dialog.getByRole("link", { name: /^Yes · issue #\d+$/ })).toBeVisible();
+  await expect(dialog.getByRole("link", { name: /^Yes · issue #\d+ \(opens GitHub in a new tab\)$/ })).toBeVisible();
   await closeEntry(dialog);
 
   // The project settles the answer on its next read: the entry leaves its queue and the answer moves to the page.

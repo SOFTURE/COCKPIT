@@ -14,6 +14,7 @@ import { expectListEntryRows } from "./expect-list-entry-rows.ts";
 import { expectResultBadge } from "./expect-result-badge.ts";
 import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
 import { confirmAndWait } from "./confirm-dialog.ts";
+import { expectOutboundLinks } from "./expect-outbound-links.ts";
 
 // Shares the database with the other specs: it watches repositories no other spec uses, and sends only to them.
 test.describe.configure({ mode: "serial" });
@@ -139,6 +140,7 @@ test("a broadcast becomes one cockpit issue per labelled project, and a project 
     await expect(issue).toHaveAttribute("href", `http://127.0.0.1:${String(FAKE_FORGE_PORT)}/${name}/issues/1`);
     await expect(issue).toHaveAttribute("target", "_blank");
     await expect(issue).toHaveAttribute("rel", "noreferrer");
+    await expectOutboundLinks(page);
     await expect(row.getByRole("button", { name: /^Retry/ })).toHaveCount(0);
     await expectSendRowLayout(page, row, { inline: issueLink, hasMenu: true });
   }

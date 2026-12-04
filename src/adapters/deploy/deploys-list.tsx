@@ -18,6 +18,7 @@ import { groupProjects, type GroupRef } from "../../projects/group-projects.ts";
 import { ProjectGroupSections } from "../../projects/project-group-sections.tsx";
 import type { DeployState } from "./deploy-state.ts";
 import { hasNewSecrets, type DeployRow } from "./deploys-view.ts";
+import { OutboundLink } from "../../shell/outbound-link.tsx";
 
 interface ListCopy {
   readonly deploys: AppMessages["deploys"];
@@ -71,9 +72,9 @@ function Versions({ state, copy, formatTime }: { readonly state: DeployState; re
       <Badge variant="tag" color={state.production === null ? "gray" : "green"} className="max-w-full truncate" data-deploy-production={state.production === null ? "unknown" : "known"}>
         {state.production === null ? copy.deploys.productionUnknown : fillMessage(copy.deploys.production, { version: state.production.version })}
       </Badge>
-      <a href={last.url} className="text-small text-muted-foreground underline underline-offset-2" rel="noreferrer" target="_blank">
+      <OutboundLink href={last.url} className="text-small text-muted-foreground">
         {fillMessage(copy.deploys.lastDeployAt, { time: formatTime(new Date(last.at)) })}
-      </a>
+      </OutboundLink>
     </div>
   );
 }

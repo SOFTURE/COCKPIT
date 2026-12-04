@@ -7,6 +7,7 @@ import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { holdScanRefresh } from "./hold-scan-refresh.ts";
+import { expectOutboundLinks } from "./expect-outbound-links.ts";
 
 // FR-17: health from the projects' observability backend (the fake Grafana of e2e/fake-forge.ts). Shares the
 // database with the other specs: it watches repositories no other spec uses and looks only at their rows.
@@ -110,6 +111,7 @@ test("a project with its rules file at grafana/alert-rules.json and one without 
   const alerts = sigmaSource.getByRole("link", { name: "Alerts in Grafana" });
   await expect(alerts).toHaveAttribute("href", /\/grafana\/alerting\/list\?search=namespace%3A%22sigma-alerts%20alerts%22$/);
   await expect(alerts).toHaveAttribute("target", "_blank");
+  await expectOutboundLinks(page);
   await captureEvidence(page, { name: "01-source-file", target: (current) => current.getByRole("region", { name: "Health" }) });
 
   await page.goto("/projects/example-org/lambda-health-app?tab=production");

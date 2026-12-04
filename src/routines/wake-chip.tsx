@@ -1,9 +1,10 @@
 // Waking as the screens show it (CT-10): the overview's chip for a project, and the fires of one issue with a Retry.
 import { Button } from "@softure-ai/theme-notion";
-import { CircleCheck, CircleDashed, CircleX, Clock, ExternalLink, RotateCw, type LucideIcon } from "lucide-react";
+import { CircleCheck, CircleDashed, CircleX, Clock, RotateCw, type LucideIcon } from "lucide-react";
 import { Fragment } from "react";
 import { fillMessage, type AppMessages } from "../../messages/index.ts";
 import { ResultBadge, type Tone } from "@softure-ai/theme-notion";
+import { OutboundLink } from "../shell/outbound-link.tsx";
 import type { FireView, IssueWake, ProjectWake } from "./wake-view.ts";
 
 type Copy = AppMessages["wake"];
@@ -75,17 +76,14 @@ export function FireSessionLink({ fire, copy }: { readonly fire: Pick<FireView, 
     return null;
   }
   return (
-    <a
+    <OutboundLink
       href={fire.sessionUrl}
-      rel="noreferrer"
-      target="_blank"
       aria-label={fillMessage(copy.sessionLabel, { routine: fire.routineName ?? copy.removedRoutine })}
-      className="inline-flex min-h-touch-target shrink-0 items-center gap-1 px-1 text-small whitespace-nowrap underline underline-offset-2 md:min-h-7"
+      className="min-h-touch-target shrink-0 px-1 text-small whitespace-nowrap md:min-h-7"
       data-fire-session
     >
-      <ExternalLink aria-hidden="true" className="size-3.5" />
       {copy.session}
-    </a>
+    </OutboundLink>
   );
 }
 

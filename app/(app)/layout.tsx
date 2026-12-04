@@ -2,6 +2,8 @@ import { requireUser } from "@softure-ai/auth/next";
 import type { ReactNode } from "react";
 import { getMessages } from "../../messages/index.ts";
 import config from "../../softure.config.ts";
+import { DEFAULT_FORGE_API_URL } from "../../src/forge/client.ts";
+import { getForgeWebUrl } from "../../src/forge/web-url.ts";
 import { loadInbox } from "../../src/inbox/load-inbox.ts";
 import { loadOverview } from "../../src/overview/load-overview.ts";
 import { createGroupCollator, groupProjects } from "../../src/projects/group-projects.ts";
@@ -9,6 +11,7 @@ import { loadProjectGroups } from "../../src/projects/load-project-groups.ts";
 import { loadWatchedRepositories } from "../../src/projects/load-repositories.ts";
 import { loadScanProgress } from "../../src/scan/load-scan-progress.ts";
 import { AppShell } from "../../src/shell/app-shell.tsx";
+import { OutboundLinkProvider } from "../../src/shell/outbound-link.tsx";
 import { RefreshControl } from "../../src/shell/refresh-control.tsx";
 import { ProjectStatusIcon } from "../../src/status/project-status-badge.tsx";
 import { scanNowAction } from "./scan-status/actions.ts";
@@ -38,7 +41,10 @@ export default async function AppLayout({ children }: { readonly children: React
       projectSections={projectSections}
       headerActions={<RefreshControl copy={messages.refresh} initial={scanProgress} action={scanNowAction} />}
     >
-      {children}
+      {/* BD-3: every link that leaves COCKPIT tells the forge from other sites by this origin. */}
+      <OutboundLinkProvider forgeWebUrl={getForgeWebUrl(process.env.FORGE_API_URL ?? DEFAULT_FORGE_API_URL)} forgeHint={messages.forgeLink.hint} newTabHint={messages.forgeLink.newTabHint}>
+        {children}
+      </OutboundLinkProvider>
     </AppShell>
   );
 }

@@ -3,7 +3,7 @@
 // in the broken status's colour on the right, and its evidence below as quiet meta with one link per evidence. The
 // card's one primary action asks the project to fix itself (RP-2).
 import { List, ListEntry, ListItem, Status } from "@softure-ai/theme-notion";
-import { ArrowRight, ExternalLink } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { fillMessage, type AppMessages } from "../../messages/index.ts";
 import { describeDoctor, describeRun } from "../overview/describe-overview-row.ts";
@@ -38,7 +38,6 @@ function Meta({ children }: { readonly children: ReactNode }) {
 function External({ href, children }: { readonly href: string; readonly children: string }) {
   return (
     <ExternalAnchor href={href}>
-      <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
       {children}
     </ExternalAnchor>
   );

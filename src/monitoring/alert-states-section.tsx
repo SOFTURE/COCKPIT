@@ -8,7 +8,7 @@ import { formatMessage } from "@softure-ai/core";
 import { BellOff, FolderSearch, TriangleAlert } from "lucide-react";
 import type { AppMessages } from "../../messages/index.ts";
 import { EmptyState } from "../shell/empty-page.tsx";
-import { ExternalTextLink } from "../shell/external-text-link.tsx";
+import { OutboundLink } from "../shell/outbound-link.tsx";
 import { useClientRead } from "../shell/use-client-read.ts";
 import { useVisibleInterval } from "../shell/use-visible-interval.ts";
 import { alertStatesAnswerSchema } from "./alert-states.ts";
@@ -65,7 +65,9 @@ export function AlertStatesSection({ url, copy, locale, timeZone }: AlertStatesS
         <span data-alert-rules-count>{formatMessage(alerts.count, { count: String(answer.rules.length), firing: String(firing) })}</span>
         <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span className="text-muted-foreground">{formatMessage(copy.updatedAt, { time: times.format(answer.readAt) })}</span>
-          <ExternalTextLink href={answer.alertsUrl} text={alerts.alertsLink} data-alert-rules-link="" />
+          <OutboundLink href={answer.alertsUrl} className="shrink-0 text-small" data-alert-rules-link="">
+            {alerts.alertsLink}
+          </OutboundLink>
         </span>
       </div>
       {answer.rules.length === 0 ? (

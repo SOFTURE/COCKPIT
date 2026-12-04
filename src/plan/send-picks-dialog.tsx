@@ -24,6 +24,7 @@ import type { PlanCardCopy } from "./plan-card.tsx";
 import type { PlanNextEntry } from "./plan-moves.tsx";
 import { getPickKey, toPick } from "./plan-picks.ts";
 import type { PickSendRow, SendPicksAction, SendPicksState } from "./send-picks-state.ts";
+import { OutboundLink } from "../shell/outbound-link.tsx";
 
 // 44 px on a phone, the theme's 28 px control from md up (as the page's other actions).
 const CONTROL_SIZE = "md:h-7 md:px-2.5";
@@ -62,9 +63,9 @@ function ResultLine({ id, row, isRetrying, copy, onRetry }: ResultLineProps) {
   }
   if (row.status !== "failed") {
     return (
-      <a href={row.issueUrl} rel="noreferrer" target="_blank" className="text-small underline underline-offset-2" data-send-issue="">
+      <OutboundLink href={row.issueUrl} className="text-small" data-send-issue="">
         {row.message}
-      </a>
+      </OutboundLink>
     );
   }
   const retryLabel = fillMessage(copy.retryLabel, { id });

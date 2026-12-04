@@ -1,12 +1,12 @@
 ---
 change_id: forge-links-show-github-mark
 title: "A text link or button that opens GitHub carries the GitHub mark"
-status: new
+status: archived
 roadmap_item: BD-3
-branch: null
+branch: claude/project-thread-b5exve
 created: 2026-12-03
-updated: 2026-12-03
-archived_at: null
+updated: 2026-12-04
+archived_at: 2026-12-04
 ---
 
 ## Intent
@@ -62,3 +62,11 @@ Findings gathered while recording the item:
 - Every CI job green before the merge; no release, tag, publish or deploy without the owner's word.
 
 ## Notes
+- Research done; frame skipped: the owner framed the problem (F-2) and BD-2 settled the standard.
+
+## Summary
+Every text link and link button that opens GitHub (Overview, Inbox answers, Broadcast, Board, Packages, Deploys,
+the project page, its Error tab, inline links in roadmap text) carries the GitHub mark and announces "opens GitHub in a
+new tab"; links to other sites (Grafana, the deployed site, a session) keep the external-link icon. One shared link
+(`src/shell/outbound-link.tsx`) on theme-notion 0.51.0's `ExternalTextLink`; a source test bans hand-written new-tab
+anchors and the e2e guard checks the pages. Ships with the next release (`done_code (waiting: release)`).

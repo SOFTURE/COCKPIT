@@ -1,6 +1,7 @@
 // Inline markdown from a project's own files (roadmap fields, owner entries) as React nodes: `code`, **bold** and
 // [links](https://...). Never HTML: anything else stays plain text, so untrusted text cannot inject markup.
 import { Fragment, type ReactNode } from "react";
+import { OutboundLink } from "./outbound-link.tsx";
 
 const TOKEN_RE = /`([^`]+)`|\*\*([^*]+)\*\*|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
 
@@ -25,11 +26,12 @@ export function renderInlineMarkdown(text: string): ReactNode[] {
           {match[2]}
         </strong>,
       );
-    } else {
+    } else if (match[4] !== undefined) {
+      // BD-3: a link to the forge carries the GitHub mark, any other site the external-link icon.
       nodes.push(
-        <a key={key} href={match[4]} className="underline underline-offset-2" rel="noreferrer" target="_blank">
+        <OutboundLink key={key} href={match[4]}>
           {match[3]}
-        </a>,
+        </OutboundLink>,
       );
     }
     last = index + match[0].length;

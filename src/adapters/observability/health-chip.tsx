@@ -3,7 +3,7 @@
 // block also counts the project's log errors of the last 24 hours (GH-4), which never change the health itself.
 import { fillMessage, type AppMessages } from "../../../messages/index.ts";
 import { DetailTable, ResultBadge } from "@softure-ai/theme-notion";
-import { ExternalTextLink } from "../../shell/external-text-link.tsx";
+import { OutboundLink } from "../../shell/outbound-link.tsx";
 import { getHealthTone, getLogErrorsTone } from "../../status/state-colors.ts";
 import { NO_LOG_ERRORS, type LogErrorsView } from "../log-errors/log-errors-view.ts";
 import type { HealthView } from "./health-view.ts";
@@ -65,7 +65,9 @@ function getOriginValue(origin: HealthOrigin, copy: Copy) {
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
       <span data-health-source={origin.source.kind}>{describeOrigin(copy, origin)}</span>
-      <ExternalTextLink href={origin.alertsUrl} text={copy.alertsLink} data-health-alerts="" />
+      <OutboundLink href={origin.alertsUrl} className="shrink-0 text-small" data-health-alerts="">
+        {copy.alertsLink}
+      </OutboundLink>
     </span>
   );
 }
@@ -88,7 +90,9 @@ function getLogErrorsValue(logErrors: Exclude<LogErrorsView, { kind: "none" }>, 
       <ResultBadge tone={getLogErrorsTone(logErrors.count)} title={fillMessage(copy.countHint, { count: logErrors.count })} data-log-errors={logErrors.count}>
         {String(logErrors.count)}
       </ResultBadge>
-      <ExternalTextLink href={logErrors.exploreUrl} text={copy.exploreLink} data-log-errors-explore="" />
+      <OutboundLink href={logErrors.exploreUrl} className="shrink-0 text-small" data-log-errors-explore="">
+        {copy.exploreLink}
+      </OutboundLink>
     </span>
   );
 }

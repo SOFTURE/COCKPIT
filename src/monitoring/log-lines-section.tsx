@@ -8,7 +8,7 @@ import { formatMessage } from "@softure-ai/core";
 import { CircleCheck, FolderSearch, PlugZap, TriangleAlert } from "lucide-react";
 import type { AppMessages } from "../../messages/index.ts";
 import { EmptyState } from "../shell/empty-page.tsx";
-import { ExternalTextLink } from "../shell/external-text-link.tsx";
+import { OutboundLink } from "../shell/outbound-link.tsx";
 import { useClientRead } from "../shell/use-client-read.ts";
 import { useVisibleInterval } from "../shell/use-visible-interval.ts";
 import { logLinesAnswerSchema } from "./log-lines.ts";
@@ -71,7 +71,9 @@ export function LogLinesSection({ url, copy, locale, timeZone }: LogLinesSection
         <span data-log-lines-count>{formatMessage(copy.lines.count, { count: String(answer.lines.length), window: span })}</span>
         <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span className="text-muted-foreground">{formatMessage(copy.updatedAt, { time: times.format(answer.readAt) })}</span>
-          <ExternalTextLink href={answer.exploreUrl} text={copy.lines.exploreLink} data-log-lines-explore="" />
+          <OutboundLink href={answer.exploreUrl} className="shrink-0 text-small" data-log-lines-explore="">
+            {copy.lines.exploreLink}
+          </OutboundLink>
         </span>
       </div>
       {answer.lines.length === 0 ? (

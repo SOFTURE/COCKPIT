@@ -18,6 +18,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { useActionState, useState } from "react";
 import { INITIAL_ISSUE_FORM_STATE, type IssueFormState } from "./issue-form-state.ts";
+import { OutboundLink } from "./outbound-link.tsx";
 
 type DataAttributes = Readonly<Record<`data-${string}`, string>>;
 
@@ -62,12 +63,10 @@ interface SentLinkProps {
 
 function SentLink({ text, url, number, isCompact, isFullWidthOnPhone, attributes }: SentLinkProps) {
   return (
-    <a
+    <OutboundLink
       href={url}
-      rel="noreferrer"
-      target="_blank"
       aria-label={isCompact ? text : undefined}
-      className={`inline-flex min-h-touch-target items-center px-1 text-small whitespace-nowrap underline underline-offset-2 md:min-h-7${isFullWidthOnPhone ? ` ${FULL_WIDTH_ON_PHONE}` : ""}`}
+      className={`min-h-touch-target px-1 text-small whitespace-nowrap md:min-h-7${isFullWidthOnPhone ? ` ${FULL_WIDTH_ON_PHONE}` : ""}`}
       {...attributes}
     >
       {isCompact ? (
@@ -78,7 +77,7 @@ function SentLink({ text, url, number, isCompact, isFullWidthOnPhone, attributes
       ) : (
         text
       )}
-    </a>
+    </OutboundLink>
   );
 }
 

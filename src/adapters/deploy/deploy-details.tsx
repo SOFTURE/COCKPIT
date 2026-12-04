@@ -5,13 +5,14 @@
 // reason; a project without a deploy source shows nothing. A project a hosting platform deploys shows the commit live in
 // production with a link to the site and the platform's name, and its last deployment without a verification step.
 import { Badge, ICON_STROKE_WIDTH } from "@softure-ai/theme-notion";
-import { ChevronRight, CircleDashed, ExternalLink, History, Rocket, type LucideIcon } from "lucide-react";
+import { ChevronRight, CircleDashed, History, Rocket, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { fillMessage, type AppMessages } from "../../../messages/index.ts";
 import type { DeployPlatform, DeployResult, DeployState } from "./deploy-state.ts";
 import { getDeployResultLook, getVerifyLook, type StepLook } from "./deploy-step-looks.ts";
 import type { DeployView } from "./deploy-view.ts";
 import { ResultBadge } from "@softure-ai/theme-notion";
+import { OutboundLink } from "../../shell/outbound-link.tsx";
 
 type Copy = AppMessages["deploy"];
 type FormatTime = (date: Date) => string;
@@ -91,10 +92,9 @@ function ProductionCard({ production, copy, formatTime, platform }: CardProps & 
   }
   const siteLink =
     platform?.siteUrl === undefined || platform.siteUrl === null ? undefined : (
-      <a href={platform.siteUrl} className="inline-flex shrink-0 items-center gap-1 text-small underline underline-offset-2" rel="noreferrer" target="_blank">
-        <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
+      <OutboundLink href={platform.siteUrl} className="shrink-0 text-small">
         {copy.openSite}
-      </a>
+      </OutboundLink>
     );
   return (
     <article className={`${CARD} ${CARD_TINTS.green}`} data-deploy-production="known">
@@ -113,10 +113,9 @@ function ProductionCard({ production, copy, formatTime, platform }: CardProps & 
 function LastDeployCard({ last, copy, formatTime, platform }: CardProps & { readonly last: DeployState["last"] }) {
   const result = last.result === "failed" && last.failedStep !== null ? fillMessage(copy.failedAt, { step: last.failedStep }) : copy.results[last.result];
   const runLink = (
-    <a href={last.url} className="inline-flex shrink-0 items-center gap-1 text-small underline underline-offset-2" rel="noreferrer" target="_blank">
-      <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
+    <OutboundLink href={last.url} className="shrink-0 text-small">
       {platform === undefined ? copy.openRun : copy.openDeployment}
-    </a>
+    </OutboundLink>
   );
   return (
     <article className={`${CARD} ${CARD_TINTS[LAST_DEPLOY_TINTS[last.result]]}`} data-deploy-last={last.result}>

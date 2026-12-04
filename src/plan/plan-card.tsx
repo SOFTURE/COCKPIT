@@ -17,6 +17,7 @@ import { InlineMarkdown } from "../shell/inline-markdown.tsx";
 import { ItemIdBadge } from "../shell/item-id-columns.tsx";
 import type { PlanCard as PlanCardData, PlanRoadmapGroup } from "./build-plan-board.ts";
 import { getRepositoryName } from "./repository-name.ts";
+import { OutboundLink } from "../shell/outbound-link.tsx";
 
 export interface PlanCardCopy {
   readonly plan: AppMessages["plan"];
@@ -134,9 +135,9 @@ export function PlanCard({ card, group, copy, handle, menu, isGroupShown = false
               label: plan.issueLabel,
               value:
                 card.issue === null ? null : (
-                  <a href={card.issue.url} className="underline underline-offset-2" rel="noreferrer" target="_blank" data-card-issue={card.issue.number}>
+                  <OutboundLink href={card.issue.url} data-card-issue={card.issue.number}>
                     {fillMessage(plan.issueLink, { number: card.issue.number })}
-                  </a>
+                  </OutboundLink>
                 ),
             },
             { key: "project", label: plan.projectLabel, value: group.projectName },

@@ -38,6 +38,7 @@ import {
   E2E_ROUTINE_TOKEN,
   E2E_ROUTINES_PATH,
   FAKE_FORGE_PORT,
+  FAKE_SERVICES_PORT,
   GROUP_OWNER_REPOSITORIES,
   GROUPED_LIST_REPOSITORIES,
   GROUPED_OTHER_REPOSITORIES,
@@ -50,6 +51,7 @@ import {
   SLOW_LIST_DELAY_MS,
   SLOW_LIST_PATH,
   SLOW_WORKFLOWS_DELAY_MS,
+  FAKE_FORGE_ORIGIN,
 } from "./fixtures.ts";
 
 const QUALITY_WORKFLOW = { path: ".github/workflows/quality.yml", name: "Quality review" } as const;
@@ -155,7 +157,7 @@ function workflowRun(workflow: "ci" | "quality-review", conclusion: string, crea
     path: `.github/workflows/${workflow}.yml`,
     status: "completed",
     conclusion,
-    html_url: `https://forge.example.test/runs/${workflow}-${createdAt}`,
+    html_url: `${FAKE_FORGE_ORIGIN}/runs/${workflow}-${createdAt}`,
     created_at: createdAt,
     updated_at: createdAt,
   };
@@ -168,7 +170,7 @@ function doctorRun(id: number, status: string, conclusion: string | null) {
     name: "context-doctor",
     status,
     conclusion,
-    html_url: `https://forge.example.test/checks/${String(id)}`,
+    html_url: `${FAKE_FORGE_ORIGIN}/checks/${String(id)}`,
     started_at: "2026-11-05T10:00:00Z",
     output: { annotations_count: conclusion === "failure" ? 3 : 0 },
   };
@@ -213,7 +215,7 @@ const OVERVIEW_REPOSITORIES: readonly FakeRepository[] = [
       {
         number: 12,
         title: "Add search",
-        html_url: "https://forge.example.test/example-org/pr-checks-app/pull/12",
+        html_url: `${FAKE_FORGE_ORIGIN}/example-org/pr-checks-app/pull/12`,
         merged_at: "2026-11-05T09:00:00Z",
         head: { sha: "feed12" },
         user: { login: "example-dev" },
@@ -221,8 +223,8 @@ const OVERVIEW_REPOSITORIES: readonly FakeRepository[] = [
     ],
     headRuns: {
       feed12: [
-        { id: 1201, name: "checks", path: ".github/workflows/checks.yml", status: "completed", conclusion: "failure", html_url: "https://forge.example.test/runs/pr-checks-1201", created_at: "2026-11-05T08:00:00Z", updated_at: "2026-11-05T08:10:00Z" },
-        { id: 1202, name: "tests", path: ".github/workflows/tests.yml", status: "completed", conclusion: "success", html_url: "https://forge.example.test/runs/pr-tests-1202", created_at: "2026-11-05T08:00:00Z", updated_at: "2026-11-05T08:20:00Z" },
+        { id: 1201, name: "checks", path: ".github/workflows/checks.yml", status: "completed", conclusion: "failure", html_url: `${FAKE_FORGE_ORIGIN}/runs/pr-checks-1201`, created_at: "2026-11-05T08:00:00Z", updated_at: "2026-11-05T08:10:00Z" },
+        { id: 1202, name: "tests", path: ".github/workflows/tests.yml", status: "completed", conclusion: "success", html_url: `${FAKE_FORGE_ORIGIN}/runs/pr-tests-1202`, created_at: "2026-11-05T08:00:00Z", updated_at: "2026-11-05T08:20:00Z" },
       ],
     },
   },
@@ -545,7 +547,8 @@ const MONITORING_REPOSITORIES: readonly FakeRepository[] = [
   },
 ];
 
-const deployRunUrl = (name: string, id: number) => `https://forge.example.test/example-org/${name}/actions/runs/${String(id)}`;
+// The release report links its run as GitHub does, over https (the report parser reads only https links).
+const deployRunUrl = (name: string, id: number) => `https://github.com/example-org/${name}/actions/runs/${String(id)}`;
 
 /** The deploy projects (FR-17): deployed and verified, a failed redeploy over an earlier release, no deploy workflow. */
 const DEPLOY_REPOSITORIES: readonly FakeRepository[] = [
@@ -558,7 +561,7 @@ const DEPLOY_REPOSITORIES: readonly FakeRepository[] = [
     releases: [
       {
         tag_name: "v2.1.0",
-        html_url: "https://forge.example.test/example-org/omega-app/releases/v2.1.0",
+        html_url: `${FAKE_FORGE_ORIGIN}/example-org/omega-app/releases/v2.1.0`,
         published_at: "2026-11-20T07:55:00Z",
         body: createReleaseBody([{ when: "2026-11-20 08:06", result: "deployed", verify: "success", runUrl: deployRunUrl("omega-app", 701) }]),
       },
@@ -576,13 +579,13 @@ const DEPLOY_REPOSITORIES: readonly FakeRepository[] = [
     releases: [
       {
         tag_name: "v1.1.0",
-        html_url: "https://forge.example.test/example-org/omega-web/releases/v1.1.0",
+        html_url: `${FAKE_FORGE_ORIGIN}/example-org/omega-web/releases/v1.1.0`,
         published_at: "2026-11-21T08:55:00Z",
         body: createReleaseBody([{ when: "2026-11-21 09:04", result: { failedAt: "migrate" }, verify: "skipped", runUrl: deployRunUrl("omega-web", 802) }]),
       },
       {
         tag_name: "v1.0.0",
-        html_url: "https://forge.example.test/example-org/omega-web/releases/v1.0.0",
+        html_url: `${FAKE_FORGE_ORIGIN}/example-org/omega-web/releases/v1.0.0`,
         published_at: "2026-11-18T08:55:00Z",
         body: createReleaseBody([{ when: "2026-11-18 09:05", result: "deployed", verify: "success", runUrl: deployRunUrl("omega-web", 801) }]),
       },
@@ -641,7 +644,7 @@ function harborRepository(name: string, waiting: Pick<FakeRepository, "compare" 
     releases: [
       {
         tag_name: "v3.0.0",
-        html_url: `https://forge.example.test/example-org/${name}/releases/v3.0.0`,
+        html_url: `${FAKE_FORGE_ORIGIN}/example-org/${name}/releases/v3.0.0`,
         published_at: "2026-11-22T07:50:00Z",
         body: createReleaseBody([{ when: "2026-11-22 08:06", result: "deployed", verify: "success", runUrl: deployRunUrl(name, 901) }]),
       },
@@ -788,14 +791,14 @@ function closedPull(number: number, mergedAt: string | null) {
   return {
     number,
     title: `History change ${String(number)}`,
-    html_url: `https://forge.example.test/example-org/history-full-app/pull/${String(number)}`,
+    html_url: `${FAKE_FORGE_ORIGIN}/example-org/history-full-app/pull/${String(number)}`,
     merged_at: mergedAt,
     user: { login: "example-dev" },
   };
 }
 
 function publishedRelease(tag: string, publishedAt: string | null, extra: Record<string, unknown> = {}) {
-  return { tag_name: tag, name: tag, html_url: `https://forge.example.test/example-org/history-full-app/releases/${tag}`, published_at: publishedAt, draft: publishedAt === null, prerelease: false, ...extra };
+  return { tag_name: tag, name: tag, html_url: `${FAKE_FORGE_ORIGIN}/example-org/history-full-app/releases/${tag}`, published_at: publishedAt, draft: publishedAt === null, prerelease: false, ...extra };
 }
 
 /** CT-3: context drift against the forge: released but not settled, a finished roadmap still live, and settled. */
@@ -834,7 +837,7 @@ function updatePull(fullName: string, options: { number: number; state: "open" |
     number: options.number,
     title: `chore(deps): bump SOFTURE packages (${options.createdAt.slice(0, 10)})`,
     state: options.state,
-    html_url: `https://forge.example.test/${fullName}/pull/${String(options.number)}`,
+    html_url: `${FAKE_FORGE_ORIGIN}/${fullName}/pull/${String(options.number)}`,
     created_at: options.createdAt,
     merged_at: options.mergedAt,
     merge_commit_sha: options.mergedAt === null ? null : `${options.sha}0`,
@@ -864,7 +867,7 @@ const DEFAULT_TAB_REPOSITORIES: readonly FakeRepository[] = [
     releases: [
       {
         tag_name: "v1.4.0",
-        html_url: "https://forge.example.test/example-org/tab-production-app/releases/v1.4.0",
+        html_url: `${FAKE_FORGE_ORIGIN}/example-org/tab-production-app/releases/v1.4.0`,
         published_at: "2026-11-24T07:55:00Z",
         body: createReleaseBody([{ when: "2026-11-24 08:06", result: "deployed", verify: "success", runUrl: deployRunUrl("tab-production-app", 901) }]),
       },
@@ -935,7 +938,7 @@ const PACKAGES_REPOSITORIES: readonly FakeRepository[] = [
     refused: {},
     state: createStateFixture({ project: "packages-red-app", owner_queue: [] }),
     pulls: [updatePull("example-org/packages-red-app", { number: 61, state: "open", mergedAt: null, sha: "bbb222", createdAt: "2026-11-24T02:10:00Z" })],
-    headRuns: { bbb222: [{ id: 6101, name: "ci", path: ".github/workflows/ci.yml", status: "completed", conclusion: "failure", html_url: "https://forge.example.test/runs/6101", created_at: "2026-11-24T02:12:00Z" }] },
+    headRuns: { bbb222: [{ id: 6101, name: "ci", path: ".github/workflows/ci.yml", status: "completed", conclusion: "failure", html_url: `${FAKE_FORGE_ORIGIN}/runs/6101`, created_at: "2026-11-24T02:12:00Z" }] },
     jobs: { "6101": [{ id: 6102, name: "gates", status: "completed", conclusion: "success" }, { id: 6103, name: "e2e", status: "completed", conclusion: "failure" }] },
     rawFiles: nodeFiles("packages-red-app", { "@softure-ai/auth": "0.2.23" }),
   },
@@ -980,7 +983,7 @@ const PACKAGES_TABS_FAKE_REPOSITORIES: readonly FakeRepository[] = [
 /** CT-35: projects of two fictional owners and one of no group on Scan status, Packages and Deploys. */
 function groupedOtherRepository(fullName: string, options: { readonly hasDeploy: boolean }): FakeRepository {
   const name = fullName.split("/")[1] ?? fullName;
-  const runUrl = `https://forge.example.test/${fullName}/actions/runs/950`;
+  const runUrl = `${FAKE_FORGE_ORIGIN}/${fullName}/actions/runs/950`;
   return {
     fullName,
     hasState: true,
@@ -993,7 +996,7 @@ function groupedOtherRepository(fullName: string, options: { readonly hasDeploy:
           releases: [
             {
               tag_name: "v1.0.0",
-              html_url: `https://forge.example.test/${fullName}/releases/v1.0.0`,
+              html_url: `${FAKE_FORGE_ORIGIN}/${fullName}/releases/v1.0.0`,
               published_at: "2026-11-22T07:50:00Z",
               body: createReleaseBody([{ when: "2026-11-22 08:06", result: "deployed", verify: "success", runUrl }]),
             },
@@ -1052,8 +1055,8 @@ const ROW_FACTS_REPOSITORY: FakeRepository = {
     },
   ],
   releases: [
-    { ...publishedRelease("v1.1.0-rc.1", "2026-11-23T12:00:00Z", { prerelease: true }), html_url: "https://forge.example.test/example-org/row-facts-app/releases/v1.1.0-rc.1" },
-    { ...publishedRelease("v1.0.0", "2026-11-20T12:00:00Z"), html_url: "https://forge.example.test/example-org/row-facts-app/releases/v1.0.0" },
+    { ...publishedRelease("v1.1.0-rc.1", "2026-11-23T12:00:00Z", { prerelease: true }), html_url: `${FAKE_FORGE_ORIGIN}/example-org/row-facts-app/releases/v1.1.0-rc.1` },
+    { ...publishedRelease("v1.0.0", "2026-11-20T12:00:00Z"), html_url: `${FAKE_FORGE_ORIGIN}/example-org/row-facts-app/releases/v1.0.0` },
   ],
   workflowFile: {
     mode: "autonomous",
@@ -1978,11 +1981,15 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   }
 }
 
-const server = createServer((request, response) => {
+function answer(request: IncomingMessage, response: ServerResponse): void {
   handle(request, response).catch((error: unknown) => {
     console.error(`fake forge: answering ${request.method ?? "?"} ${request.url ?? "?"} failed: ${error instanceof Error ? error.message : "unknown"}`);
     send(response, 500, { message: "Fake forge failure" });
   });
-});
+}
 
-server.listen(FAKE_FORGE_PORT, "127.0.0.1");
+// One state, two origins: the forge's, and the services' (Grafana, npm) that production serves from other hosts. The
+// forge's origin (which Playwright waits for) opens only once the services' is listening.
+createServer(answer).listen(FAKE_SERVICES_PORT, "127.0.0.1", () => {
+  createServer(answer).listen(FAKE_FORGE_PORT, "127.0.0.1");
+});

@@ -32,6 +32,13 @@ export const TEAMMATE_EMAIL = "teammate@example.com";
 export const TEAMMATE_PASSWORD = "e2e teammate password 2026";
 /** The fake forge (e2e/fake-forge.ts) and the fictional token it accepts. */
 export const FAKE_FORGE_PORT = Number(process.env.FAKE_FORGE_PORT ?? 3101);
+/** The fake forge's origin: its API, and its web pages (the runs, pull requests and issues it links), as GitHub's are. */
+export const FAKE_FORGE_ORIGIN = `http://127.0.0.1:${String(FAKE_FORGE_PORT)}`;
+/**
+ * The same fake server on a second origin for the services that are not the forge (Grafana, the npm registry), as in
+ * production: a link to Grafana must not look like a link to the forge (BD-3 tells them apart by origin).
+ */
+export const FAKE_SERVICES_PORT = Number(process.env.FAKE_SERVICES_PORT ?? 3105);
 export const E2E_FORGE_TOKEN = "e2e-forge-token";
 /** A second fictional token, of another resource owner, passed as FORGE_EXTRA_TOKENS (CT-6). */
 export const E2E_EXTRA_FORGE_TOKEN = "e2e-extra-forge-token";

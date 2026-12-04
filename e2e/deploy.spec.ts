@@ -7,6 +7,7 @@ import { submitRepository } from "./submit-repository.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectNoSidewaysScroll } from "./expect-layout.ts";
+import { expectOutboundLinks } from "./expect-outbound-links.ts";
 
 // FR-17: the deploy state from the projects' deploy workflow runs and release reports (e2e/fake-forge.ts). Shares
 // the database with the other specs: it watches repositories no other spec uses and looks only at their pages.
@@ -72,6 +73,7 @@ test("a site a hosting platform deploys shows the deployment live in production 
   await expect(deployed.locator('[data-deploy-result="failed"]')).toHaveAttribute("data-tone", "danger");
   await expect(deployed.locator("[data-deploy-verify]")).toHaveCount(0);
   await expect(deployed.getByRole("link", { name: "Open the deployment" })).toHaveAttribute("href", "https://platform.example.test/example-org/omega-site/9002");
+  await expectOutboundLinks(page, 2);
   await captureEvidence(page, { name: "01-production-tab", target: () => deployed });
 
   await page.goto("/deploys");

@@ -3,7 +3,6 @@
 // locked version against the newest on npm. The held packages and the versions are the theme's list rows (CT-19, CT-26); every
 // state is a result badge in the one colour map.
 import { List, ListEntry, ListItem } from "@softure-ai/theme-notion";
-import { ExternalLink } from "lucide-react";
 import { useId } from "react";
 import { fillMessage, type AppMessages } from "../../../messages/index.ts";
 import { getIssueLink } from "./issue-link.ts";
@@ -13,6 +12,7 @@ import { getPackageVersionTone } from "../../status/state-colors.ts";
 import type { HeldPackage, PackagesState, PackageUpdate, PackageVersion } from "./packages-state.ts";
 import type { PackagesView } from "./packages-view.ts";
 import { isBehind } from "./versions.ts";
+import { OutboundLink } from "../../shell/outbound-link.tsx";
 
 type Copy = AppMessages["packages"];
 type FormatTime = (date: Date) => string;
@@ -52,10 +52,9 @@ function Update({ update, copy, formatTime }: { readonly update: PackageUpdate; 
       </ResultBadge>
       {update.state === "open" && update.checks === "running" ? <span className="text-small text-muted-foreground">{copy.checksRunning}</span> : null}
       {update.state === "open" && update.checks === "unknown" ? <span className="text-small text-muted-foreground">{copy.checksUnknown}</span> : null}
-      <a href={update.url} className="inline-flex items-center gap-1 text-small underline underline-offset-2" rel="noreferrer" target="_blank">
-        <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
+      <OutboundLink href={update.url} className="text-small">
         {fillMessage(copy.pull, { number: update.number })}
-      </a>
+      </OutboundLink>
       {/* The badge names the event (merged, open); its time stands alone (CT-24). */}
       <span className="text-small text-muted-foreground" data-package-update-at="">{time}</span>
     </div>
@@ -74,10 +73,9 @@ function HeldIssue({ issue, link, copy }: { readonly issue: string | null; reado
     );
   }
   return (
-    <a href={link} className="inline-flex items-center gap-1 text-foreground underline underline-offset-2" rel="noreferrer" target="_blank" data-held-issue={issue}>
-      <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
+    <OutboundLink href={link} className="text-foreground" data-held-issue={issue}>
       {issue}
-    </a>
+    </OutboundLink>
   );
 }
 

@@ -18,6 +18,7 @@ import { IssueFireBadges, RetryWakeForm } from "../routines/wake-chip.tsx";
 import { AnswerFacts, DeferredFacts, stripDeferralMarker } from "./answer-facts.tsx";
 import { getEntrySummary } from "./entry-summary.ts";
 import { InboxEntryDialog } from "./inbox-entry-dialog.tsx";
+import { OutboundLink } from "../shell/outbound-link.tsx";
 
 /** What an answered row needs to show its issue's routine fires with a Retry (CT-10). */
 export interface RowWakeProps {
@@ -151,9 +152,9 @@ export function InboxRow(props: InboxRowProps) {
     previousAnswer === null ? null : (
       <div className="flex flex-wrap items-center gap-2">
         <Status color="orange" icon={History}>
-          <a href={previousAnswer.issueUrl} className="underline underline-offset-2" rel="noreferrer" target="_blank">
+          <OutboundLink href={previousAnswer.issueUrl}>
             {fillMessage(copy.changedSince, { answer: getAnswerLabel(copy, entry.kind, previousAnswer.answer), number: previousAnswer.issueNumber })}
-          </a>
+          </OutboundLink>
         </Status>
       </div>
     );

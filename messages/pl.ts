@@ -28,6 +28,7 @@ export const pl: AppMessages = {
   },
   forgeLink: {
     hint: "otwiera GitHub w nowej karcie",
+    newTabHint: "otwiera się w nowej karcie",
   },
   refresh: {
     groupLabel: "Odświeżanie wszystkich projektów",

@@ -3,13 +3,15 @@
 // capture-evidence.ts), then checks every item of it. BD-2: it is also the app-wide guard of the trailing icon: a row
 // that opens the forge shows the GitHub mark, a row inside COCKPIT the chevron, both in the same 16 px box.
 import type { Locator, Page } from "@playwright/test";
+import { FAKE_FORGE_ORIGIN } from "./fixtures.ts";
 import { expect } from "./test.ts";
 import { captureEvidence } from "./capture-evidence.ts";
+import { expectOutboundLinks } from "./expect-outbound-links.ts";
 
 /** How far the middles of a row's arrow and its right column may sit apart (half a pixel of rounding either way). */
 const MIDDLE_TOLERANCE = 1;
-/** The hosts of the forge's web pages: GitHub, and the fake forge the e2e servers read. */
-const FORGE_HOSTS = ["github.com", "forge.example.test"];
+/** The hosts (with their port) of the forge's web pages: GitHub, and the fake forge the e2e servers read. */
+const FORGE_HOSTS = ["github.com", new URL(FAKE_FORGE_ORIGIN).host];
 /** The theme's trailing icon: 16 px (`size-4`), 8 px from the row's right edge (the row's `px-2`). */
 const ARROW_SIZE = 16;
 const ARROW_INSET = 8;
@@ -35,6 +37,8 @@ export async function expectListEntryRows(page: Page, list: Locator, name: strin
     await expectArrowLevelWithColumn(items);
     await expectTrailingIconByDestination(items);
   }).toPass();
+  // BD-3: the page's text links and link buttons that leave COCKPIT, around the list.
+  await expectOutboundLinks(page, 0);
 }
 
 /**
@@ -89,7 +93,7 @@ async function expectTrailingIconByDestination(items: Locator): Promise<void> {
         return [
           {
             href: url.href,
-            isForge: forgeHosts.includes(url.hostname),
+            isForge: forgeHosts.includes(url.host),
             isInApp: url.origin === window.location.origin,
             target: link.getAttribute("target"),
             rel: link.getAttribute("rel"),
