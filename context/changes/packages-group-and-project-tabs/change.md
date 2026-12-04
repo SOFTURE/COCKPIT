@@ -1,11 +1,11 @@
 ---
 change_id: packages-group-and-project-tabs
 title: "Packages in group and project tabs with a status on every tab"
-status: new
+status: plan_reviewed
 roadmap_item: BD-4
-branch: null
+branch: claude/project-thread-s0ro6n
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-04
 archived_at: null
 ---
 
@@ -79,3 +79,5 @@ Findings gathered while recording the item:
 - Every CI job green before the merge; no release, tag, publish or deploy without the owner's word.
 
 ## Notes
+- Frame skipped: the owner gave the outcome and the roadmap framed it (F-3).
+- Unblocked: SOFTURE/AI#1635 shipped in theme-notion 0.51.0 (already on master).
