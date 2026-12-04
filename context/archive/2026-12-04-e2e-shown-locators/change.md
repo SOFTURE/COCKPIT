@@ -1,11 +1,12 @@
 ---
 change_id: e2e-shown-locators
 title: "Every e2e locator on the page reads only what is shown, never React's streamed copy"
-status: plan_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-6p5kqy
 created: 2026-12-04
 updated: 2026-12-04
+archived_at: 2026-12-04
 ---
 
 ## Intent
@@ -24,7 +25,13 @@ suite goes through it, and lint refuses a page-level locator that does not.
 - Owns: `e2e/**`, `eslint.config.mjs`, a local lint rule file.
 - Test-only change: no app code, nothing to release.
 - No retry, no timeout, no skipped test (AGENTS.md CI rules).
-- Starts on PR #279's branch (rebased onto master once #279 merges).
+- Built on PR #279 (merged as a24c816).
 
 ## Notes
 - `frame` skipped: the cause is in the CI log and the fix is the one #279 already proved, applied suite-wide.
+- Gap filed for `@softure-ai/testing` to own the helper and the rule: SOFTURE/AI#1661.
+
+## Summary
+Every page-level e2e locator (CSS, text, label, placeholder) reads only what the page shows through `shown()` from
+`e2e/test.ts`, never React's hidden streamed copy; lint (`cockpit/shown-page-locator`) refuses an unscoped one. Full
+suite green 3 fresh runs in a row. Test-only change, nothing to release.

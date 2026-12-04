@@ -28,6 +28,6 @@ inside a `[hidden]` subtree and keeps CSS-hidden elements. Every locator the sui
 ### Phase 1: Helper, rule, migration
 
 #### Automated
-- [ ] 1.1 `shown` helper in e2e/test.ts and the typed lint rule; a probe `page.locator` is refused
-- [ ] 1.2 Every page-level locator migrated; lint and typecheck green
-- [ ] 1.3 Full e2e suite green 3 fresh runs in a row (4 workers)
+- [x] 1.1 `shown` helper in e2e/test.ts and the typed lint rule; a probe `page.locator` is refused (probe file: `current.locator` and `current.getByText` refused, `shown(…)`, `getByRole` and `has:` accepted) — cb8105b
+- [x] 1.2 Every page-level locator migrated (206 calls, 45 files); lint, typecheck and language check green — cb8105b
+- [x] 1.3 Full e2e suite green 3 fresh runs in a row (4 workers): 212 passed, 1 skipped each (4.3, 4.1, 4.0 min) — cb8105b
