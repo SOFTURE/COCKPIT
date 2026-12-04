@@ -1,12 +1,12 @@
 ---
 change_id: packages-group-and-project-tabs
 title: "Packages in group and project tabs with a status on every tab"
-status: new
+status: archived
 roadmap_item: BD-4
-branch: null
+branch: claude/project-thread-s0ro6n
 created: 2026-12-03
-updated: 2026-12-03
-archived_at: null
+updated: 2026-12-04
+archived_at: 2026-12-04
 ---
 
 ## Intent
@@ -63,7 +63,7 @@ The Packages page shows group tabs and, inside the chosen group, project tabs wi
 >   - e2e layout at 390 and 1280 px: the strips do not wrap, the chosen tab is in view, tabs meet the touch target on a
 >     phone (`expect-touch-target.ts`);
 >   - evidence: Packages before/after, group strip and a chosen project, 390 and 1280, light and dark.
-> - **Input:** context/changes/packages-group-and-project-tabs/change.md
+> - **Input:** context/archive/2026-12-04-packages-group-and-project-tabs/change.md
 
 Owner input: F-3: the owner, 2026-12-03 08:20Z in the project chat, with a screenshot of the Packages page (group "jarmatys 6", then one long card per project: last package update, held packages, every SOFTURE package with its lock and newest version and an "Current" badge): "The Packages page should also be split into tabs, and all of it should show only after opening. Tabs per group, and inside them tabs per project, then without the prefix, since they are clearly in that group; the tab header shows whether all is OK with a green check, or an orange mark if something still needs an update. So that the tabs alone let me check quickly whether every package is updated" (translated from Polish).
 
@@ -79,3 +79,13 @@ Findings gathered while recording the item:
 - Every CI job green before the merge; no release, tag, publish or deploy without the owner's word.
 
 ## Notes
+- Frame skipped: the owner gave the outcome and the roadmap framed it (F-3).
+- Unblocked: SOFTURE/AI#1635 shipped in theme-notion 0.51.0 (already on master).
+
+## Done
+- BD-4 (2026-12-04): Packages in group tabs (folder, count, status mark; No group last) and, inside the chosen group,
+  project tabs without the `owner/` prefix with their own mark (green check all current, orange needs an update,
+  hollow no data; a group shows its worst project's); no card until a project tab is chosen, one summary line instead;
+  `?group=<id|none>&project=<owner/name>` in the address, a project alone opens its group, a stale project falls back.
+  Shared `src/shell/grouped-tabs.ts` + `grouped-tab-strips.tsx`. Per-tab full-name tooltip: SOFTURE/AI#1658.
+  Waiting: release.

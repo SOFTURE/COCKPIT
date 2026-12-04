@@ -128,7 +128,7 @@ test("merges and releases say their state once, the time under the title", async
 });
 
 test("held packages name their issue on the left and the last update says merged once", async ({ page }) => {
-  await signIn(page, "/packages");
+  await signIn(page, `/packages?project=${encodeURIComponent(PROJECT)}`);
   const card = region(page, PROJECT);
   const withIssue = card.locator('[data-held-package="@softure-ai/ui"]');
   const withoutIssue = card.locator('[data-held-package="@softure-ai/auth"]');

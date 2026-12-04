@@ -26,7 +26,7 @@ updated: 2026-12-04
 | **BD-1** | `plan-board-drag-between-columns` | the owner drags a Board card between Backlog and "Next" instead of using its menu | — | autonomous | done |
 | **BD-2** | `forge-rows-show-github-mark` | a list row that opens GitHub shows the GitHub mark instead of the in-app chevron | — | autonomous | done_code (waiting: release) |
 | **BD-3** | `forge-links-show-github-mark` | every text link and link button that opens GitHub carries the GitHub mark | BD-2 | autonomous | blocked (SOFTURE/AI#1634) |
-| **BD-4** | `packages-group-and-project-tabs` | Packages in group and project tabs, each tab with an ok / needs-update mark | — | autonomous | blocked (SOFTURE/AI#1635) |
+| **BD-4** | `packages-group-and-project-tabs` | Packages in group and project tabs, each tab with an ok / needs-update mark | — | autonomous | done_code (waiting: release) |
 
 ## Order
 
@@ -163,7 +163,7 @@ and Next; no local drag wiring (SOFTURE packages first).
 
 ### BD-4: Packages in group and project tabs with a status on every tab
 - **Change ID:** `packages-group-and-project-tabs`
-- **Status:** blocked (SOFTURE/AI#1635)
+- **Status:** done_code (waiting: release)
 - **Outcome:** the Packages page shows one tab per project group, and inside the chosen group one tab per project
   (named without the group prefix: `ASYSTENT`, not `jarmatys/ASYSTENT`); every tab header carries a status mark
   (green check: every SOFTURE package current and nothing held; orange mark: something still needs an update), so
@@ -210,7 +210,7 @@ and Next; no local drag wiring (SOFTURE packages first).
   - e2e layout at 390 and 1280 px: the strips do not wrap, the chosen tab is in view, tabs meet the touch target on a
     phone (`expect-touch-target.ts`);
   - evidence: Packages before/after, group strip and a chosen project, 390 and 1280, light and dark.
-- **Input:** context/changes/packages-group-and-project-tabs/change.md
+- **Input:** context/archive/2026-12-04-packages-group-and-project-tabs/change.md
 
 ## Done
 
@@ -223,6 +223,10 @@ and Next; no local drag wiring (SOFTURE packages first).
   `ListEntry external`; the e2e list check guards it app-wide. Archive:
   `context/archive/2026-12-03-forge-rows-show-github-mark/`.
 - **BD-1** `plan-board-drag-between-columns`: released: v2026.12.04
+- BD-4 (2026-12-04): Packages in group tabs and, inside the chosen group, project tabs without the `owner/` prefix,
+  every tab with the theme's status mark (a group shows its worst project's); a project's card only once its tab is
+  chosen, one summary line before; the shown tabs in the address. Per-tab full-name tooltip waits for SOFTURE/AI#1658.
+  Archive: `context/archive/2026-12-04-packages-group-and-project-tabs/`.
 
 ## Owner decisions and checks
 
