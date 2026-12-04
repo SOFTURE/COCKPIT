@@ -25,7 +25,7 @@ updated: 2026-12-04
 | --- | --- | --- | --- | --- | --- |
 | **BD-1** | `plan-board-drag-between-columns` | the owner drags a Board card between Backlog and "Next" instead of using its menu | — | autonomous | done |
 | **BD-2** | `forge-rows-show-github-mark` | a list row that opens GitHub shows the GitHub mark instead of the in-app chevron | — | autonomous | done |
-| **BD-3** | `forge-links-show-github-mark` | every text link and link button that opens GitHub carries the GitHub mark | BD-2 | autonomous | in_progress |
+| **BD-3** | `forge-links-show-github-mark` | every text link and link button that opens GitHub carries the GitHub mark | BD-2 | autonomous | done_code (waiting: release) |
 | **BD-4** | `packages-group-and-project-tabs` | Packages in group and project tabs, each tab with an ok / needs-update mark | — | autonomous | done |
 
 ## Order
@@ -128,7 +128,7 @@ and Next; no local drag wiring (SOFTURE packages first).
 
 ### BD-3: A text link or button that opens GitHub carries the GitHub mark
 - **Change ID:** `forge-links-show-github-mark`
-- **Status:** in_progress (blocker SOFTURE/AI#1634 closed: theme-notion 0.51.0 ships `ExternalTextLink` and `GitHubIcon`)
+- **Status:** done_code (waiting: release)
 - **Outcome:** every text link and link button that opens GitHub (issue, pull request, run links on Overview, Inbox,
   Broadcast, Board, Packages, Deploys, the project page and its error tab) shows the GitHub mark before its text
   through one shared component; links to other sites (Grafana, the deployed site) keep the generic external-link
@@ -159,7 +159,7 @@ and Next; no local drag wiring (SOFTURE packages first).
     carries the GitHub mark, every other `a[target=_blank]` carries the external-link icon, and no in-app link
     carries either; the guard runs in the existing page specs, so a new hand-written forge link fails CI;
   - evidence: Overview, Inbox, Broadcast, Board, project page before/after, 390 and 1280, light and dark.
-- **Input:** context/changes/forge-links-show-github-mark/change.md
+- **Input:** context/archive/2026-12-03-forge-links-show-github-mark/change.md
 
 ### BD-4: Packages in group and project tabs with a status on every tab
 - **Change ID:** `packages-group-and-project-tabs`
@@ -229,6 +229,10 @@ and Next; no local drag wiring (SOFTURE packages first).
   Archive: `context/archive/2026-12-04-packages-group-and-project-tabs/`.
 - **BD-2** `forge-rows-show-github-mark`: released: v2026.12.04-2
 - **BD-4** `packages-group-and-project-tabs`: released: v2026.12.04-2
+- BD-3 (2026-12-04): every text link and link button that opens GitHub carries the GitHub mark and announces "opens
+  GitHub in a new tab"; links to other sites keep the external-link icon; one shared link on theme-notion 0.51.0's
+  `ExternalTextLink`, a source test and an e2e guard hold it app-wide. Archive:
+  `context/archive/2026-12-03-forge-links-show-github-mark/`.
 
 ## Owner decisions and checks
 

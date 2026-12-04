@@ -42,6 +42,15 @@ hand-written `target="_blank"` anchor and the local `ExternalTextLink` are repla
   `a[target=_blank]` holds the external-link icon, and no same-tab link holds either; the mark is 14 px; touched specs
   green 3 runs in a row and the full suite green; screenshots at 390 and 1280, light and dark, looked at and stored.
 
+## Decisions (auto, during implementation)
+- `OUTBOUND_ANCHOR` lives in a plain module (`src/shell/outbound-anchor.ts`): a value exported from a client module
+  reaches a server component only as a reference, so the spread set no `target` (found by the e2e guard).
+- The fake forge links its runs, pull requests, checks and releases on its own origin (`FAKE_FORGE_ORIGIN`) instead of
+  `forge.example.test`, and serves Grafana and npm on a second port (`FAKE_SERVICES_PORT`), as production serves them
+  from other hosts; release reports link their runs on `https://github.com` (the report parser reads https links only).
+- Exact link texts in specs gain the announced hint (`… (opens in a new tab)`).
+- Theme gap filed: SOFTURE/AI#1664 (English-only external-link copy, link text ignores the line's colour).
+
 ## Progress
 
 > `- [ ]` pending, `- [x]` done. A phase ends with ` — <commit sha>` on its done items. Never rename items.
@@ -49,10 +58,10 @@ hand-written `target="_blank"` anchor and the local `ExternalTextLink` are repla
 ### Phase 1: Shared outbound link
 
 #### Automated
-- [ ] 1.1 Unit tests for the outbound link green (red first), gates green (typecheck, lint, test)
+- [x] 1.1 Unit tests for the outbound link green (the source test red on master: 20 hand-written new-tab anchors), gates green (typecheck, lint, test 213 files, 1681/1681) — 667319b
 
 ### Phase 2: e2e guard and evidence
 
 #### Automated
-- [ ] 2.1 Touched specs green 3 runs in a row; full suite green (`npm run build && npm run e2e`)
-- [ ] 2.2 Screenshots at 1280 and 390 px, light and dark, looked at and stored in the project files
+- [x] 2.1 Full suite 213/213 green (`npm run build && npx playwright test`, 4 workers, 6.7 min); the 15 touched specs green 3 runs in a row (72/72 twice more) — 669444f
+- [x] 2.2 Screenshots at 1280 and 390 px, light and dark, looked at: project files `cockpit/evidence/forge-links-show-github-mark/` (40 files: Error tab, Production tab, Board send results, Answered earlier, Overview, Inbox, Board, Deploys, Monitoring, Broadcast) — 669444f
