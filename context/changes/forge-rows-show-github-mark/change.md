@@ -1,11 +1,11 @@
 ---
 change_id: forge-rows-show-github-mark
 title: "A row that opens GitHub shows the GitHub mark, not the in-app chevron"
-status: new
+status: planned
 roadmap_item: BD-2
-branch: null
+branch: claude/project-thread-ail7w6
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-04
 archived_at: null
 ---
 
@@ -66,3 +66,5 @@ Findings gathered while recording the item:
 - Every CI job green before the merge; no release, tag, publish or deploy without the owner's word.
 
 ## Notes
+- 2026-12-04: SOFTURE/AI#1634 closed; theme-notion 0.51.0 (already on master, `^0.51.0`) ships `ListEntry` `external`, `GitHubIcon` and `ExternalTextLink`. No theme bump needed.
+- `frame` skipped: the owner named the problem and the look (F-2); nothing to reframe.
