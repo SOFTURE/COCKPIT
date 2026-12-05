@@ -1,7 +1,7 @@
 {
   "package": "@softure-ai/skills",
-  "version": "0.43.0",
-  "installedAt": "2026-12-01T13:53:58.381Z",
+  "version": "0.44.0",
+  "installedAt": "2026-12-05T02:07:37.711Z",
   "skills": [
     "softure-archive",
     "softure-code-review",

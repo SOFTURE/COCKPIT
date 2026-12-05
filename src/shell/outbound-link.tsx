@@ -51,12 +51,11 @@ function useLinkTarget(href: string): LinkTarget {
 export type OutboundLinkProps = Omit<ComponentProps<"a">, "target" | "rel" | "href"> & { readonly href: string };
 
 /** A text link that leaves COCKPIT: the theme's external text link, with the GitHub mark when it opens the forge. */
-export function OutboundLink({ href, className, children, ...props }: OutboundLinkProps) {
+export function OutboundLink({ href, children, ...props }: OutboundLinkProps) {
   const target = useLinkTarget(href);
-  // The text keeps the colour of the line it sits in (a red CI result, a muted detail line); a caller may set its own.
-  const linkClassName = className === undefined ? "text-inherit" : `text-inherit ${className}`;
+  // The theme's link keeps the colour of the line it sits in (a red CI result, a muted detail line), from 0.54.
   return (
-    <ExternalTextLink href={href} icon={target.icon} hint={target.hint} className={linkClassName} {...props}>
+    <ExternalTextLink href={href} icon={target.icon} hint={target.hint} {...props}>
       {children}
     </ExternalTextLink>
   );
