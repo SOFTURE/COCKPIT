@@ -19,6 +19,7 @@ function getLockedDeployVersion(lockfile: unknown): string {
 /** The commit of the `deploy@<version>` tag in SOFTURE/AI that every `uses:` pin names. */
 const DEPLOY_TAG_COMMITS: Readonly<Record<string, string>> = {
   "0.7.12": "9990cb13702037cc759d684313b69b5a228e19b0",
+  "0.7.13": "e33714b562d764ff7c3af155118ae0c559368b0a",
 };
 
 /** Names the repository variables give (`app-vars: toJSON(vars)`); `softure-host app add` sets APP_HOST. */
@@ -229,6 +230,13 @@ describe("the production stack", () => {
     const pins = [...`${DEPLOY_WORKFLOW}\n${RELEASE_WORKFLOW}`.matchAll(/uses: SOFTURE\/AI\/\S+@([0-9a-f]{40})/g)].map((match) => match[1]);
     expect(pins.length).toBe(4);
     expect(new Set(pins)).toEqual(new Set([DEPLOY_TAG_COMMITS[version]]));
+  });
+
+  it("builds the helper image from the Postgres 16 image, so no Alpine package can drop the client tools", () => {
+    expect(SERVER_SCRIPT).toContain('"FROM postgres:16-alpine"');
+    expect(SERVER_SCRIPT).toContain('"COPY --from=node:22-alpine /usr/local/bin/node /usr/local/bin/node"');
+    expect(SERVER_SCRIPT).not.toContain("apk add");
+    expect(SERVER_SCRIPT).toContain('build_tools_image "nothing was restarted."');
   });
 
   it("verifies a route the app renders, not only the health route, and only public ones", () => {
