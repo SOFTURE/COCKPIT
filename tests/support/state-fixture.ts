@@ -25,6 +25,7 @@ export function createStateFixture(overrides: Partial<ProjectState> = {}): Proje
     owner_queue: [
       { id: "oq-1a2b3c", kind: "decision", source: "context/foundation/roadmap.md", item: "AL-2", since: "2026-10-30", text: "Pick the mail provider" },
     ],
+    owner_queue_pending: [],
     last_release: null,
     ...overrides,
   };

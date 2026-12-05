@@ -1,7 +1,8 @@
-// The contract COCKPIT reads: a watched project's `context/state.json`, schema version 2 or 3
+// The contract COCKPIT reads: a watched project's `context/state.json`, schema version 2, 3 or 4
 // (`@softure-ai/skills`, skills/softure-doctor/references/state.schema.json). Version 3 adds `chat_language` and, per
 // owner-queue entry, the owner fields (`title`, `why`, `what`, `steps`, `answers`, `refs`, `origin`); they are optional,
-// absent in version 2. Unknown keys are tolerated so a newer minor addition does not break the read; a missing required
+// absent in version 2. Version 4 adds `owner_queue_pending`: entries that wait for roadmap items still to be built
+// (`after`), not for the owner yet; an older file reads as an empty list. Unknown keys are tolerated so a newer minor addition does not break the read; a missing required
 // key or a wrong type is an invalid state.
 import { err, ok, type Err, type Ok } from "@softure-ai/core";
 import { z } from "zod";
@@ -50,8 +51,13 @@ export const ownerQueueEntrySchema = z.object({
   origin: z.string().optional(),
 });
 
+/** An owner entry that waits for roadmap items still to be merged (`after`) before it reaches the owner (version 4). */
+export const pendingOwnerEntrySchema = ownerQueueEntrySchema.extend({
+  after: z.array(z.string()).min(1),
+});
+
 export const projectStateSchema = z.object({
-  schema_version: z.union([z.literal(2), z.literal(3)]),
+  schema_version: z.union([z.literal(2), z.literal(3), z.literal(4)]),
   project: z.string(),
   mode: z.enum(["manual", "autonomous"]),
   main_branch: nullableString,
@@ -80,12 +86,14 @@ export const projectStateSchema = z.object({
     }),
   ),
   owner_queue: z.array(ownerQueueEntrySchema),
+  owner_queue_pending: z.array(pendingOwnerEntrySchema).default([]),
   last_release: z.object({ version: z.string(), date: nullableString, source: z.string() }).nullable(),
   chat_language: nullableString.optional(),
 });
 
 export type ProjectState = z.infer<typeof projectStateSchema>;
 export type OwnerQueueEntry = z.infer<typeof ownerQueueEntrySchema>;
+export type PendingOwnerEntry = z.infer<typeof pendingOwnerEntrySchema>;
 
 export type StateReadError = "state.too_old" | "state.invalid";
 
@@ -124,7 +132,7 @@ export function toMismatches(issues: readonly z.core.$ZodIssue[]): string[] {
 }
 
 /**
- * Narrows a parsed `context/state.json` to version 2 or 3; version 1 is too old (no entry ids), anything else invalid, with
+ * Narrows a parsed `context/state.json` to version 2, 3 or 4; version 1 is too old (no entry ids), anything else invalid, with
  * its first contract mismatches. Callers that only need the code read `error`.
  */
 export function parseProjectState(value: unknown): ProjectStateParse {

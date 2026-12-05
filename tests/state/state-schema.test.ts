@@ -41,6 +41,18 @@ describe("parseProjectState", () => {
     expect(!result.ok && result.error === "state.invalid" ? result.mismatches : []).toEqual(["owner_queue[0].answers.yes: Invalid input: expected string, received number"]);
   });
 
+  it("reads a version 4 state with the entries that wait for roadmap items still to be built", () => {
+    const pending = { ...V3_ENTRY, id: "oq-4d5e6f", after: ["AL-4", "AL-5"] };
+    const result = parseProjectState(createStateFixture({ schema_version: 4, chat_language: "de", owner_queue_pending: [pending] }));
+    expect(result.ok && result.value.schema_version).toBe(4);
+    expect(result.ok && result.value.owner_queue_pending).toEqual([pending]);
+  });
+
+  it.each([2, 3, 4] as const)("reads a version %i state without pending entries as an empty list", (version) => {
+    const result = parseProjectState({ ...createStateFixture({ schema_version: version }), owner_queue_pending: undefined });
+    expect(result.ok && result.value.owner_queue_pending).toEqual([]);
+  });
+
   it("tolerates keys a newer writer adds", () => {
     expect(parseProjectState({ ...createStateFixture(), extra_section: [] }).ok).toBe(true);
   });
@@ -52,7 +64,8 @@ describe("parseProjectState", () => {
   it.each([
     ["a missing owner queue", { ...createStateFixture(), owner_queue: undefined }],
     ["an entry without id", createStateFixture({ owner_queue: [{ kind: "word", source: "x", item: null, since: null, text: "t" } as never] })],
-    ["an unknown version", { ...createStateFixture(), schema_version: 4 }],
+    ["an unknown version", { ...createStateFixture(), schema_version: 5 }],
+    ["a pending entry without the items it waits for", createStateFixture({ schema_version: 4, owner_queue_pending: [{ ...V3_ENTRY, after: [] }] })],
     ["a version 3 owner field of the wrong type", createStateFixture({ schema_version: 3, owner_queue: [{ ...V3_ENTRY, steps: "one step" } as never] })],
     ["not an object", "state"],
     ["null", null],
