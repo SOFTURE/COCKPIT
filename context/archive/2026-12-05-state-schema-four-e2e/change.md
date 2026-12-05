@@ -1,11 +1,12 @@
 ---
 change_id: state-schema-four-e2e
 title: "e2e: a watched project on state schema 4 stays in the inbox"
-status: impl_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-wvizgf
 created: 2026-12-05
 updated: 2026-12-05
+archived_at: 2026-12-05
 ---
 
 ## Intent
@@ -26,3 +27,7 @@ for roadmap items still to be built) stay out.
 ## Notes
 - `research` and `frame` skipped: the gap is one missing fixture and test next to the existing schema 3 test, and the
   reader under test is already merged.
+
+## Summary
+An e2e test proves a watched project on state schema 4 is read: its owner entry reaches the inbox and the entry pending
+on roadmap items stays out. Test-only change; it rides the release of 2026-12-05 as a guard of the v4 reader.

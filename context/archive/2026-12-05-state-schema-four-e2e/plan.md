@@ -21,4 +21,4 @@ it, scans until settled and asserts the project's inbox tab lists exactly SF-1 a
 ### Phase 1: Fixture and test
 
 #### Automated
-- [ ] 1.1 Lint and unit suite green; full local e2e suite green with the new test
+- [x] 1.1 Lint and unit suite green; full local e2e suite green with the new test (213 passed, 1 skipped by design, 0 flaky, retries 0; master bffa9ac + this commit, 2026-12-05) — a3f670f
