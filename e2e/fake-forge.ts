@@ -1459,6 +1459,41 @@ const FAKE_REPOSITORIES: readonly FakeRepository[] = [
       ],
     }),
   },
+  // A project on skills 0.44.0 writes state schema version 4: owner entries that wait for roadmap items still to be
+  // built sit in `owner_queue_pending` and never reach the inbox (inbox.spec.ts).
+  {
+    fullName: "example-org/schema-four-app",
+    hasState: true,
+    refused: {},
+    state: createStateFixture({
+      schema_version: 4,
+      chat_language: "en",
+      project: "schema-four-app",
+      owner_queue: [
+        {
+          id: "oq-schema-four-1",
+          kind: "decision",
+          source: "context/foundation/roadmap.md#Owner decisions and checks",
+          item: "SF-1",
+          since: "2026-12-01",
+          text: "**SF-1**: approve the schema-four-app billing plan",
+          title: "Approve the schema-four-app billing plan",
+        },
+      ],
+      owner_queue_pending: [
+        {
+          id: "oq-schema-four-2",
+          kind: "step",
+          source: "context/foundation/roadmap.md#Before the next release",
+          item: "SF-3",
+          since: "2026-12-02",
+          text: "**SF-3**: owner step: store the schema-four-app payment key",
+          title: "Store the schema-four-app payment key",
+          after: ["SF-2", "SF-3"],
+        },
+      ],
+    }),
+  },
   {
     fullName: "example-org/theta-app",
     hasState: true,
