@@ -81,6 +81,20 @@ test("a project on state schema 3 stays in the inbox and its entry shows the pro
   await closeEntry(dialog);
 });
 
+test("a project on state schema 4 stays in the inbox with its owner entries, and entries that wait for roadmap items stay out", async ({ page }) => {
+  await signIn(page, "/settings");
+  await submitRepository(page, "example-org/schema-four-app");
+  await expect(page.getByRole("status").first()).toContainText("example-org/schema-four-app is now watched.");
+  await scanUntilSettled(page, ["example-org/schema-four-app"]);
+
+  await page.goto("/inbox?project=example-org/schema-four-app");
+  const rows = page.getByRole("list", { name: "Entries waiting for you, oldest first" }).getByRole("listitem");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("SF-1");
+  await expect(rows.first()).toContainText("Approve the schema-four-app billing plan");
+  await expect(rows.filter({ hasText: "Store the schema-four-app payment key" })).toHaveCount(0);
+});
+
 test("a project tab shows only that project's entries without repeating its name", async ({ page }) => {
   await signIn(page, "/inbox");
   const tabs = page.getByRole("navigation", { name: "Projects with entries" });
