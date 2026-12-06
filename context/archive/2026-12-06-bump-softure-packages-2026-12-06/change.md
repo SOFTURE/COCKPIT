@@ -1,11 +1,12 @@
 ---
 change_id: bump-softure-packages-2026-12-06
 title: "The app runs on the newest @softure-ai packages (2026-12-06)"
-status: impl_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-2vfyn1
 created: 2026-12-06
 updated: 2026-12-06
+archived_at: 2026-12-06
 ---
 
 ## Intent
@@ -35,3 +36,6 @@ streamed segments, not every `[hidden]` subtree). No upgrade step, no pin outsid
 
 ## Decisions (auto)
 - No new test: the bump changes nothing in the project's code; the full e2e suite exercises the changed `shown()`.
+
+## Done
+`@softure-ai/testing` bumped to 0.8.1 (the `shown()` fix). Gates, build and e2e green. No owner step.

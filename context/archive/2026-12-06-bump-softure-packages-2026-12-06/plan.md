@@ -17,7 +17,7 @@ Install `@softure-ai/testing` 0.8.1 and run every gate, the build, the e2e, the 
 ### Phase 1: Bump
 
 #### Automated
-- [x] 1.1 Lockfile resolves testing 0.8.1 (equal to `npm view`)
-- [x] 1.2 Gates green: typecheck, lint (language scan), test (213 files, 1687 tests)
-- [x] 1.3 Build and e2e `npx playwright test` green: 213 passed, 1 skipped (5.8 min, 4 workers)
-- [x] 1.4 `npx softure-skills doctor` exit 0; `doctor --audit`: no high or critical advisory
+- [x] 1.1 Lockfile resolves testing 0.8.1 (equal to `npm view`) — 9e20157
+- [x] 1.2 Gates green: typecheck, lint (language scan), test (213 files, 1687 tests) — 9e20157
+- [x] 1.3 Build and e2e `npx playwright test` green: 213 passed, 1 skipped (5.8 min, 4 workers) — 9e20157
+- [x] 1.4 `npx softure-skills doctor` exit 0; `doctor --audit`: no high or critical advisory — 9e20157
