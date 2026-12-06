@@ -1,7 +1,7 @@
 ---
 change_id: remove-digest-traces
 title: "Remove the last traces of the digest mail"
-status: plan_reviewed
+status: impl_reviewed
 roadmap_item: null
 branch: claude/nice-hypatia-gtxw9e
 created: 2026-12-06
