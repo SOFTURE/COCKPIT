@@ -91,13 +91,12 @@ function cardIds(board: ReturnType<typeof buildPlanBoard>, column: string): stri
 describe("buildPlanBoard", () => {
   const board = buildPlanBoard({ projects: PROJECTS, reads: READS, filter: { kind: "all" } });
 
-  it("lists the five columns in order with their counts", () => {
+  it("lists the four columns in order with their counts", () => {
     expect(board.columns.map((column) => [column.key, column.count])).toEqual([
       ["backlog", 3],
       ["next", 0],
       ["sent", 5],
       ["in_progress", 1],
-      ["done", 3],
     ]);
   });
 
@@ -112,10 +111,6 @@ describe("buildPlanBoard", () => {
       ["example-org/beta-app#beta-v2", "BE-1", "BE-2"],
     ]);
     expect(cardIds(board, "in_progress")).toEqual([["example-org/alpha-app#alpha-v1", "AL-3"]]);
-    expect(cardIds(board, "done")).toEqual([
-      ["example-org/alpha-app#alpha-v1", "AL-1", "AL-2"],
-      ["example-org/alpha-app#later", "LT-2"],
-    ]);
     expect(cardIds(board, "next")).toEqual([]);
   });
 
@@ -128,22 +123,23 @@ describe("buildPlanBoard", () => {
     expect(board.columns[2]?.groups[0]?.kind).toBe("active");
   });
 
-  it("fills each card's stage, blocked reason, deploy wait, prerequisites and issue", () => {
+  it("fills each card's stage, blocked reason, prerequisites and issue", () => {
     const cards = board.columns.flatMap((column) => column.groups.flatMap((group) => group.cards));
     const byId = new Map(cards.map((card) => [card.id, card]));
     expect(byId.get("AL-3")).toMatchObject({ status: "in_progress", stage: "implement 1/2", isBlocked: false, issue: null });
     expect(byId.get("AL-5")).toMatchObject({ status: "blocked", isBlocked: true, blockedReason: "SOFTURE/AI#1", issue: null });
     expect(byId.get("AV-3")).toMatchObject({ isBlocked: true, blockedReason: "owner: pick a provider" });
-    expect(byId.get("AL-2")).toMatchObject({ waitsForDeploy: true, stage: null });
-    expect(byId.get("AL-1")).toMatchObject({ waitsForDeploy: false });
     expect(byId.get("AL-4")?.prerequisites).toEqual(["AL-3"]);
     expect(byId.get("AV-2")?.issue).toEqual({ number: 7, url: "https://forge.example.test/example-org/a/issues/7" });
     expect(byId.get("BE-1")?.issue).toEqual({ number: 3, url: "https://forge.example.test/example-org/a/issues/3" });
     expect(byId.get("AV-1")?.issue).toBeNull();
   });
 
-  it("leaves carried and dropped items off the board", () => {
+  it("leaves done, carried and dropped items off the board", () => {
     const ids = board.columns.flatMap((column) => column.groups.flatMap((group) => group.cards.map((card) => card.id)));
+    expect(ids).not.toContain("AL-1");
+    expect(ids).not.toContain("AL-2");
+    expect(ids).not.toContain("LT-2");
     expect(ids).not.toContain("AL-6");
     expect(ids).not.toContain("AV-4");
   });
@@ -161,7 +157,7 @@ describe("buildPlanBoard", () => {
     expect(cardIds(groupOne, "sent").map((group) => group[0])).toEqual(["example-org/alpha-app#alpha-v1", "example-org/alpha-app#alpha-v2"]);
     expect(groupOne.unreadable.map((project) => project.key)).toEqual(["k-gamma"]);
     const ungrouped = buildPlanBoard({ projects: PROJECTS, reads: READS, filter: { kind: "none" } });
-    expect(ungrouped.columns.map((column) => column.count)).toEqual([0, 0, 2, 0, 0]);
+    expect(ungrouped.columns.map((column) => column.count)).toEqual([0, 0, 2, 0]);
     expect(ungrouped.unreadable).toEqual([]);
     const unknown = buildPlanBoard({ projects: PROJECTS, reads: READS, filter: { kind: "group", id: 99 } });
     expect(unknown.columns.every((column) => column.count === 0 && column.groups.length === 0)).toBe(true);
@@ -181,7 +177,6 @@ describe("buildPlanBoard", () => {
       ["next", 0, 0],
       ["sent", 0, 0],
       ["in_progress", 0, 0],
-      ["done", 0, 0],
     ]);
     expect(empty.unreadable).toEqual([]);
   });
@@ -189,6 +184,6 @@ describe("buildPlanBoard", () => {
   it("ignores stored issues that are not promotions or not well formed", () => {
     const reads: PlanRead[] = [{ key: "k-beta", state: BETA_STATE, issues: [{ number: "x" }, { number: 4, state: "open", body: "no marker", url: "u" }] }];
     const result = buildPlanBoard({ projects: [PROJECTS[1]!], reads, filter: { kind: "all" } });
-    expect(result.columns.map((column) => column.count)).toEqual([2, 0, 0, 0, 0]);
+    expect(result.columns.map((column) => column.count)).toEqual([2, 0, 0, 0]);
   });
 });

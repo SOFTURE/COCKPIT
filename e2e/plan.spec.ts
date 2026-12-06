@@ -12,7 +12,7 @@ import { submitGroup } from "./submit-group.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { expectOutboundLinks } from "./expect-outbound-links.ts";
 
-// The Board (PL-1): every open roadmap item of every watched project in five columns, under its roadmap. The board
+// The Board (PL-1): every open roadmap item of every watched project in four columns, under its roadmap. The board
 // shows every project of the shared database, so this spec puts its own projects in a group of their own and filters
 // the board by it before reading exact cards. plank-app fills every derived column, plank-web has a whole-roadmap
 // promotion, plank-lost's state does not read.
@@ -59,7 +59,7 @@ test("the Board shows each project's items in their columns, under their roadmap
   await expect(page.getByRole("button", { name: new RegExp(`^Group:\\s*${GROUP}`) })).toBeVisible();
 
   // Each column's heading carries its count; the board holds only this group's projects now.
-  for (const [name, count] of [["Backlog", 2], ["Next", 0], ["Sent", 5], ["In progress", 1], ["Done", 2]] as const) {
+  for (const [name, count] of [["Backlog", 2], ["Next", 0], ["Sent", 5], ["In progress", 1]] as const) {
     await expect(columnHeading(boardColumn(page, name))).toHaveText(name);
     await expect(columnCount(boardColumn(page, name))).toHaveText(String(count));
   }
@@ -91,15 +91,12 @@ test("the Board shows each project's items in their columns, under their roadmap
   await expectCardIds(roadmapSection(sent, PLANK_WEB, "web-v2"), ["WB-1", "WB-2"]);
   await expect(cards(roadmapSection(sent, PLANK_WEB, "web-v2")).first()).toBeVisible();
 
-  // In progress with its stage; Done with the deploy wait; carried and dropped items nowhere.
+  // In progress with its stage; done, carried and dropped items nowhere, and no Done column.
   const inProgress = roadmapSection(boardColumn(page, "In progress"), PLANK_APP, "plank-v1");
   await expectCardIds(inProgress, ["PK-3"]);
   await expect(inProgress.locator("[data-card-chip=stage]")).toHaveText("implement 1/2");
-  const done = roadmapSection(boardColumn(page, "Done"), PLANK_APP, "plank-v1");
-  await expectCardIds(done, ["PK-1", "PK-2"]);
-  await expect(done.locator("[data-card=PK-2] [data-card-chip=deploy]")).toHaveText("Waits for deploy");
-  await expect(done.locator("[data-card=PK-1] [data-card-chip]")).toHaveCount(0);
-  await expect(shown(page.locator("[data-card=PK-6], [data-card=PV-3]"))).toHaveCount(0);
+  await expect(shown(page.locator("[data-slot=board-column]"))).toHaveCount(4);
+  await expect(shown(page.locator("[data-card=PK-1], [data-card=PK-2], [data-card=PK-6], [data-card=PV-3]"))).toHaveCount(0);
 
   // The roadmap header links to its roadmap page.
   await expect(roadmapSection(sent, PLANK_APP, "plank-v1").locator("[data-roadmap-link]")).toHaveAttribute("href", `/projects/${PLANK_APP}/roadmaps/plank-v1`);
@@ -124,12 +121,12 @@ test("the Board shows each project's items in their columns, under their roadmap
     await expect(dialog).toBeHidden({ timeout: 1_000 });
   }).toPass();
 
-  // At 1280 px the five columns sit side by side in one row, equally wide, and the page never scrolls sideways.
+  // At 1280 px the four columns sit side by side in one row, equally wide, and the page never scrolls sideways.
   await expect(page.getByRole("navigation", { name: "Board columns" })).toBeHidden();
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await expectLayout(
-      [boardColumn(page, "Backlog"), boardColumn(page, "Next"), boardColumn(page, "Sent"), boardColumn(page, "In progress"), boardColumn(page, "Done")] as const,
+      [boardColumn(page, "Backlog"), boardColumn(page, "Next"), boardColumn(page, "Sent"), boardColumn(page, "In progress")] as const,
       (boxes) => {
         const [first] = boxes;
         boxes.reduce((previous, box) => {
@@ -154,7 +151,8 @@ test("below 1280 px the Board shows one column at a time behind tabs, kept in th
   await signIn(page, `/plan${groupAddress}`);
   const tabs = page.getByRole("navigation", { name: "Board columns" });
   await expect(tabs).toBeVisible();
-  // Next is empty, so Backlog is shown first.
+  // Four tabs, no Done; Next is empty, so Backlog is shown first.
+  await expect(tabs.getByRole("link")).toHaveCount(4);
   await expect(tabs.getByRole("link", { name: /^Backlog/ })).toHaveAttribute("aria-current", "page");
   await expect(boardColumn(page, "Backlog")).toBeVisible();
   await expect(boardColumn(page, "Sent")).toBeHidden();
@@ -175,4 +173,9 @@ test("below 1280 px the Board shows one column at a time behind tabs, kept in th
   }
   await page.emulateMedia({ colorScheme: "light" });
   await captureEvidence(page, { name: "02-board-sent", target: (current) => shown(current.locator("main")) });
+
+  // An old address naming the Done column shows Backlog.
+  await page.goto(`/plan${groupAddress}&column=done`);
+  await expect(tabs.getByRole("link", { name: /^Backlog/ })).toHaveAttribute("aria-current", "page");
+  await expect(boardColumn(page, "Backlog")).toBeVisible();
 });

@@ -61,11 +61,6 @@ function CardChips({ card, copy }: { readonly card: PlanCardData; readonly copy:
           {copy.plan.blocked}
         </Badge>
       ) : null}
-      {card.waitsForDeploy ? (
-        <Badge variant="tag" color="yellow" className={WRAPPING_CHIP} data-card-chip="deploy">
-          {copy.plan.waitsForDeploy}
-        </Badge>
-      ) : null}
     </>
   );
 }

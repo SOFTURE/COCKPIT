@@ -556,7 +556,7 @@ export const pl: AppMessages = {
     description: "Każdy otwarty punkt roadmap wszystkich obserwowanych projektów, według tego, gdzie stoi, żebyś mógł zdecydować, co każdy projekt buduje dalej.",
     boardLabel: "Tablica",
     tabsLabel: "Kolumny tablicy",
-    columns: { backlog: "Backlog", next: "Następne", sent: "Wysłane", in_progress: "W toku", done: "Zrobione" },
+    columns: { backlog: "Backlog", next: "Następne", sent: "Wysłane", in_progress: "W toku" },
     columnEmpty: "Nic tu nie ma.",
     nextEmpty: "Tu trafią punkty, które wybierzesz do zrobienia, w Twojej kolejności.",
     kinds: { active: "Aktywna", queued: "W kolejce", later: "Odłożona" },
@@ -566,7 +566,6 @@ export const pl: AppMessages = {
     openRoadmap: "Otwórz roadmapę {title} projektu {project}",
     groupDetailsLabel: "Roadmapa {title}",
     blocked: "Zablokowane",
-    waitsForDeploy: "Czeka na wdrożenie",
     unreadable: "Nie pokazano, stan tych projektów się nie wczytuje: {projects}",
     filterLabel: "Grupa:",
     filterAll: "Wszystkie projekty",
@@ -864,7 +863,7 @@ export const pl: AppMessages = {
       getPlanBoard: {
         title: "Tablica",
         description:
-          "Tablica tak, jak pokazuje ją jej strona, kolumna po kolumnie (backlog, next, sent, in_progress, done): liczba w kolumnie i grupy roadmap (projekt, slug, tytuł, zrobione/wszystkie, link) z pozycjami (ID, rezultat, stan, etap, powód blokady, czeka na wdrożenie, issue cockpit po wysłaniu, link). next to wybory właściciela w jego kolejności. Z ostatniego skanu, bez odczytu z forge. Zawęź po projekcie, nazwie grupy projektów albo obu; odpowiedź wymienia nazwy grup.",
+          "Tablica tak, jak pokazuje ją jej strona, kolumna po kolumnie (backlog, next, sent, in_progress; zrobione pozycje pomija): liczba w kolumnie i grupy roadmap (projekt, slug, tytuł, zrobione/wszystkie, link) z pozycjami (ID, rezultat, stan, etap, powód blokady, issue cockpit po wysłaniu, link). next to wybory właściciela w jego kolejności. Z ostatniego skanu, bez odczytu z forge. Zawęź po projekcie, nazwie grupy projektów albo obu; odpowiedź wymienia nazwy grup.",
         example: "Co mam w kolumnie Następne na tablicy i co jest jeszcze w toku?",
         projectInput: "Tylko to obserwowane repozytorium, jako owner/name; bez niego wszystkie projekty.",
         groupInput: "Tylko projekty tej grupy projektów, po jej nazwie (wielkość liter bez znaczenia); bez niej wszystkie grupy.",

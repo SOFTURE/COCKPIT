@@ -11,7 +11,7 @@ import { z } from "zod";
 import { fillMessage, getMessages } from "../../../messages/index.ts";
 import config from "../../../softure.config.ts";
 import { getDatabase } from "../../../src/database.ts";
-import { movePlanItem, NOT_PICKABLE, PLAN_MOVE_TARGETS, reorderPlanItems } from "../../../src/plan/move-plan-item.ts";
+import { movePlanItem, NOT_PICKABLE, pickPlanItems, PLAN_MOVE_TARGETS, reorderPlanItems } from "../../../src/plan/move-plan-item.ts";
 import type { PlanMoveState } from "../../../src/plan/plan-move-state.ts";
 import { getPickKey } from "../../../src/plan/plan-picks.ts";
 import { sendPicks, type PickSendResult } from "../../../src/plan/send-picks.ts";
@@ -37,6 +37,9 @@ const moveSchema = z.object({ pick: pickSchema, to: z.enum(PLAN_MOVE_TARGETS), o
 
 const reorderSchema = z.array(pickSchema).min(1).max(500);
 
+// A whole roadmap dragged into Next: its Backlog items, and Next's shown order once they sit in it.
+const pickRoadmapSchema = z.object({ picks: z.array(pickSchema).min(1).max(200), order: z.array(pickSchema).min(1).max(500) });
+
 export async function movePlanItemAction(input: unknown): Promise<PlanMoveState> {
   const user = await requireUser();
   const copy = getMessages(config.locale).plan.move;
@@ -51,6 +54,26 @@ export async function movePlanItemAction(input: unknown): Promise<PlanMoveState>
       return { status: "failed", message: copy.notPickable };
     }
     logger.warn("moving a plan item failed", { user_id: user.id, to: parsed.data.to, code: result.error });
+    return { status: "failed", message: copy.failed };
+  }
+  revalidatePath("/plan");
+  return { status: "moved" };
+}
+
+export async function pickPlanRoadmapAction(input: unknown): Promise<PlanMoveState> {
+  const user = await requireUser();
+  const copy = getMessages(config.locale).plan.move;
+  const parsed = pickRoadmapSchema.safeParse(input);
+  if (!parsed.success) {
+    return { status: "failed", message: copy.invalid };
+  }
+  const { db } = await getDatabase();
+  const result = await pickPlanItems({ db, clock: systemClock }, { ...parsed.data, memberId: user.id, memberName: getAnswererName(user) });
+  if (!result.ok) {
+    if (result.error === NOT_PICKABLE) {
+      return { status: "failed", message: copy.notPickable };
+    }
+    logger.warn("picking a whole roadmap failed", { user_id: user.id, count: parsed.data.picks.length, code: result.error });
     return { status: "failed", message: copy.failed };
   }
   revalidatePath("/plan");

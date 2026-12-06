@@ -30,8 +30,6 @@ export interface PlanCard {
   readonly isBlocked: boolean;
   /** Why it is blocked, when the state says. */
   readonly blockedReason: string | null;
-  /** `done_code`: merged, waits for a deploy. */
-  readonly waitsForDeploy: boolean;
   readonly prerequisites: readonly string[];
   /** The open promotion issue of this item or of its whole roadmap. */
   readonly issue: PlanIssue | null;
@@ -171,7 +169,6 @@ function toCard(item: RoadmapSource["items"][number], issue: PlanIssue | null): 
     stage: isActive ? (item.stage ?? parsed.detail ?? item.detail) : null,
     isBlocked,
     blockedReason: isBlocked ? (parsed.detail ?? item.detail) : null,
-    waitsForDeploy: keyword === "done_code",
     prerequisites: item.prerequisites,
     issue,
   };

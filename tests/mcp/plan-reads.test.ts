@@ -22,7 +22,7 @@ function activeItem(id: string, status: string, extra: Partial<ActiveItem> = {})
   return { id, change_id: null, outcome: `outcome of ${id}`, status, stage: null, since: null, detail: null, prerequisites: [], mode: "autonomous", ...extra };
 }
 
-/** alpha-app fills every column: Backlog AV-1, Next AV-2 (picked), Sent AL-3 (blocked) and AV-3 (promoted), In progress AL-2, Done AL-1. */
+/** alpha-app fills every column: Backlog AV-1, Next AV-2 (picked), Sent AL-3 (blocked) and AV-3 (promoted), In progress AL-2; AL-1 is done and left out. */
 const ALPHA_STATE = createStateFixture({
   active_roadmap: {
     slug: "alpha-v1",
@@ -128,7 +128,6 @@ function item(id: string, slug: string, values: Record<string, unknown>) {
     stage: null,
     blocked: false,
     blockedReason: null,
-    waitsForDeploy: false,
     prerequisites: [],
     issue: null,
     itemUrl: `${ORIGIN}/projects/${ALPHA}/roadmaps/${slug}#item-${id}`,
@@ -159,7 +158,6 @@ describe("the get_plan_board answer", () => {
           ],
         },
         { column: "in_progress", title: "In progress", count: 1, roadmaps: [{ ...ALPHA_V1, items: [item("AL-2", "alpha-v1", { status: "in_progress", stage: "implement 1/2" })] }] },
-        { column: "done", title: "Done", count: 1, roadmaps: [{ ...ALPHA_V1, items: [item("AL-1", "alpha-v1", { status: "done_code", waitsForDeploy: true })] }] },
       ],
       notReadable: [],
     });
@@ -172,7 +170,6 @@ describe("the get_plan_board answer", () => {
       ["next", 1, [`${ALPHA}#alpha-v2`]],
       ["sent", 2, [`${ALPHA}#alpha-v1`, `${ALPHA}#alpha-v2`]],
       ["in_progress", 1, [`${ALPHA}#alpha-v1`]],
-      ["done", 1, [`${ALPHA}#alpha-v1`]],
     ]);
     expect(answer.columns.map((column) => column.count)).toEqual(board().columns.map((column) => column.count));
     expect(answer.notReadable).toEqual([GAMMA]);
@@ -189,7 +186,7 @@ describe("the get_plan_board answer", () => {
     expect(answer.notReadable).toEqual([GAMMA]);
   });
 
-  it("answers five empty columns for a board with no items", () => {
+  it("answers four empty columns for a board with no items", () => {
     const empty = buildPlanBoard({ projects: [], reads: [], filter: { kind: "all" } });
     const answer = toPlanBoardAnswer({ board: empty, overview: overview(), appOrigin: ORIGIN, columnTitles: COLUMNS, selection: select({ group: "Internal" }), groups: GROUPS });
     expect(answer.columns).toEqual([
@@ -197,7 +194,6 @@ describe("the get_plan_board answer", () => {
       { column: "next", title: "Next", count: 0, roadmaps: [] },
       { column: "sent", title: "Sent", count: 0, roadmaps: [] },
       { column: "in_progress", title: "In progress", count: 0, roadmaps: [] },
-      { column: "done", title: "Done", count: 0, roadmaps: [] },
     ]);
     expect(answer.notReadable).toEqual([]);
     expect(answer.readAt).toBeNull();
@@ -228,7 +224,7 @@ describe("the get_plan_board filter", () => {
     expect(selection.row?.fullName).toBe(BETA);
     const answer = toPlanBoardAnswer({ board: board(selection.filter), overview: overview(), appOrigin: ORIGIN, columnTitles: COLUMNS, selection, groups: GROUPS });
     expect(answer.filter).toEqual({ project: BETA, group: "Clients" });
-    expect(answer.columns.map((column) => column.count)).toEqual([0, 0, 0, 0, 0]);
+    expect(answer.columns.map((column) => column.count)).toEqual([0, 0, 0, 0]);
   });
 
   it("links an item to its place on the roadmap page", () => {
@@ -251,7 +247,6 @@ describe("the fixture board the server reads", () => {
       ["next", ["BL-2"]],
       ["sent", []],
       ["in_progress", []],
-      ["done", ["AL-1", "AL-1"]],
     ]);
   });
 });

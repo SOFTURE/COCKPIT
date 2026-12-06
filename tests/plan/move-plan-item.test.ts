@@ -1,11 +1,12 @@
 // PL-2: the owner's moves through the server: a pick is checked against the stored state, lands last, is kept once;
 // a move back removes it; a reorder of the shown picks keeps the hidden ones in place. BD-1: a pick dropped into a
-// place in Next lands there in the same write; a refused pick stores nothing.
+// place in Next lands there in the same write; a refused pick stores nothing. A whole roadmap dragged into Next picks
+// all its Backlog items into the place at once, or none of them.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { findPlanPicks } from "../../modules/projects/plan-picks.ts";
 import { insertRepository } from "../../modules/projects/queries.ts";
 import { recordRead } from "../../modules/projects/reads.ts";
-import { movePlanItem, NOT_PICKABLE, reorderPlanItems } from "../../src/plan/move-plan-item.ts";
+import { movePlanItem, NOT_PICKABLE, pickPlanItems, reorderPlanItems } from "../../src/plan/move-plan-item.ts";
 import type { PickRef } from "../../src/plan/plan-picks.ts";
 import { createStateFixture } from "../support/state-fixture.ts";
 import { createTestContext, TEST_START, type TestContext } from "../support/test-context.ts";
@@ -114,5 +115,28 @@ describe("movePlanItem", () => {
     expect(await order()).toEqual([`${ALPHA}|AV-2`, `${BETA}|BE-1`, `${ALPHA}|AV-1`]);
     await reorderPlanItems(context, [ref(BETA, "beta-v2", "BE-1"), ref(ALPHA, "alpha-v2", "AV-2"), ref(ALPHA, "alpha-v2", "AV-1")]);
     expect(await order()).toEqual([`${BETA}|BE-1`, `${ALPHA}|AV-2`, `${ALPHA}|AV-1`]);
+  });
+
+  it("picks a whole roadmap's Backlog items into a place in Next, in the roadmap's order, in one write", async () => {
+    await movePlanItem(context, { pick: ref(BETA, "beta-v2", "BE-1"), to: "next", ...member });
+    const picks = [ref(ALPHA, "alpha-v2", "AV-1"), ref(ALPHA, "alpha-v2", "AV-2")];
+    const result = await pickPlanItems(context, { picks, order: [...picks, ref(BETA, "beta-v2", "BE-1")], ...member });
+    expect(result).toEqual({ ok: true, value: undefined });
+    expect(await order()).toEqual([`${ALPHA}|AV-1`, `${ALPHA}|AV-2`, `${BETA}|BE-1`]);
+    const stored = await findPlanPicks(context.db);
+    expect(stored.ok ? stored.value.map((pick) => pick.pickedByName) : []).toEqual(["Ada", "Ada", "Ada"]);
+  });
+
+  it("picks a whole roadmap last in Next without an order", async () => {
+    await movePlanItem(context, { pick: ref(BETA, "beta-v2", "BE-1"), to: "next", ...member });
+    expect(await pickPlanItems(context, { picks: [ref(ALPHA, "alpha-v2", "AV-1"), ref(ALPHA, "alpha-v2", "AV-2")], ...member })).toEqual({ ok: true, value: undefined });
+    expect(await order()).toEqual([`${BETA}|BE-1`, `${ALPHA}|AV-1`, `${ALPHA}|AV-2`]);
+  });
+
+  it("stores none of a roadmap's picks when one of them is not in Backlog, and refuses an empty roadmap", async () => {
+    const refused = await pickPlanItems(context, { picks: [ref(ALPHA, "alpha-v2", "AV-1"), ref(ALPHA, "alpha-v2", "AV-3")], ...member });
+    expect(refused).toEqual({ ok: false, error: NOT_PICKABLE });
+    expect(await pickPlanItems(context, { picks: [], ...member })).toEqual({ ok: false, error: NOT_PICKABLE });
+    expect(await order()).toEqual([]);
   });
 });

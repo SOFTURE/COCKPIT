@@ -46,7 +46,6 @@ const SHOWN_BELOW_XL: Readonly<Record<PlanColumn, string>> = {
   next: "max-xl:[&>[data-slot=board-column]:not([data-column=next])]:hidden",
   sent: "max-xl:[&>[data-slot=board-column]:not([data-column=sent])]:hidden",
   in_progress: "max-xl:[&>[data-slot=board-column]:not([data-column=in_progress])]:hidden",
-  done: "max-xl:[&>[data-slot=board-column]:not([data-column=done])]:hidden",
 };
 
 // Next says what it is for in its header while empty, so the theme's own empty line is left out there.

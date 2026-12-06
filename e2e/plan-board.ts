@@ -7,9 +7,9 @@ import { waitForHydration } from "./wait-for-hydration.ts";
 // screen (`shown`): while the page streams, React keeps a copy in a hidden segment (`<div hidden id="S:0">`) until it
 // swaps it in, and a locator that matched that copy saw two boards (master CI on 8c8d885).
 
-export type PlanColumnName = "Backlog" | "Next" | "Sent" | "In progress" | "Done";
+export type PlanColumnName = "Backlog" | "Next" | "Sent" | "In progress";
 
-const COLUMN_KEYS: Readonly<Record<PlanColumnName, string>> = { Backlog: "backlog", Next: "next", Sent: "sent", "In progress": "in_progress", Done: "done" };
+const COLUMN_KEYS: Readonly<Record<PlanColumnName, string>> = { Backlog: "backlog", Next: "next", Sent: "sent", "In progress": "in_progress" };
 
 export function boardColumn(page: Page, name: PlanColumnName): Locator {
   return boardColumnByKey(page, COLUMN_KEYS[name]);

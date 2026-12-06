@@ -232,16 +232,15 @@ describe("the MCP server", () => {
         ["next", "Next", 1, [["example-org/beta-app", "beta-later", "BL-2"]]],
         ["sent", "Sent", 0, []],
         ["in_progress", "In progress", 0, []],
-        ["done", "Done", 2, [[ALPHA, "alpha-v1", "AL-1"], ["example-org/beta-app", "alpha-v1", "AL-1"]]],
       ]);
     });
 
     it("narrows to one project or one group, and refuses an unknown one with a hint", async () => {
       const project = readAnswer(await readResult(await call(MCP_TOOL_NAMES.planBoard, { project: ALPHA }))) as { columns: { count: number }[] };
-      expect(project.columns.map((column) => column.count)).toEqual([0, 0, 0, 0, 1]);
+      expect(project.columns.map((column) => column.count)).toEqual([0, 0, 0, 0]);
       const group = readAnswer(await readResult(await call(MCP_TOOL_NAMES.planBoard, { group: "clients" }))) as { filter: unknown; columns: { count: number }[] };
       expect(group).toMatchObject({ filter: { project: null, group: "Clients" } });
-      expect(group.columns.map((column) => column.count)).toEqual([0, 0, 0, 0, 1]);
+      expect(group.columns.map((column) => column.count)).toEqual([0, 0, 0, 0]);
       expect(await readResult(await call(MCP_TOOL_NAMES.planBoard, { group: "Partners" }))).toMatchObject({ isError: true, content: [{ text: en.mcp.errors.groupUnknown }] });
       expect(await readResult(await call(MCP_TOOL_NAMES.planBoard, { project: "example-org/omega-app" }))).toMatchObject({ isError: true, content: [{ text: en.mcp.errors.projectUnknown }] });
     });

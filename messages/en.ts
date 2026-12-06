@@ -556,7 +556,7 @@ export const en = {
     description: "Every open roadmap item of every watched project, by where it stands, so you can decide what each project builds next.",
     boardLabel: "Board",
     tabsLabel: "Board columns",
-    columns: { backlog: "Backlog", next: "Next", sent: "Sent", in_progress: "In progress", done: "Done" },
+    columns: { backlog: "Backlog", next: "Next", sent: "Sent", in_progress: "In progress" },
     columnEmpty: "Nothing here.",
     nextEmpty: "Items you pick to build next land here, in your order.",
     kinds: { active: "Active", queued: "Queued", later: "Put off" },
@@ -566,7 +566,6 @@ export const en = {
     openRoadmap: "Open the roadmap {title} of {project}",
     groupDetailsLabel: "Roadmap {title}",
     blocked: "Blocked",
-    waitsForDeploy: "Waits for deploy",
     unreadable: "Not shown, the state of these projects does not read: {projects}",
     filterLabel: "Group:",
     filterAll: "All projects",
@@ -864,7 +863,7 @@ export const en = {
       getPlanBoard: {
         title: "Board",
         description:
-          "The Board as its page shows it, column by column (backlog, next, sent, in_progress, done): each column's count and its roadmap groups (project, slug, title, done/total, page link) with their items (ID, outcome, status, stage, blocked reason, waits for deploy, cockpit issue when sent, link). Next holds the owner's picks in order. From the last scan, no forge read. Narrow by project, by project group name, or both; the answer lists the group names.",
+          "The Board as its page shows it, column by column (backlog, next, sent, in_progress; done items are left out): each column's count and its roadmap groups (project, slug, title, done/total, page link) with their items (ID, outcome, status, stage, blocked reason, cockpit issue when sent, link). Next holds the owner's picks in order. From the last scan, no forge read. Narrow by project, by project group name, or both; the answer lists the group names.",
         example: "What is in Next on my board, and what is still in progress?",
         projectInput: "Only this watched repository, as owner/name; every project when left out.",
         groupInput: "Only the projects of this project group, by its name (any letter case); every group when left out.",
