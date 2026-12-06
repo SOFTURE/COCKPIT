@@ -14,7 +14,7 @@
 // `POST /__label-hold/<owner>/<name>` holds that repository's label reads until `DELETE` on the same path (at most
 // LABEL_HOLD_MS); `GET` on it says how many reads wait, so a test can act while an answer is on its way.
 // Run: `npx tsx e2e/fake-forge.ts` (port FAKE_FORGE_PORT, default 3101).
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { RULES_FILE_PATHS } from "../src/adapters/observability/find-grafana-folder.ts";
 import {
   createLogCountAnswer,
@@ -28,6 +28,7 @@ import {
 } from "../tests/support/grafana-fixture.ts";
 import { createReleaseBody, deployRun, platformDeployment, platformStatus } from "../tests/support/deploy-fixture.ts";
 import { createStateFixture } from "../tests/support/state-fixture.ts";
+import { createFakeForgeServer } from "./fake-forge-server.ts";
 import {
   E2E_EXTRA_FORGE_TOKEN,
   E2E_FLAKY_TRIGGER,
@@ -2025,6 +2026,6 @@ function answer(request: IncomingMessage, response: ServerResponse): void {
 
 // One state, two origins: the forge's, and the services' (Grafana, npm) that production serves from other hosts. The
 // forge's origin (which Playwright waits for) opens only once the services' is listening.
-createServer(answer).listen(FAKE_SERVICES_PORT, "127.0.0.1", () => {
-  createServer(answer).listen(FAKE_FORGE_PORT, "127.0.0.1");
+createFakeForgeServer(answer).listen(FAKE_SERVICES_PORT, "127.0.0.1", () => {
+  createFakeForgeServer(answer).listen(FAKE_FORGE_PORT, "127.0.0.1");
 });
