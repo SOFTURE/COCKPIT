@@ -333,8 +333,9 @@ test("an assistant reads the Board column by column, as the Board page shows the
     ["next", "Next", 0, []],
     ["sent", "Sent", 1, [["ledger-v1", "LG-3"]]],
     ["in_progress", "In progress", 1, [["ledger-v1", "LG-2"]]],
-    ["done", "Done", 1, [["ledger-v1", "LG-1"]]],
   ]);
+  // LG-1 is done: off the board, like on the Board page.
+  expect(board.columns.flatMap((column) => column.roadmaps.flatMap((roadmap) => roadmap.items.map((item) => item.id)))).not.toContain("LG-1");
   const inProgress = board.columns.find((column) => column.column === "in_progress")?.roadmaps[0];
   expect(inProgress?.items[0]?.stage).toBe("implement 1/2");
   expect(inProgress?.pageUrl).toBe(`${String(baseURL)}/projects/${ROADMAP_PROJECT}/roadmaps/ledger-v1`);
