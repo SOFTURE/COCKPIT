@@ -69,7 +69,6 @@ function toItem(card: PlanCard, group: PlanRoadmapGroup, appOrigin: string) {
     stage: card.stage,
     blocked: card.isBlocked,
     blockedReason: card.blockedReason,
-    waitsForDeploy: card.waitsForDeploy,
     prerequisites: card.prerequisites,
     issue: card.issue === null ? null : { number: card.issue.number, url: card.issue.url },
     itemUrl: getPlanItemUrl(appOrigin, group.projectName, group.slug, card.id),

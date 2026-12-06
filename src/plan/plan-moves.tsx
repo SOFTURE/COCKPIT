@@ -24,6 +24,8 @@ export interface PlanMoveInput {
 export interface PlanMoveActions {
   readonly move: (input: PlanMoveInput) => Promise<PlanMoveState>;
   readonly reorder: (order: readonly PickRef[]) => Promise<PlanMoveState>;
+  /** A whole roadmap dragged into Next: its Backlog items picked into the drop place. */
+  readonly pickRoadmap: (input: { readonly picks: readonly PickRef[]; readonly order: readonly PickRef[] }) => Promise<PlanMoveState>;
 }
 
 type GroupRef = Pick<PlanRoadmapGroup, "projectKey" | "projectName" | "slug" | "title">;

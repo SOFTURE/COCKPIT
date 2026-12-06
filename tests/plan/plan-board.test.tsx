@@ -1,6 +1,6 @@
-// PL-1: the board's markup: five columns in order with their counts, Next's empty state, Backlog's groups folded and
+// PL-1: the board's markup: four columns in order with their counts, Next's empty state, Backlog's groups folded and
 // the other columns' open, the column shown below 1280 px, and a card's chips only when set. PL-2, BD-1: the drag handle
-// and the "Move to…" menu on Backlog and Next cards only, Sent, In progress and Done read-only, and Next as one ordered
+// and the "Move to…" menu on Backlog and Next cards only, every roadmap a card, the whole-roadmap handle in Backlog only, Sent and In progress read-only, and Next as one ordered
 // list whose cards name their project and roadmap. PL-3: "Send to work" at the top of Next only, off while Next is empty.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -12,11 +12,12 @@ import type { PlanBoardActions } from "../../src/plan/plan-board.tsx";
 const ACTIONS: PlanBoardActions = {
   move: () => Promise.resolve({ status: "moved" }),
   reorder: () => Promise.resolve({ status: "moved" }),
+  pickRoadmap: () => Promise.resolve({ status: "moved" }),
   send: () => Promise.resolve({ status: "done", results: [] }),
 };
 
 function card(id: string, overrides: Partial<PlanCard> = {}): PlanCard {
-  return { id, outcome: `outcome of ${id}`, status: "ready", stage: null, isBlocked: false, blockedReason: null, waitsForDeploy: false, prerequisites: [], issue: null, ...overrides };
+  return { id, outcome: `outcome of ${id}`, status: "ready", stage: null, isBlocked: false, blockedReason: null, prerequisites: [], issue: null, ...overrides };
 }
 
 function group(slug: string, kind: PlanRoadmapGroup["kind"], cards: readonly PlanCard[]): PlanRoadmapGroup {
@@ -29,7 +30,6 @@ const BOARD: PlanBoard = {
     { key: "next", count: 0, groups: [] },
     { key: "sent", count: 1, groups: [group("alpha-v1", "active", [card("AL-4", { status: "blocked", isBlocked: true })])] },
     { key: "in_progress", count: 1, groups: [group("alpha-v1", "active", [card("AL-3", { status: "in_progress", stage: "implement 1/2" })])] },
-    { key: "done", count: 1, groups: [group("alpha-v1", "active", [card("AL-2", { status: "done_code", waitsForDeploy: true })])] },
   ],
   unreadable: [],
 };
@@ -60,12 +60,12 @@ function columnHtml(html: string, key: string): string {
 describe("PlanBoardView", () => {
   const html = render();
 
-  it("renders the five columns in order, each with its count", () => {
+  it("renders the four columns in order, each with its count", () => {
     const columns = [...html.matchAll(/data-slot="board-column" data-column="([a-z_]+)"/g)].map((match) => {
       const key = match[1] ?? "";
       return `${key}:${/data-slot="board-column-count"[^>]*>(\d+)</.exec(columnHtml(html, key))?.[1] ?? ""}`;
     });
-    expect(columns).toEqual(["backlog:2", "next:0", "sent:1", "in_progress:1", "done:1"]);
+    expect(columns).toEqual(["backlog:2", "next:0", "sent:1", "in_progress:1"]);
   });
 
   it("shows Next's empty state once, in its header", () => {
@@ -85,7 +85,6 @@ describe("PlanBoardView", () => {
       ["later", false],
       ["alpha-v1", true],
       ["alpha-v1", true],
-      ["alpha-v1", true],
     ]);
   });
 
@@ -94,14 +93,13 @@ describe("PlanBoardView", () => {
     expect(render("next")).toContain("max-xl:[&amp;&gt;[data-slot=board-column]:not([data-column=next])]:hidden");
   });
 
-  it("makes Sent, In progress and Done read-only and Backlog and Next movable", () => {
+  it("makes Sent and In progress read-only and Backlog and Next movable", () => {
     const disabled = [...html.matchAll(/data-slot="board-column" data-column="([a-z_]+)"( data-disabled="")?/g)].map((match) => [match[1], match[2] !== undefined]);
     expect(disabled).toEqual([
       ["backlog", false],
       ["next", false],
       ["sent", true],
       ["in_progress", true],
-      ["done", true],
     ]);
   });
 
@@ -113,8 +111,7 @@ describe("PlanBoardView", () => {
   it("shows a card's chips only when set (folded Backlog cards are not rendered)", () => {
     expect(html.match(/data-card-chip="stage">implement 1\/2</g)).toHaveLength(1);
     expect(html.match(/data-card-chip="blocked"/g)).toHaveLength(1);
-    expect(html.match(/data-card-chip="deploy"/g)).toHaveLength(1);
-    expect(html.match(/data-card-chip=/g)).toHaveLength(3);
+    expect(html.match(/data-card-chip=/g)).toHaveLength(2);
   });
 
   it("links each roadmap group to its roadmap page", () => {
@@ -122,12 +119,24 @@ describe("PlanBoardView", () => {
   });
 
   it("renders the cards of open sections only, keyed by project, roadmap and item", () => {
-    expect([...html.matchAll(/data-slot="board-card" data-id="([^"]+)"/g)].map((match) => match[1])).toEqual(["k|alpha-v1|AL-4", "k|alpha-v1|AL-3", "k|alpha-v1|AL-2"]);
+    expect([...html.matchAll(/data-slot="board-card" data-id="([^"]+)"/g)].map((match) => match[1])).toEqual(["k|alpha-v1|AL-4", "k|alpha-v1|AL-3"]);
   });
 
-  it("gives the drag handle and the Move to menu to no card of Sent, In progress or Done", () => {
-    expect(html).not.toContain('aria-label="Drag ');
+  it("gives the drag handle and the Move to menu to no card of Sent or In progress", () => {
+    expect(html).not.toContain('aria-label="Drag AL-');
     expect(html).not.toContain('aria-label="Move AL-');
+  });
+
+  it("draws every roadmap as a card", () => {
+    const sections = [...html.matchAll(/data-slot="board-section" data-section="[^"]+"[^>]*>/g)].map((match) => match[0]);
+    expect(sections).toHaveLength(4);
+    expect(sections.every((section) => section.includes('data-variant="card"'))).toBe(true);
+  });
+
+  it("gives a whole-roadmap handle to Backlog's roadmaps only", () => {
+    const handles = [...html.matchAll(/data-slot="board-section-handle"[^>]*aria-label="([^"]+)"|aria-label="([^"]+)"[^>]*data-slot="board-section-handle"/g)].map((match) => match[1] ?? match[2]);
+    expect(handles).toEqual(["Drag the whole roadmap alpha-app · Title alpha-v2", "Drag the whole roadmap alpha-app · Title later"]);
+    expect(columnHtml(html, "sent")).not.toContain("board-section-handle");
   });
 });
 
@@ -167,7 +176,7 @@ describe("PlanBoardView, an open Backlog section", () => {
   });
 
   it("names the Backlog sections for the fold button by repository and title", () => {
-    expect([...html.matchAll(/data-slot="board-section-toggle" aria-label="([^"]+)"/g)].map((match) => match[1])).toEqual(["alpha-app · Title alpha-v2", "alpha-app · Title later", "alpha-app · Title alpha-v1", "alpha-app · Title alpha-v1"]);
+    expect([...html.matchAll(/data-slot="board-section-toggle" aria-label="([^"]+)"/g)].map((match) => match[1])).toEqual(["alpha-app · Title alpha-v2", "alpha-app · Title later", "alpha-app · Title alpha-v1"]);
   });
 
   it("shows the theme's empty line in an empty derived column", () => {

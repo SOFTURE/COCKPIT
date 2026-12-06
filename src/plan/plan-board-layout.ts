@@ -1,7 +1,8 @@
 // The board's cards as the theme's `Board` takes them (BD-1): every card by its pick key (item IDs repeat across
 // projects), Backlog and the derived columns as one section per roadmap group, Next as one list in the owner's order.
-// A drop becomes at most one write: a pick into a place in Next, a move back to Backlog, or a new order of Next. The
-// board shows a drop at once with `applyDrop`; the stored state comes back with the page's re-render.
+// A drop becomes at most one write: a pick into a place in Next, a move back to Backlog, or a new order of Next. A
+// whole Backlog roadmap dropped into Next picks all its cards into that place (`getRoadmapDropWrite`). The board shows
+// a drop at once with `applyDrop` / `applyRoadmapDrop`; the stored state comes back with the page's re-render.
 import { applyBoardColumnsMove, type BoardMove } from "@softure-ai/theme-notion";
 import type { PlanBoard, PlanCard, PlanRoadmapGroup } from "./build-plan-board.ts";
 import type { PlanColumn } from "./place-plan-item.ts";
@@ -141,6 +142,57 @@ export function applyDrop(layout: PlanBoardLayout, move: BoardMove): PlanBoardLa
     return { ...layout, columns: putBack(layout, move.id, getGroupKey(entry.group)) };
   }
   return { ...layout, columns: applyBoardColumnsMove(layout.columns, move) };
+}
+
+/** A whole roadmap section of Backlog dropped into Next, at a place among Next's cards. */
+export interface PlanRoadmapDrop {
+  /** The section's key: `projectKey#slug`. */
+  readonly sectionId: string;
+  readonly toIndex: number;
+}
+
+/** What a roadmap drop writes: every card of the section, and Next's order once they sit in the place. */
+export type PlanRoadmapDropWrite = { readonly kind: "pick-roadmap"; readonly picks: readonly PickRef[]; readonly order: readonly PickRef[] } | { readonly kind: "none" };
+
+function getBacklogSection(layout: PlanBoardLayout, sectionId: string): PlanLayoutSection | undefined {
+  return getColumn(layout, "backlog")?.sections?.find((section) => section.id === sectionId);
+}
+
+/** Next's keys with the section's cards inserted at the drop place (clamped to Next's ends). */
+function getNextWithSection(layout: PlanBoardLayout, section: PlanLayoutSection, toIndex: number): string[] {
+  const next = getColumn(layout, "next")?.items ?? [];
+  const place = Math.min(Math.max(toIndex, 0), next.length);
+  return [...next.slice(0, place), ...section.items, ...next.slice(place)];
+}
+
+export function getRoadmapDropWrite(layout: PlanBoardLayout, drop: PlanRoadmapDrop): PlanRoadmapDropWrite {
+  const section = getBacklogSection(layout, drop.sectionId);
+  if (section === undefined || section.items.length === 0 || getColumn(layout, "next") === undefined) {
+    return { kind: "none" };
+  }
+  return { kind: "pick-roadmap", picks: toPicks(layout, section.items), order: toPicks(layout, getNextWithSection(layout, section, drop.toIndex)) };
+}
+
+/** The layout right after a roadmap drop: the section leaves Backlog, its cards sit in Next at the place. */
+export function applyRoadmapDrop(layout: PlanBoardLayout, drop: PlanRoadmapDrop): PlanBoardLayout {
+  const section = getBacklogSection(layout, drop.sectionId);
+  if (getRoadmapDropWrite(layout, drop).kind === "none" || section === undefined) {
+    return layout;
+  }
+  const next = getNextWithSection(layout, section, drop.toIndex);
+  return {
+    ...layout,
+    columns: layout.columns.map((column): PlanLayoutColumn => {
+      if (column.id === "next") {
+        return { id: column.id, items: next };
+      }
+      if (column.id === "backlog" && column.sections !== undefined) {
+        const sections = column.sections.filter((entry) => entry.id !== drop.sectionId);
+        return sections.length === 0 ? { id: column.id, items: [] } : { id: column.id, sections };
+      }
+      return column;
+    }),
+  };
 }
 
 /** One text per layout, so the board resets its shown order when the stored order changes. */

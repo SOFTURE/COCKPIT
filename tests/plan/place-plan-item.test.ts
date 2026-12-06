@@ -35,9 +35,9 @@ describe("placePlanItem", () => {
     expect(place(status, { kind: "active", hasPromotion: true, isPicked: true })).toBe("in_progress");
   });
 
-  it.each(["done", "done_code", "done_code (waiting: release)"])("puts %s in Done for both kinds", (status) => {
-    expect(place(status)).toBe("done");
-    expect(place(status, { kind: "active", isPicked: true })).toBe("done");
+  it.each(["done", "done_code", "done_code (waiting: release)"])("leaves %s off the board for both kinds", (status) => {
+    expect(place(status)).toBeNull();
+    expect(place(status, { kind: "active", isPicked: true })).toBeNull();
   });
 
   it.each(["carried (to roadmaps/roadmap-later.md LT-4)", "carried", "dropped (owner, 2026-11-30)", "dropped"])("leaves %s off the board", (status) => {

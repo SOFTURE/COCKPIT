@@ -1,15 +1,15 @@
-// The Board (PL-1): every item of every watched project's active and queued roadmaps in five columns (Backlog, Next,
-// Sent, In progress, Done), grouped under their roadmap, so the owner decides what each project builds next: they move
+// The Board (PL-1): every item of every watched project's active and queued roadmaps in four columns (Backlog, Next,
+// Sent, In progress; a done item leaves the board), grouped under their roadmap, so the owner decides what each project builds next: they move
 // items from Backlog to Next and order Next (PL-2), and send Next's items to their projects (PL-3). The project group (`?group=`) and the column shown below 1280 px (`?column=`) are in the address.
 import { requireUser } from "@softure-ai/auth/next";
-import { Ban, CircleCheck, CircleDot, Inbox, Send, Star, type LucideIcon } from "lucide-react";
+import { Ban, CircleDot, Inbox, Send, Star, type LucideIcon } from "lucide-react";
 import { fillMessage, getMessages } from "../../../messages/index.ts";
 import config from "../../../softure.config.ts";
 import { PLAN_COLUMNS, type PlanColumn } from "../../../src/plan/place-plan-item.ts";
 import type { PlanBoard, PlanGroupFilter } from "../../../src/plan/build-plan-board.ts";
 import { loadPlanBoard } from "../../../src/plan/load-plan-board.ts";
 import { PlanBoardView } from "../../../src/plan/plan-board.tsx";
-import { movePlanItemAction, reorderPlanItemsAction, sendPlanPicksAction } from "./actions.ts";
+import { movePlanItemAction, pickPlanRoadmapAction, reorderPlanItemsAction, sendPlanPicksAction } from "./actions.ts";
 import { createGroupCollator, sortGroups } from "../../../src/projects/group-projects.ts";
 import { loadProjectGroups } from "../../../src/projects/load-project-groups.ts";
 import { ALL_GROUPS, NO_GROUP, ProjectGroupFilter } from "../../../src/projects/project-group-filter.tsx";
@@ -17,7 +17,7 @@ import { PageLayout } from "../../../src/shell/page-layout.tsx";
 import { PageTabs } from "../../../src/shell/page-tabs.tsx";
 import { pickTab } from "../../../src/shell/pick-tab.ts";
 
-const COLUMN_ICONS: Readonly<Record<PlanColumn, LucideIcon>> = { backlog: Inbox, next: Star, sent: Send, in_progress: CircleDot, done: CircleCheck };
+const COLUMN_ICONS: Readonly<Record<PlanColumn, LucideIcon>> = { backlog: Inbox, next: Star, sent: Send, in_progress: CircleDot };
 
 type Query = Readonly<Record<string, string | string[] | undefined>>;
 
@@ -97,7 +97,7 @@ export default async function PlanPage({ searchParams }: { readonly searchParams
           }))}
         />
       </div>
-      <PlanBoardView board={board} current={current} copy={{ plan: copy, statuses: messages.roadmapView }} actions={{ move: movePlanItemAction, reorder: reorderPlanItemsAction, send: sendPlanPicksAction }} />
+      <PlanBoardView board={board} current={current} copy={{ plan: copy, statuses: messages.roadmapView }} actions={{ move: movePlanItemAction, reorder: reorderPlanItemsAction, pickRoadmap: pickPlanRoadmapAction, send: sendPlanPicksAction }} />
     </PageLayout>
   );
 }

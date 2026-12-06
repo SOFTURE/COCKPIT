@@ -1,14 +1,16 @@
 "use client";
 
-// The board (PL-1, BD-1) on the theme's `Board`: from 1280 px (`xl`) the five columns side by side, each with its
+// The board (PL-1, BD-1) on the theme's `Board`: from 1280 px (`xl`) the four columns side by side, each with its
 // heading and count; below, the shared tabs with one column shown (the column in the address), the others hidden with
-// CSS so the keyboard skips them. In Backlog, Sent, In progress and Done the cards sit under their roadmap (the
-// repository's name, the roadmap's title, its kind, done/total and a link to the roadmap page), folded in Backlog and
-// open elsewhere. Next is one list in the owner's order, each card naming its project and roadmap, with "Send to work"
-// (PL-3) at its top. A pointer drags a Backlog or Next card by its handle: from Backlog into a place in Next, back, or
-// to a new place in Next; Sent, In progress and Done follow the projects and take no drop. The "Move to…" menu stays
-// on Backlog and Next cards for the keyboard and a phone. A drop shows at once and goes back if the save fails.
-import { Badge, Board, ICON_STROKE_WIDTH, SortableHandle, type BoardColumnData, type BoardMove } from "@softure-ai/theme-notion";
+// CSS so the keyboard skips them. In Backlog, Sent and In progress each roadmap is one card (the theme's section card:
+// the repository's name, the roadmap's title, its kind, done/total, a link to the roadmap page, its items inside),
+// folded in Backlog and open elsewhere. Next is one list in the owner's order, each card naming its project and
+// roadmap, with "Send to work" (PL-3) at its top. A pointer drags a Backlog or Next card by its handle: from Backlog
+// into a place in Next, back, or to a new place in Next; a whole Backlog roadmap moves by the handle in its header into
+// a place in Next, where all its items land. Sent and In progress follow the projects and take no drop. The "Move to…"
+// menu stays on Backlog and Next cards for the keyboard and a phone. A drop shows at once and goes back if the save
+// fails.
+import { Badge, Board, ICON_STROKE_WIDTH, SortableHandle, type BoardColumnData, type BoardMove, type BoardSectionMove } from "@softure-ai/theme-notion";
 import { Eye } from "lucide-react";
 import { useMemo, useState, useTransition } from "react";
 import { fillMessage } from "../../messages/index.ts";
@@ -18,9 +20,11 @@ import { PLAN_COLUMNS, type PlanColumn } from "./place-plan-item.ts";
 import { PlanCard, type PlanCardCopy } from "./plan-card.tsx";
 import {
   applyDrop,
+  applyRoadmapDrop,
   buildBoardLayout,
   getDropWrite,
   getLayoutSignature,
+  getRoadmapDropWrite,
   MOVABLE_COLUMNS,
   type PlanBoardEntry,
   type PlanBoardLayout,
@@ -40,13 +44,16 @@ const FOLDED_COLUMNS: ReadonlySet<PlanColumn> = new Set(["backlog"]);
 /** Where a card of each movable column may come from. */
 const ACCEPTED_FROM: Readonly<Partial<Record<PlanColumn, PlanColumn>>> = { backlog: "next", next: "backlog" };
 
+/** A whole roadmap moves from Backlog into Next only: Backlog's sections lift, Next takes them as their cards. */
+const ROADMAP_SOURCE: PlanColumn = "backlog";
+const ROADMAP_TARGET: PlanColumn = "next";
+
 // Below 1280 px only the column in the address shows; literal classes, so the styles exist for every column.
 const SHOWN_BELOW_XL: Readonly<Record<PlanColumn, string>> = {
   backlog: "max-xl:[&>[data-slot=board-column]:not([data-column=backlog])]:hidden",
   next: "max-xl:[&>[data-slot=board-column]:not([data-column=next])]:hidden",
   sent: "max-xl:[&>[data-slot=board-column]:not([data-column=sent])]:hidden",
   in_progress: "max-xl:[&>[data-slot=board-column]:not([data-column=in_progress])]:hidden",
-  done: "max-xl:[&>[data-slot=board-column]:not([data-column=done])]:hidden",
 };
 
 // Next says what it is for in its header while empty, so the theme's own empty line is left out there.
@@ -120,10 +127,13 @@ function toBoardColumns(layout: PlanBoardLayout, copy: PlanCardCopy): BoardColum
     const rule = from === undefined ? { disabled: true } : { accepts: (_id: string, fromColumn: string) => fromColumn === from };
     const base = { id: column.id, label: plan.columns[column.id], ...rule };
     if (column.sections === undefined) {
-      return { ...base, items: column.items };
+      const takesRoadmaps = column.id === ROADMAP_TARGET ? { takesSections: true, acceptsSection: (_id: string, fromColumn: string) => fromColumn === ROADMAP_SOURCE } : {};
+      return { ...base, ...takesRoadmaps, items: column.items };
     }
     return {
       ...base,
+      // Backlog's roadmaps lift as a whole; no column hands a roadmap back to Backlog.
+      ...(column.id === ROADMAP_SOURCE ? { sectionsMovable: true, acceptsSection: () => false } : {}),
       sections: column.sections.flatMap((section) => {
         const group = layout.groups.get(section.id);
         return group === undefined
@@ -167,6 +177,14 @@ function runWrite(write: PlanSavedDrop, actions: PlanMoveActions): Promise<PlanM
   return actions.reorder(write.order);
 }
 
+/** The layout the board shows right after a drop. */
+type ShownAfter = (current: PlanBoardLayout) => PlanBoardLayout;
+
+/** The write a drop makes. */
+interface SaveDrop {
+  (): Promise<PlanMoveState>;
+}
+
 export interface PlanBoardViewProps {
   readonly board: PlanBoard;
   /** The column shown below 1280 px. */
@@ -190,15 +208,12 @@ export function PlanBoardView({ board, current, copy, actions }: PlanBoardViewPr
     layout = stored;
   }
 
-  const onMove = (move: BoardMove) => {
-    const write = getDropWrite(layout, move);
-    if (write.kind === "none") {
-      return;
-    }
-    setShown((state) => ({ ...state, layout: applyDrop(state.layout, move) }));
+  // Shows a drop at once and saves it; a failed save (or a lost answer) puts the stored order back.
+  const showAndSave = (shownAfter: ShownAfter, save: SaveDrop) => {
+    setShown((state) => ({ ...state, layout: shownAfter(state.layout) }));
     startTransition(async () => {
       // A lost answer (the network, a server error) reads as not saved.
-      const result = await runWrite(write, actions).catch((): PlanMoveState => ({ status: "failed", message: plan.move.failed }));
+      const result = await save().catch((): PlanMoveState => ({ status: "failed", message: plan.move.failed }));
       if (result.status === "failed") {
         // Back to the stored order, unless a newer one came in meanwhile.
         setShown((state) => (state.signature === signature ? { signature, layout: stored } : state));
@@ -207,6 +222,25 @@ export function PlanBoardView({ board, current, copy, actions }: PlanBoardViewPr
         setError(null);
       }
     });
+  };
+
+  const onMove = (move: BoardMove) => {
+    const write = getDropWrite(layout, move);
+    if (write.kind !== "none") {
+      showAndSave((current) => applyDrop(current, move), () => runWrite(write, actions));
+    }
+  };
+
+  // A whole Backlog roadmap dropped into a place in Next: all its items are picked there.
+  const onMoveSection = (move: BoardSectionMove) => {
+    if (move.fromColumn !== ROADMAP_SOURCE || move.toColumn !== ROADMAP_TARGET) {
+      return;
+    }
+    const drop = { sectionId: move.id, toIndex: move.toIndex };
+    const write = getRoadmapDropWrite(layout, drop);
+    if (write.kind !== "none") {
+      showAndSave((current) => applyRoadmapDrop(current, drop), () => actions.pickRoadmap({ picks: write.picks, order: write.order }));
+    }
   };
 
   const nextEntries = getNextEntries(layout);
@@ -219,6 +253,10 @@ export function PlanBoardView({ board, current, copy, actions }: PlanBoardViewPr
         dragBy="handle"
         columns={toBoardColumns(layout, copy)}
         onMove={onMove}
+        onMoveSection={onMoveSection}
+        sectionVariant="card"
+        sectionHandleLabel={plan.move.roadmapHandleLabel}
+        sectionInstructions={plan.move.roadmapInstructions}
         emptyText={plan.columnEmpty}
         instructions={plan.move.instructions}
         announcements={plan.board}

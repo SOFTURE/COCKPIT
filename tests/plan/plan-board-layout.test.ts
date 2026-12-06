@@ -1,12 +1,12 @@
 // BD-1: the board's cards as the theme's Board takes them, and what each drop writes and shows: Backlog → Next picks
 // into the place, Next → Backlog puts the card back under its own roadmap, Next → Next reorders, anything else writes
-// nothing.
+// nothing. A whole Backlog roadmap dropped into Next picks all its cards into the place.
 import { describe, expect, it } from "vitest";
 import type { PlanBoard, PlanCard, PlanRoadmapGroup } from "../../src/plan/build-plan-board.ts";
-import { applyDrop, buildBoardLayout, getDropWrite, getLayoutSignature } from "../../src/plan/plan-board-layout.ts";
+import { applyDrop, applyRoadmapDrop, buildBoardLayout, getDropWrite, getLayoutSignature, getRoadmapDropWrite } from "../../src/plan/plan-board-layout.ts";
 
 function card(id: string): PlanCard {
-  return { id, outcome: null, status: "ready", stage: null, isBlocked: false, blockedReason: null, waitsForDeploy: false, prerequisites: [], issue: null };
+  return { id, outcome: null, status: "ready", stage: null, isBlocked: false, blockedReason: null, prerequisites: [], issue: null };
 }
 
 function group(projectKey: string, slug: string, ids: readonly string[]): PlanRoadmapGroup {
@@ -19,7 +19,6 @@ const BOARD: PlanBoard = {
     { key: "next", count: 2, groups: [group("beta", "beta-v2", ["BE-2"]), group("alpha", "alpha-v3", ["AW-1"])] },
     { key: "sent", count: 1, groups: [group("alpha", "alpha-v1", ["AL-4"])] },
     { key: "in_progress", count: 0, groups: [] },
-    { key: "done", count: 0, groups: [] },
   ],
   unreadable: [],
 };
@@ -37,7 +36,6 @@ describe("buildBoardLayout", () => {
       { id: "next", items: ["beta|beta-v2|BE-2", "alpha|alpha-v3|AW-1"] },
       { id: "sent", sections: [{ id: "alpha#alpha-v1", items: ["alpha|alpha-v1|AL-4"] }] },
       { id: "in_progress", items: [] },
-      { id: "done", items: [] },
     ]);
   });
 
@@ -120,6 +118,47 @@ describe("applyDrop", () => {
     expect(applyDrop(LAYOUT, { id: "alpha|alpha-v3|AW-1", fromColumn: "next", toColumn: "next", fromIndex: 1, toIndex: 0 }).columns[1]).toEqual({ id: "next", items: ["alpha|alpha-v3|AW-1", "beta|beta-v2|BE-2"] });
     const inside = { id: "alpha|alpha-v2|AV-1", fromColumn: "backlog", toColumn: "backlog", fromIndex: 0, toIndex: 1, fromSection: "alpha#alpha-v2", toSection: "alpha#alpha-v2" };
     expect(applyDrop(LAYOUT, inside)).toBe(LAYOUT);
+  });
+});
+
+describe("getRoadmapDropWrite", () => {
+  it("picks every card of a Backlog roadmap into the place in Next, in the roadmap's order", () => {
+    expect(getRoadmapDropWrite(LAYOUT, { sectionId: "alpha#alpha-v2", toIndex: 1 })).toEqual({
+      kind: "pick-roadmap",
+      picks: [pick("alpha", "alpha-v2", "AV-1"), pick("alpha", "alpha-v2", "AV-2")],
+      order: [pick("beta", "beta-v2", "BE-2"), pick("alpha", "alpha-v2", "AV-1"), pick("alpha", "alpha-v2", "AV-2"), pick("alpha", "alpha-v3", "AW-1")],
+    });
+  });
+
+  it("lands first, last, and clamps a place outside Next to its ends", () => {
+    const ids = (toIndex: number) => {
+      const write = getRoadmapDropWrite(LAYOUT, { sectionId: "beta#beta-v2", toIndex });
+      return write.kind === "pick-roadmap" ? write.order.map((entry) => entry.itemId) : null;
+    };
+    expect(ids(0)).toEqual(["BE-1", "BE-2", "AW-1"]);
+    expect(ids(2)).toEqual(["BE-2", "AW-1", "BE-1"]);
+    expect(ids(-3)).toEqual(["BE-1", "BE-2", "AW-1"]);
+    expect(ids(99)).toEqual(["BE-2", "AW-1", "BE-1"]);
+  });
+
+  it("writes nothing for a section that is not in Backlog or not known", () => {
+    expect(getRoadmapDropWrite(LAYOUT, { sectionId: "alpha#alpha-v1", toIndex: 0 })).toEqual({ kind: "none" });
+    expect(getRoadmapDropWrite(LAYOUT, { sectionId: "gone#v1", toIndex: 0 })).toEqual({ kind: "none" });
+  });
+});
+
+describe("applyRoadmapDrop", () => {
+  it("shows the roadmap gone from Backlog and its cards in the place in Next", () => {
+    const after = applyRoadmapDrop(LAYOUT, { sectionId: "alpha#alpha-v2", toIndex: 1 });
+    expect(after.columns[0]).toEqual({ id: "backlog", sections: [{ id: "beta#beta-v2", items: ["beta|beta-v2|BE-1"] }] });
+    expect(after.columns[1]).toEqual({ id: "next", items: ["beta|beta-v2|BE-2", "alpha|alpha-v2|AV-1", "alpha|alpha-v2|AV-2", "alpha|alpha-v3|AW-1"] });
+    expect(after.columns[2]).toBe(LAYOUT.columns[2]);
+  });
+
+  it("leaves an emptied Backlog one empty list, and the layout as it is for a drop that writes nothing", () => {
+    const once = applyRoadmapDrop(LAYOUT, { sectionId: "alpha#alpha-v2", toIndex: 0 });
+    expect(applyRoadmapDrop(once, { sectionId: "beta#beta-v2", toIndex: 0 }).columns[0]).toEqual({ id: "backlog", items: [] });
+    expect(applyRoadmapDrop(LAYOUT, { sectionId: "alpha#alpha-v1", toIndex: 0 })).toBe(LAYOUT);
   });
 });
 
