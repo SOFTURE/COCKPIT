@@ -58,13 +58,8 @@ describe("the app configuration", () => {
     }
   });
 
-  it("sends no mail: no digest or mailing module, no digest queue, and auth without invitations", () => {
-    const moduleIds = config.modules.map((module) => module.manifest.id);
-    expect(moduleIds).not.toContain("digest");
-    expect(moduleIds).not.toContain("mailing");
-    const options = getModule(config, "jobs")?.options as { queues: Record<string, unknown>; schedules: Record<string, unknown> } | undefined;
-    expect(Object.keys(options?.queues ?? {}).filter((queue) => queue.includes("digest"))).toEqual([]);
-    expect(Object.keys(options?.schedules ?? {}).filter((queue) => queue.includes("digest"))).toEqual([]);
+  it("sends no mail: no mailing module and auth without invitations", () => {
+    expect(config.modules.map((module) => module.manifest.id)).not.toContain("mailing");
     expect(getAuthOptions(config).invitations.send).toBeUndefined();
   });
 

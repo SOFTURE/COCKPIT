@@ -4,7 +4,7 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-06T08:58:02Z",
+  "updated_at": "2026-12-06T17:09:18Z",
   "active_roadmap": null,
   "queued": [
     {
@@ -25,8 +25,38 @@
       ]
     }
   ],
-  "open_changes": [],
-  "owner_queue": [],
+  "open_changes": [
+    {
+      "change_id": "remove-digest-traces",
+      "title": "Remove the last traces of the digest mail",
+      "status": "plan_reviewed",
+      "roadmap_item": null,
+      "updated": "2026-12-06",
+      "stage": null
+    }
+  ],
+  "owner_queue": [
+    {
+      "id": "oq-b25d832366",
+      "kind": "decision",
+      "source": "context/foundation/roadmaps/roadmap-later.md#Owner decisions and checks",
+      "item": null,
+      "since": "2026-12-03",
+      "text": "Usuń z GitHub sekrety i zmienne po usuniętym mailu (#296)",
+      "title": "Usuń nieużywane sekrety maila ze środowiska `production`",
+      "why": "COCKPIT nie wysyła maili i nie czyta już żadnego z tych ustawień; agent nie ma dostępu do ustawień środowiska `production` (proxy odmawia, HTTP 403), więc tylko Ty możesz je skasować",
+      "steps": [
+        "GitHub, repozytorium COCKPIT → Settings → Environments → `production` → Environment secrets: usuń te z sekretów `RESEND_API_KEY`, `MAILING_UNSUBSCRIBE_SECRET`, `MAILING_UNSUBSCRIBE_SECRET_PREVIOUS`, `DIGEST_RECIPIENTS`, `SOFTURE_EMAIL_KEY_SECRET`, które tam są.",
+        "W tym samym środowisku, Environment variables: usuń `MAIL_FROM` i `DIGEST_AT`, jeśli są.",
+        "Nic nie wdrażasz: aplikacja i wdrożenie nie czytają tych nazw (sprawdzone w `compose.yaml` i `.github/workflows/deploy.yml`)."
+      ],
+      "answers": {
+        "done": "wszystkie wymienione nazwy zniknęły ze środowiska `production`",
+        "no": "zostają nieużywane; nic się nie psuje",
+        "later": "wraca jako wpis w tej roadmapie; do tego czasu nic się nie psuje"
+      }
+    }
+  ],
   "owner_queue_pending": [],
   "last_release": {
     "version": "v2026.12.05-2",

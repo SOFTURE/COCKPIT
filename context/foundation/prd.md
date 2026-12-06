@@ -1,14 +1,14 @@
 ---
 project: "COCKPIT"
-version: 6
+version: 7
 status: accepted
 context_type: greenfield
 created: 2026-11-20
-updated: 2026-12-02
+updated: 2026-12-06
 source: shape-notes.md (session 1)
 ---
 
-# PRD v6: one place to see every SOFTURE project and answer what waits for the owner
+# PRD v7: one place to see every SOFTURE project and answer what waits for the owner
 
 ## Summary
 - Problem: the owner of several autonomous SOFTURE projects (seven today) reviews every repository by hand,
@@ -41,7 +41,7 @@ source: shape-notes.md (session 1)
 - G-4: Decisions are answered faster. Target: median time from an entry's `since` to its answer under 24 hours,
   measured over four weeks after the first deployment (baseline unknown, OQ-3).
 - G-5 (later slices): the owner reads and decides away from the inbox: through an assistant over MCP and from a
-  terminal (the mail digest was removed in v6: COCKPIT sends no mail).
+  terminal. COCKPIT sends no mail.
 
 ## Non-goals
 - Managing the projects from COCKPIT (editing roadmaps, merging, releasing) — the projects' coordinators do that;
@@ -108,7 +108,6 @@ work that changed within the threshold), **idle** (nothing open, nothing waiting
 | FR-9 | The first release can be deployed to one server with one command after the owner's word, and its health can be checked from outside | must | G-1 | @softure-ai/deploy, @softure-ai/ops |
 | FR-10 | When the owner opens a project page, they see its active roadmap items with stages, queued roadmaps with start conditions, open changes, the owner's entries for this project and links to the repository | should | G-3 | — |
 | FR-11 | On a project page the owner sees the recent merges, releases, CI and quality-review runs, and the doctor's findings | should | G-3 | — |
-| FR-12 | Removed in v6: COCKPIT sends no mail (was: the daily digest mail) | — | — | — |
 | FR-13 | Through an assistant connected over MCP, the owner reads the overview, the inbox and a project's detail | should | G-5 | @softure-ai/mcp-access |
 | FR-14 | Through an assistant connected over MCP with write access, the owner answers an entry exactly as in the inbox | should | G-2, G-5 | @softure-ai/mcp-access |
 | FR-15 | From a terminal, the owner prints the overview, the inbox and a project's detail | could | G-5 | — |
@@ -236,9 +235,6 @@ Acceptance:
 - Given the forge refuses one of these reads, then that block shows the reason and the rest of the page loads.
 - Given 30 watched projects, then a full scan with history still meets NFR-2.
 
-### FR-12: Digest mail (removed in v6)
-COCKPIT sends no mail: the digest, its unsubscribe page and the mailing module are gone (owner, 2026-12-02).
-
 ### FR-13: Reading over MCP
 Acceptance:
 - Given an assistant connected with a read token, when it calls the overview, inbox and project tools, then the
@@ -342,9 +338,10 @@ Acceptance:
   Actions: write and NFR-7 allows that one more write. Slices in `roadmaps/roadmap-workflow-dispatch.md` (promoted to `roadmap.md` on 2026-11-30, #190; closed in `archive/2026-11-30-roadmap-3.md`).
 - v5 2026-12-01: sites a hosting platform deploys show their deploys from the forge deployments (FR-17 acceptance,
   owner's ask in the project chat); NFR-5 adds Deployments: read. Change `hosted-site-deploys`.
-- v6 2026-12-02: COCKPIT sends no mail (owner in the project chat): FR-12 (digest mail) removed, FR-16 modified
-  (the operator creates a teammate's account instead of a mailed invitation), G-5 without the digest. Change
-  `remove-mail-sending`.
+- v6 2026-12-02: COCKPIT sends no mail (owner in the project chat): FR-12 removed, FR-16 modified (the operator
+  creates a teammate's account instead of a mailed invitation). Change `remove-mail-sending`.
+- v7 2026-12-06: the last traces of the removed mail feature leave the PRD; FR-12 stays unused (#296). Change
+  `remove-digest-traces`.
 
 ## Decisions (auto)
 - Input check 6/6 (problem with evidence, primary person, first flow, core rule, no-gos, success signal with a

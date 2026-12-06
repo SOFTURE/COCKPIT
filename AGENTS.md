@@ -23,7 +23,7 @@ never in this file.
 
 ## SOFTURE packages first
 
-- Build on the `@softure-ai/*` packages first: auth, mcp-access, jobs, mailing, security, deploy,
+- Build on the `@softure-ai/*` packages first: auth, mcp-access, jobs, security, deploy,
   observability, ui, theme-notion.
 - A gap any app would hit becomes an issue in [SOFTURE/AI](https://github.com/SOFTURE/AI), never a
   local workaround in this repository.
