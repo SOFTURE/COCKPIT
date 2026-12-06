@@ -20,5 +20,5 @@ that uses it (lint, through typescript-eslint) changed behaviour.
 ### Phase 1: Bump minimatch in the lockfile
 
 #### Automated
-- [ ] 1.1 `npm ls minimatch --all` lists only 3.1.5 and 11.0.10; `npm audit` reports 0 vulnerabilities
-- [ ] 1.2 typecheck, lint and unit tests pass
+- [x] 1.1 `npm ls minimatch --all` lists only 3.1.5 (6x) and 11.0.10 (1x); `npm audit`: found 0 vulnerabilities — 3a9eb69
+- [x] 1.2 typecheck, lint (`eslint . --max-warnings 0`, language check) and unit tests pass: 1717 passed (216 files) — 3a9eb69

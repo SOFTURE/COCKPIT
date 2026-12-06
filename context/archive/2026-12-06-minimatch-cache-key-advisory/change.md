@@ -1,11 +1,12 @@
 ---
 change_id: minimatch-cache-key-advisory
 title: "deps: minimatch 11.0.10 for the cache-key advisory (Dependabot alert #2)"
-status: planned
+status: archived
 roadmap_item: null
 branch: claude/project-thread-97p6yv
 created: 2026-12-06
 updated: 2026-12-06
+archived_at: 2026-12-06
 ---
 
 ## Intent
@@ -29,3 +30,10 @@ no package in `package-lock.json` resolves to a vulnerable minimatch.
 ## Decisions (auto)
 - `npm update minimatch` (lockfile bump to 11.0.10) instead of an `overrides` pin: the parent's range already takes
   the patched version, so an override would only add a rule to remove later.
+
+## Summary
+`package-lock.json` resolves `@typescript-eslint/typescript-estree`'s minimatch to 11.0.10, the first version patched
+for GHSA-3924-r96c-gp9w; `npm audit` reports 0 vulnerabilities.
+
+## Done
+Dependabot alert #2 closes once the pull request merges; no owner step, no release.
