@@ -10,6 +10,8 @@ export const en = {
     mobileTitle: "Navigation",
     mobileDescription: "Inbox, board, broadcasts, actions, scheduled tasks, projects, packages, deploys and settings",
     toggleSidebar: "Toggle sidebar",
+    collapseSidebar: "Collapse menu",
+    expandSidebar: "Expand menu",
     inbox: "Inbox",
     plan: "Board",
     broadcast: "Broadcast",
@@ -38,6 +40,10 @@ export const en = {
     counted: "{done} of {total} refreshed",
     progressLabel: "Projects refreshed",
     failed: "The refresh could not start. Try again.",
+  },
+  compactBadges: {
+    summary: "OK: {count}",
+    foldedLabel: "folded states",
   },
   inbox: {
     title: "Inbox",

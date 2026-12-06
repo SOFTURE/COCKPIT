@@ -9,6 +9,8 @@ export interface AppShellProps {
   readonly copy: AppMessages["shell"];
   readonly email: string;
   readonly inboxCount: number;
+  /** Whether the desktop menu starts expanded: the owner's kept choice (`isSidebarOpenByDefault`). */
+  readonly isSidebarOpen: boolean;
   /** The sidebar's projects in the owner's groups (CT-33). */
   readonly projectSections: readonly ProjectGroupSection<SidebarProject>[];
   /** The right end of the header bar: the refresh of every project. */
@@ -30,7 +32,7 @@ const LOGOUT_ROW_CLASS_NAMES = {
  * beside it, under a header bar in the SOFTURE apps' top bar style (a bordered row): the menu button on a phone on its
  * left, the refresh on its right (CT-9).
  */
-export function AppShell({ copy, email, inboxCount, projectSections, headerActions, children }: AppShellProps) {
+export function AppShell({ copy, email, inboxCount, isSidebarOpen, projectSections, headerActions, children }: AppShellProps) {
   const footer = (
     <div className="grid gap-1 px-2 pb-1">
       <p className="truncate text-small text-muted-foreground">{fillMessage(copy.signedInAs, { email })}</p>
@@ -38,7 +40,7 @@ export function AppShell({ copy, email, inboxCount, projectSections, headerActio
     </div>
   );
   return (
-    <SidebarProvider>
+    <SidebarProvider defaultOpen={isSidebarOpen}>
       <AppSidebar copy={copy} inboxCount={inboxCount} projectSections={projectSections} footer={footer} />
       <SidebarInset className="min-w-0">
         <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-background px-2 pb-1 pt-[max(env(safe-area-inset-top),0.25rem)] md:px-4">

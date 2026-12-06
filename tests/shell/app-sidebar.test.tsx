@@ -27,10 +27,10 @@ const PROJECTS = [
   project("maple-row/maple-docs", 1),
 ];
 
-function render(projects: readonly SidebarProject[]): string {
+function render(projects: readonly SidebarProject[], { isOpen = true }: { readonly isOpen?: boolean } = {}): string {
   const projectSections = groupProjects(projects, GROUPS, { collator: createGroupCollator("en") });
   return renderToStaticMarkup(
-    <SidebarProvider>
+    <SidebarProvider defaultOpen={isOpen}>
       <AppSidebar copy={copy} inboxCount={0} projectSections={projectSections} footer={null} />
     </SidebarProvider>,
   );
@@ -96,5 +96,43 @@ describe("AppSidebar in project groups", () => {
     expect(labels(markup)).toEqual(["Projects"]);
     expect(markup).toContain("No projects watched yet");
     expect(markup.match(/data-sidebar="menu"/g)).toHaveLength(1);
+  });
+});
+
+/** The opening tag of the header's fold button, or an empty string. */
+function foldButton(markup: string): string {
+  return /<button [^>]*data-sidebar="trigger"[^>]*>/.exec(markup)?.[0] ?? "";
+}
+
+describe("AppSidebar folding to a rail of icons", () => {
+  it("folds on a desktop with a button at the header's end, named for what it does next", () => {
+    const markup = render(PROJECTS);
+    expect(markup).toContain('data-state="expanded" data-collapsible=""');
+    const button = foldButton(markup);
+    expect(button).toContain('aria-expanded="true"');
+    expect(button).toContain('title="Collapse menu"');
+    expect(button).toContain('aria-keyshortcuts="Control+B Meta+B"');
+    expect(markup).toContain('<span class="sr-only">Collapse menu</span>');
+    expect(markup.indexOf("COCKPIT")).toBeLessThan(markup.indexOf('data-sidebar="trigger"'));
+  });
+
+  it("starts folded when the kept choice says so, the button then named Expand menu", () => {
+    const markup = render(PROJECTS, { isOpen: false });
+    expect(markup).toContain('data-state="collapsed" data-collapsible="icon"');
+    const button = foldButton(markup);
+    expect(button).toContain('aria-expanded="false"');
+    expect(button).toContain('title="Expand menu"');
+  });
+
+  it("steps the product name, the project groups and the footer aside while folded", () => {
+    const markup = render(PROJECTS);
+    const FOLDED_HIDDEN = "group-data-[collapsible=icon]:hidden";
+    const tags = (html: string, attribute: string) => [...html.matchAll(new RegExp(`<div [^>]*${attribute}[^>]*>`, "g"))].map((match) => match[0]);
+    expect(markup).toMatch(/<span class="[^"]*group-data-\[collapsible=icon\]:hidden[^"]*">COCKPIT<\/span>/);
+    const groups = tags(markup, "data-group=");
+    expect(groups).toHaveLength(3);
+    for (const group of groups) expect(group).toContain(FOLDED_HIDDEN);
+    expect(tags(markup, 'data-sidebar="footer"')[0]).toContain(FOLDED_HIDDEN);
+    expect(tags(render([]), 'data-sidebar="group"').filter((tag) => tag.includes(FOLDED_HIDDEN))).toHaveLength(1);
   });
 });

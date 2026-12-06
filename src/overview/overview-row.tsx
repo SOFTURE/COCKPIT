@@ -3,16 +3,16 @@
 // drift on top of the right column, then the eye that opens the project. Opened, one table with every detail the badges
 // leave out (FR-7): the roadmap and its progress, the numbers, the release, the doctor's codes, health, waking, the
 // runs with their times and links, and when the state was read.
-import { Badge, ResultBadge } from "@softure-ai/theme-notion";
 import { fillMessage, type AppMessages } from "../../messages/index.ts";
 import { DriftChips } from "../drift/drift-flags.tsx";
-import { getWakeTone, WakeChip } from "../routines/wake-chip.tsx";
-import { describeHealth, HealthChip } from "../adapters/observability/health-chip.tsx";
+import { getWakeTone } from "../routines/wake-chip.tsx";
+import { describeHealth } from "../adapters/observability/health-chip.tsx";
+import { CompactBadges, type CompactBadgeItem } from "../shell/compact-badges.tsx";
 import { FoldListRow, type ToneDetailRow } from "../shell/fold-list-row.tsx";
 import { ProjectStatusBadge } from "../status/project-status-badge.tsx";
 import { getDoctorTone, getHealthTone } from "../status/state-colors.ts";
 import type { OverviewDoctor, OverviewRow as OverviewRowData, OverviewRun } from "./build-overview.ts";
-import { getReleaseBadge, getRoadmapBadge, getRunBadge, getRunBadgeTone, getWaitingBadge, type ShortBadge } from "./describe-overview-badges.ts";
+import { getReleaseBadge, getRoadmapBadge, getRunBadge, getRunBadgeTone, getWaitingBadge } from "./describe-overview-badges.ts";
 import { describeDoctor, describeRelease, describeRoadmap, describeRun, describeRunSource } from "./describe-overview-row.ts";
 import { OutboundLink } from "../shell/outbound-link.tsx";
 
@@ -26,6 +26,7 @@ export interface OverviewRowCopy {
   readonly healthCopy: AppMessages["health"];
   readonly wakeCopy: AppMessages["wake"];
   readonly driftCopy: AppMessages["drift"];
+  readonly compactCopy: AppMessages["compactBadges"];
 }
 
 function RunDetail({ copy, label, run, formatTime }: { readonly copy: Copy; readonly label: string; readonly run: OverviewRun; readonly formatTime: FormatTime }) {
@@ -109,37 +110,37 @@ export function buildOverviewDetails(row: OverviewRowData, { copy, healthCopy, w
   ];
 }
 
-function ShortBadges({ row, copy, healthCopy, wakeCopy }: { readonly row: OverviewRowData } & OverviewRowCopy) {
+/** The row's states as short badges, in their order: roadmap, waiting, release, doctor, health, wake, CI, quality review. */
+export function getOverviewBadgeItems(row: OverviewRowData, { copy, healthCopy, wakeCopy }: OverviewRowCopy): CompactBadgeItem[] {
   const { numbers } = row;
   const doctor = describeDoctor(copy, row.doctor);
   const ci = getRunBadge(copy, copy.ci, row.ci);
   const qualityReview = getRunBadge(copy, copy.qualityReview, row.qualityReview);
-  return (
-    <>
-      {numbers === null ? (
-        <Badge variant="tag" color="gray">
-          {copy.noState}
-        </Badge>
-      ) : (
-        <>
-          <ResultBadge {...badgeProps(getRoadmapBadge(copy, numbers.activeRoadmap))} data-roadmap={numbers.activeRoadmap === null ? "none" : "active"} />
-          <ResultBadge {...badgeProps(getWaitingBadge(copy, numbers))} data-waiting={numbers.unanswered > 0 ? "unanswered" : "answered"} />
-        </>
-      )}
-      <ResultBadge {...badgeProps(getReleaseBadge(copy, row.release))} data-release={row.release === null ? "none" : "released"} />
-      <ResultBadge tone={getDoctorTone(row.doctor)} title={doctor.hint} data-doctor={row.doctor.kind}>
-        {row.doctor.kind === "missing" ? copy.doctorMissingShort : doctor.text}
-      </ResultBadge>
-      <HealthChip health={row.health} copy={healthCopy} />
-      <WakeChip wake={row.wake} copy={wakeCopy} />
-      <ResultBadge {...badgeProps(ci)} data-run-chip={runKey(row.ci)} />
-      <ResultBadge {...badgeProps(qualityReview)} data-run-chip={runKey(row.qualityReview)} />
-    </>
-  );
-}
-
-function badgeProps(badge: ShortBadge) {
-  return { tone: badge.tone, children: badge.text };
+  const health = row.health.kind === "none" ? null : describeHealth(healthCopy, row.health);
+  const numberItems: CompactBadgeItem[] =
+    numbers === null
+      ? [{ key: "state", tone: "muted", text: copy.noState, attributes: { "data-state": "none" } }]
+      : [
+          { key: "roadmap", ...getRoadmapBadge(copy, numbers.activeRoadmap), attributes: { "data-roadmap": numbers.activeRoadmap === null ? "none" : "active" } },
+          { key: "waiting", ...getWaitingBadge(copy, numbers), attributes: { "data-waiting": numbers.unanswered > 0 ? "unanswered" : "answered" } },
+        ];
+  return [
+    ...numberItems,
+    { key: "release", ...getReleaseBadge(copy, row.release), attributes: { "data-release": row.release === null ? "none" : "released" } },
+    {
+      key: "doctor",
+      tone: getDoctorTone(row.doctor),
+      text: row.doctor.kind === "missing" ? copy.doctorMissingShort : doctor.text,
+      ...(doctor.hint === undefined ? {} : { title: doctor.hint }),
+      attributes: { "data-doctor": row.doctor.kind },
+    },
+    ...(row.health.kind === "none" || health === null
+      ? []
+      : [{ key: "health", tone: getHealthTone(row.health.kind), text: health.text, title: health.hint, attributes: { "data-health": row.health.kind } }]),
+    { key: "wake", tone: getWakeTone(row.wake), text: wakeCopy.states[row.wake], title: wakeCopy.hints[row.wake], attributes: { "data-wake": row.wake } },
+    { key: "ci", ...ci, attributes: { "data-run-chip": runKey(row.ci) } },
+    { key: "quality-review", ...qualityReview, attributes: { "data-run-chip": runKey(row.qualityReview) } },
+  ];
 }
 
 function runKey(run: OverviewRun): string {
@@ -152,12 +153,13 @@ export function OverviewRow({
   healthCopy,
   wakeCopy,
   driftCopy,
+  compactCopy,
   formatTime,
 }: OverviewRowCopy & {
   readonly row: OverviewRowData;
   readonly formatTime: FormatTime;
 }) {
-  const all = { copy, healthCopy, wakeCopy, driftCopy };
+  const all = { copy, healthCopy, wakeCopy, driftCopy, compactCopy };
   return (
     <FoldListRow
       name={row.fullName}
@@ -179,7 +181,7 @@ export function OverviewRow({
             : copy.brokenReasons[reason]}
         </span>
       ))}
-      badges={<ShortBadges row={row} {...all} />}
+      badges={<CompactBadges items={getOverviewBadgeItems(row, all)} copy={compactCopy} />}
     />
   );
 }

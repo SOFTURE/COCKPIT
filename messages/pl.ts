@@ -12,6 +12,8 @@ export const pl: AppMessages = {
     mobileTitle: "Nawigacja",
     mobileDescription: "Skrzynka, tablica, ogłoszenia, akcje, zaplanowane zadania, projekty, pakiety, wdrożenia i ustawienia",
     toggleSidebar: "Pokaż lub ukryj panel boczny",
+    collapseSidebar: "Zwiń menu",
+    expandSidebar: "Rozwiń menu",
     inbox: "Skrzynka",
     plan: "Tablica",
     broadcast: "Ogłoszenia",
@@ -40,6 +42,10 @@ export const pl: AppMessages = {
     counted: "{done} z {total} odświeżonych",
     progressLabel: "Odświeżone projekty",
     failed: "Nie udało się zacząć odświeżania. Spróbuj ponownie.",
+  },
+  compactBadges: {
+    summary: "OK: {count}",
+    foldedLabel: "zwinięte stany",
   },
   inbox: {
     title: "Skrzynka",
