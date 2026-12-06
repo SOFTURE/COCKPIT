@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import { getMessages } from "../../messages/index.ts";
 import type { OverviewRow as OverviewRowData, OverviewRun } from "../../src/overview/build-overview.ts";
 import { getReleaseBadge, getRoadmapBadge, getRunBadge, getRunBadgeTone, getWaitingBadge } from "../../src/overview/describe-overview-badges.ts";
-import { buildOverviewDetails, OverviewRow } from "../../src/overview/overview-row.tsx";
+import { buildOverviewDetails, getOverviewBadgeItems, OverviewRow } from "../../src/overview/overview-row.tsx";
+import { CompactBadges, splitCompactBadges } from "../../src/shell/compact-badges.tsx";
 
 const EN = getMessages("en");
 const PL = getMessages("pl");
@@ -71,8 +72,9 @@ describe("the short badges", () => {
   });
 });
 
+const all = { copy: COPY, healthCopy: EN.health, wakeCopy: EN.wake, driftCopy: EN.drift, compactCopy: EN.compactBadges };
+
 describe("the details table", () => {
-  const all = { copy: COPY, healthCopy: EN.health, wakeCopy: EN.wake, driftCopy: EN.drift };
 
   it("carries the full wording the badges leave out", () => {
     const details = buildOverviewDetails(buildRow(), all, FORMAT_TIME);
@@ -134,7 +136,7 @@ describe("the details table", () => {
 
 describe("the overview row", () => {
   it("is the shared folding row: name and eye link to the project, short badges, the status on the right", () => {
-    const markup = renderToStaticMarkup(<OverviewRow row={buildRow()} formatTime={FORMAT_TIME} copy={COPY} healthCopy={EN.health} wakeCopy={EN.wake} driftCopy={EN.drift} />);
+    const markup = renderToStaticMarkup(<OverviewRow row={buildRow()} formatTime={FORMAT_TIME} copy={COPY} healthCopy={EN.health} wakeCopy={EN.wake} driftCopy={EN.drift} compactCopy={EN.compactBadges} />);
     expect(markup).toMatch(/^<li data-slot="list-item"[^>]*data-project="example-org\/alpha-app"/);
     expect(markup).toMatch(/<a [^>]*data-name-link=""[^>]*href="\/projects\/example-org\/alpha-app"[^>]*>example-org\/alpha-app<\/a>/);
     expect(markup).toMatch(/<a aria-label="Open example-org\/alpha-app"[^>]*data-open-link=""[^>]*href="\/projects\/example-org\/alpha-app"/);
@@ -152,5 +154,29 @@ describe("the overview row", () => {
     expect(badges).not.toContain("Alpha v1");
     expect(badges).not.toContain("v1.4.0");
     expect(badges).not.toContain("08:30");
+  });
+
+  it("shows only what needs attention in full and folds the rest into one OK badge (the owner's word, 2026-12-06)", () => {
+    const items = getOverviewBadgeItems(buildRow(), all);
+    expect(items.map((item) => item.key)).toEqual(["roadmap", "waiting", "release", "doctor", "wake", "ci", "quality-review"]);
+    const markup = renderToStaticMarkup(<CompactBadges items={items} copy={EN.compactBadges} />);
+    const visible = [...markup.matchAll(/data-slot="result-badge"/g)];
+    expect(visible).toHaveLength(3);
+    expect(markup).toMatch(/data-waiting="unanswered"[^>]*>.*Waiting 3/);
+    expect(markup).toContain('data-badge-summary="5"');
+    expect(markup).toContain('title="Roadmap active, Released, Doctor OK, Wakes on its own, CI passed"');
+    expect(markup).toContain("OK: 5");
+  });
+
+  it("keeps a failing doctor and a failed CI as their own badges", () => {
+    const row = buildRow({ doctor: { kind: "failing", url: "https://forge.example.test/runs/2", codes: [{ code: "roadmap.stale", count: 2 }] }, ci: { ...PASSED, result: "failed" } });
+    const { shown } = splitCompactBadges(getOverviewBadgeItems(row, all));
+    expect(shown.map((item) => item.key)).toEqual(["waiting", "doctor", "ci", "quality-review"]);
+    expect(shown.find((item) => item.key === "doctor")).toMatchObject({ tone: "danger", title: "roadmap.stale ×2", attributes: { "data-doctor": "failing" } });
+  });
+
+  it("reads a project without a state as one muted badge", () => {
+    const items = getOverviewBadgeItems(buildRow({ numbers: null }), all);
+    expect(items[0]).toEqual({ key: "state", tone: "muted", text: "No state read yet", attributes: { "data-state": "none" } });
   });
 });
