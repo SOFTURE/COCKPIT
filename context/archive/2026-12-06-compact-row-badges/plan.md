@@ -28,7 +28,7 @@ Gates green; e2e green; screenshots before and after at 1280 and 390 px, light a
 ### Phase 1: Shared component and the overview row
 
 #### Automated
-- [ ] 1.1 Unit tests for `CompactBadges` and the overview row pass
-- [ ] 1.2 Gates (typecheck, lint, test) pass
-- [ ] 1.3 e2e suite passes, with the new assertions on the summary badge and the one-line row at 1280 px
-- [ ] 1.4 Screenshots before and after (1280, 390; light, dark) inspected
+- [x] 1.1 Unit tests for `CompactBadges` and the overview row pass (25 tests) — db444f6
+- [x] 1.2 Gates (typecheck, lint, test) pass (214 files, 1701 tests) — db444f6
+- [x] 1.3 e2e suite passes, with the new assertions on the summary badge and the one-line row at 1280 px (overview, health, health-folder, ci-from-pull-request, polish locally; full suite in the pull request CI) — db444f6
+- [x] 1.4 Screenshots before and after (1280, 390; light, dark) inspected: project files `cockpit/evidence/compact-row-badges/` (01-projects, 02-healthy-row, 03-row-open); a healthy row went from two lines of eight badges to one `OK: 7` badge — db444f6

@@ -1,11 +1,12 @@
 ---
 change_id: compact-row-badges
 title: "Compact row badges: only what needs attention in full, the rest folded into one badge"
-status: open
+status: archived
 roadmap_item: null
 branch: claude/project-thread-6s2xke
 created: 2026-12-06
 updated: 2026-12-06
+archived_at: 2026-12-06
 ---
 
 ## Intent
@@ -44,3 +45,11 @@ names them. The opened row's table still carries every state in full.
 - Frame skipped: the outcome is the owner's order with a screenshot of the problem.
 - The tooltip with a long App Store Connect address in the owner's screenshot is not COCKPIT's: no such text exists in
   the repository; it comes from another app over the browser.
+
+## Summary
+`src/shell/compact-badges.tsx` (`CompactBadges`) is the standard for a row's badge cluster: warning and danger states
+in full, the rest folded into one `OK: N` badge with the states in its hint. The Projects overview uses it; a healthy
+project now shows a single badge. Merge SHA in the pull request.
+
+## Done
+Merged to master; no owner step; rides the next release (no release or deploy in this change).
