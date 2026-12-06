@@ -1,11 +1,12 @@
 ---
 change_id: plan-board-roadmap-cards
 title: "Board: each roadmap a card, a whole roadmap dragged into Next, no Done column"
-status: implementing
+status: archived
 roadmap_item: null
 branch: claude/project-thread-o6ln5z
 created: 2026-12-06
 updated: 2026-12-06
+archived_at: 2026-12-06
 ---
 
 ## Intent
@@ -42,3 +43,15 @@ for planning: Backlog, Next, Sent and In progress. Done leaves the board.
   Backlog item of the roadmap, Next's order after the drop), the server move of a whole roadmap (all or nothing).
 - e2e: four columns and counts; done items absent; a roadmap dragged from Backlog into Next lands as its items in the
   drop place and stays after a reload; a refused drop (Sent) changes nothing.
+
+## Notes
+- Research done; frame skipped: the three outcomes are the owner's own words.
+
+## Summary
+The Board has four columns (Backlog, Next, Sent, In progress); done items leave it, the MCP read too. Each roadmap is
+a card (theme-notion section card, SOFTURE/AI#1677), and a Backlog roadmap is dragged by the handle in its header into
+a place in Next, by mouse, touch or keyboard: all its Backlog items are picked there in one write, all or none
+(SOFTURE/AI#1681 for the drop into Next's list). Theme-notion 0.56.0.
+
+## Done
+Merged into master with the owner's batch; no release, no deploy (owner's order). Rides the next release.

@@ -49,19 +49,19 @@ e2e passes; the screenshots show one card per roadmap.
 ### Phase 1: No Done column
 
 #### Automated
-- [ ] 1.1 Unit tests: placement hides done, four columns in the board, layout, view and MCP answer
-- [ ] 1.2 e2e `plan.spec.ts`: four columns, no done cards, `?column=done` shows Backlog
+- [x] 1.1 Unit tests: placement hides done, four columns in the board, layout, view and MCP answer — 4d43f4a
+- [x] 1.2 e2e `plan.spec.ts`: four columns, no done cards, `?column=done` shows Backlog — 4d43f4a
 
 ### Phase 2: A whole roadmap's write
 
 #### Automated
-- [ ] 2.1 Unit tests: `getRoadmapDropWrite` and `applyRoadmapDrop`
-- [ ] 2.2 Unit tests: `pickPlanItems` places, appends, stores all or none
+- [x] 2.1 Unit tests: `getRoadmapDropWrite` and `applyRoadmapDrop` — 4d43f4a
+- [x] 2.2 Unit tests: `pickPlanItems` places, appends, stores all or none — 4d43f4a
 
 ### Phase 3: Roadmap cards and the roadmap drag
 
 #### Automated
-- [ ] 3.1 Theme bumped to the release closing SOFTURE/AI#1677
-- [ ] 3.2 Unit tests: sections drawn as cards; only Backlog sections movable, only into Next
-- [ ] 3.3 e2e: a roadmap dragged into Next lands as its items in the place and stays after a reload; Sent refuses
-- [ ] 3.4 Screenshots 1280/390 light/dark inspected: one card per roadmap
+- [x] 3.1 Theme bumped to 0.56.0 (SOFTURE/AI#1677 in 0.55.0, #1681 in 0.56.0) — 4271e1b
+- [x] 3.2 Unit tests: sections drawn as cards; only Backlog sections movable, only into Next — 063fe56
+- [x] 3.3 e2e: a roadmap dragged into Next lands as its items in the place and stays after a reload; Sent refuses (`e2e/plan-picks.spec.ts`, plan specs 9/9 locally) — 4271e1b
+- [x] 3.4 Screenshots 1280/390 light/dark inspected: one card per roadmap (project files `cockpit/evidence/plan-board-roadmap-cards/`) — 4271e1b
