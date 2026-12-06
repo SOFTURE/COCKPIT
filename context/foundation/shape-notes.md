@@ -70,9 +70,9 @@ Elements (not screens):
 - Scan: reads each project's `context/state.json` from its main branch and the forge (open issues and pull
   requests, releases, workflow runs of CI, quality review and CI usage, cockpit issues), on a schedule (every
   15 to 60 minutes, configurable) and on demand.
-- Decision inbox (value 1), overview (value 2), project page (3), mail digest only when something changed (4),
-  MCP tools so the owner can ask and decide from a phone through an assistant (5), a CLI with the same read
-  views (6). Optional adapters later: health from observability, deploy state.
+- Decision inbox (value 1), overview (value 2), project page (3), MCP tools so the owner can ask and decide from a
+  phone through an assistant (4), a CLI with the same read views (5). Optional adapters later: health from
+  observability, deploy state.
 - Look: Notion-style, from `@softure-ai/theme-notion` only. A left sidebar with the inbox (with its count) and the
   projects; database views as calm tables with grouped rows and property chips (status, kind, age); each project
   as a page; quiet type, no charts unless they answer a question; light and dark; desktop first, the inbox usable
@@ -82,7 +82,6 @@ Elements (not screens):
 Modules (WORKFLOW §10), checked against the published packages on 2026-11-20:
 - sign-in, closed registration, first account by script, roles: use `@softure-ai/auth`;
 - schedules that run once per period whatever the number of workers, on-demand runs: use `@softure-ai/jobs`;
-- digest mail with idempotency and unsubscribe: use `@softure-ai/mailing`;
 - MCP endpoint with scoped, hashed tokens and OAuth for assistants: use `@softure-ai/mcp-access`;
 - rate limits, guarded outbound requests: use `@softure-ai/security`;
 - database and migrations: use `@softure-ai/db`; app config, results, `requestJson` with `Link` paging and

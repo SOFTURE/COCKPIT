@@ -1,5 +1,5 @@
-// Settings → Team (FR-16): the members, with remove. COCKPIT sends no mail, so there is no invitation: the operator adds
-// a teammate by creating their account. Admin only: anyone else gets Next's "not found", so the screen does not reveal
+// Settings → Team (FR-16): the members, with remove. There is no invitation: the operator adds a teammate by creating
+// their account. Admin only: anyone else gets Next's "not found", so the screen does not reveal
 // that it exists.
 import { ADMIN_ROLE } from "@softure-ai/auth";
 import { requireRole } from "@softure-ai/auth/next";

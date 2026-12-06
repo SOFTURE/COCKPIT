@@ -2,9 +2,8 @@
 # The deploy dry run: everything a release does short of the owner's server. Builds the production image from the
 # Dockerfile, renders .env.prod from fictional values with `softure-deploy env render` (so every name the compose file
 # requires is accounted for), brings the production compose file up on a local edge network named by EDGE_NETWORK (`up --wait`: postgres
-# with its roles, migrate, app and worker healthy), then asks the health and build info routes, checks that no mail
-# setting reaches the app or the worker, checks the MCP switches reached the app and that its MCP endpoint and OAuth
-# discovery answer through the security module, checks the observability settings reached the worker and not the app,
+# with its roles, migrate, app and worker healthy), then asks the health and build info routes, checks the MCP
+# switches reached the app and that its MCP endpoint and OAuth discovery answer through the security module, checks the observability settings reached the worker and not the app,
 # dry-runs the create-account ops script inside the app container and checks the grant-role ops script ships in
 # it.
 # Everything it starts is removed at the end.
@@ -100,16 +99,6 @@ const expectJson = async (path, check) => {
 await expectJson("/api/health", (body) => body.status === "ok");
 await expectJson("/api/health/build", (body) => body.release === process.env.SOFTURE_RELEASE && typeof body.commit === "string");
 '
-
-echo "dry-run: no mail setting reaches the app or the worker (COCKPIT sends no mail)"
-for service in app worker; do
-  compose exec -T "$service" node -e '
-const names = ["MAIL_FROM", "RESEND_API_KEY", "MAILING_UNSUBSCRIBE_SECRET", "SOFTURE_EMAIL_KEY_SECRET", "DIGEST_RECIPIENTS", "DIGEST_AT"];
-const present = names.filter((name) => name in process.env);
-if (present.length > 0) throw new Error(`mail settings present: ${present.join(", ")}`);
-console.log("no mail setting");
-'
-done
 
 echo "dry-run: the routine token secret reaches the app and the worker"
 for service in app worker; do

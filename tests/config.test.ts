@@ -1,4 +1,4 @@
-import { getAuthOptions, getAuthRoutes, isRegistrationClosed, registerUser } from "@softure-ai/auth/server";
+import { getAuthRoutes, isRegistrationClosed, registerUser } from "@softure-ai/auth/server";
 import { getModule } from "@softure-ai/core";
 import { getMcpAccessOptions } from "@softure-ai/mcp-access/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -56,16 +56,6 @@ describe("the app configuration", () => {
       expect(options?.queues[queue]).toMatchObject({ maxAttempts: 3, concurrency: 1, leaseSeconds: 300 });
       expect(queue in handlers).toBe(true);
     }
-  });
-
-  it("sends no mail: no digest or mailing module, no digest queue, and auth without invitations", () => {
-    const moduleIds = config.modules.map((module) => module.manifest.id);
-    expect(moduleIds).not.toContain("digest");
-    expect(moduleIds).not.toContain("mailing");
-    const options = getModule(config, "jobs")?.options as { queues: Record<string, unknown>; schedules: Record<string, unknown> } | undefined;
-    expect(Object.keys(options?.queues ?? {}).filter((queue) => queue.includes("digest"))).toEqual([]);
-    expect(Object.keys(options?.schedules ?? {}).filter((queue) => queue.includes("digest"))).toEqual([]);
-    expect(getAuthOptions(config).invitations.send).toBeUndefined();
   });
 
   it("lets a write token answer over MCP, with OAuth on and client registration closed", () => {

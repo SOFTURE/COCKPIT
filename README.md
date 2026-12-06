@@ -20,7 +20,7 @@ COCKPIT is the third part of SOFTURE:
 | Part | Role |
 |---|---|
 | [SOFTURE/SKILLS](https://github.com/SOFTURE/SKILLS) (`@softure-ai/skills`) | Runs the delivery process inside each repository: shape, PRD, roadmap, plan, implement, review. |
-| [SOFTURE/AI](https://github.com/SOFTURE/AI) (`@softure-ai/*`) | The building blocks apps are made of: auth, jobs, mailing, deploy, UI and more. |
+| [SOFTURE/AI](https://github.com/SOFTURE/AI) (`@softure-ai/*`) | The building blocks apps are made of: auth, jobs, deploy, UI and more. |
 | **SOFTURE/COCKPIT** (this repository) | Shows the state of every project and turns your decisions into work. |
 
 ## Contracts it builds on
@@ -41,7 +41,7 @@ forge data, answers written back as cockpit issues, the scan on a schedule, and 
 deploy workflow. Each watched project also has a page with its roadmap items and their stages, queued roadmaps,
 open changes and the entries waiting for the owner, and a history with recent merges, releases, CI and
 quality-review runs and the doctor's findings. Teammates the operator adds see and answer the same projects; every
-answer names who gave it. COCKPIT sends no mail. It has not been released or deployed yet. Later slices follow the roadmap in
+answer names who gave it. It has not been released or deployed yet. Later slices follow the roadmap in
 [`context/foundation/roadmap.md`](context/foundation/roadmap.md); changes are listed in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Run it locally
@@ -60,7 +60,7 @@ npm run dev                                            # http://localhost:3000
 Registration is closed: the owner's account is the one the operator creates with `create-account`, made admin with
 `grant-role`. A teammate's account is created the same way (`create-account`, without `grant-role` unless they
 should manage the team too); teammates see and answer the same projects, and every answer names who gave it. Settings
-→ Team lists the members and removes one. COCKPIT sends no mail, so there are no invitations.
+→ Team lists the members and removes one. There are no invitations.
 
 The watched repositories are added on the Settings screen and read with a fine-grained forge token (`FORGE_TOKEN`:
 Metadata, Contents, Pull requests and Deployments read, Issues read and write, Actions read and write, limited to

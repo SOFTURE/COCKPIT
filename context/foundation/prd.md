@@ -1,14 +1,14 @@
 ---
 project: "COCKPIT"
-version: 6
+version: 7
 status: accepted
 context_type: greenfield
 created: 2026-11-20
-updated: 2026-12-02
+updated: 2026-12-06
 source: shape-notes.md (session 1)
 ---
 
-# PRD v6: one place to see every SOFTURE project and answer what waits for the owner
+# PRD v7: one place to see every SOFTURE project and answer what waits for the owner
 
 ## Summary
 - Problem: the owner of several autonomous SOFTURE projects (seven today) reviews every repository by hand,
@@ -41,7 +41,7 @@ source: shape-notes.md (session 1)
 - G-4: Decisions are answered faster. Target: median time from an entry's `since` to its answer under 24 hours,
   measured over four weeks after the first deployment (baseline unknown, OQ-3).
 - G-5 (later slices): the owner reads and decides away from the inbox: through an assistant over MCP and from a
-  terminal (the mail digest was removed in v6: COCKPIT sends no mail).
+  terminal.
 
 ## Non-goals
 - Managing the projects from COCKPIT (editing roadmaps, merging, releasing) — the projects' coordinators do that;
@@ -64,7 +64,7 @@ source: shape-notes.md (session 1)
 - A visitor who is not signed in sees only the sign-in page; every screen, action, MCP tool and CLI call requires
   a signed-in owner or the owner's token.
 - The owner sees and answers every watched project.
-- Later slice (teams): the operator creates a teammate's account (no invitation mail); a teammate sees and answers
+- Later slice (teams): the operator creates a teammate's account; a teammate sees and answers
   the same projects; every answer records who gave it.
 - Toward watched repositories COCKPIT reads only, and its one write is creating cockpit issues. The forge
   access it holds is limited to the watched repositories and to the permissions those reads and that creation
@@ -108,11 +108,10 @@ work that changed within the threshold), **idle** (nothing open, nothing waiting
 | FR-9 | The first release can be deployed to one server with one command after the owner's word, and its health can be checked from outside | must | G-1 | @softure-ai/deploy, @softure-ai/ops |
 | FR-10 | When the owner opens a project page, they see its active roadmap items with stages, queued roadmaps with start conditions, open changes, the owner's entries for this project and links to the repository | should | G-3 | — |
 | FR-11 | On a project page the owner sees the recent merges, releases, CI and quality-review runs, and the doctor's findings | should | G-3 | — |
-| FR-12 | Removed in v6: COCKPIT sends no mail (was: the daily digest mail) | — | — | — |
 | FR-13 | Through an assistant connected over MCP, the owner reads the overview, the inbox and a project's detail | should | G-5 | @softure-ai/mcp-access |
 | FR-14 | Through an assistant connected over MCP with write access, the owner answers an entry exactly as in the inbox | should | G-2, G-5 | @softure-ai/mcp-access |
 | FR-15 | From a terminal, the owner prints the overview, the inbox and a project's detail | could | G-5 | — |
-| FR-16 | Teammates whose accounts the operator creates see and answer the same projects; every answer shows who gave it (modified in v6: no invitation mail) | could | G-2 | @softure-ai/auth |
+| FR-16 | Teammates whose accounts the operator creates see and answer the same projects; every answer shows who gave it | could | G-2 | @softure-ai/auth |
 | FR-17 | When a project reports health from observability or deploy state, the overview and project page show it | could | G-3 | @softure-ai/observability |
 
 ### FR-1: Owner sign-in
@@ -236,9 +235,6 @@ Acceptance:
 - Given the forge refuses one of these reads, then that block shows the reason and the rest of the page loads.
 - Given 30 watched projects, then a full scan with history still meets NFR-2.
 
-### FR-12: Digest mail (removed in v6)
-COCKPIT sends no mail: the digest, its unsubscribe page and the mailing module are gone (owner, 2026-12-02).
-
 ### FR-13: Reading over MCP
 Acceptance:
 - Given an assistant connected with a read token, when it calls the overview, inbox and project tools, then the
@@ -263,7 +259,7 @@ Acceptance:
 ### FR-16: Teammates
 Acceptance:
 - Given the operator creates a teammate's account, when the teammate signs in, then they see the same projects,
-  inbox and overview while sign-up stays closed for everyone else (v6: no invitation mail).
+  inbox and overview while sign-up stays closed for everyone else.
 - Given a teammate answers an entry, then the answer history and the cockpit issue name who answered.
 - Given the owner removes a teammate, then their next request is refused.
 
@@ -345,6 +341,8 @@ Acceptance:
 - v6 2026-12-02: COCKPIT sends no mail (owner in the project chat): FR-12 (digest mail) removed, FR-16 modified
   (the operator creates a teammate's account instead of a mailed invitation), G-5 without the digest. Change
   `remove-mail-sending`.
+- v7 2026-12-06: FR-12 leaves the document with every note of it; its ID stays unused (owner's cockpit issue #296).
+  Change `drop-digest-leftovers` (`archive/2026-12-06-drop-digest-leftovers/`).
 
 ## Decisions (auto)
 - Input check 6/6 (problem with evidence, primary person, first flow, core rule, no-gos, success signal with a

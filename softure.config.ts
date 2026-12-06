@@ -58,7 +58,7 @@ const config = defineSoftureConfig({
     }),
     // One owner account, created by the operator (`npm run create-account`) and made admin (`npm run grant-role`);
     // nobody can sign up (FR-1). A teammate's account is created the same way; teammates see and answer the same
-    // projects (FR-16). COCKPIT sends no mail, so there are no invitations (no `invitations.send`).
+    // projects (FR-16). There are no invitations (no `invitations.send`).
     auth({
       registrationClosed: true,
       routes: { afterLogin: LANDING_PATH, afterLogout: "/login" },
