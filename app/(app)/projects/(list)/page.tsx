@@ -37,7 +37,7 @@ export default async function ProjectsPage() {
             listLabel={messages.projectGroupSections.projectsListLabel}
             getKey={(row) => row.key}
             renderRow={(row) => (
-              <OverviewRow row={row} copy={copy} healthCopy={messages.health} wakeCopy={messages.wake} driftCopy={messages.drift} formatTime={formatTime} />
+              <OverviewRow row={row} copy={copy} healthCopy={messages.health} wakeCopy={messages.wake} driftCopy={messages.drift} compactCopy={messages.compactBadges} formatTime={formatTime} />
             )}
           />
         </div>

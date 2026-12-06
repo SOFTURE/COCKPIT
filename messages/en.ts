@@ -39,6 +39,10 @@ export const en = {
     progressLabel: "Projects refreshed",
     failed: "The refresh could not start. Try again.",
   },
+  compactBadges: {
+    summary: "OK: {count}",
+    foldedLabel: "folded states",
+  },
   inbox: {
     title: "Inbox",
     description: "Every decision waiting for you, across all watched projects, oldest first.",
