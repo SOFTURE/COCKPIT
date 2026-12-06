@@ -41,6 +41,10 @@ export const pl: AppMessages = {
     progressLabel: "Odświeżone projekty",
     failed: "Nie udało się zacząć odświeżania. Spróbuj ponownie.",
   },
+  compactBadges: {
+    summary: "OK: {count}",
+    foldedLabel: "zwinięte stany",
+  },
   inbox: {
     title: "Skrzynka",
     description: "Każda decyzja, która na Ciebie czeka, ze wszystkich obserwowanych projektów, od najstarszej.",

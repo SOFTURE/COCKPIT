@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
 import { expect, shown, test } from "./test.ts";
@@ -23,6 +23,16 @@ const PROJECTS = {
   "example-org/mu-app": "Idle",
   "example-org/doctor-log-app": "Broken",
 } as const;
+
+/** Every visible badge of a row's badge line starts at the same height: the line does not wrap. */
+async function expectBadgesOnOneLine(row: Locator) {
+  // A bounding box is read once and does not wait: the boxes are read again until the row has a layout.
+  await expect(async () => {
+    const tops = await row.locator("[data-row-badges] > [data-slot=result-badge]").evaluateAll((badges) => badges.map((badge) => Math.round(badge.getBoundingClientRect().top)));
+    expect(tops.length).toBeGreaterThan(0);
+    expect(new Set(tops).size).toBe(1);
+  }).toPass();
+}
 
 async function signIn(page: Page, path: string) {
   await page.goto(path);
@@ -79,14 +89,23 @@ test("after a scan the overview shows each project's status on its row with the 
 
   const mu = shown(page.locator('[data-project="example-org/mu-app"]'));
   const muBadges = mu.locator("[data-row-badges]");
+  // The owner's word (2026-12-06): only what needs attention shows in full; every other state folds into one
+  // `OK: N` badge whose hint names them, and stays in the row (visually hidden) for screen readers.
+  const muSummary = muBadges.locator("[data-badge-summary]");
+  await expect(muSummary).toHaveCount(1);
+  await expect(muSummary.locator("[data-slot=result-badge-label]")).toContainText(/^OK: \d+/);
+  await expect(muSummary).toHaveAttribute("data-tone", "success");
+  await expect(muSummary).toHaveAttribute("title", /No active roadmap, Waiting 0, Released, Doctor OK, .*CI passed, Quality review passed/);
+  await expect(muBadges.locator('[data-slot=result-badge]:not([data-badge-summary])[data-tone="success"]')).toHaveCount(0);
   await expect(mu.locator('[data-roadmap="none"]')).toHaveText("No active roadmap");
   await expect(mu.locator('[data-roadmap="none"]')).toHaveAttribute("data-tone", "muted");
-  await expect(muBadges).toContainText("Waiting 0");
   await expect(mu.locator('[data-release="released"]')).toHaveText("Released");
   await expect(mu.locator('[data-release="released"]')).toHaveAttribute("data-tone", "success");
-  await expect(muBadges).toContainText("Doctor OK");
-  await expect(muBadges.locator("[data-slot=result-badge]", { hasText: "CI passed" })).toHaveAttribute("data-tone", "success");
-  await expect(muBadges.locator("[data-slot=result-badge]", { hasText: "Quality review passed" })).toHaveAttribute("data-tone", "success");
+  await expect(mu.locator('[data-release="released"]')).toHaveAttribute("data-folded-badge", "");
+  // At 1280 px a project with nothing waiting keeps its badges on one line: the folded badge alone.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expectBadgesOnOneLine(mu);
+  await expect(muBadges.locator("[data-slot=result-badge]")).toHaveCount(1);
   // The badges carry no numbers, versions or times: the opened row's table does.
   await expect(muBadges).not.toContainText("v1.4.0");
   await expect(muBadges).not.toContainText("Queued");
