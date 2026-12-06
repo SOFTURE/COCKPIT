@@ -4,7 +4,7 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-06T17:09:18Z",
+  "updated_at": "2026-12-06T17:09:56Z",
   "active_roadmap": null,
   "queued": [
     {
@@ -25,16 +25,7 @@
       ]
     }
   ],
-  "open_changes": [
-    {
-      "change_id": "remove-digest-traces",
-      "title": "Remove the last traces of the digest mail",
-      "status": "plan_reviewed",
-      "roadmap_item": null,
-      "updated": "2026-12-06",
-      "stage": null
-    }
-  ],
+  "open_changes": [],
   "owner_queue": [
     {
       "id": "oq-b25d832366",

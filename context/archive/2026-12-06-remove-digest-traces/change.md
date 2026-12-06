@@ -1,11 +1,12 @@
 ---
 change_id: remove-digest-traces
 title: "Remove the last traces of the digest mail"
-status: impl_reviewed
+status: archived
 roadmap_item: null
 branch: claude/nice-hypatia-gtxw9e
 created: 2026-12-06
 updated: 2026-12-06
+archived_at: 2026-12-06
 ---
 
 ## Intent
@@ -39,3 +40,13 @@ unsubscribe link. Summaries come on demand over MCP.
   entry in `roadmap-later.md` asks to delete them.
 - Inbox test fixtures that quote a fictional project's "digest" entry stay: they are test data about watched
   projects, not COCKPIT's feature.
+
+## Summary
+The leftovers of the removed digest are gone: the dry run's and the tests' guards on the old mail settings, the
+unsubscribe paths in the public-paths test, the settled owner entries CMP-12 and CMP-20, FR-12 in the PRD (v7), the
+shape notes' digest lines and `mailing` in the project's package list. Migration `projects/0020` stays (forward-only).
+
+## Done
+- #296 settled by this change's pull request; no release, no deploy.
+- Owner step: delete the unused mail secrets and variables from the `production` environment (owner entry in
+  `foundation/roadmaps/roadmap-later.md`; the session cannot reach environment settings, HTTP 403).
