@@ -39,7 +39,7 @@ updated: 2026-12-06
 The owner steps below were carried over from cockpit-v4 at its close (2026-11-26) and stay in the owner queue until
 they are settled.
 
-- [ ] Owner step: usuń z GitHuba pozostałe ustawienia maila (cockpit #296)
+- [x] Owner step: usuń z GitHuba pozostałe ustawienia maila (cockpit #296) — done: #300
   - why: COCKPIT nie wysyła maili i żaden proces nie czyta już tych wartości; zostały tylko w ustawieniach repozytorium.
   - steps:
     1. GitHub → SOFTURE/COCKPIT → Settings → Environments → `production`: usuń sekrety `SOFTURE_EMAIL_KEY_SECRET`, `RESEND_API_KEY`, `MAILING_UNSUBSCRIBE_SECRET`, `MAILING_UNSUBSCRIBE_SECRET_PREVIOUS`, `DIGEST_RECIPIENTS` i zmienne `MAIL_FROM`, `DIGEST_AT` (te, które istnieją).
