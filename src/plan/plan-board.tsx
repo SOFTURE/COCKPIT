@@ -177,6 +177,14 @@ function runWrite(write: PlanSavedDrop, actions: PlanMoveActions): Promise<PlanM
   return actions.reorder(write.order);
 }
 
+/** The layout the board shows right after a drop. */
+type ShownAfter = (current: PlanBoardLayout) => PlanBoardLayout;
+
+/** The write a drop makes. */
+interface SaveDrop {
+  (): Promise<PlanMoveState>;
+}
+
 export interface PlanBoardViewProps {
   readonly board: PlanBoard;
   /** The column shown below 1280 px. */
@@ -201,7 +209,7 @@ export function PlanBoardView({ board, current, copy, actions }: PlanBoardViewPr
   }
 
   // Shows a drop at once and saves it; a failed save (or a lost answer) puts the stored order back.
-  const showAndSave = (shownAfter: (current: PlanBoardLayout) => PlanBoardLayout, save: () => Promise<PlanMoveState>) => {
+  const showAndSave = (shownAfter: ShownAfter, save: SaveDrop) => {
     setShown((state) => ({ ...state, layout: shownAfter(state.layout) }));
     startTransition(async () => {
       // A lost answer (the network, a server error) reads as not saved.
