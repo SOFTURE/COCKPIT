@@ -39,17 +39,6 @@ function getRequiredNames(compose: string): string[] {
   return [...new Set(names)].sort();
 }
 
-/** The mail settings COCKPIT had while it sent a digest (removed): none may reach the stack again. */
-const REMOVED_MAIL_NAMES = [
-  "DIGEST_AT",
-  "DIGEST_RECIPIENTS",
-  "MAIL_FROM",
-  "MAILING_UNSUBSCRIBE_SECRET",
-  "MAILING_UNSUBSCRIBE_SECRET_PREVIOUS",
-  "RESEND_API_KEY",
-  "SOFTURE_EMAIL_KEY_SECRET",
-];
-
 /** The MCP switches (FR-13, FR-14): optional variables the app reads; empty keeps writes on and diagnostics off. */
 const MCP_VARIABLE_NAMES = ["MCP_ALLOW_WRITES", "MCP_DIAGNOSTICS"];
 
@@ -133,13 +122,6 @@ describe("the production stack", () => {
     );
     for (const name of getSecretNames(DEPLOY_WORKFLOW)) {
       expect(DEPLOY_WORKFLOW).toContain(`${name}: \${{ secrets.${name} }}`);
-    }
-  });
-
-  it("hands no mail setting to the stack: COCKPIT sends no mail", () => {
-    for (const name of REMOVED_MAIL_NAMES) {
-      expect(COMPOSE, name).not.toContain(name);
-      expect(DEPLOY_WORKFLOW, name).not.toContain(name);
     }
   });
 

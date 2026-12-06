@@ -5,7 +5,7 @@ version: 1
 status: waiting
 backlog: context/backlog/roadmap-later/
 trigger: "the owner picks an item up"
-updated: 2026-12-03
+updated: 2026-12-06
 ---
 
 # Roadmap later: what the owner put off
@@ -39,9 +39,13 @@ updated: 2026-12-03
 The owner steps below were carried over from cockpit-v4 at its close (2026-11-26) and stay in the owner queue until
 they are settled.
 
-- [x] **CMP-12**: turn the digest on: in Resend verify the sending domain and create an API key; in the `production` environment set the secrets `RESEND_API_KEY` and `MAILING_UNSUBSCRIBE_SECRET` (`openssl rand -base64 32`) and `DIGEST_RECIPIENTS` (`SOFTURE_EMAIL_KEY_SECRET` is already set), and the variables `MAIL_FROM` and optionally `DIGEST_AT`; after the following deploy the run checks the first digest and its unsubscribe link (README, "The digest in production"). Today these secrets are empty (deploy run 45375144586). (carried over from cockpit-v2) — declined: owner in the project chat, 2026-12-02 (change `remove-mail-sending`)
-  - What follows: COCKPIT sends no mail. The digest, its unsubscribe page and route, the mailing module and mailed invitations are removed; migration `projects/0020` drops the `digest` and `mailing` schemas; teammates are added with `create-account`. The mail secrets left in the `production` environment are no longer read.
-- [x] **CMP-20**: to invite teammates, run `npx softure-deploy run --host=<ssh alias> grant-role --email=<owner> --role=admin --commit`; the invitation mail needs the digest's mail settings above (carried over from cockpit-v2) — declined: #219 (no teammates are invited at this stage; the owner works alone, so nothing follows)
+- [ ] Owner step: usuń z GitHuba pozostałe ustawienia maila (cockpit #296)
+  - why: COCKPIT nie wysyła maili i żaden proces nie czyta już tych wartości; zostały tylko w ustawieniach repozytorium.
+  - steps:
+    1. GitHub → SOFTURE/COCKPIT → Settings → Environments → `production`: usuń sekrety `SOFTURE_EMAIL_KEY_SECRET`, `RESEND_API_KEY`, `MAILING_UNSUBSCRIBE_SECRET`, `MAILING_UNSUBSCRIBE_SECRET_PREVIOUS`, `DIGEST_RECIPIENTS` i zmienne `MAIL_FROM`, `DIGEST_AT` (te, które istnieją).
+  - done: nic więcej; wpis znika z kolejki.
+  - no: wartości zostają w ustawieniach, nieczytane przez nikogo.
+  - later: wpis przechodzi jako nowa pozycja tej roadmapy.
 - [x] **CMP-18**: to publish the CLI, store a granular npm token (read and write on the `@softure-ai` scope) as `NPM_TOKEN` in the `npm` environment and give the word to publish `@softure-ai/cockpit` 0.7.0 (`publish-cli` has never run) (carried over from cockpit-v2) — done: #218
 - [x] Publish the CLI: run `publish-cli` (Actions, publish-cli, Run workflow, branch `master`) to publish `@softure-ai/cockpit` 0.7.0; the owner gave the word and stored `NPM_TOKEN` in #218, but the agent's dispatch of the workflow was refused by its harness, so the run needs the owner's click (follows the settled CMP-18 entry). A version already on npm stops the run before it publishes. — done: publish-cli run 46835404542 (2026-12-02) published `@softure-ai/cockpit@0.7.0` with provenance, after the owner opened the organization secret `NPM_TOKEN` to public repositories
 - [x] **CMP-21** (optional): to show health from observability, set the variable `GRAFANA_URL` and the secret `GRAFANA_TOKEN` (a Grafana service account that may read alert rules) in the `production` environment; today `GRAFANA_TOKEN` is empty (carried over from cockpit-v2) — declined: #220
