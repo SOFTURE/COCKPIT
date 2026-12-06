@@ -1,11 +1,12 @@
 ---
 change_id: drop-digest-leftovers
 title: "The digest leaves no trace in COCKPIT: its absence guards, doc notes and settled owner entries are gone"
-status: planned
+status: archived
 roadmap_item: null
 branch: claude/project-thread-ohcc7m
 created: 2026-12-06
 updated: 2026-12-06
+archived_at: 2026-12-06
 ---
 
 ## Intent
@@ -30,3 +31,9 @@ module if only the digest used it. No backward compatibility. No release, no dep
 
 ## Notes
 - Frame skipped: the owner gave the outcome in #296 and the lookup confirmed the feature itself is already gone.
+- Archived 2026-12-06: no live file names the digest; history and migration `projects/0020` kept.
+
+## Done
+- The digest's guards, notes, PRD FR-12 and the settled CMP-12 and CMP-20 entries are gone (cockpit issue #296).
+- Owner step: delete the leftover mail values in the GitHub `production` environment (in the later roadmap's owner
+  decisions).

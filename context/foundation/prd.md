@@ -342,7 +342,7 @@ Acceptance:
   (the operator creates a teammate's account instead of a mailed invitation), G-5 without the digest. Change
   `remove-mail-sending`.
 - v7 2026-12-06: FR-12 leaves the document with every note of it; its ID stays unused (owner's cockpit issue #296).
-  Change `drop-digest-leftovers`.
+  Change `drop-digest-leftovers` (`archive/2026-12-06-drop-digest-leftovers/`).
 
 ## Decisions (auto)
 - Input check 6/6 (problem with evidence, primary person, first flow, core rule, no-gos, success signal with a

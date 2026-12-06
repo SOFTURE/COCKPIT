@@ -28,6 +28,6 @@
 ### Phase 1: Remove the leftovers
 
 #### Automated
-- [ ] 1.1 Guards, notes, PRD, shape notes and later roadmap without the digest; grep clean outside the kept places
-- [ ] 1.2 Gates green: typecheck, lint (language scan), test
-- [ ] 1.3 Pull request CI green (gates, e2e, deploy-dry-run, cli-package, context-doctor) on the final head
+- [x] 1.1 Guards, notes, PRD, shape notes and later roadmap without the digest; grep clean outside the kept places (migration 0020 and its test, CHANGELOG, archives, `KEY_PACKAGES`, auth's Polish dictionary, fictional watched-project fixtures) — 719c43e
+- [x] 1.2 Gates green: typecheck, lint (language scan), test (216 files, 1717 tests); `bash -n scripts/deploy-dry-run.sh` — 719c43e
+- [x] 1.3 Pull request CI green (gates, e2e, deploy-dry-run, cli-package, context-doctor) on the final head, checked before the merge
