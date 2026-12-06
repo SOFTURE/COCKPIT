@@ -1,6 +1,6 @@
 // PL-1: the board's markup: four columns in order with their counts, Next's empty state, Backlog's groups folded and
 // the other columns' open, the column shown below 1280 px, and a card's chips only when set. PL-2, BD-1: the drag handle
-// and the "Move to…" menu on Backlog and Next cards only, Sent and In progress read-only, and Next as one ordered
+// and the "Move to…" menu on Backlog and Next cards only, every roadmap a card, the whole-roadmap handle in Backlog only, Sent and In progress read-only, and Next as one ordered
 // list whose cards name their project and roadmap. PL-3: "Send to work" at the top of Next only, off while Next is empty.
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -123,8 +123,20 @@ describe("PlanBoardView", () => {
   });
 
   it("gives the drag handle and the Move to menu to no card of Sent or In progress", () => {
-    expect(html).not.toContain('aria-label="Drag ');
+    expect(html).not.toContain('aria-label="Drag AL-');
     expect(html).not.toContain('aria-label="Move AL-');
+  });
+
+  it("draws every roadmap as a card", () => {
+    const sections = [...html.matchAll(/data-slot="board-section" data-section="[^"]+"[^>]*>/g)].map((match) => match[0]);
+    expect(sections).toHaveLength(4);
+    expect(sections.every((section) => section.includes('data-variant="card"'))).toBe(true);
+  });
+
+  it("gives a whole-roadmap handle to Backlog's roadmaps only", () => {
+    const handles = [...html.matchAll(/data-slot="board-section-handle"[^>]*aria-label="([^"]+)"|aria-label="([^"]+)"[^>]*data-slot="board-section-handle"/g)].map((match) => match[1] ?? match[2]);
+    expect(handles).toEqual(["Drag the whole roadmap alpha-app · Title alpha-v2", "Drag the whole roadmap alpha-app · Title later"]);
+    expect(columnHtml(html, "sent")).not.toContain("board-section-handle");
   });
 });
 

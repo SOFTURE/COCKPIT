@@ -15,7 +15,9 @@ import { waitForHydration } from "./wait-for-hydration.ts";
 // The Board's picks (PL-2, BD-1): the owner moves items of two projects from Backlog to Next with the "Move to…" menu,
 // orders Next with the keyboard, finds the same order after a reload, and moves one back; on a phone the menu works
 // from the tabs; with the keyboard a card goes from Backlog to Next and the announcement names Next; a mouse drags a
-// Backlog card into the second place of Next, kept after a reload, and a drop on Sent changes nothing. The board is
+// Backlog card into the second place of Next, kept after a reload, and a drop on Sent changes nothing; a whole Backlog
+// roadmap (a card with its own handle) is dragged into the first place of Next by the mouse and into Next by the
+// keyboard, all its items landing there, and Sent refuses it. The board is
 // shared by every spec, so this one watches its own projects (crate-works) in a group of their own and filters the
 // board by it.
 test.describe.configure({ mode: "serial" });
@@ -288,4 +290,70 @@ test("the keyboard moves a card from Backlog to Next, a mouse drags one into a p
     await expectNext(page, ["SH-1", "CR-2", "CR-1"]);
   }).toPass();
   await captureEvidence(page, { name: "03-next-dragged", target: (current) => shown(current.locator("main")) });
+});
+
+test("a whole Backlog roadmap is dragged into a place in Next, by the mouse and by the keyboard, and Sent refuses it", async ({ page }) => {
+  test.skip(groupAddress === "", "the first test sets up the group and the picks");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signIn(page, `/plan${groupAddress}`);
+  // Next holds SH-1, CR-2, CR-1 from the drag test; CR-1 and CR-2 go back, so Backlog holds the whole of crate-v2.
+  await expectNext(page, ["SH-1", "CR-2", "CR-1"]);
+  const next = column(page, "Next");
+  await moveTo(page, next, "CR-2", "Backlog");
+  await expectNext(page, ["SH-1", "CR-1"]);
+  await moveTo(page, next, "CR-1", "Backlog");
+  await expectNext(page, ["SH-1"]);
+
+  // Every roadmap is a card, with a handle that lifts it whole.
+  const crateApp = roadmapGroup(page, CRATE_APP, "crate-v2");
+  await expect(crateApp).toHaveAttribute("data-variant", "card");
+  const crateHandle = crateApp.getByRole("button", { name: "Drag the whole roadmap crate-app · Crate v2" });
+
+  // Sent refuses a roadmap: while it is lifted over Sent the column fades, and the drop changes nothing.
+  const sent = column(page, "Sent");
+  await liftAndMove(page, crateHandle, async () => [await readCentre(sent)]);
+  await expect(sent).toHaveAttribute("data-refusing", "");
+  await page.mouse.up();
+  await expect(boardRoot(page)).not.toHaveAttribute("data-sorting");
+  await expectNext(page, ["SH-1"]);
+  await expect(columnCount(sent)).toHaveText("0");
+
+  // The mouse: crate-v2 is dragged onto the top of SH-1 and both its items land first in Next, in the roadmap's order.
+  const firstInNext = next.locator('[data-slot="board-card"]').first();
+  await liftAndMove(page, crateHandle, async () => {
+    const centre = await readCentre(firstInNext);
+    return [{ x: centre.x, y: (await readTop(firstInNext)) + 4 }];
+  });
+  await expect(shown(next.locator('[data-slot="board-section-slot"]'))).toHaveCount(1);
+  await page.mouse.up();
+  await expectNext(page, ["CR-1", "CR-2", "SH-1"]);
+  await expect(roadmapGroup(page, CRATE_APP, "crate-v2")).toHaveCount(0);
+  await expect(async () => {
+    await page.reload();
+    await expectNext(page, ["CR-1", "CR-2", "SH-1"]);
+  }).toPass();
+
+  // The keyboard: shop-v2 (only SH-2 left in Backlog) is picked up by its handle, moved right into Next, dropped.
+  const shopHandle = roadmapGroup(page, CRATE_WEB, "shop-v2").getByRole("button", { name: "Drag the whole roadmap crate-web · Shop v2" });
+  await waitForHydration(shopHandle);
+  await shopHandle.focus();
+  await page.keyboard.press("Space");
+  await expect(boardRoot(page)).toHaveAttribute("data-sorting", "");
+  const moved = shown(page.getByText(/^Roadmap crate-web · Shop v2 moved to Next/));
+  await expect(async () => {
+    if ((await moved.count()) === 0) {
+      await page.keyboard.press("ArrowRight");
+    }
+    await expect(moved).toBeAttached({ timeout: 1_000 });
+  }).toPass();
+  await page.keyboard.press("Space");
+  await expect(boardRoot(page)).not.toHaveAttribute("data-sorting");
+  await expect(columnCount(next)).toHaveText("4");
+  await expect(columnCount(column(page, "Backlog"))).toHaveText("0");
+  await expect(async () => {
+    await page.reload();
+    await expect(columnCount(column(page, "Next"))).toHaveText("4");
+    await expect(next.locator("[data-card=SH-2]")).toHaveCount(1);
+  }).toPass();
+  await captureEvidence(page, { name: "04-roadmap-dragged", target: (current) => shown(current.locator("main")) });
 });
