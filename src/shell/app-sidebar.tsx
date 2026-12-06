@@ -13,6 +13,8 @@ import {
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarTrigger,
+  useSidebar,
 } from "@softure-ai/theme-notion";
 import { CalendarClock, FolderKanban, Inbox, Megaphone, Package, Rocket, Settings, SquareKanban, Zap, type LucideIcon } from "lucide-react";
 import { AppLink } from "./app-link.tsx";
@@ -48,12 +50,21 @@ export interface AppSidebarProps {
   readonly footer: ReactNode;
 }
 
+/** What has no icon of its own steps aside while the desktop menu is folded to a rail of icons. */
+const HIDDEN_WHEN_FOLDED = "group-data-[collapsible=icon]:hidden";
+
+/**
+ * The sidebar: the Main list, the watched projects in their groups and the footer. On a desktop it folds to a rail of
+ * icons (the fold button at the header's end, or Ctrl/⌘+B), each Main entry naming itself in a tooltip; the project
+ * groups and the footer step aside meanwhile. A phone opens it as a sheet from the header bar.
+ */
 export function AppSidebar({ copy, inboxCount, projectSections, footer }: AppSidebarProps) {
   const pathname = usePathname();
   return (
-    <Sidebar collapsible="offcanvas" mobileTitle={copy.mobileTitle} mobileDescription={copy.mobileDescription}>
-      <SidebarHeader>
-        <span className="px-2 py-1 text-ui font-semibold">{copy.product}</span>
+    <Sidebar collapsible="icon" mobileTitle={copy.mobileTitle} mobileDescription={copy.mobileDescription}>
+      <SidebarHeader className="flex-row items-center justify-between gap-1 group-data-[collapsible=icon]:justify-center">
+        <span className={`min-w-0 truncate px-2 py-1 text-ui font-semibold ${HIDDEN_WHEN_FOLDED}`}>{copy.product}</span>
+        <SidebarFoldButton copy={copy} />
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
@@ -64,7 +75,7 @@ export function AppSidebar({ copy, inboxCount, projectSections, footer }: AppSid
                 const isActive = isActivePath(pathname, item.href);
                 return (
                   <SidebarMenuItem key={item.key}>
-                    <SidebarMenuButton asChild isActive={isActive} className="min-h-touch-target md:min-h-row-height">
+                    <SidebarMenuButton asChild isActive={isActive} tooltip={copy[item.key]} className="min-h-touch-target md:min-h-row-height">
                       <AppLink href={item.href} aria-current={isActive ? "page" : undefined}>
                         <Icon aria-hidden="true" strokeWidth={ICON_STROKE_WIDTH} />
                         <span>{copy[item.key]}</span>
@@ -78,7 +89,7 @@ export function AppSidebar({ copy, inboxCount, projectSections, footer }: AppSid
           </SidebarGroupContent>
         </SidebarGroup>
         {projectSections.length === 0 ? (
-          <SidebarGroup>
+          <SidebarGroup className={HIDDEN_WHEN_FOLDED}>
             <SidebarGroupLabel>{copy.projects}</SidebarGroupLabel>
             <SidebarGroupContent>
               <p className="px-2 text-small text-muted-foreground">{copy.projectsEmpty}</p>
@@ -88,7 +99,7 @@ export function AppSidebar({ copy, inboxCount, projectSections, footer }: AppSid
           projectSections.map((section) => {
             const name = section.group === null ? copy.projectsNoGroup : section.group.name;
             return (
-              <SidebarGroup key={section.group?.id ?? "none"} data-group={section.group?.id ?? "none"}>
+              <SidebarGroup key={section.group?.id ?? "none"} data-group={section.group?.id ?? "none"} className={HIDDEN_WHEN_FOLDED}>
                 <SidebarGroupLabel>
                   <span className="truncate" title={name}>
                     {name}
@@ -106,9 +117,22 @@ export function AppSidebar({ copy, inboxCount, projectSections, footer }: AppSid
           })
         )}
       </SidebarContent>
-      <SidebarFooter>{footer}</SidebarFooter>
+      <SidebarFooter className={HIDDEN_WHEN_FOLDED}>{footer}</SidebarFooter>
     </Sidebar>
   );
+}
+
+/**
+ * The desktop menu's fold button, named for what it does next; a phone's sheet has its own close. The theme's trigger
+ * until the theme ships a fold toggle of its own (SOFTURE/AI#1676).
+ */
+function SidebarFoldButton({ copy }: { readonly copy: AppMessages["shell"] }) {
+  const { open, isMobile } = useSidebar();
+  if (isMobile) {
+    return null;
+  }
+  const label = open ? copy.collapseSidebar : copy.expandSidebar;
+  return <SidebarTrigger label={label} title={label} aria-expanded={open} aria-keyshortcuts="Control+B Meta+B" className="shrink-0" />;
 }
 
 function SidebarProjectLink({ project, pathname }: { readonly project: SidebarProject; readonly pathname: string }) {

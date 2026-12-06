@@ -1,4 +1,5 @@
 import { requireUser } from "@softure-ai/auth/next";
+import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { getMessages } from "../../messages/index.ts";
 import config from "../../softure.config.ts";
@@ -13,6 +14,7 @@ import { loadScanProgress } from "../../src/scan/load-scan-progress.ts";
 import { AppShell } from "../../src/shell/app-shell.tsx";
 import { OutboundLinkProvider } from "../../src/shell/outbound-link.tsx";
 import { RefreshControl } from "../../src/shell/refresh-control.tsx";
+import { isSidebarOpenByDefault, SIDEBAR_STATE_COOKIE } from "../../src/shell/sidebar-state.ts";
 import { ProjectStatusIcon } from "../../src/status/project-status-badge.tsx";
 import { scanNowAction } from "./scan-status/actions.ts";
 
@@ -20,7 +22,13 @@ import { scanNowAction } from "./scan-status/actions.ts";
 export default async function AppLayout({ children }: { readonly children: ReactNode }) {
   const user = await requireUser();
   const messages = getMessages(config.locale);
-  const [repositories, groups, inbox, scanProgress] = await Promise.all([loadWatchedRepositories(), loadProjectGroups(), loadInbox(), loadScanProgress()]);
+  const [repositories, groups, inbox, scanProgress, cookieStore] = await Promise.all([
+    loadWatchedRepositories(),
+    loadProjectGroups(),
+    loadInbox(),
+    loadScanProgress(),
+    cookies(),
+  ]);
   const overview = await loadOverview(inbox);
   const projects = repositories.map((repository) => {
     const status = overview.statusByKey.get(repository.key);
@@ -38,6 +46,7 @@ export default async function AppLayout({ children }: { readonly children: React
       copy={messages.shell}
       email={user.email}
       inboxCount={inbox.unansweredCount}
+      isSidebarOpen={isSidebarOpenByDefault(cookieStore.get(SIDEBAR_STATE_COOKIE)?.value)}
       projectSections={projectSections}
       headerActions={<RefreshControl copy={messages.refresh} initial={scanProgress} action={scanNowAction} />}
     >

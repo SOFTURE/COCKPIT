@@ -12,6 +12,8 @@ export const pl: AppMessages = {
     mobileTitle: "Nawigacja",
     mobileDescription: "Skrzynka, tablica, ogłoszenia, akcje, zaplanowane zadania, projekty, pakiety, wdrożenia i ustawienia",
     toggleSidebar: "Pokaż lub ukryj panel boczny",
+    collapseSidebar: "Zwiń menu",
+    expandSidebar: "Rozwiń menu",
     inbox: "Skrzynka",
     plan: "Tablica",
     broadcast: "Ogłoszenia",
