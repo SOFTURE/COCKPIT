@@ -31,7 +31,7 @@ Gates and the full e2e suite pass; screenshots at 1280 and 390 in both themes lo
 ### Phase 1: Fold the menu
 
 #### Automated
-- [ ] 1.1 Unit test of the cookie reader passes
-- [ ] 1.2 e2e collapsible-sidebar.spec passes (desktop fold/unfold/reload, phone unchanged)
-- [ ] 1.3 typecheck, lint, unit tests and the full e2e suite pass
-- [ ] 1.4 Screenshots folded/expanded at 1280 and the phone sheet at 390, light and dark, inspected
+- [x] 1.1 Unit test of the cookie reader passes (`tests/shell/sidebar-state.test.ts`, `tests/shell/app-sidebar.test.tsx`) — 3715f8a
+- [x] 1.2 e2e collapsible-sidebar.spec passes (desktop fold/unfold/reload, phone unchanged) — 3715f8a
+- [x] 1.3 typecheck, lint, unit tests (1693 passed) and the full e2e suite (`--workers=4`: 215 passed, 1 skipped by design) pass — 3715f8a
+- [x] 1.4 Screenshots folded/expanded at 1280 and 390, light and dark, inspected: `/mnt/project-files/cockpit/evidence/collapsible-sidebar/01-expanded-after-1280-light.webp`, `/mnt/project-files/cockpit/evidence/collapsible-sidebar/02-folded-after-1280-dark.webp` (8 files) — 3715f8a

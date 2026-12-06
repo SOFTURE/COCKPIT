@@ -1,11 +1,12 @@
 ---
 change_id: collapsible-sidebar
 title: "The sidebar menu folds to a rail of icons on a desktop"
-status: plan_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-m32hyd
 created: 2026-12-06
 updated: 2026-12-06
+archived_at: 2026-12-06
 ---
 
 ## Intent
@@ -40,3 +41,12 @@ of every page already shows it.
   names itself "Expand menu", the page's heading moves left; a reload keeps it folded; unfolding restores the width.
 - e2e: on a phone there is no fold button, and the sheet still opens from the header.
 - Unit: the cookie value read into the first render (`false` folds, anything else expands).
+
+## Summary
+On a desktop the sidebar folds to the theme's rail of icons from a button at its header's end (or Ctrl/⌘+B) and
+unfolds the same way; folded, the Main entries name themselves in tooltips and the project groups and the footer step
+aside. The theme's `sidebar_state` cookie is read in the app layout, so a reload keeps the choice. The phone keeps its
+sheet. The shared toggle is asked for in SOFTURE/AI#1676.
+
+## Done
+No owner step; rides the next release.
