@@ -6,6 +6,7 @@ import {
   createTokenRouter,
   findPathRepository,
 } from "../../src/forge/token-router.ts";
+import { captureLogs } from "../support/capture-logs.ts";
 import { TEST_FORGE_API } from "../support/fake-forge-routes.ts";
 
 interface Call {
@@ -147,11 +148,14 @@ describe("findPathRepository", () => {
 });
 
 describe("createTokenRouter", () => {
-  it("returns the one client itself when there is one token", () => {
-    const { clients } = createForge({
+  it("routes the calls of one token to that token", async () => {
+    const { calls, clients } = createForge({
       personal: { reads: ["example-dev/notes"] },
     });
-    expect(createTokenRouter(clients)).toBe(clients[0]);
+    expect(
+      await createTokenRouter(clients).createIssue("example-dev", "notes", ISSUE),
+    ).toMatchObject({ ok: true, value: { number: 1 } });
+    expect(calls.map((call) => call.token)).toEqual(["personal"]);
   });
 
   it("refuses to build without a client", () => {
@@ -457,5 +461,62 @@ describe("createTokenRouter with a token the organisation refuses", () => {
       token: "FORGE_EXTRA_TOKENS[1]",
     });
     expect(await router.getRepository("example-other", "sigma-app")).toEqual({ ok: false, kind: "not_found" });
+  });
+});
+
+describe("createTokenRouter's write log", () => {
+  it("leaves no error when the first token is refused and the next one creates the issue", async () => {
+    const logs = captureLogs();
+    try {
+      const { clients } = createForge({
+        personal: {
+          reads: ["example-dev/notes", "example-team/rho-app"],
+          writes: ["example-dev/notes"],
+        },
+        team: { reads: ["example-team/rho-app"] },
+      });
+      const router = createTokenRouter(clients, new Map(), ["FORGE_TOKEN", "FORGE_EXTRA_TOKENS[1]"]);
+      await router.getRepository("example-team", "rho-app");
+      expect(await router.createIssue("example-team", "rho-app", ISSUE)).toMatchObject({ ok: true, value: { number: 1 } });
+
+      expect(logs.find("forge write failed")).toEqual([]);
+      expect(logs.find("forge: forge issue created")).toHaveLength(1);
+    } finally {
+      logs.restore();
+    }
+  });
+
+  it("logs one error naming the refusal when every token is refused", async () => {
+    const logs = captureLogs();
+    try {
+      const { clients } = createForge({
+        personal: { reads: ["example-dev/notes"], writes: [] },
+        team: { reads: [] },
+      });
+      const router = createTokenRouter(clients, new Map(), ["FORGE_TOKEN", "FORGE_EXTRA_TOKENS[1]"]);
+      expect(await router.createIssue("example-dev", "notes", ISSUE)).toMatchObject({ ok: false, kind: "refused" });
+
+      const lines = logs.find("forge write failed");
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toContain("error forge: forge write failed");
+      expect(lines[0]).toContain("method=POST");
+      expect(lines[0]).toContain("path=/repos/example-dev/notes/issues");
+      expect(lines[0]).toContain("status=403");
+      expect(lines[0]).toContain("kind=refused");
+      expect(lines[0]).toContain("token=FORGE_TOKEN");
+    } finally {
+      logs.restore();
+    }
+  });
+
+  it("logs one error when the only token is refused", async () => {
+    const logs = captureLogs();
+    try {
+      const { clients } = createForge({ personal: { reads: ["example-dev/notes"], writes: [] } });
+      expect(await createTokenRouter(clients).createIssue("example-dev", "notes", ISSUE)).toMatchObject({ ok: false, kind: "refused" });
+      expect(logs.find("error forge: forge write failed")).toHaveLength(1);
+    } finally {
+      logs.restore();
+    }
   });
 });

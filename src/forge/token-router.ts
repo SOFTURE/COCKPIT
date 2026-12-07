@@ -5,13 +5,16 @@
 // moves it to the next token and drops the pick and hint that led there. So the usual call costs no extra request, a
 // token whose selection changed is found again by the next call, and an organisation that turns another owner's token
 // away (403, even on its public repositories) is read with its own token (#85). Tokens never leave the inner clients;
-// a refusal names its token by label.
+// a refusal names its token by label. A write one token is refused and the next completes is not an error: the inner
+// client logs that refusal at debug, and the router logs `forge write failed` once when no token completed it (#303).
+import { createLogger, type Logger } from "@softure-ai/observability";
 import type {
   CreatedForgeIssue,
   DispatchedWorkflow,
   ForgeBudget,
   ForgeClient,
   ForgeRead,
+  ForgeReadFailure,
   ForgeWrite,
 } from "./client.ts";
 
@@ -64,6 +67,14 @@ function getDefaultLabel(index: number): string {
   return `token ${String(index + 1)}`;
 }
 
+/** The HTTP status a token refusal stands for: the forge's own for `refused`, the kind's status otherwise. */
+function getRefusalStatus(failure: ForgeReadFailure): number | undefined {
+  if (failure.kind === "refused") {
+    return failure.status ?? undefined;
+  }
+  return failure.kind === "not_found" ? 404 : failure.kind === "unauthorized" ? 401 : undefined;
+}
+
 /** The failure with the label of the token that gave it, for the failures a token's permissions explain. */
 function labelFailure<A extends ForgeRead<unknown>>(answer: A, label: string): A {
   if (answer.ok || (answer.kind !== "refused" && answer.kind !== "unauthorized")) {
@@ -80,14 +91,13 @@ export function createTokenRouter(
   clients: readonly ForgeClient[],
   hints: OwnerHints = new Map(),
   labels: readonly string[] = [],
+  logger: Logger = createLogger("forge"),
 ): ForgeClient {
   const primary = clients[0];
   if (primary === undefined) {
     throw new Error("createTokenRouter: at least one client is needed");
   }
-  if (clients.length === 1) {
-    return primary;
-  }
+  // One client routes through the same code, so its refused writes are logged here too.
   const first: ForgeClient = primary;
   /** The token that last read each repository during this router's life. */
   const picks = new Map<string, number>();
@@ -150,6 +160,29 @@ export function createTokenRouter(
     return firstRefusal ?? firstFailure ?? ({ ok: false, kind: "not_found" } as A);
   }
 
+  /**
+   * A write routed like a read; when every token was refused (the inner clients logged each refusal at debug), the
+   * write's outcome is logged once at error. Other failures were final and the inner client already logged them.
+   */
+  async function onWrite<A extends ForgeRead<unknown>>(
+    owner: string,
+    name: string,
+    path: string,
+    call: (client: ForgeClient) => Promise<A>,
+  ): Promise<A> {
+    const answer = await onRepository(owner, name, call);
+    if (!answer.ok && MOVE_ON.has(answer.kind)) {
+      logger.error("forge write failed", {
+        method: "POST",
+        path: `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}${path}`,
+        status: getRefusalStatus(answer),
+        kind: answer.kind,
+        token: "token" in answer ? answer.token : undefined,
+      });
+    }
+    return answer;
+  }
+
   async function onPath<T>(
     path: string,
     call: (client: ForgeClient) => Promise<ForgeRead<T>>,
@@ -194,12 +227,12 @@ export function createTokenRouter(
     },
     // A public repository of another owner is readable by the first token, but only its owner's token may write.
     createIssue: (owner, name, issue): Promise<ForgeRead<CreatedForgeIssue>> =>
-      onRepository(owner, name, (client) =>
+      onWrite(owner, name, "/issues", (client) =>
         client.createIssue(owner, name, issue),
       ),
     // Only the repository's owner's token may dispatch; a refusal (403, 404, 422) dispatched nothing and moves on.
     dispatchWorkflow: (owner, name, dispatch): Promise<ForgeWrite<DispatchedWorkflow>> =>
-      onRepository(owner, name, (client) =>
+      onWrite(owner, name, `/actions/workflows/${encodeURIComponent(dispatch.workflowFile)}/dispatches`, (client) =>
         client.dispatchWorkflow(owner, name, dispatch),
       ),
     getBudget: () => getLowestBudget(clients),
