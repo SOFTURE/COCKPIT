@@ -30,4 +30,4 @@ Done when: the new tests fail on master's code and pass with the change; gates g
 - [x] 1.2 Implementation: `client.ts` logs a token's refused write at debug; `token-router.ts` `onWrite` logs the final refusal once at error and wraps a single client too
 - [x] 1.3 Gates green: typecheck, lint, test (216 files, 1721 tests)
 ### Phase 2: Merge
-- [ ] 2.1 PR CI green and merged
+- [x] 2.1 Pull request CI green on every job (gates, e2e, deploy-dry-run, cli-package, context-doctor), checked on the final head before the merge

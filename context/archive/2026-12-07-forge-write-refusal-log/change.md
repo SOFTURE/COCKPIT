@@ -1,11 +1,12 @@
 ---
 change_id: forge-write-refusal-log
 title: "A write another token completes leaves no error in the log"
-status: impl_reviewed
+status: archived
 roadmap_item: null
 branch: claude/nice-hypatia-wfrln8
 created: 2026-12-07
 updated: 2026-12-07
+archived_at: 2026-12-07
 ---
 
 ## Intent
