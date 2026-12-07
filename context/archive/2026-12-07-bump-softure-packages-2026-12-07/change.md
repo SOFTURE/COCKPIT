@@ -1,11 +1,12 @@
 ---
 change_id: bump-softure-packages-2026-12-07
 title: "The app runs on the newest @softure-ai packages (2026-12-07)"
-status: impl_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-ro82rf
 created: 2026-12-07
 updated: 2026-12-07
+archived_at: 2026-12-07
 ---
 
 ## Intent
