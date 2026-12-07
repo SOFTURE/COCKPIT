@@ -40,15 +40,24 @@ describe("the forge client's log", () => {
     expect(logs.lines()).toEqual([]);
   });
 
-  it("logs the created issue at info and a failed write at error", async () => {
+  it("logs the created issue at info and a write the forge could not answer at error", async () => {
     logs = captureLogs();
     const issue = { title: "COCKPIT command: Yes, x", body: "private note", labels: ["cockpit"] };
     await createForgeClient({ token: "t", baseUrl: API, fetch: answer(201, { number: 7, html_url: `${API}/i/7` }) }).createIssue("example-org", "alpha-app", issue);
-    await createForgeClient({ token: "t", baseUrl: API, fetch: answer(422) }).createIssue("example-org", "alpha-app", issue);
+    await createForgeClient({ token: "t", baseUrl: API, fetch: answer(502) }).createIssue("example-org", "alpha-app", issue);
 
     expect(logs.find("forge: forge issue created")[0]).toContain("issue=7");
-    expect(logs.find("error forge: forge write failed")[0]).toContain("kind=refused");
+    expect(logs.find("error forge: forge write failed")[0]).toContain("kind=unavailable");
     expect(logs.lines().join("\n")).not.toContain("private note");
+  });
+
+  it("keeps a token's refused write at debug, for the token router to log the write's outcome", async () => {
+    logs = captureLogs();
+    const issue = { title: "COCKPIT command: Yes, x", body: "private note", labels: ["cockpit"] };
+    for (const status of [403, 404, 422]) {
+      await createForgeClient({ token: "t", baseUrl: API, fetch: answer(status) }).createIssue("example-org", "alpha-app", issue);
+    }
+    expect(logs.lines()).toEqual([]);
   });
 
   it("writes to the logger it is given", async () => {

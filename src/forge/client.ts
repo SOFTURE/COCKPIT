@@ -4,7 +4,8 @@
 // never the token or the URL (requestJson). Every failed call and the write leave a log line with the method, the path
 // (without its query), the status and the failure kind. A missing file or label is normal, and a refusal is what a
 // token of another owner answers before the router tries the next one (token-router.ts): both are logged at debug,
-// and the caller that gives up logs its own outcome (the scan per project, an answer, a broadcast).
+// and the caller that gives up logs its own outcome (the scan per project, an answer, a broadcast). The same holds for
+// a write one token is refused: the router logs `forge write failed` only when no token completed it.
 import { createLogger, type Logger } from "@softure-ai/observability";
 import { parseLinkHeader, requestJson, requestText, type FetchFunction, type HttpJsonFailure, type HttpTextFailure } from "@softure-ai/core";
 import { z } from "zod";
@@ -233,8 +234,11 @@ export function createForgeClient({ token, baseUrl = DEFAULT_FORGE_API_URL, fetc
       kind: failure.kind,
       rate_remaining: budget.remaining ?? undefined,
     };
-    if (method === "POST") {
+    if (method === "POST" && !QUIET_READ_FAILURES.has(failure.kind)) {
       logger.error("forge write failed", fields);
+    } else if (method === "POST") {
+      // A token that may not write here: the token router tries the next one and logs the write's outcome (#303).
+      logger.debug("forge write refused for this token", fields);
     } else if (QUIET_READ_FAILURES.has(failure.kind)) {
       logger.debug("forge read refused or found nothing", fields);
     } else {
