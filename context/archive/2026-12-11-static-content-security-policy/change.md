@@ -1,11 +1,12 @@
 ---
 change_id: static-content-security-policy
 title: "security: the static part of a site-wide Content-Security-Policy (#312)"
-status: planned
+status: archived
 roadmap_item: null
 branch: claude/project-thread-ix0p1j
 created: 2026-12-11
 updated: 2026-12-11
+archived_at: 2026-12-11
 ---
 
 ## Intent
@@ -34,3 +35,11 @@ with the package helper (SOFTURE/AI#1726), so #312 stays open for it.
   `script-src` it would need `'unsafe-inline'` for scripts and add nothing.
 - The policy is built from the package constant (extended, never copied), so a stricter consent policy in a later
   `@softure-ai/mcp-access` flows through.
+
+## Summary
+Every path sends `Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'self'` and
+`X-Frame-Options: DENY`, built by `src/security/site-headers.ts` from `@softure-ai/mcp-access`'s consent headers.
+
+## Done
+#312 stays open for `script-src`, which waits for SOFTURE/AI#1726 (a nonce helper in `@softure-ai/security`); no
+owner step, no release.

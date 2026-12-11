@@ -21,5 +21,5 @@ A small `src/security/site-headers.ts` extends the consent page's headers with t
 ### Phase 1: Static CSP site-wide
 
 #### Automated
-- [ ] 1.1 The header tests fail before the change and pass after it
-- [ ] 1.2 typecheck, lint and unit tests pass
+- [x] 1.1 The header tests fail before the change and pass after it (2 failed, 14 pass) — 49879e5
+- [x] 1.2 typecheck, lint and unit tests pass: 1726 passed (217 files) — 49879e5
