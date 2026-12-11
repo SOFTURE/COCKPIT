@@ -1,11 +1,12 @@
 ---
 change_id: broadcast-delete-by-sender
 title: "security: only the sender or an admin deletes a broadcast (#311)"
-status: planned
+status: archived
 roadmap_item: null
 branch: claude/project-thread-ix0p1j
 created: 2026-12-11
 updated: 2026-12-11
+archived_at: 2026-12-11
 ---
 
 ## Intent
@@ -35,3 +36,11 @@ Closes #311 (a minor finding of review #306).
 - A refused delete looks like an id already gone (nothing removed, list refreshed); the log line records the scope.
 - No new e2e: the teammate account is owned by the serial team spec, which removes it at its end; the rule is covered
   by unit tests of the query and of the scope, and the existing broadcast and Actions e2e cover the admin's delete.
+
+## Summary
+`deleteBroadcast` takes a delete scope: an admin removes any broadcast, a teammate only one whose `sent_by` is their
+own id (part of the one `DELETE`). The server action derives the scope from `hasRole(ADMIN_ROLE)`; the Broadcast
+"Sent" and Actions "Runs" lists show the delete only where `canDeleteBroadcast` allows it.
+
+## Done
+#311 closes when the pull request merges; no owner step, no release.

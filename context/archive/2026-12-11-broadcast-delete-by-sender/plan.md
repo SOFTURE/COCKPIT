@@ -23,5 +23,5 @@ admin role in one small module, use it in the server action and to show or hide 
 ### Phase 1: Scope the delete to the sender or an admin
 
 #### Automated
-- [ ] 1.1 New query and scope tests fail before the change and pass after it
-- [ ] 1.2 typecheck, lint and unit tests pass
+- [x] 1.1 New query and scope tests fail before the change and pass after it (1 query test and the scope suite failed; 10 pass) — b077ba5
+- [x] 1.2 typecheck, lint and unit tests pass: 1728 passed (217 files) — b077ba5

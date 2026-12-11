@@ -4,7 +4,7 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-11T09:06:47Z",
+  "updated_at": "2026-12-11T09:06:52Z",
   "active_roadmap": null,
   "queued": [
     {
@@ -25,16 +25,7 @@
       ]
     }
   ],
-  "open_changes": [
-    {
-      "change_id": "broadcast-delete-by-sender",
-      "title": "security: only the sender or an admin deletes a broadcast (#311)",
-      "status": "planned",
-      "roadmap_item": null,
-      "updated": "2026-12-11",
-      "stage": null
-    }
-  ],
+  "open_changes": [],
   "owner_queue": [],
   "owner_queue_pending": [],
   "last_release": {
