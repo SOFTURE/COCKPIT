@@ -62,6 +62,7 @@ describe("sendBroadcast of a workflow", () => {
       sentByName: "Ada Example",
       origin: "panel",
       originClient: null,
+      isSenderAdmin: true,
       wake,
     };
   });
@@ -87,6 +88,39 @@ describe("sendBroadcast of a workflow", () => {
     expect(sends[BETA]).toMatchObject({ status: "dispatched", dispatchRef: "trunk" });
     const broadcast = await findBroadcast(context.db, BROADCAST_ID);
     expect(broadcast.ok && broadcast.value).toMatchObject({ kind: "workflow", workflow: WORKFLOW, title: "Weekly quality review" });
+  });
+
+  it.each([
+    ["a sender who is not an admin", false],
+    ["a caller that does not say", undefined],
+  ])("refuses a workflow from %s (#318): nothing stored, nothing dispatched", async (_who, isSenderAdmin) => {
+    expect(await sendBroadcast({ ...input, isSenderAdmin })).toEqual({ ok: false, error: "broadcast.workflow_admin_only" });
+
+    expect(dispatchCount(ALPHA)).toBe(0);
+    expect(dispatchCount(BETA)).toBe(0);
+    expect(await findBroadcast(context.db, BROADCAST_ID)).toEqual({ ok: true, value: null });
+    expect(await sendsByProject()).toEqual({});
+  });
+
+  it("still sends a message broadcast from a member who is not an admin (#318)", async () => {
+    const message: SendBroadcastInput = {
+      db: input.db,
+      client: input.client,
+      clock: input.clock,
+      id: BROADCAST_ID,
+      title: "Please review the queue",
+      kind: "issue",
+      body: "Please review the queue.",
+      repositoryKeys: [ALPHA],
+      sentBy: "user-2",
+      sentByName: "Teammate Example",
+      origin: "panel",
+      originClient: null,
+    };
+    expect(await sendBroadcast(message)).toEqual({ ok: true, value: { id: BROADCAST_ID } });
+
+    expect(forges.get(ALPHA).issues).toHaveLength(1);
+    expect(dispatchCount(ALPHA)).toBe(0);
   });
 
   it("sends a project only the inputs its own workflow file declares (WD-2)", async () => {
