@@ -20,14 +20,14 @@ Move `@softure-ai/theme-notion` to 0.60.0, run every gate and the e2e, and compa
 
 #### Automated
 - [x] 1.1 Lockfile resolves `@softure-ai/theme-notion` 0.60.0 (`npm ls`); no other package moves (lockfile diff: that
-  package's entry and the root range only)
-- [x] 1.2 Gates green: typecheck, lint, test (226 files, 1791 tests); `npm run build` green
+  package's entry and the root range only) — c9d9003
+- [x] 1.2 Gates green: typecheck, lint, test (226 files, 1791 tests); `npm run build` green — c9d9003
 - [x] 1.3 E2E evidence screens before and after compared: the e2e ran with `E2E_EVIDENCE_DIR` on master 3ad3394 and
   on the branch, 220 passed each time; of 472 pairs 146 are pixel-identical, and every other pair differs only by run
   data (timestamps, relative times, which fixture projects and groups a parallel worker had registered, so list
   lengths and inbox counts) or by capture timing; the same rows, badges, menus and dialogs render the same. Expected:
   the theme's CSS files are byte-identical and only the three loading components, which COCKPIT does not render,
   changed. Stored pairs (inbox, scheduled task dialog, board, projects at 390 px):
-  `cockpit/evidence/theme-notion-0-60/` in the project files
-- [x] 1.4 `npx softure-skills doctor` exit 0 (`context/ contract OK`)
+  `cockpit/evidence/theme-notion-0-60/` in the project files — c9d9003
+- [x] 1.4 `npx softure-skills doctor` exit 0 (`context/ contract OK`) — c9d9003
 - [ ] 1.5 Pull request CI green (gates, e2e, deploy-dry-run, cli-package, context-doctor)
