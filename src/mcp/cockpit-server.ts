@@ -362,7 +362,7 @@ function registerRetryBroadcastSendTool(
           if (!request.ok) {
             return request;
           }
-          const retried = await retry(request.value);
+          const retried = await retry({ ...request.value, userId });
           if (!retried.ok) {
             return retried;
           }

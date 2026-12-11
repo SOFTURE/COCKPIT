@@ -20,10 +20,12 @@ export interface BroadcastDetailProps {
   /** How the projects list names itself to assistive technology. */
   readonly projectsLabel: string;
   readonly actions: SendRowActions;
+  /** Whether the viewer may retry this broadcast's sends (`canRetryBroadcastSend`); the action checks it again. */
+  readonly canRetrySend: boolean;
   readonly formatTime: (time: Date) => string;
 }
 
-export function BroadcastDetail({ broadcast, messages, back, projectsLabel, actions, formatTime }: BroadcastDetailProps) {
+export function BroadcastDetail({ broadcast, messages, back, projectsLabel, actions, canRetrySend, formatTime }: BroadcastDetailProps) {
   const copy = messages.broadcast;
   const time = formatTime(broadcast.createdAt);
   return (
@@ -84,6 +86,7 @@ export function BroadcastDetail({ broadcast, messages, back, projectsLabel, acti
               kind={broadcast.kind}
               messages={messages}
               actions={actions}
+              canRetrySend={canRetrySend}
               formatTime={formatTime}
             />
           ))}

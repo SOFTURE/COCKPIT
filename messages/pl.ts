@@ -797,6 +797,7 @@ export const pl: AppMessages = {
       not_found: "To ogłoszenie nie istnieje.",
       send_not_found: "To ogłoszenie nie poszło do tego projektu.",
       send_already_sent: "Ten projekt ma już swoje zgłoszenie, więc nie ma czego ponawiać.",
+      retry_not_allowed: "Wysyłkę może ponowić tylko osoba, która wysłała to ogłoszenie, albo administrator; uruchomienie workflow tylko administrator.",
       workflow_invalid: "Wybierz workflow z listy.",
       inputs_invalid: "Nie udało się odczytać parametrów: wpisz jedno klucz=wartość w wierszu.",
       inputs_too_many: "Workflow przyjmuje najwyżej 10 parametrów.",
@@ -930,7 +931,7 @@ export const pl: AppMessages = {
       retryBroadcastSend: {
         title: "Ponów wysyłkę ogłoszenia",
         description:
-          "Wysyła ogłoszenie ponownie do jednego projektu, którego wysyłka się nie udała, jak przycisk Ponów w panelu: ten sam znacznik zgłoszenia, więc projekt nigdy nie dostaje drugiego zgłoszenia, a jego rutyny ruszają, gdy zgłoszenie powstanie. Ponawiaj tylko wtedy, gdy właściciel poprosił o to w tej rozmowie; get_broadcast pokazuje, które projekty się nie udały i dlaczego. Projekt, który ma już swoje zgłoszenie, jest odrzucany. Odpowiedź to wysyłka tego projektu tak, jak pokazuje ją get_broadcast.",
+          "Ponawia wysyłkę ogłoszenia do jednego projektu, któremu się nie udała, jak przycisk Ponów w panelu: ten sam znacznik, więc projekt nie dostaje drugiego zgłoszenia, a jego rutyny ruszają po jego powstaniu. Ponawiaj tylko na prośbę właściciela w tej rozmowie; get_broadcast pokazuje, które projekty się nie udały i dlaczego. Projekt z istniejącym zgłoszeniem jest odrzucany. Ponawia tylko nadawca albo administrator (workflow tylko administrator). Odpowiedź to wysyłka projektu jak w get_broadcast.",
         example: "Ponów nieudaną wysyłkę ostatniego ogłoszenia do example-org/shop.",
         broadcastIdInput: "Id ogłoszenia, tak jak zwracają je list_broadcasts i send_broadcast.",
         projectInput: "Nieudany projekt jako owner/name, tak jak wymienia go get_broadcast.",

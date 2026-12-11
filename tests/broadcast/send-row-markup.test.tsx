@@ -38,10 +38,10 @@ function send(overrides: Partial<SendView>): SendView {
   };
 }
 
-function render(view: SendView, kind: "issue" | "workflow" = "issue"): string {
+function render(view: SendView, kind: "issue" | "workflow" = "issue", canRetrySend = true): string {
   return renderToStaticMarkup(
     <ul>
-      <SendRow broadcastId="b-1" send={view} kind={kind} messages={MESSAGES} actions={ACTIONS} formatTime={() => "21:04"} />
+      <SendRow broadcastId="b-1" send={view} kind={kind} messages={MESSAGES} actions={ACTIONS} canRetrySend={canRetrySend} formatTime={() => "21:04"} />
     </ul>,
   );
 }
@@ -99,6 +99,12 @@ describe("a broadcast project row", () => {
     expect(countControls(line)).toBe(1);
     expect(line).toContain('aria-label="Retry example-org/alpha-app"');
     expect(line).not.toContain('data-slot="row-actions-menu-trigger"');
+  });
+
+  it("hides Retry send from a member who may not retry the broadcast's sends (#319)", () => {
+    const markup = render(send({ state: "failed", issueNumber: null, issueUrl: null, failure: "label_missing", failedAt: AT }), "issue", false);
+    expect(markup).not.toContain('data-slot="list-entry-actions"');
+    expect(markup).not.toContain("Retry example-org/alpha-app");
   });
 
   it("keeps a single Retry fire inline as its form, with no menu", () => {

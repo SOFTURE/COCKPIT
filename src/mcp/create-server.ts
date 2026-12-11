@@ -17,11 +17,11 @@ import { loadProjectGroups } from "../projects/load-project-groups.ts";
 import { loadWatchedRepositories } from "../projects/load-repositories.ts";
 import { loadRoadmapView } from "../roadmap/load-roadmap-view.ts";
 import type { ProjectState } from "../state/state-schema.ts";
-import { retryBroadcastSend } from "../broadcast/send-broadcast.ts";
 import { getWakeDependencies } from "../routines/wake-access.ts";
 import { answerAsAccount } from "./answer-as-account.ts";
 import { sendBroadcastAsAccount } from "./broadcast-as-account.ts";
 import { promoteAsAccount } from "./roadmap-promote-tool.ts";
+import { retryAsAccount } from "./retry-as-account.ts";
 import { createCockpitServerFactory } from "./cockpit-server.ts";
 
 /** Each watched project's stored state from the scan's reads: the database only. */
@@ -52,7 +52,7 @@ export const createServer = createCockpitServerFactory({
   },
   retry: async (request) => {
     const { db } = await getDatabase();
-    return retryBroadcastSend({ db, client: getForgeClient(), clock: systemClock, ...request, wake: await getWakeDependencies() });
+    return retryAsAccount({ context: { db, clock: systemClock, config }, client: getForgeClient(), request, wake: await getWakeDependencies() });
   },
   promote: async (request) => {
     const { db } = await getDatabase();

@@ -77,7 +77,12 @@ export interface RetryRequest {
   readonly repositoryKey: string;
 }
 
-export type BroadcastRetrier = (request: RetryRequest) => Promise<Result<SendOutcome, BroadcastErrorCode>>;
+/** A retry asked by the token's account; the rule lets only the broadcast's sender or an admin retry (#319). */
+export interface AccountRetryRequest extends RetryRequest {
+  readonly userId: string;
+}
+
+export type BroadcastRetrier = (request: AccountRetryRequest) => Promise<Result<SendOutcome, BroadcastErrorCode>>;
 
 /** The request for the retry rule; a malformed project name is refused before the rule runs. */
 export function toRetryRequest(input: RetryBroadcastSendToolInput): Result<RetryRequest, "mcp.project_invalid"> {
@@ -99,6 +104,7 @@ export function getBroadcastErrorHints(errors: AppMessages["broadcast"]["errors"
     "broadcast.not_found": errors.not_found,
     "broadcast.send_not_found": errors.send_not_found,
     "broadcast.send_already_sent": errors.send_already_sent,
+    "broadcast.retry_not_allowed": errors.retry_not_allowed,
     "broadcast.workflow_invalid": errors.workflow_invalid,
     "broadcast.inputs_invalid": errors.inputs_invalid,
     "broadcast.inputs_too_many": errors.inputs_too_many,
