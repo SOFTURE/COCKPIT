@@ -1,7 +1,8 @@
 "use server";
 
 // A project's routines (CT-10): add, replace the token, enable or disable, delete and Test, plus Retry waking one
-// issue from the broadcast page, the inbox or the Routines tab. Each action checks the signed-in member first. Adding
+// issue from the broadcast page, the inbox or the Routines tab. A routine is configuration, so every action that
+// changes or fires one requires the admin role (FR-16, #307); Retry answers, so any signed-in member may. Adding
 // checks the project against the watched ones; the others act on a stored routine, which exists only while its
 // project is watched (removing a repository deletes its routines). A token goes from the form to the token box only:
 // never into a log, an error or the form's answer.
@@ -28,6 +29,7 @@ import { PROVIDER_FIELDS, ROUTINE_PROVIDERS } from "../../../modules/projects/ro
 import { getRoutineProviders } from "../../../src/routines/providers/registry.ts";
 import { getTokenBox, getWakeDependencies } from "../../../src/routines/wake-access.ts";
 import { retryIssueWakeByNumber } from "../../../src/routines/wake-issue.ts";
+import { requireAdmin } from "../../../src/security/require-admin.ts";
 
 const retryFormSchema = z.object({ repositoryKey: z.string().min(1).max(200), issueNumber: z.coerce.number().int().positive() });
 const routineRefSchema = z.object({ repositoryKey: z.string().min(1).max(200), routineId: z.coerce.number().int().positive() });
@@ -89,7 +91,7 @@ function refresh(): void {
 }
 
 export async function addRoutineAction(_previous: RoutineFormState, formData: FormData): Promise<RoutineFormState> {
-  await requireUser();
+  await requireAdmin();
   const parsed = addFormSchema.safeParse({
     repositoryKey: readText(formData, "repositoryKey"),
     name: readText(formData, "name"),
@@ -112,7 +114,7 @@ export async function addRoutineAction(_previous: RoutineFormState, formData: Fo
 }
 
 export async function replaceRoutineTokenAction(_previous: RoutineFormState, formData: FormData): Promise<RoutineFormState> {
-  await requireUser();
+  await requireAdmin();
   const parsed = tokenFormSchema.safeParse({
     repositoryKey: readText(formData, "repositoryKey"),
     routineId: readText(formData, "routineId"),
@@ -130,7 +132,7 @@ export async function replaceRoutineTokenAction(_previous: RoutineFormState, for
 }
 
 export async function testRoutineAction(_previous: RoutineFormState, formData: FormData): Promise<RoutineFormState> {
-  await requireUser();
+  await requireAdmin();
   const parsed = routineRefSchema.safeParse({ repositoryKey: readText(formData, "repositoryKey"), routineId: readText(formData, "routineId") });
   if (!parsed.success) {
     return failedWith("routines.invalid_request");
@@ -152,7 +154,7 @@ export async function testRoutineAction(_previous: RoutineFormState, formData: F
 }
 
 export async function setRoutineEnabledAction(formData: FormData): Promise<void> {
-  const user = await requireUser();
+  const user = await requireAdmin();
   const parsed = enabledFormSchema.safeParse({
     repositoryKey: readText(formData, "repositoryKey"),
     routineId: readText(formData, "routineId"),
@@ -172,7 +174,7 @@ export async function setRoutineEnabledAction(formData: FormData): Promise<void>
 }
 
 export async function deleteRoutineAction(formData: FormData): Promise<void> {
-  const user = await requireUser();
+  const user = await requireAdmin();
   const parsed = routineRefSchema.safeParse({ repositoryKey: readText(formData, "repositoryKey"), routineId: readText(formData, "routineId") });
   if (!parsed.success) {
     return;

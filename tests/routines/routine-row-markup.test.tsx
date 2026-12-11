@@ -33,10 +33,11 @@ function routine(overrides: Partial<RoutineView>): RoutineView {
   };
 }
 
-function renderRows(routines: readonly RoutineView[], canStore = true): string {
+function renderRows(routines: readonly RoutineView[], canStore = true, canManage = true): string {
   return renderToStaticMarkup(
     <RoutinesSection
       tab={{ routines, issues: [], canStore }}
+      canManage={canManage}
       repositoryKey="example-org/alpha-app"
       fullName="example-org/alpha-app"
       messages={MESSAGES}
@@ -119,5 +120,29 @@ describe("a routine row", () => {
     expect(markup.match(/data-slot="list-entry-status"/g)).toHaveLength(2);
     expect(markup.match(/data-slot="list-entry-actions"/g)).toHaveLength(2);
     expect(markup).toContain("HTTP 503 · 21:04");
+  });
+});
+
+describe("the Routines tab for a teammate who is not an admin (#307)", () => {
+  it("shows the routines and their state as text, with no Add, no switch and no row menu", () => {
+    const markup = renderRows([routine({ id: 1, enabled: true }), routine({ id: 2, name: "Reviewer", enabled: false })], true, false);
+    expect(markup).not.toContain(">Add routine<");
+    expect(markup).not.toContain('role="switch"');
+    expect(markup).not.toContain("data-routine-switch");
+    expect(markup).not.toContain('data-slot="row-actions-menu-trigger"');
+    expect(markup).not.toContain('data-slot="list-entry-menu"');
+    expect(markup.match(/data-routine-enabled-state="true"[^>]*>Enabled</g)).toHaveLength(1);
+    expect(markup.match(/data-routine-enabled-state="false"[^>]*>Disabled</g)).toHaveLength(1);
+    // What the routine is stays the same as for an admin.
+    expect(markup).toContain('data-routine="1"');
+    expect(markup).toContain("token ••••7f3a");
+  });
+
+  it("gives an admin the Add button, the switch and the row menu", () => {
+    const markup = renderRows([routine({ enabled: true })], true, true);
+    expect(markup).toContain(">Add routine<");
+    expect(markup).toContain("data-routine-switch");
+    expect(markup).toContain('data-slot="row-actions-menu-trigger"');
+    expect(markup).not.toContain("data-routine-enabled-state");
   });
 });
