@@ -4,7 +4,7 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-06T18:28:17Z",
+  "updated_at": "2026-12-11T08:49:11Z",
   "active_roadmap": null,
   "queued": [
     {
@@ -25,7 +25,16 @@
       ]
     }
   ],
-  "open_changes": [],
+  "open_changes": [
+    {
+      "change_id": "actions-pinned-to-sha",
+      "title": "ci: pin GitHub Actions to commit SHAs (#309)",
+      "status": "planned",
+      "roadmap_item": null,
+      "updated": "2026-12-11",
+      "stage": null
+    }
+  ],
   "owner_queue": [],
   "owner_queue_pending": [],
   "last_release": {
