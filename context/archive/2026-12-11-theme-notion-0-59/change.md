@@ -1,11 +1,12 @@
 ---
 change_id: theme-notion-0-59
 title: "@softure-ai/theme-notion 0.59.0"
-status: plan_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-4tzqre
 created: 2026-12-11
 updated: 2026-12-11
+archived_at: 2026-12-11
 ---
 
 ## Intent
@@ -31,3 +32,7 @@ change (plus two new modules). COCKPIT does not use `DocumentViewer` or any of t
 ## Decisions (auto)
 - Raise the range to `^0.59.0` (not only the lockfile), so the nightly in-range update keeps following 0.59.x.
 - Visual check by the e2e evidence capture (`E2E_EVIDENCE_DIR`) on master and on the branch, compared pixel by pixel.
+
+## Done
+`@softure-ai/theme-notion` 0.59.0: gates, e2e and CI green, screens unchanged (before/after evidence compared). No
+owner step; rides the next release.
