@@ -30,4 +30,5 @@ Move `@softure-ai/theme-notion` to 0.60.0, run every gate and the e2e, and compa
   changed. Stored pairs (inbox, scheduled task dialog, board, projects at 390 px):
   `cockpit/evidence/theme-notion-0-60/` in the project files — c9d9003
 - [x] 1.4 `npx softure-skills doctor` exit 0 (`context/ contract OK`) — c9d9003
-- [ ] 1.5 Pull request CI green (gates, e2e, deploy-dry-run, cli-package, context-doctor)
+- [x] 1.5 Pull request CI green (gates, e2e, deploy-dry-run, cli-package, context-doctor) on 01d1059 (the bump with
+  master 28977b0 merged in): run https://github.com/SOFTURE/COCKPIT/actions/runs/48820607164 — 01d1059

@@ -1,11 +1,12 @@
 ---
 change_id: theme-notion-0-60
 title: "@softure-ai/theme-notion 0.60.0"
-status: implementing
+status: archived
 roadmap_item: null
 branch: claude/project-thread-u3n5i7
 created: 2026-12-11
 updated: 2026-12-11
+archived_at: 2026-12-11
 ---
 
 ## Intent
@@ -35,3 +36,7 @@ of `RouteLoading`, `LaunchScreen`, `TopLoadingBar` or `StreamedScript` (grep ove
 - Do not adopt the new `nonce` prop: the app renders none of the three loading components, so there is nothing to
   stamp.
 - Visual check by the e2e evidence capture (`E2E_EVIDENCE_DIR`) on master and on the branch, compared pixel by pixel.
+
+## Done
+`@softure-ai/theme-notion` 0.60.0: gates, e2e and CI green, screens unchanged (before/after evidence compared). No
+owner step; rides the next release.
