@@ -1,8 +1,10 @@
 "use server";
 
 // The scheduled tasks' actions (CT-36): create, edit, delete, run now, and pause or resume (CT-39). Each checks the signed-in member first (every
-// member may broadcast, FR-16) and narrows its input with zod. A refusal names the dialog's field it is about (CT-38).
-import { requireUser } from "@softure-ai/auth/next";
+// member may broadcast, FR-16) and narrows its input with zod. A refusal names the dialog's field it is about (CT-38). A task sends under
+// its creator, so only the creator edits it and only the creator or an admin deletes, pauses or runs it (#308).
+import { ADMIN_ROLE, type AuthUser } from "@softure-ai/auth";
+import { hasRole, requireUser } from "@softure-ai/auth/next";
 import { systemClock } from "@softure-ai/core";
 import { createLogger } from "@softure-ai/observability";
 import { revalidatePath } from "next/cache";
@@ -16,6 +18,7 @@ import { setScheduledTaskPause } from "../../../src/scheduled/pause-scheduled-ta
 import { runScheduledTaskNow } from "../../../src/scheduled/run-scheduled-task.ts";
 import { createScheduledTask, editScheduledTask, type ScheduledTaskContext } from "../../../src/scheduled/save-scheduled-task.ts";
 import { getScheduledRunDependencies } from "../../../src/scheduled/scheduled-run-access.ts";
+import type { ScheduledTaskActor } from "../../../src/scheduled/scheduled-task-access.ts";
 import type { ScheduledTaskActionState } from "../../../src/scheduled/scheduled-task-action-state.ts";
 import type { ScheduledTaskErrorCode } from "../../../src/scheduled/scheduled-task-errors.ts";
 import { getErrorField } from "../../../src/scheduled/scheduled-task-form-state.ts";
@@ -62,6 +65,10 @@ function readFields(formData: FormData) {
   });
 }
 
+async function getActor(user: AuthUser): Promise<ScheduledTaskActor> {
+  return { userId: user.id, isAdmin: await hasRole(ADMIN_ROLE) };
+}
+
 async function getContext(): Promise<ScheduledTaskContext> {
   const { db } = await getDatabase();
   return { db, clock: systemClock, timeZone: config.timezone };
@@ -106,7 +113,7 @@ export async function editScheduledTaskAction(_previous: ScheduledTaskActionStat
     runAt: fields.data.runAt,
     repositoryKeys: fields.data.projects,
     repeat: fields.data.repeat,
-  });
+  }, await getActor(user));
   if (!result.ok) {
     logger.warn("scheduled task edit refused", { user_id: user.id, task: id.data.taskId, code: result.error });
     return toFailure(result.error);
@@ -124,7 +131,7 @@ export async function deleteScheduledTaskAction(formData: FormData): Promise<Sch
     return invalidRequest();
   }
   const { db } = await getDatabase();
-  const result = await removeScheduledTask(db, id.data.taskId);
+  const result = await removeScheduledTask(db, id.data.taskId, await getActor(user));
   if (!result.ok) {
     logger.warn("scheduled task delete refused", { user_id: user.id, task: id.data.taskId, code: result.error });
     return toFailure(result.error);
@@ -141,7 +148,7 @@ export async function runScheduledTaskNowAction(formData: FormData): Promise<Sch
   if (!id.success) {
     return invalidRequest();
   }
-  const result = await runScheduledTaskNow(await getScheduledRunDependencies(), id.data.taskId);
+  const result = await runScheduledTaskNow(await getScheduledRunDependencies(), id.data.taskId, await getActor(user));
   if (!result.ok) {
     logger.warn("scheduled task run refused", { user_id: user.id, task: id.data.taskId, code: result.error });
     return toFailure(result.error);
@@ -160,7 +167,7 @@ export async function setScheduledTaskPauseAction(formData: FormData): Promise<S
     return invalidRequest();
   }
   const isPaused = input.data.paused === "true";
-  const result = await setScheduledTaskPause(await getContext(), input.data.taskId, isPaused);
+  const result = await setScheduledTaskPause(await getContext(), input.data.taskId, isPaused, await getActor(user));
   if (!result.ok) {
     logger.warn("scheduled task pause refused", { user_id: user.id, task: input.data.taskId, code: result.error });
     return toFailure(result.error);
