@@ -1,6 +1,7 @@
 // A project's Routines tab (CT-10): its routines (the token only as its last four characters), the forms to add one,
 // replace a token (each in a dialog), switch it on or off, delete it after a confirmation and Test it, and the fires of
-// the last 14 days as one row per issue with a Retry for one issue (CT-15).
+// the last 14 days as one row per issue with a Retry for one issue (CT-15). Only an admin changes a routine (#307): a
+// teammate sees the same rows with the enabled state as text and no Add, switch or row menu.
 import { Badge, List, ListEntry, ListItem } from "@softure-ai/theme-notion";
 import { fillMessage, type AppMessages } from "../../messages/index.ts";
 import { ResultBadge } from "@softure-ai/theme-notion";
@@ -52,12 +53,22 @@ function LastCallBadge({ routine, copy, formatTime }: {
   );
 }
 
-function RoutineRow({ routine, repositoryKey, copy, actions, canStore, formatTime }: {
+/** The enabled state for a member who cannot change it: the switch's words, without the switch. */
+function RoutineEnabledState({ enabled, copy }: { readonly enabled: boolean; readonly copy: AppMessages["routines"] }) {
+  return (
+    <span className="flex min-h-touch-target items-center text-ui md:min-h-7" data-routine-enabled-state={String(enabled)}>
+      {enabled ? copy.enabled : copy.disabledBadge}
+    </span>
+  );
+}
+
+function RoutineRow({ routine, repositoryKey, copy, actions, canStore, canManage, formatTime }: {
   readonly routine: RoutineView;
   readonly repositoryKey: string;
   readonly copy: AppMessages["routines"];
   readonly actions: RoutineActions;
   readonly canStore: boolean;
+  readonly canManage: boolean;
   readonly formatTime: (date: Date) => string;
 }) {
   return (
@@ -83,16 +94,20 @@ function RoutineRow({ routine, repositoryKey, copy, actions, canStore, formatTim
         }
         status={<LastCallBadge routine={routine} copy={copy} formatTime={formatTime} />}
         actions={
-          <RoutineEnabledSwitch
-            copy={copy}
-            repositoryKey={repositoryKey}
-            routineId={routine.id}
-            name={routine.name}
-            enabled={routine.enabled}
-            action={actions.setEnabled}
-          />
+          canManage ? (
+            <RoutineEnabledSwitch
+              copy={copy}
+              repositoryKey={repositoryKey}
+              routineId={routine.id}
+              name={routine.name}
+              enabled={routine.enabled}
+              action={actions.setEnabled}
+            />
+          ) : (
+            <RoutineEnabledState enabled={routine.enabled} copy={copy} />
+          )
         }
-        menu={<RoutineRowMenu copy={copy} repositoryKey={repositoryKey} routine={routine} actions={actions} canStore={canStore} />}
+        menu={canManage ? <RoutineRowMenu copy={copy} repositoryKey={repositoryKey} routine={routine} actions={actions} canStore={canStore} /> : undefined}
         data-routine={String(routine.id)}
         data-enabled={String(routine.enabled)}
       />
@@ -100,8 +115,10 @@ function RoutineRow({ routine, repositoryKey, copy, actions, canStore, formatTim
   );
 }
 
-export function RoutinesSection({ tab, repositoryKey, fullName, messages, actions, formatTime }: {
+export function RoutinesSection({ tab, canManage, repositoryKey, fullName, messages, actions, formatTime }: {
   readonly tab: RoutinesTab;
+  /** The signed-in member is an admin: only then the section offers Add, the switch and the row menu. */
+  readonly canManage: boolean;
   readonly repositoryKey: string;
   readonly fullName: string;
   readonly messages: Pick<AppMessages, "routines" | "wake" | "forgeLink">;
@@ -116,7 +133,7 @@ export function RoutinesSection({ tab, repositoryKey, fullName, messages, action
         title={copy.title}
         description={copy.description}
         count={tab.routines.length}
-        action={<AddRoutineDialog copy={copy} repositoryKey={repositoryKey} action={actions.add} disabled={!tab.canStore} />}
+        action={canManage ? <AddRoutineDialog copy={copy} repositoryKey={repositoryKey} action={actions.add} disabled={!tab.canStore} /> : undefined}
       >
         <div className="grid gap-4">
           {tab.canStore ? null : (
@@ -136,6 +153,7 @@ export function RoutinesSection({ tab, repositoryKey, fullName, messages, action
                   copy={copy}
                   actions={actions}
                   canStore={tab.canStore}
+                  canManage={canManage}
                   formatTime={formatTime}
                 />
               ))}

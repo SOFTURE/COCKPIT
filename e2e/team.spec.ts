@@ -6,6 +6,7 @@ import { expectStateInRightColumn } from "./expect-row-state.ts";
 import { inboxEntryRows } from "./entry-rows.ts";
 import { FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD, TEAMMATE_EMAIL, TEAMMATE_PASSWORD } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
+import { addRoutine } from "./add-routine.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { expectListEntryRows } from "./expect-list-entry-rows.ts";
 import { closeEntry, openEntry, sendAnswer } from "./open-entry.ts";
@@ -82,6 +83,18 @@ test("a teammate sees the same projects, answers an entry, and the issue and the
   // The owner sees who answered too.
   await page.goto("/inbox");
   await expect(entryRow(page)).toContainText(`by ${TEAMMATE_EMAIL}`);
+
+  // A project's routines are the owner's too (#307): the teammate sees the routine and its state, with no Add, switch
+  // or row menu.
+  await addRoutine(page, REPOSITORY, "trig_e2e_teamwork_app");
+  await teammate.goto(`/projects/${REPOSITORY}?tab=routines`);
+  const routines = shown(teammate.locator("[data-routines]"));
+  await expect(routines.getByRole("listitem")).toHaveCount(1);
+  await expect(routines.getByRole("listitem")).toContainText("Coordinator");
+  await expect(routines.locator('[data-routine-enabled-state="true"]')).toHaveText("Enabled");
+  await expect(routines.getByRole("switch")).toHaveCount(0);
+  await expect(routines.getByRole("button", { name: "More actions for Coordinator" })).toHaveCount(0);
+  await expect(teammate.getByRole("region", { name: "Routines" }).getByRole("button", { name: "Add routine" })).toHaveCount(0);
 
   // Team, the watched repositories and the groups are the owner's: a teammate gets "not found" on Team and Settings
   // offers none of them.

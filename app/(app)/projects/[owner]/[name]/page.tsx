@@ -194,6 +194,7 @@ export default async function ProjectPage({ params, searchParams }: {
         {tabs.current === "routines" ? (
           <RoutinesSection
             tab={routines}
+            canManage={isAdmin}
             repositoryKey={repository.key}
             fullName={repository.fullName}
             messages={messages}
