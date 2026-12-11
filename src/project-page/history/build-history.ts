@@ -6,7 +6,7 @@ import { countFailures, parseFailureCodes } from "../../doctor/parse-failure-cod
 import type { ForgeRead, ForgeReadFailure } from "../../forge/client.ts";
 import type { ForgeMerge } from "../../forge/merges.ts";
 import type { ForgeReleaseEntry } from "../../forge/releases.ts";
-import { isCiRun, isPullRequestCiRun, isQualityReviewRun, summarizeRun, type CheckAnnotation, type CheckRun, type RunResult, type WorkflowRun } from "../../forge/runs.ts";
+import { isMainBranchCiRun, isPullRequestCiRun, isQualityReviewRun, summarizeRun, type CheckAnnotation, type CheckRun, type RunResult, type WorkflowRun } from "../../forge/runs.ts";
 
 /** Runs of each kind shown at most. */
 export const RUNS_SHOWN = 5;
@@ -96,7 +96,7 @@ function pickRuns(runs: readonly WorkflowRun[], matches: (run: WorkflowRun) => b
 /** The main branch's runs; its CI falls back to the last merged pull request's head runs when it has none. */
 export function buildHistoryRuns(runs: readonly WorkflowRun[], pullRequestRuns: PullRequestRuns | null = null): HistoryRuns {
   const qualityReview = pickRuns(runs, isQualityReviewRun);
-  const ci = pickRuns(runs, isCiRun);
+  const ci = pickRuns(runs, isMainBranchCiRun);
   if (ci.length > 0 || pullRequestRuns === null) {
     return { ci, ciPullRequest: null, qualityReview };
   }
@@ -108,7 +108,7 @@ export function buildHistoryRuns(runs: readonly WorkflowRun[], pullRequestRuns: 
 
 /** Whether the main branch's answer holds no CI run, so the history reads the last merged pull request's. */
 export function hasNoMainBranchCi(runs: ForgeRead<WorkflowRun[]>): boolean {
-  return runs.ok && !runs.value.some(isCiRun);
+  return runs.ok && !runs.value.some(isMainBranchCiRun);
 }
 
 /** Each per-failure annotation as a finding; the summary annotation gives the total the run counted. */
