@@ -1,7 +1,7 @@
 ---
 change_id: db-template-setup
 title: "@softure-ai/db 0.1.19 template setup"
-status: plan_reviewed
+status: impl_reviewed
 roadmap_item: null
 branch: claude/project-thread-9fk6zb
 created: 2026-12-11
