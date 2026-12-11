@@ -25,5 +25,5 @@ on the old value; the wake e2e asserts the button's `href` against the corrected
 #### Automated
 - [x] 1.1 Unit test pins the setup URL on `master` (fails on `main`: `tests/adapters/wake-setup-url.test.ts` 1 failed before the fix) — 080bd0e
 - [x] 1.2 `WAKE_SETUP_URL` and the wake e2e point at `master`; CHANGELOG entry — 080bd0e
-- [x] 1.3 The new URL answers 200 from the production server (`curl -L` from ai-apps: `blob/master/...` 200, `blob/main/...` 404) — 080bd0e
+- [x] 1.3 The new URL answers 200 from the production server (`curl -L` from the production server: `blob/master/...` 200, `blob/main/...` 404) — 080bd0e
 - [x] 1.4 Gates green: typecheck, lint (language scan), test (633/633), doctor — 080bd0e
