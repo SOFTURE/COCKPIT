@@ -25,8 +25,8 @@ no violation while a script from another host is blocked.
 ### Phase 1: Policy admits the beacon
 
 #### Automated
-- [ ] 1.1 Lockfile resolves `@softure-ai/security` 0.2.18; `npm audit` 0
-- [ ] 1.2 Unit: built policy has both Cloudflare hosts, no `'strict-dynamic'`, nonce kept, no `'unsafe-inline'`, no `form-action`
-- [ ] 1.3 E2E: edge-style beacon runs with no violation; a script from another host is blocked and reported
-- [ ] 1.4 Gates green (typecheck, lint, test), `npm run build`, full e2e, `npx softure-skills doctor`
+- [x] 1.1 Lockfile resolves `@softure-ai/security` 0.2.18 (only that entry moves); `npm audit` 0 vulnerabilities — cd6002c
+- [x] 1.2 Unit: built policy has both Cloudflare hosts, no `'strict-dynamic'`, nonce kept, no `'unsafe-inline'`, no `form-action` (`tests/security/content-security-policy.test.ts`, red before the option, 9/9 after) — cd6002c
+- [x] 1.3 E2E: edge-style beacon runs with no violation; a script from another host is blocked and reported (`e2e/csp.spec.ts`; on the old policy the beacon test fails with `script-src-elem blocked https://static.cloudflareinsights.com/…`, the production failure) — cd6002c
+- [x] 1.4 Gates green: typecheck, lint, test (226 files, 1793 tests); `npm run build`; full e2e 221 passed, 1 skipped (evidence capture); doctor exit 0 — cd6002c
 - [ ] 1.5 Pull request CI green (gates, e2e, deploy-dry-run, cli-package, context-doctor)
