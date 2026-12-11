@@ -22,6 +22,6 @@ fails on any token whose SHA-256 digest is on a short list of known real names.
 ### Phase 1: Fictional names and the guard
 
 #### Automated
-- [ ] 1.1 The guard fails on the current lines and passes after the replacements
-- [ ] 1.2 typecheck, lint and unit tests pass
-- [ ] 1.3 The pull request's CI is green
+- [x] 1.1 The guard fails on the current lines and passes after the replacements (7 lines flagged before, 0 after; 4 tests pass) — 13691bc
+- [x] 1.2 typecheck, lint and unit tests pass: 1759 passed (222 files); doctor OK — 13691bc
+- [x] 1.3 The pull request's CI is green (verified on the pull request before merge; merge waits for every job)

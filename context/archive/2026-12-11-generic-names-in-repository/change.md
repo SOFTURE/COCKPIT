@@ -1,11 +1,12 @@
 ---
 change_id: generic-names-in-repository
 title: "chore: fictional names in tests and context, and a check that keeps real ones out (#320)"
-status: planned
+status: archived
 roadmap_item: null
 branch: claude/project-thread-s9x651
 created: 2026-12-11
 updated: 2026-12-11
+archived_at: 2026-12-11
 ---
 
 ## Intent
@@ -36,3 +37,11 @@ unit test fails when a known real name comes back.
   the names are this project's own runtime data, not a package concern.
 - Digests are taken of whole tokens (letters, digits, `-` and `_` joined); one name that is also a common Polish
   word in the message dictionaries is matched case-sensitively in its upper-case project spelling only.
+
+## Summary
+The test fixture and six archived context lines use fictional names (`acme/WIDGETS`, "the production server",
+`app-one`...), and `tests/ci/no-real-names.test.ts` fails with `file:line` on any tracked line that carries a known
+real name, compared by SHA-256 digest.
+
+## Done
+Closes #320; no owner step, no release.

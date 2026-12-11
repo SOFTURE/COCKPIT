@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 /**
  * SHA-256 digests of real account, project and server names that must never appear in the repository
  * (AGENTS.md, "Open source and generic"). Only digests are kept, so this list does not name them itself.
- * Matched against the lower-cased token.
+ * Matched against the lower-cased token. Add one with `printf "%s" <name> | sha256sum`.
  */
 const REAL_NAME_DIGESTS = new Set([
   "322c17a9767595c517035ac24d757fe4abb7b5a30fe84aad8b7292f7d0858d7e",
