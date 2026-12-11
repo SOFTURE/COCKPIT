@@ -1,11 +1,12 @@
 ---
 change_id: ci-reads-main-branch-checks
 title: "CI reads the main branch's own checks and ignores runs that never started"
-status: impl_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-mkthif
 created: 2026-12-11
 updated: 2026-12-11
+archived_at: 2026-12-11
 ---
 
 ## Intent

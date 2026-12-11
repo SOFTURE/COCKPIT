@@ -30,6 +30,6 @@ Done when: unit tests and gates pass.
 ### Phase 2: Scan and history
 - [x] 2.1 Red scan tests: 2 of 2 failed before the change; history case failed with the old `build-history.ts`
 - [x] 2.2 Implementation: `dropNeverStarted` (jobs read per failed candidate) on main and PR runs; history uses `isMainBranchCiRun`
-- [x] 2.3 Gates green: typecheck, lint, test (full suite)
+- [x] 2.3 Gates green: typecheck, lint, test (full suite); e2e fixture `pr-checks-app` gives its failed run the job it ran (ef158ba), local e2e of ci-from-pull-request, overview, project-error-tab: 7 passed
 ### Phase 3: Merge
-- [ ] 3.1 PR green, merged, master CI green, #326 closed
+- [x] 3.1 PR #327 CI green on every job (gates, e2e, deploy-dry-run, cli-package, context-doctor) on ef158ba; merge and master CI follow the go
