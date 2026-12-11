@@ -4,7 +4,7 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-11T09:08:58Z",
+  "updated_at": "2026-12-11T09:09:25Z",
   "active_roadmap": null,
   "queued": [
     {
@@ -25,16 +25,7 @@
       ]
     }
   ],
-  "open_changes": [
-    {
-      "change_id": "scheduled-task-creator-lock",
-      "title": "Only a scheduled task's creator changes what it sends",
-      "status": "impl_reviewed",
-      "roadmap_item": null,
-      "updated": "2026-12-11",
-      "stage": null
-    }
-  ],
+  "open_changes": [],
   "owner_queue": [],
   "owner_queue_pending": [],
   "last_release": {

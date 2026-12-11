@@ -24,4 +24,4 @@ Done when: the new tests fail without the check and pass with it; gates green.
 - [x] 1.2 Implementation: access module, `scheduled.not_allowed` (en, pl), the four domain functions and the actions
 - [x] 1.3 Gates green: typecheck, lint, test (217 files, 1728 tests)
 ### Phase 2: Merge
-- [ ] 2.1 Pull request CI green on every job
+- [x] 2.1 Pull request CI green on every job (gates, e2e, deploy-dry-run, cli-package, context-doctor) on a03a7b5 (PR #314), re-checked on the final head before the merge

@@ -1,11 +1,12 @@
 ---
 change_id: scheduled-task-creator-lock
 title: "Only a scheduled task's creator changes what it sends"
-status: impl_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-139wt8
 created: 2026-12-11
 updated: 2026-12-11
+archived_at: 2026-12-11
 ---
 
 ## Intent
@@ -38,3 +39,7 @@ projects in autonomous mode treat a cockpit issue as the owner's word.
   Next.js runtime; the actions pass `{ userId, isAdmin }` from `requireUser()` and `hasRole(ADMIN_ROLE)`.
 - The row menu stays as it is: a refused action shows the new message under the row's title (the existing refusal
   path), so no UI change and no new e2e flow.
+
+## Done
+Only a scheduled task's creator can edit it; only the creator or an admin can delete, pause, resume or run it now.
+Anyone else gets "not allowed" and nothing changes (issue #308). No owner step.
