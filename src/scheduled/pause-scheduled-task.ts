@@ -5,6 +5,7 @@ import { err, ok, type Clock, type Result } from "@softure-ai/core";
 import type { Queryable } from "@softure-ai/db";
 import { findScheduledTask, setScheduledTaskPaused } from "../../modules/projects/scheduled-tasks.ts";
 import { getNextRunAt } from "./next-run-at.ts";
+import { canManageScheduledTask, type ScheduledTaskActor } from "./scheduled-task-access.ts";
 import type { ScheduledTaskErrorCode } from "./scheduled-task-errors.ts";
 
 export interface PauseContext {
@@ -13,8 +14,13 @@ export interface PauseContext {
   readonly timeZone: string;
 }
 
-/** Pauses or resumes a task that has not fired yet; a run being sent or already done is refused. */
-export async function setScheduledTaskPause(context: PauseContext, id: string, isPaused: boolean): Promise<Result<undefined, ScheduledTaskErrorCode>> {
+/** Pauses or resumes a task that has not fired yet, by its creator or an admin; a run being sent or done is refused. */
+export async function setScheduledTaskPause(
+  context: PauseContext,
+  id: string,
+  isPaused: boolean,
+  actor: ScheduledTaskActor,
+): Promise<Result<undefined, ScheduledTaskErrorCode>> {
   const existing = await findScheduledTask(context.db, id);
   if (!existing.ok) {
     return err("scheduled.storage_failed");
@@ -22,6 +28,9 @@ export async function setScheduledTaskPause(context: PauseContext, id: string, i
   const task = existing.value;
   if (task === null) {
     return err("scheduled.not_found");
+  }
+  if (!canManageScheduledTask(actor, task)) {
+    return err("scheduled.not_allowed");
   }
   if (task.status !== "scheduled") {
     return err("scheduled.not_scheduled");

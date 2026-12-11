@@ -1481,6 +1481,7 @@ export const en = {
       not_editable: "This task has already fired, so it can no longer be edited.",
       not_deletable: "This task is being sent right now. Try again in a minute.",
       not_scheduled: "This task has already fired.",
+      not_allowed: "Only the member who created this task can edit it; only they or an admin can delete, pause or run it.",
       forge_not_configured: "COCKPIT has no forge access token yet, so it cannot create issues.",
       invalid_request: "The scheduled task could not be read. Reload and try again.",
     },

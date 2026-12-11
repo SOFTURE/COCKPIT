@@ -13,4 +13,5 @@ export type ScheduledTaskErrorCode =
   | "scheduled.not_editable"
   | "scheduled.not_deletable"
   | "scheduled.not_scheduled"
+  | "scheduled.not_allowed"
   | "scheduled.forge_not_configured";

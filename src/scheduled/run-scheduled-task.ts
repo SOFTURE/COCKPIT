@@ -19,6 +19,7 @@ import { sendBroadcast, STALE_SEND_MS } from "../broadcast/send-broadcast.ts";
 import type { ForgeClient } from "../forge/client.ts";
 import type { WakeDependencies } from "../routines/wake-issue.ts";
 import { getNextRunAt } from "./next-run-at.ts";
+import { canManageScheduledTask, type ScheduledTaskActor } from "./scheduled-task-access.ts";
 import type { ScheduledTaskErrorCode } from "./scheduled-task-errors.ts";
 
 /**
@@ -134,11 +135,23 @@ export async function runDueScheduledTasks(deps: ScheduledRunDependencies, limit
 
 /**
  * "Run now": sends a scheduled task at once through the same claim and send. A one-off task is the run; a repeating
- * one sends a one-off copy and keeps its next planned run.
+ * one sends a one-off copy and keeps its next planned run. Only the task's creator or an admin may run it (#308).
  */
-export async function runScheduledTaskNow(deps: ScheduledRunDependencies, id: string): Promise<Result<RunOutcome, ScheduledTaskErrorCode>> {
+export async function runScheduledTaskNow(
+  deps: ScheduledRunDependencies,
+  id: string,
+  actor: ScheduledTaskActor,
+): Promise<Result<RunOutcome, ScheduledTaskErrorCode>> {
   if (deps.client === null) {
     return err("scheduled.forge_not_configured");
+  }
+  // Checked before the claim; the creator never changes, so the check holds for it.
+  const task = await findScheduledTask(deps.db, id);
+  if (!task.ok) {
+    return err("scheduled.storage_failed");
+  }
+  if (task.value !== null && !canManageScheduledTask(actor, task.value)) {
+    return err("scheduled.not_allowed");
   }
   const now = deps.clock.now();
   const once = await claimScheduledTaskNow(deps.db, id, now);

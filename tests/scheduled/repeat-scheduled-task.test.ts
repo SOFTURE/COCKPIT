@@ -12,6 +12,7 @@ import { createMemoryForges, type MemoryForges } from "../support/memory-forge.t
 import { createTestContext, TEST_START, type TestContext } from "../support/test-context.ts";
 
 const ZONE = "Europe/Warsaw";
+const CREATOR = { userId: "user-1", isAdmin: false } as const;
 const TASK_ID = "7d4e2a3b-9c5f-4d2b-8f80-1b2c3d4e5f60";
 const PROJECTS = ["example-org/gamma-app", "example-org/delta-app"] as const;
 const [GAMMA] = PROJECTS;
@@ -138,7 +139,7 @@ describe("repeating scheduled tasks", () => {
   it("runs a repeating task now as a copy and keeps its next planned run", async () => {
     await schedule();
 
-    const ran = await runScheduledTaskNow(deps, TASK_ID);
+    const ran = await runScheduledTaskNow(deps, TASK_ID, CREATOR);
 
     expect(ran.ok && ran.value.kind).toBe("sent");
     const all = await tasks();
@@ -150,7 +151,7 @@ describe("repeating scheduled tasks", () => {
 
   it("does not fire a paused task, shows it paused, and fires it again once resumed", async () => {
     await schedule();
-    expect(await setScheduledTaskPause(pauseContext(), TASK_ID, true)).toEqual({ ok: true, value: undefined });
+    expect(await setScheduledTaskPause(pauseContext(), TASK_ID, true, CREATOR)).toEqual({ ok: true, value: undefined });
     context.clock.set(RUN_AT);
 
     expect(await runDueScheduledTasks(deps)).toEqual({ ok: true, value: 0 });
@@ -158,7 +159,7 @@ describe("repeating scheduled tasks", () => {
 
     // Resumed after its time passed: the paused run is skipped and the series goes on a week later.
     context.clock.set(new Date(RUN_AT.getTime() + 60 * MINUTE));
-    expect(await setScheduledTaskPause(pauseContext(), TASK_ID, false)).toEqual({ ok: true, value: undefined });
+    expect(await setScheduledTaskPause(pauseContext(), TASK_ID, false, CREATOR)).toEqual({ ok: true, value: undefined });
     expect(await upcoming()).toMatchObject([{ id: TASK_ID, paused: false, runAt: new Date(RUN_AT.getTime() + WEEK) }]);
     expect(await runDueScheduledTasks(deps)).toEqual({ ok: true, value: 0 });
 
@@ -169,9 +170,9 @@ describe("repeating scheduled tasks", () => {
 
   it("resumes a paused task before its time without moving it", async () => {
     await schedule();
-    await setScheduledTaskPause(pauseContext(), TASK_ID, true);
+    await setScheduledTaskPause(pauseContext(), TASK_ID, true, CREATOR);
 
-    expect(await setScheduledTaskPause(pauseContext(), TASK_ID, false)).toEqual({ ok: true, value: undefined });
+    expect(await setScheduledTaskPause(pauseContext(), TASK_ID, false, CREATOR)).toEqual({ ok: true, value: undefined });
 
     expect(await upcoming()).toMatchObject([{ id: TASK_ID, paused: false, runAt: RUN_AT }]);
   });
@@ -181,7 +182,7 @@ describe("repeating scheduled tasks", () => {
     context.clock.set(RUN_AT);
     await runDueScheduledTasks(deps);
 
-    expect(await setScheduledTaskPause(pauseContext(), TASK_ID, true)).toEqual({ ok: false, error: "scheduled.not_scheduled" });
+    expect(await setScheduledTaskPause(pauseContext(), TASK_ID, true, CREATOR)).toEqual({ ok: false, error: "scheduled.not_scheduled" });
   });
 
   it("turns a one-off task into a daily one by editing it", async () => {
@@ -197,7 +198,7 @@ describe("repeating scheduled tasks", () => {
       runAt: RUN_AT_LOCAL,
       repositoryKeys: PROJECTS,
       repeat: "daily",
-    });
+    }, CREATOR);
     expect(edited.ok).toBe(true);
     context.clock.set(RUN_AT);
     await runDueScheduledTasks(deps);

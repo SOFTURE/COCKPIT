@@ -13,6 +13,7 @@ import {
 import { createTestContext, TEST_START, type TestContext } from "../support/test-context.ts";
 
 const ZONE = "Europe/Warsaw";
+const CREATOR = { userId: "user-1", isAdmin: false } as const;
 const TASK_ID = "6c3f1d2a-8b4e-4c1a-9e7f-0a1b2c3d4e5f";
 const ALPHA = "example-org/alpha-app";
 const BETA = "example-org/beta-app";
@@ -109,15 +110,15 @@ describe("saving a scheduled task", () => {
     await createScheduledTask(scheduled, input);
     const fields = { title: "Renamed", prompt: "Another prompt", runAt: "2026-11-10T09:30", repositoryKeys: [BETA] };
 
-    expect(await editScheduledTask(scheduled, TASK_ID, { ...fields, runAt: "2026-11-01T09:30" })).toEqual({ ok: false, error: "scheduled.time_past" });
-    expect(await editScheduledTask(scheduled, TASK_ID, fields)).toEqual({ ok: true, value: undefined });
+    expect(await editScheduledTask(scheduled, TASK_ID, { ...fields, runAt: "2026-11-01T09:30" }, CREATOR)).toEqual({ ok: false, error: "scheduled.time_past" });
+    expect(await editScheduledTask(scheduled, TASK_ID, fields, CREATOR)).toEqual({ ok: true, value: undefined });
     const stored = await findScheduledTask(context.db, TASK_ID);
     expect(stored.ok && stored.value).toMatchObject({ title: "Renamed", prompt: "Another prompt", runAt: new Date("2026-11-10T08:30:00Z"), repositoryKeys: [BETA] });
   });
 
   it("refuses to edit an unknown task", async () => {
     const fields = { title: "Renamed", prompt: "Another prompt", runAt: "2026-11-10T09:30", repositoryKeys: [BETA] };
-    expect(await editScheduledTask(scheduled, TASK_ID, fields)).toEqual({ ok: false, error: "scheduled.not_found" });
+    expect(await editScheduledTask(scheduled, TASK_ID, fields, CREATOR)).toEqual({ ok: false, error: "scheduled.not_found" });
   });
 
   it("refuses to edit a sent task", async () => {
@@ -126,7 +127,7 @@ describe("saving a scheduled task", () => {
     await markScheduledTaskSent(context.db, { id: TASK_ID, claimedAt: TEST_START, skippedKeys: [], at: TEST_START });
     const fields = { title: "Renamed", prompt: "Another prompt", runAt: "2026-11-10T09:30", repositoryKeys: [BETA] };
 
-    expect(await editScheduledTask(scheduled, TASK_ID, fields)).toEqual({ ok: false, error: "scheduled.not_editable" });
+    expect(await editScheduledTask(scheduled, TASK_ID, fields, CREATOR)).toEqual({ ok: false, error: "scheduled.not_editable" });
     const stored = await findScheduledTask(context.db, TASK_ID);
     expect(stored.ok && stored.value?.title).toBe("Check code quality");
   });
@@ -138,7 +139,7 @@ describe("saving a scheduled task", () => {
     await saveBroadcast(context.db, { id: broadcastId, title: "Check code quality", kind: "issue", body: "Run the quality review.", sentBy: "user-1", sentByName: "Ada Example", origin: "panel", originClient: null, createdAt: TEST_START });
     await markScheduledTaskSent(context.db, { id: TASK_ID, claimedAt: TEST_START, skippedKeys: [], at: TEST_START });
 
-    expect(await removeScheduledTask(context.db, TASK_ID)).toEqual({ ok: true, value: true });
+    expect(await removeScheduledTask(context.db, TASK_ID, CREATOR)).toEqual({ ok: true, value: true });
     expect(await findScheduledTask(context.db, TASK_ID)).toEqual({ ok: true, value: null });
     const broadcast = await findBroadcast(context.db, broadcastId);
     expect(broadcast.ok && broadcast.value?.id).toBe(broadcastId);
@@ -148,7 +149,7 @@ describe("saving a scheduled task", () => {
     await createScheduledTask(scheduled, input);
     await claimScheduledTaskNow(context.db, TASK_ID, TEST_START);
 
-    expect(await removeScheduledTask(context.db, TASK_ID)).toEqual({ ok: false, error: "scheduled.not_deletable" });
-    expect(await removeScheduledTask(context.db, "7d4e2e3b-9c5f-4d2b-8f80-1b2c3d4e5f60")).toEqual({ ok: true, value: false });
+    expect(await removeScheduledTask(context.db, TASK_ID, CREATOR)).toEqual({ ok: false, error: "scheduled.not_deletable" });
+    expect(await removeScheduledTask(context.db, "7d4e2e3b-9c5f-4d2b-8f80-1b2c3d4e5f60", CREATOR)).toEqual({ ok: true, value: false });
   });
 });

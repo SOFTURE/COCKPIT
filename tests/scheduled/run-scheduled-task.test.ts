@@ -16,6 +16,7 @@ import { createTestContext, TEST_START, type TestContext } from "../support/test
 import { createFakeProviders, createFakeRoutinesApi, type FakeRoutinesApi } from "../routines/fake-routines-api.ts";
 
 const ZONE = "Europe/Warsaw";
+const CREATOR = { userId: "user-1", isAdmin: false } as const;
 const TASK_ID = "6c3f1d2a-8b4e-4c1a-9e7f-0a1b2c3d4e5f";
 const PROJECTS = ["example-org/alpha-app", "example-org/beta-app"] as const;
 const [ALPHA, BETA] = PROJECTS;
@@ -159,8 +160,8 @@ describe("firing scheduled tasks", () => {
   it("runs a scheduled task now once, and refuses a second run", async () => {
     await schedule();
 
-    const ran = await runScheduledTaskNow(deps, TASK_ID);
-    const again = await runScheduledTaskNow(deps, TASK_ID);
+    const ran = await runScheduledTaskNow(deps, TASK_ID, CREATOR);
+    const again = await runScheduledTaskNow(deps, TASK_ID, CREATOR);
 
     const task = await storedTask();
     expect(ran).toEqual({ ok: true, value: { kind: "sent", broadcastId: task.broadcastId, skippedKeys: [] } });
@@ -175,9 +176,9 @@ describe("firing scheduled tasks", () => {
   });
 
   it("refuses to run an unknown task now, or without a forge token", async () => {
-    expect(await runScheduledTaskNow(deps, TASK_ID)).toEqual({ ok: false, error: "scheduled.not_found" });
+    expect(await runScheduledTaskNow(deps, TASK_ID, CREATOR)).toEqual({ ok: false, error: "scheduled.not_found" });
     await schedule();
-    expect(await runScheduledTaskNow({ ...deps, client: null }, TASK_ID)).toEqual({ ok: false, error: "scheduled.forge_not_configured" });
+    expect(await runScheduledTaskNow({ ...deps, client: null }, TASK_ID, CREATOR)).toEqual({ ok: false, error: "scheduled.forge_not_configured" });
     expect((await storedTask()).status).toBe("scheduled");
   });
 

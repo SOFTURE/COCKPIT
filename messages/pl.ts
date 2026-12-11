@@ -1480,6 +1480,7 @@ export const pl: AppMessages = {
       not_editable: "To zadanie zostało już uruchomione, więc nie można go edytować.",
       not_deletable: "To zadanie jest właśnie wysyłane. Spróbuj ponownie za minutę.",
       not_scheduled: "To zadanie zostało już uruchomione.",
+      not_allowed: "Tylko osoba, która utworzyła to zadanie, może je edytować; usunąć, wstrzymać lub uruchomić je może ona albo administrator.",
       forge_not_configured: "COCKPIT nie ma jeszcze tokenu dostępu do forge'a, więc nie może utworzyć zgłoszeń.",
       invalid_request: "Nie udało się odczytać zaplanowanego zadania. Odśwież stronę i spróbuj ponownie.",
     },

@@ -12,6 +12,7 @@ import {
   type StoredScheduledTask,
 } from "../../modules/projects/scheduled-tasks.ts";
 import { MAX_BODY_LENGTH, MAX_TITLE_LENGTH } from "../broadcast/broadcast-limits.ts";
+import { canEditScheduledTask, type ScheduledTaskActor } from "./scheduled-task-access.ts";
 import type { ScheduledTaskErrorCode } from "./scheduled-task-errors.ts";
 
 /** A time this far in the past is still accepted (the minute picked is the current one) and fires on the next tick. */
@@ -120,11 +121,12 @@ export async function createScheduledTask(
   return saved.ok ? ok(saved.value) : err("scheduled.storage_failed");
 }
 
-/** Changes a task that has not fired yet; a task being sent, sent or failed is refused. */
+/** Changes a task that has not fired yet, by its creator only; a task being sent, sent or failed is refused. */
 export async function editScheduledTask(
   context: ScheduledTaskContext,
   id: string,
   fields: ScheduledTaskFields,
+  actor: ScheduledTaskActor,
 ): Promise<Result<undefined, ScheduledTaskErrorCode>> {
   const existing = await findScheduledTask(context.db, id);
   if (!existing.ok) {
@@ -132,6 +134,9 @@ export async function editScheduledTask(
   }
   if (existing.value === null) {
     return err("scheduled.not_found");
+  }
+  if (!canEditScheduledTask(actor, existing.value)) {
+    return err("scheduled.not_allowed");
   }
   if (existing.value.status !== "scheduled") {
     return err("scheduled.not_editable");
