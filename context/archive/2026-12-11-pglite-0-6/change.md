@@ -1,11 +1,12 @@
 ---
 change_id: pglite-0-6
 title: "@electric-sql/pglite 0.6 with @softure-ai/db 0.1.18"
-status: impl_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-mpliwz
 created: 2026-12-11
 updated: 2026-12-11
+archived_at: 2026-12-11
 ---
 
 ## Intent
@@ -38,3 +39,7 @@ SOFTURE/AI#1756 open), so the local `tests/support/build-test-template.ts` from 
   following them.
 - The incompatible local folder gets a README note instead of a migration helper: it is a dev-only folder that
   `npm run migrate` recreates in seconds.
+
+## Done
+`@electric-sql/pglite` 0.6.3 with `@softure-ai/db` 0.1.18: gates, e2e and CI green; README tells a developer to
+recreate a pre-0.6 `.data/dev`. No owner step; rides the next release.
