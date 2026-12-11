@@ -1,11 +1,12 @@
 ---
 change_id: actions-pinned-to-sha
 title: "ci: pin GitHub Actions to commit SHAs (#309)"
-status: planned
+status: archived
 roadmap_item: null
 branch: claude/project-thread-ix0p1j
 created: 2026-12-11
 updated: 2026-12-11
+archived_at: 2026-12-11
 ---
 
 ## Intent
@@ -28,3 +29,10 @@ with a job's permissions. Closes #309 (a minor finding of review #306).
 - Pin to the commit the `v4` tag points at today (checkout v4.4.0, setup-node v4.4.0, upload-artifact v4.6.2, read
   with `git ls-remote`), version in a trailing comment, so the change moves no action.
 - A unit test fails on any unpinned `uses:`, so a new workflow step cannot slip back to a tag.
+
+## Summary
+Every `uses:` in `.github/workflows/` names a full commit SHA (checkout v4.4.0, setup-node v4.4.0, upload-artifact
+v4.6.2, the commits `v4` pointed at); `tests/ci/actions-pinned-to-sha.test.ts` fails on any unpinned reference.
+
+## Done
+#309 closes when the pull request merges; no owner step, no release.

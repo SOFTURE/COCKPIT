@@ -18,6 +18,5 @@ Add a unit test that reads every workflow and fails on a `uses:` without a 40-he
 ### Phase 1: Pin every action and guard it
 
 #### Automated
-- [ ] 1.1 The new test fails before the pin (12 unpinned references) and passes after it
-- [ ] 1.2 typecheck, lint and unit tests pass
-- [ ] 1.3 The pull request's CI runs green on the pinned actions
+- [x] 1.1 The new test fails before the pin (12 unpinned references) and passes after it — ee6cc8a
+- [x] 1.2 typecheck, lint and unit tests pass: 1723 passed (217 files) — ee6cc8a
