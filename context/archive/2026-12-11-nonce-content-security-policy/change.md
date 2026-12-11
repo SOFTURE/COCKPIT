@@ -1,11 +1,12 @@
 ---
 change_id: nonce-content-security-policy
 title: "security: a nonce-based script-src for every page (#312)"
-status: impl_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-50jz5s
 created: 2026-12-11
 updated: 2026-12-11
+archived_at: 2026-12-11
 ---
 
 ## Intent
@@ -36,3 +37,11 @@ directives shipped in `static-content-security-policy`.
   and on pages it is a subset of the nonce policy, so both together enforce the nonce policy.
 - Zod's JIT probe (`Function("")` in a try) is a blocked eval the browser reports on every screen with a form; the
   browser side runs zod jitless (`app/zod-without-eval.tsx`). Filed upstream as SOFTURE/AI#1751 so the helper documents it.
+
+## Summary
+Every page answers with an enforced `Content-Security-Policy` from `@softure-ai/security/csp` (`proxy.ts`, applied after
+the session guard): `script-src 'self' 'nonce-<per request>' 'strict-dynamic'`, no `form-action`. The root layout passes
+the nonce to the theme script; the browser runs zod jitless. Every e2e spec fails on a CSP violation of its page.
+
+## Done
+Closes #312. No owner step; rides the next release.
