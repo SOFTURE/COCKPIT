@@ -28,13 +28,13 @@ Done when: unit and e2e checks pass.
 
 ## Progress
 ### Phase 1: Rule
-- [ ] 1.1 Red test
-- [ ] 1.2 Implementation
+- [x] 1.1 Red test: 2 refusal cases failed on master's code (`npx vitest run tests/broadcast/send-workflow-broadcast.test.ts`)
+- [x] 1.2 Implementation: `broadcast.workflow_admin_only` checked right after `getContent`; copy en/pl; MCP hint; `sendFromPanel` passes `isSenderAdmin`
 ### Phase 2: Action and page
-- [ ] 2.1 Red test
-- [ ] 2.2 Action
-- [ ] 2.3 Page
-- [ ] 2.4 e2e
-- [ ] 2.5 Gates
+- [x] 2.1 Red test: `tests/actions/run-workflow-admin.test.ts` 2 of 2 failed before the change
+- [x] 2.2 Action: `requireAdmin()`, `isSenderAdmin: true`; the message action passes `false`
+- [x] 2.3 Page: a teammate gets the Runs tab alone, `?tab=new` falls back to Runs
+- [x] 2.4 e2e: `team.spec.ts` teammate check; local run of team, actions-workflow-run, broadcast, polish, slow-workflow-list: 40 passed, 1 skipped
+- [x] 2.5 Gates green: typecheck, lint, test (222 files, 1760 tests)
 ### Phase 3: Merge
 - [ ] 3.1 PR CI green, merged, master CI green

@@ -96,6 +96,15 @@ test("a teammate sees the same projects, answers an entry, and the issue and the
   await expect(routines.getByRole("button", { name: "More actions for Coordinator" })).toHaveCount(0);
   await expect(teammate.getByRole("region", { name: "Routines" }).getByRole("button", { name: "Add routine" })).toHaveCount(0);
 
+  // Running a workflow is the owner's too (#318): even asked for the Run tab, the teammate gets the Runs tab alone, with
+  // no Run tab and no Run workflow button.
+  await teammate.goto("/actions?tab=new");
+  const actionTabs = teammate.getByRole("navigation", { name: "Action sections" });
+  await expect(actionTabs.getByRole("link", { name: /^Runs/ })).toBeVisible();
+  await expect(actionTabs.getByRole("link", { name: "Run", exact: true })).toHaveCount(0);
+  await expect(teammate.getByRole("heading", { name: "Workflow runs" })).toBeVisible();
+  await expect(teammate.getByRole("button", { name: "Run workflow" })).toHaveCount(0);
+
   // Team, the watched repositories and the groups are the owner's: a teammate gets "not found" on Team and Settings
   // offers none of them.
   await teammate.goto("/settings");

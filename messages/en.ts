@@ -800,6 +800,7 @@ export const en = {
       workflow_invalid: "Pick a workflow from the list.",
       inputs_invalid: "The inputs could not be read: write one key=value per line.",
       inputs_too_many: "A workflow takes at most 10 inputs.",
+      workflow_admin_only: "Only an admin runs a workflow.",
       invalid_request: "The broadcast could not be read. Reload and try again.",
     },
     inputErrors: {

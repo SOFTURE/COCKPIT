@@ -28,6 +28,8 @@ export interface PanelSend {
   readonly title: string;
   readonly repositoryKeys: readonly string[];
   readonly content: BroadcastContent;
+  /** Whether the sender holds the admin role; only an admin runs a workflow (#318). */
+  readonly isSenderAdmin: boolean;
 }
 
 export type PanelSendResult = { readonly ok: true; readonly id: string } | { readonly ok: false; readonly message: string };
@@ -49,6 +51,7 @@ export async function sendFromPanel(send: PanelSend): Promise<PanelSendResult> {
     origin: "panel",
     originClient: null,
     wake: await getWakeDependencies(),
+    isSenderAdmin: send.isSenderAdmin,
   });
   if (!result.ok) {
     logger.warn("broadcast refused", { user_id: send.user.id, broadcast: send.broadcastId, code: result.error });

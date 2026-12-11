@@ -52,7 +52,8 @@ export type BroadcastErrorCode =
   | "broadcast.send_already_sent"
   | "broadcast.workflow_invalid"
   | "broadcast.inputs_invalid"
-  | "broadcast.inputs_too_many";
+  | "broadcast.inputs_too_many"
+  | "broadcast.workflow_admin_only";
 
 /**
  * Why one project's send failed; the page names each and offers a retry. `workflow_rejected` is a dispatch the forge
@@ -101,6 +102,11 @@ interface SendBroadcastFields {
   readonly originClient: string | null;
   /** Fires each project's routines once its issue exists (CT-10); null or left out fires nothing. */
   readonly wake?: WakeDependencies | null;
+  /**
+   * Whether the sender holds the admin role. Only an admin runs a workflow (#318): it is the one write besides cockpit
+   * issues that COCKPIT makes toward a project, release and deploy workflows included. Left out reads as not an admin.
+   */
+  readonly isSenderAdmin?: boolean | undefined;
 }
 
 export type SendBroadcastInput = SendBroadcastFields & BroadcastContent;
@@ -353,6 +359,10 @@ export async function sendBroadcast(input: SendBroadcastInput): Promise<Result<{
   const content = getContent(input, title);
   if (!content.ok) {
     return content;
+  }
+  // Checked before anything is stored, claimed or dispatched, so no caller can start a run for a non-admin.
+  if (content.value.kind === "workflow" && input.isSenderAdmin !== true) {
+    return err("broadcast.workflow_admin_only");
   }
   if (input.repositoryKeys.length === 0) {
     return err("broadcast.no_projects");

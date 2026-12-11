@@ -1,6 +1,7 @@
 // Actions: run one workflow in many projects (WD-1..WD-3, moved out of Broadcast), and see every run sent so far with
 // how far it got. "Run" and "Runs" are tabs (the shown tab lives in the address, `?tab=`), laid out like Broadcast: the
-// form in one section card, the runs as theme list rows that open the run's page, with a delete in the row.
+// form in one section card, the runs as theme list rows that open the run's page, with a delete in the row. Only an
+// admin runs a workflow (#318): a teammate gets the Runs tab alone.
 import { ADMIN_ROLE } from "@softure-ai/auth";
 import { hasRole, requireUser } from "@softure-ai/auth/next";
 import { List, ListEntry, ListItem } from "@softure-ai/theme-notion";
@@ -29,6 +30,7 @@ import { deleteBroadcastAction } from "../../broadcast/actions.ts";
 import { runWorkflowAction } from "../actions.ts";
 
 const TAB_KEYS = ["new", "runs"] as const;
+const RUNS_ONLY = ["runs"] as const;
 
 export default async function ActionsPage({ searchParams }: {
   readonly searchParams: Promise<Readonly<Record<string, string | string[] | undefined>>>;
@@ -48,14 +50,15 @@ export default async function ActionsPage({ searchParams }: {
   const deleter = { userId: user.id, isAdmin };
   const runs = broadcasts.filter((broadcast) => broadcast.kind === "workflow");
   const formatTime = createTimeFormatter(config.locale, config.timezone);
-  const current = pickTab(TAB_KEYS, typeof query.tab === "string" ? query.tab : undefined, "new");
+  const tabKeys = isAdmin ? TAB_KEYS : RUNS_ONLY;
+  const current = pickTab(tabKeys, typeof query.tab === "string" ? query.tab : undefined, tabKeys[0]);
   return (
     <PageLayout title={copy.title} description={copy.description}>
       <PageTabs
         label={copy.tabsLabel}
         current={current}
         tabs={[
-          { key: "new", label: copy.tabs.new, href: tabHref(ACTIONS_PAGE, "new"), icon: Play },
+          ...(isAdmin ? [{ key: "new", label: copy.tabs.new, href: tabHref(ACTIONS_PAGE, "new"), icon: Play }] : []),
           { key: "runs", label: copy.tabs.runs, href: tabHref(ACTIONS_PAGE, "runs"), icon: History, count: runs.length },
         ]}
       />

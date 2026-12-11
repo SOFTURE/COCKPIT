@@ -57,6 +57,8 @@ export async function sendBroadcastAction(_previous: BroadcastFormState, formDat
     title: parsed.data.title,
     repositoryKeys: parsed.data.projects,
     content: { kind: "issue", body: parsed.data.body },
+    // A message is every member's; only a workflow run needs the admin role (#318).
+    isSenderAdmin: false,
   });
   if (!result.ok) {
     return { status: "failed", message: result.message };

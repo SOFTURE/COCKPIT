@@ -800,6 +800,7 @@ export const pl: AppMessages = {
       workflow_invalid: "Wybierz workflow z listy.",
       inputs_invalid: "Nie udało się odczytać parametrów: wpisz jedno klucz=wartość w wierszu.",
       inputs_too_many: "Workflow przyjmuje najwyżej 10 parametrów.",
+      workflow_admin_only: "Workflow może uruchomić tylko administrator.",
       invalid_request: "Nie udało się odczytać ogłoszenia. Odśwież stronę i spróbuj ponownie.",
     },
     inputErrors: {

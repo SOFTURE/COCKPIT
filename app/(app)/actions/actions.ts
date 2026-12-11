@@ -3,8 +3,8 @@
 // The Actions screen's action (WD-1, moved out of Broadcast): run one workflow in the picked projects. The form's
 // workflow list comes from its own route (`app/api/workflows`), never through an action. A run
 // is stored as a broadcast of the kind `workflow`, so Retry and delete are Broadcast's own
-// (`app/(app)/broadcast/actions.ts`). It checks the signed-in member first.
-import { requireUser } from "@softure-ai/auth/next";
+// (`app/(app)/broadcast/actions.ts`). Only an admin runs a workflow (#318): it is the one write besides cockpit issues
+// COCKPIT makes toward a project, release and deploy workflows included, so the role is checked first.
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -26,6 +26,7 @@ import {
 import { isWorkflowPath } from "../../../src/forge/workflows.ts";
 import { getForgeClient } from "../../../src/projects/forge-access.ts";
 import { loadWatchedRepositories } from "../../../src/projects/load-repositories.ts";
+import { requireAdmin } from "../../../src/security/require-admin.ts";
 
 const runFormSchema = z.object({
   broadcastId: z.uuid(),
@@ -44,7 +45,7 @@ function getInputsMessage(copy: ReturnType<typeof getMessages>["broadcast"], err
 
 /** Runs the picked workflow once in each picked project, then opens the run's page. */
 export async function runWorkflowAction(_previous: BroadcastFormState, formData: FormData): Promise<BroadcastFormState> {
-  const user = await requireUser();
+  const user = await requireAdmin();
   const copy = getMessages(config.locale).broadcast;
   const parsed = runFormSchema.safeParse({
     broadcastId: formData.get("broadcastId"),
@@ -82,6 +83,7 @@ export async function runWorkflowAction(_previous: BroadcastFormState, formData:
     title: parsed.data.title,
     repositoryKeys: parsed.data.projects,
     content: { kind: "workflow", workflow: { path: parsed.data.workflow, inputs } },
+    isSenderAdmin: true,
   });
   if (!result.ok) {
     return { status: "failed", message: result.message };

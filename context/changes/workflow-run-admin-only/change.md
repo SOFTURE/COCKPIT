@@ -1,7 +1,7 @@
 ---
 change_id: workflow-run-admin-only
 title: "Only an admin runs a workflow"
-status: planned
+status: impl_reviewed
 roadmap_item: null
 branch: claude/project-thread-xh2kh5
 created: 2026-12-11
