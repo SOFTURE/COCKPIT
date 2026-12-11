@@ -15,6 +15,9 @@ import { createTestContext, TEST_START, type TestContext } from "../support/test
 const PROJECTS = ["example-org/alpha-app", "example-org/beta-app"] as const;
 const [ALPHA, BETA] = PROJECTS;
 const BROADCAST_ID = "4e8a6f5b-7a9d-4ebf-8b3c-5d6e7f8091a2";
+/** An admin retries a workflow run's send; its sender (`sentBy` below) without admin does not (#318). */
+const ADMIN = { userId: "user-3", isAdmin: true } as const;
+const SENDER = { userId: "user-1", isAdmin: false } as const;
 const WORKFLOW = { path: ".github/workflows/quality.yml", inputs: { scope: "all" } };
 
 describe("sendBroadcast of a workflow", () => {
@@ -130,12 +133,24 @@ describe("sendBroadcast of a workflow", () => {
     expect((await sendsByProject())[ALPHA]).toMatchObject({ status: "failed", failure: "workflow_rejected", failureStatus: 422 });
     expect(dispatchCount(ALPHA)).toBe(0);
 
-    expect(await retryBroadcastSend({ db: context.db, client: input.client, clock: context.clock, broadcastId: BROADCAST_ID, repositoryKey: ALPHA })).toEqual({
+    expect(await retryBroadcastSend({ db: context.db, client: input.client, clock: context.clock, broadcastId: BROADCAST_ID, repositoryKey: ALPHA, actor: ADMIN })).toEqual({
       ok: true,
       value: "dispatched",
     });
     expect(dispatchCount(ALPHA)).toBe(1);
     expect((await sendsByProject())[ALPHA]).toMatchObject({ status: "dispatched", failure: null, failureStatus: null });
+  });
+
+  it("refuses a retry of a workflow run's send by a member without admin, even its sender, and dispatches nothing", async () => {
+    forges.get(ALPHA).dispatchFailures.push({ status: 422 });
+    await sendBroadcast(input);
+
+    expect(await retryBroadcastSend({ db: context.db, client: input.client, clock: context.clock, broadcastId: BROADCAST_ID, repositoryKey: ALPHA, actor: SENDER })).toEqual({
+      ok: false,
+      error: "broadcast.retry_not_allowed",
+    });
+    expect(dispatchCount(ALPHA)).toBe(0);
+    expect((await sendsByProject())[ALPHA]).toMatchObject({ status: "failed", failure: "workflow_rejected" });
   });
 
   it("maps a missing workflow to forge_refused with HTTP 404", async () => {
@@ -156,7 +171,7 @@ describe("sendBroadcast of a workflow", () => {
     await sendBroadcast(input);
     expect(dispatchCount(ALPHA)).toBe(1);
 
-    await retryBroadcastSend({ db: context.db, client: input.client, clock: context.clock, broadcastId: BROADCAST_ID, repositoryKey: ALPHA });
+    await retryBroadcastSend({ db: context.db, client: input.client, clock: context.clock, broadcastId: BROADCAST_ID, repositoryKey: ALPHA, actor: ADMIN });
     expect(dispatchCount(ALPHA)).toBe(2);
   });
 
@@ -177,7 +192,7 @@ describe("sendBroadcast of a workflow", () => {
   it("refuses a retry of a dispatched send", async () => {
     await sendBroadcast(input);
 
-    expect(await retryBroadcastSend({ db: context.db, client: input.client, clock: context.clock, broadcastId: BROADCAST_ID, repositoryKey: ALPHA })).toEqual({
+    expect(await retryBroadcastSend({ db: context.db, client: input.client, clock: context.clock, broadcastId: BROADCAST_ID, repositoryKey: ALPHA, actor: ADMIN })).toEqual({
       ok: false,
       error: "broadcast.send_already_sent",
     });

@@ -1,7 +1,7 @@
 // The team (FR-16): every account sees and answers the same projects; an admin (the owner) invites people and removes
 // them. Removing deletes the account with its sessions, so the person's next request finds no session.
 import { ADMIN_ROLE, userRoles, users } from "@softure-ai/auth";
-import { deleteAuthUserData, type AuthContext } from "@softure-ai/auth/server";
+import { deleteAuthUserData, findUserRoles, type AuthContext } from "@softure-ai/auth/server";
 import { err, errorLogLabel, ok, type Result } from "@softure-ai/core";
 import { createLogger } from "@softure-ai/observability";
 import type { Queryable } from "@softure-ai/db";
@@ -76,6 +76,24 @@ export async function findAnswererName(db: Queryable, userId: string): Promise<R
     return row === undefined ? err("team.member_not_found") : ok(getAnswererName(row));
   } catch (error) {
     logger.error("reading an account name failed", { user_id: userId, error: errorLogLabel(error) });
+    return err("team.storage_failed");
+  }
+}
+
+/**
+ * Whether the account holds `admin`, stored or configured, for a path that knows only the account, such as an
+ * assistant's token (the panel asks the session with `hasRole`).
+ */
+export async function findIsAdmin(context: AuthContext, userId: string): Promise<Result<boolean, "team.member_not_found" | "team.storage_failed">> {
+  try {
+    const [user] = await context.db.select({ id: users.id, email: users.email }).from(users).where(eq(users.id, userId)).limit(1);
+    if (user === undefined) {
+      return err("team.member_not_found");
+    }
+    const roles = await findUserRoles(context, user);
+    return ok(roles.has(ADMIN_ROLE));
+  } catch (error) {
+    logger.error("reading an account's roles failed", { user_id: userId, error: errorLogLabel(error) });
     return err("team.storage_failed");
   }
 }
