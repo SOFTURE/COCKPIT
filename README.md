@@ -48,6 +48,9 @@ answer names who gave it. It has not been released or deployed yet. Later slices
 
 Node 22 and npm. The database is an in-process Postgres (PGlite) in `.data/` unless `DATABASE_URL` names a server.
 
+A `.data/dev` folder made before PGlite 0.6 (PostgreSQL 19) does not open any more ("PGlite failed to initialize
+properly"): delete it and run `npm run migrate` again.
+
 ```bash
 npm ci
 cp .env.example .env.local

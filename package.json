@@ -36,7 +36,7 @@
     "@softure-ai/auth": "^0.2.25",
     "@softure-ai/charts": "0.6.0",
     "@softure-ai/core": "^0.2.11",
-    "@softure-ai/db": "^0.1.17",
+    "@softure-ai/db": "^0.1.18",
     "@softure-ai/jobs": "^0.1.16",
     "@softure-ai/mcp-access": "^0.7.11",
     "@softure-ai/observability": "^0.8.11",
@@ -56,7 +56,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.5.17",
+    "@electric-sql/pglite": "^0.6.3",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
     "@softure-ai/config": "^0.3.0",
