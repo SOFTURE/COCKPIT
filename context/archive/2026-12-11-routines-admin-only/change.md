@@ -1,11 +1,12 @@
 ---
 change_id: routines-admin-only
 title: "Only an admin manages a project's routines"
-status: plan_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-kf51yx
 created: 2026-12-11
 updated: 2026-12-11
+archived_at: 2026-12-11
 ---
 
 ## Intent
@@ -36,3 +37,7 @@ are delivered, or disable or remove the owner's routines.
 - A non-admin's page hides Add, the switch and the row menu, and shows the enabled state as text (the existing
   Enabled / Disabled copy), so no control leads to a refusal.
 - `requireAdmin()` redirects a non-admin to `/`, as the Settings and Team actions do; no new error copy.
+
+## Done
+Only an admin adds, tests, switches or deletes a project's routine; a teammate sees the Routines tab read-only and
+can still Retry one issue's wake (issue #307). No owner step.

@@ -38,4 +38,4 @@ Done when: unit and e2e checks pass.
 - [x] 2.3 e2e: `team.spec.ts` checks the teammate's Routines tab; full local e2e 216 passed
 - [x] 2.4 Gates green: typecheck, lint, test (217 files, 1734 tests)
 ### Phase 3: Merge
-- [ ] 3.1 PR CI green, merged, master CI green
+- [x] 3.1 PR #315 CI green on every job (gates, e2e, deploy-dry-run, cli-package, context-doctor), checked on the final head before the merge
