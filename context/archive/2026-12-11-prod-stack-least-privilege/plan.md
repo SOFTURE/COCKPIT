@@ -26,8 +26,11 @@ container runs with least privilege.
 ### Phase 1: Harden and pin
 
 #### Automated
-- [ ] 1.1 `tests/ci/production-stack-hardening.test.ts` fails on master's files (5 of 6) and passes after (6 of 6)
-- [ ] 1.2 Gates green: typecheck, lint, test
-- [ ] 1.3 Local deploy dry run green: stack healthy, app/worker/migrate read-only, no capabilities, migrate exit 0
-- [ ] 1.4 `npx softure-skills doctor` exit 0
-- [ ] 1.5 Pull request CI green (gates, e2e, deploy-dry-run, cli-package, context-doctor)
+- [x] 1.1 `tests/ci/production-stack-hardening.test.ts` fails on master's files (5 of 6) and passes after (6 of 6) — 43f67c1
+- [x] 1.2 Gates green: typecheck, lint, test (227 files, 1799 tests, pre-push hook) — 4bd69af
+- [x] 1.3 Local deploy dry run green: stack healthy, app/worker/migrate read-only, no capabilities, migrate exit 0
+  (`DRY_RUN_IMAGE_BUILT=1 scripts/deploy-dry-run.sh`, image built locally with the sandbox's proxy CA in the builder
+  stage only) — 43f67c1
+- [x] 1.4 `npx softure-skills doctor` exit 0 (`context/ contract OK`) — 4bd69af
+- [x] 1.5 Pull request CI green (gates, e2e, deploy-dry-run, cli-package, context-doctor) on 4bd69af: run
+  https://github.com/SOFTURE/COCKPIT/actions/runs/48834404500 — 4bd69af

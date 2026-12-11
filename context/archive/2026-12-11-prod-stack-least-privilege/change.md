@@ -1,11 +1,12 @@
 ---
 change_id: prod-stack-least-privilege
 title: "Production stack: least-privilege containers and pinned base images (@softure-ai/deploy 0.7.15)"
-status: plan_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-h1ar5q
 created: 2026-12-11
 updated: 2026-12-11
+archived_at: 2026-12-11
 ---
 
 ## Intent
@@ -36,3 +37,8 @@ a downgrade and a minor move inside 16 needs no dump.
   mounts. The deploy dry run proves the stack comes up healthy this way.
 - Take `deploy.sh` and `hooks/lib.sh` whole from the 0.7.15 output (their diff is the CLI version and the pins).
 - Dependabot `docker-compose` entry for `/docker/prod`, with Postgres majors ignored (a major needs a dump/restore).
+
+## Done
+Production stack hardened and pinned as `@softure-ai/deploy` 0.7.15 generates it, with app, worker and migrate on a
+read-only root: gates, deploy dry run and CI green. No owner step; rides the next release (post-deploy check: all
+containers healthy, `/api/health/build` answers, the worker runs jobs, migrate exits 0).
