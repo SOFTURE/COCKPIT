@@ -33,6 +33,8 @@ export interface SendRowProps {
   readonly kind: BroadcastKind;
   readonly messages: AppMessages;
   readonly actions: SendRowActions;
+  /** Whether the viewer may retry the broadcast's sends at all: its sender or an admin (#319). */
+  readonly canRetrySend: boolean;
   readonly formatTime: (date: Date) => string;
 }
 
@@ -59,7 +61,7 @@ function getRetrySendFields(broadcastId: string, send: SendView): Readonly<Recor
   return { broadcastId, repository: send.key };
 }
 
-function InlineControl({ control, broadcastId, send, messages, actions }: Omit<SendRowProps, "formatTime" | "kind"> & { readonly control: SendControl }): ReactNode {
+function InlineControl({ control, broadcastId, send, messages, actions }: Omit<SendRowProps, "formatTime" | "kind" | "canRetrySend"> & { readonly control: SendControl }): ReactNode {
   const copy = messages.broadcast;
   switch (control) {
     case "issue":
@@ -99,13 +101,13 @@ function toMenuItem(control: SendControl, broadcastId: string, send: SendView): 
   }
 }
 
-export function SendRow({ broadcastId, send, kind, messages, actions, formatTime }: SendRowProps) {
+export function SendRow({ broadcastId, send, kind, messages, actions, canRetrySend, formatTime }: SendRowProps) {
   const copy = messages.broadcast;
   const failureText = getFailureText(copy, send, kind);
   const controls = pickSendControls({
     hasIssue: send.issueUrl !== null && send.issueNumber !== null,
     canRetryFire: send.wake !== null && send.wake.canRetry,
-    canRetrySend: send.state === "failed" || send.state === "sending",
+    canRetrySend: canRetrySend && (send.state === "failed" || send.state === "sending"),
   });
   const menuItems = controls.menu.flatMap((control) => toMenuItem(control, broadcastId, send) ?? []);
   return (

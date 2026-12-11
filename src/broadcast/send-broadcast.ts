@@ -25,6 +25,7 @@ import type { ForgeClient, ForgeReadFailure } from "../forge/client.ts";
 import { hasIssueLabel } from "../forge/issue-label.ts";
 import { formatBroadcastIssue } from "../forge/issues.ts";
 import { MAX_BODY_LENGTH, MAX_TITLE_LENGTH } from "./broadcast-limits.ts";
+import { canRetryBroadcastSend, type BroadcastRetryActor } from "./broadcast-retry-access.ts";
 import { parseBroadcastMarker } from "./broadcast-marker.ts";
 import { dispatchHeldSend } from "./dispatch-workflow.ts";
 import { MAX_WORKFLOW_INPUTS } from "./workflow-inputs.ts";
@@ -50,6 +51,7 @@ export type BroadcastErrorCode =
   | "broadcast.not_found"
   | "broadcast.send_not_found"
   | "broadcast.send_already_sent"
+  | "broadcast.retry_not_allowed"
   | "broadcast.workflow_invalid"
   | "broadcast.inputs_invalid"
   | "broadcast.inputs_too_many"
@@ -117,6 +119,8 @@ export interface RetrySendInput {
   readonly clock: Clock;
   readonly broadcastId: string;
   readonly repositoryKey: string;
+  /** The member asking; only the broadcast's sender or an admin retries (#319). */
+  readonly actor: BroadcastRetryActor;
   readonly wake?: WakeDependencies | null;
 }
 
@@ -424,6 +428,9 @@ export async function retryBroadcastSend(input: RetrySendInput): Promise<Result<
   }
   if (broadcast.value === null) {
     return err("broadcast.not_found");
+  }
+  if (!canRetryBroadcastSend(input.actor, broadcast.value)) {
+    return err("broadcast.retry_not_allowed");
   }
   const send = sends.value.find((candidate) => candidate.repositoryKey === input.repositoryKey);
   if (send === undefined) {

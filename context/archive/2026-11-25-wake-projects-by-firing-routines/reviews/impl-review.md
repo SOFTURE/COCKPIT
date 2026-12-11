@@ -29,5 +29,5 @@ Approve. All five phases are done and verified; one bug was found and fixed by a
   Test answers HTTP 200, a broadcast to two projects fires each once with `COCKPIT command: https://github.com/...`,
   Retry recovers a 503).
 - `npx softure-skills doctor`: OK.
-- Production egress: from `ai-apps`, `POST https://api.anthropic.com/v1/claude_code/routines/<probe>/fire` answers 401
+- Production egress: from the production server, `POST https://api.anthropic.com/v1/claude_code/routines/<probe>/fire` answers 401
   (reachable; the compose networks are not internal).

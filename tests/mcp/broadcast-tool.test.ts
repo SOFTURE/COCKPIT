@@ -1,4 +1,5 @@
-import { getAuthOptions } from "@softure-ai/auth/server";
+import { ADMIN_ROLE } from "@softure-ai/auth";
+import { getAuthOptions, grantRole } from "@softure-ai/auth/server";
 import { createTestAccount } from "@softure-ai/auth/testing";
 import { createMcpEndpoint, issueAccessToken } from "@softure-ai/mcp-access/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -8,9 +9,9 @@ import { findReads } from "../../modules/projects/reads.ts";
 import config from "../../softure.config.ts";
 import { parseBroadcastMarker } from "../../src/broadcast/broadcast-marker.ts";
 import { buildBroadcastView, type BroadcastView } from "../../src/broadcast/build-broadcast-view.ts";
-import { retryBroadcastSend } from "../../src/broadcast/send-broadcast.ts";
 import { createForgeClient } from "../../src/forge/client.ts";
 import { sendBroadcastAsAccount } from "../../src/mcp/broadcast-as-account.ts";
+import { retryAsAccount } from "../../src/mcp/retry-as-account.ts";
 import { createCockpitServerFactory } from "../../src/mcp/cockpit-server.ts";
 import { MCP_TOOL_NAMES } from "../../src/mcp/tool-catalog.ts";
 import { TEST_FORGE_API } from "../support/fake-forge-routes.ts";
@@ -49,7 +50,7 @@ const createServer = createCockpitServerFactory({
   },
   retry: (request) => {
     const { ctx, client } = getTarget();
-    return retryBroadcastSend({ db: ctx.db, client, clock: ctx.clock, ...request });
+    return retryAsAccount({ context: { db: ctx.db, clock: ctx.clock, config }, client, request });
   },
   appOrigin: APP_ORIGIN,
   buildInfo: () => ({ release: "v0.0.0-test", commit: null, builtAt: null, startedAt: TEST_START.toISOString() }),
@@ -346,6 +347,46 @@ describe("the retry_broadcast_send MCP tool", () => {
     const result = await readResult(await retry(writeToken, { broadcastId: "not-a-uuid", project: BETA }));
     expect(result.isError).toBe(true);
     expect(forges.calls).toEqual([]);
+  });
+
+  /** A write token for a second account, an admin or a plain teammate. */
+  async function issueTeammateToken(isAdmin: boolean): Promise<string> {
+    const teammate = await createTestAccount(ctx.database.db, {
+      email: "teammate@example.com",
+      createdAt: new Date(ctx.clock.now().getTime() - 60_000),
+      password: "correct horse battery staple",
+      scrypt: getAuthOptions(config).password.scrypt,
+    });
+    if (isAdmin) {
+      const granted = await grantRole(ctx, { userId: teammate.id, role: ADMIN_ROLE });
+      if (!granted.ok) throw new Error("grantRole failed");
+    }
+    const token = await issueAccessToken(ctx, { userId: teammate.id, name: "Teammate assistant", canWrite: true });
+    if (!token.ok) throw new Error("issueAccessToken failed");
+    return token.value.token;
+  }
+
+  it("refuses a teammate's retry of another member's broadcast and creates no issue", async () => {
+    await sendWithFailedBeta();
+    const teammateToken = await issueTeammateToken(false);
+    const before = forges.calls.filter((entry) => entry.method !== "GET").length;
+    const result = await readResult(await retry(teammateToken, { broadcastId: REQUEST_ID, project: BETA }));
+    expect(result).toMatchObject({
+      isError: true,
+      content: [{ text: "Only the person who sent this broadcast or an admin can retry its sends; a workflow run only an admin." }],
+    });
+    expect(forges.calls.filter((entry) => entry.method !== "GET")).toHaveLength(before);
+    expect(await storedStates()).toEqual({ [ALPHA]: "sent", [BETA]: "failed" });
+  });
+
+  it("lets an admin retry another member's broadcast", async () => {
+    await sendWithFailedBeta();
+    const adminToken = await issueTeammateToken(true);
+    const result = await readResult(await retry(adminToken, { broadcastId: REQUEST_ID, project: BETA }));
+    expect(result.isError ?? false).toBe(false);
+    expect(readWrapped(result)).toMatchObject({ project: BETA, state: "sent" });
+    expect(forges.get(BETA).issues).toHaveLength(1);
+    expect(await storedStates()).toEqual({ [ALPHA]: "sent", [BETA]: "sent" });
   });
 
   it("refuses a read token and writes nothing", async () => {

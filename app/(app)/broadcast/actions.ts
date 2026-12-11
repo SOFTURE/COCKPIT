@@ -2,7 +2,7 @@
 
 // The broadcast screen's actions (CV-1): send one message broadcast to the picked projects, retry one project's send,
 // and delete a broadcast from COCKPIT's history. Retry and delete serve workflow runs (Actions) too: both are one table.
-// Each checks the signed-in member first; a teammate deletes only the broadcasts they sent, an admin any.
+// Each checks the signed-in member first; a teammate retries and deletes only the broadcasts they sent, an admin any.
 import { ADMIN_ROLE } from "@softure-ai/auth";
 import { hasRole, requireUser } from "@softure-ai/auth/next";
 import { systemClock } from "@softure-ai/core";
@@ -80,6 +80,7 @@ export async function retryBroadcastSendAction(formData: FormData): Promise<void
     clock: systemClock,
     broadcastId: parsed.data.broadcastId,
     repositoryKey: parsed.data.repository,
+    actor: { userId: user.id, isAdmin: await hasRole(ADMIN_ROLE) },
     wake: await getWakeDependencies(),
   });
   if (!result.ok && result.error === "broadcast.storage_failed") {
@@ -87,7 +88,8 @@ export async function retryBroadcastSendAction(formData: FormData): Promise<void
     throw new Error(`retryBroadcastSendAction: retrying a broadcast send failed (${result.error})`);
   }
   if (!result.ok) {
-    // No forge token, or a broadcast or project the page no longer matches: the send stays as it was.
+    // No forge token, a broadcast or project the page no longer matches, or another member's broadcast for a teammate
+    // (the page hides Retry there): the send stays as it was.
     logger.warn("broadcast retry refused", {
       user_id: user.id,
       broadcast: parsed.data.broadcastId,
