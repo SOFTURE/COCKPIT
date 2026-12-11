@@ -37,4 +37,4 @@ Done when: unit and e2e checks pass.
 - [x] 2.4 e2e: `team.spec.ts` teammate check; local run of team, actions-workflow-run, broadcast, polish, slow-workflow-list: 40 passed, 1 skipped
 - [x] 2.5 Gates green: typecheck, lint, test (222 files, 1760 tests)
 ### Phase 3: Merge
-- [ ] 3.1 PR CI green, merged, master CI green
+- [x] 3.1 PR #325 CI green on every job (gates, e2e, deploy-dry-run, cli-package, context-doctor), checked on the final head before the merge; master merged in after #324 (no conflict)

@@ -1,11 +1,12 @@
 ---
 change_id: workflow-run-admin-only
 title: "Only an admin runs a workflow"
-status: impl_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-xh2kh5
 created: 2026-12-11
 updated: 2026-12-11
+archived_at: 2026-12-11
 ---
 
 ## Intent
@@ -42,3 +43,7 @@ workflow retry to a non-admin. This change does not touch the retry path.
   the issue callers (MCP, scheduled tasks) unchanged; the safe default refuses.
 - Page: a teammate's Actions screen shows only the Runs tab (the Run tab and the form are left out, `?tab=new` falls
   back to Runs). The `/api/workflows` read route stays as it is: it reads, it dispatches nothing.
+
+## Done
+Only an admin starts a "Run workflow" broadcast: the send rule, the server action and the Actions page (a teammate sees
+the Runs tab only) (issue #318, start half; the retry half is #324). No owner step.
