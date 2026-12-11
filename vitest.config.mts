@@ -6,8 +6,9 @@ export default mergeConfig(
   defineConfig({
     test: {
       include: ["tests/**/*.test.{ts,tsx}"],
-      // Every module set is migrated once per run into a PGlite template (@softure-ai/db README §5).
-      globalSetup: ["@softure-ai/db/testing/global-setup"],
+      // Every module set is migrated once per run into a PGlite template (@softure-ai/db README §5); the second setup
+      // migrates it before any worker starts, so no test hook pays for it (issue #332).
+      globalSetup: ["@softure-ai/db/testing/global-setup", "./tests/support/build-test-template.ts"],
       testTimeout: 30_000,
     },
   }),
