@@ -22,7 +22,7 @@
 
 ## The owner's Grafana (read over the Grafana MCP, 2026-11-25)
 - Datasources: `grafanacloud-prom` (metrics), `grafanacloud-logs` (Loki), `grafanacloud-traces` (Tempo).
-- Existing projects (`service_namespace`: asystent, fire-tracker, reel-maker, trip-planner, vps-mcp, ...) follow one
+- Existing projects (`service_namespace`: app-one, app-two, app-three, ...) follow one
   house standard: folder per project, group `<project>-health`, rules "app silent" (no `target_info` for 5 min,
   noData = Alerting), "worker silent", "error series" (more than 9 ERROR/FATAL records in 15 min, for 10m), exec
   error = OK, receiver `<PROJECT> · mail`; app `service_name` = project name, worker `<project>-worker`.

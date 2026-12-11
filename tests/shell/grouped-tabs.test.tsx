@@ -56,7 +56,7 @@ describe("the grouped tabs' model", () => {
       { key: "oak-works/oak-app", label: "oak-app", href: "/packages?group=1&project=oak-works%2Foak-app", status: "attention" },
       { key: "oak-works/oak-docs", label: "oak-docs", href: "/packages?group=1&project=oak-works%2Foak-docs", status: "ok" },
     ]);
-    expect(getProjectTabLabel("jarmatys/ASYSTENT")).toBe("ASYSTENT");
+    expect(getProjectTabLabel("acme/WIDGETS")).toBe("WIDGETS");
     expect(getProjectTabLabel("no-owner")).toBe("no-owner");
   });
 
