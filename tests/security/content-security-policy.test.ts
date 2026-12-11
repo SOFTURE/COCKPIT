@@ -6,6 +6,8 @@ import { createSiteCspProxy } from "../../src/security/content-security-policy.t
 
 const ORIGIN = "http://localhost:3000";
 const CSP = "content-security-policy";
+const CLOUDFLARE_BEACON_HOST = "https://static.cloudflareinsights.com";
+const CLOUDFLARE_INSIGHTS_ORIGIN = "https://cloudflareinsights.com";
 
 function getDirectives(policy: string): Map<string, string[]> {
   return new Map(
@@ -33,9 +35,26 @@ describe("proxy", () => {
     const policy = response.headers.get(CSP) ?? "";
     const scriptSrc = getDirectives(policy).get("script-src") ?? [];
 
-    expect(scriptSrc).toEqual(["'self'", `'nonce-${readCspNonce(policy) ?? ""}'`, "'strict-dynamic'"]);
+    expect(scriptSrc).toEqual(["'self'", `'nonce-${readCspNonce(policy) ?? ""}'`, CLOUDFLARE_BEACON_HOST]);
     expect(scriptSrc).not.toContain("'unsafe-inline'");
     expect(scriptSrc).not.toContain("'unsafe-eval'");
+  });
+
+  it("admits the beacon the edge injects without the nonce (#335): no 'strict-dynamic', which would ignore hosts", () => {
+    const directives = getDirectives(proxy(request("/login")).headers.get(CSP) ?? "");
+
+    expect(directives.get("script-src")).toContain(CLOUDFLARE_BEACON_HOST);
+    expect(directives.get("script-src")).not.toContain("'strict-dynamic'");
+    expect(directives.get("connect-src")).toEqual(expect.arrayContaining(["'self'", CLOUDFLARE_INSIGHTS_ORIGIN]));
+  });
+
+  it("admits no other host in script-src or connect-src", () => {
+    const directives = getDirectives(proxy(request("/login")).headers.get(CSP) ?? "");
+    const hosts = [...(directives.get("script-src") ?? []), ...(directives.get("connect-src") ?? [])].filter((source) =>
+      source.startsWith("http"),
+    );
+
+    expect(hosts.sort()).toEqual([CLOUDFLARE_INSIGHTS_ORIGIN, CLOUDFLARE_BEACON_HOST].sort());
   });
 
   it("keeps the static directives and sets no form-action, which would block the OAuth consent redirect", () => {
