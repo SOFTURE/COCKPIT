@@ -1,7 +1,7 @@
 ---
 change_id: security-0-2-16
 title: "npm audit is clean: @softure-ai/security 0.2.16 drops css-what 6"
-status: plan_reviewed
+status: implemented
 roadmap_item: null
 branch: claude/project-thread-34twen
 created: 2026-12-11

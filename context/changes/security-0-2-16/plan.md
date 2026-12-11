@@ -19,8 +19,9 @@ every gate. No project code changes.
 ### Phase 1: Bump
 
 #### Automated
-- [ ] 1.1 Lockfile resolves `@softure-ai/security` 0.2.16; `npm ls css-what` shows only 8.1.0 (via `css-select` 7.0.0)
-- [ ] 1.2 `npm audit` reports `found 0 vulnerabilities` (baseline: 4 moderate in `css-what`)
-- [ ] 1.3 Gates green: typecheck, lint, test
-- [ ] 1.4 `npx softure-skills doctor` exit 0
+- [x] 1.1 Lockfile resolves `@softure-ai/security` 0.2.16; `npm ls css-what` shows only 8.1.0 (via `css-select` 7.0.0);
+  `node-html-parser` left the tree — d71acf0
+- [x] 1.2 `npm audit` reports `found 0 vulnerabilities` (baseline: 4 moderate in `css-what`) — d71acf0
+- [x] 1.3 Gates green: typecheck, lint (`eslint . --max-warnings 0` + language scan), test (224 files, 1775 tests) — d71acf0
+- [x] 1.4 `npx softure-skills doctor` exit 0 (`context/ contract OK`) — d71acf0
 - [ ] 1.5 Pull request CI green (gates, e2e, deploy-dry-run, cli-package, context-doctor)
