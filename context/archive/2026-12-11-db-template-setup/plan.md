@@ -13,7 +13,7 @@ delete the local workaround, and measure the slowest `createTestContext` under C
   `createTestDatabase` call stays well under the 10 s hook budget (about 1.4 s as in #332); gates green; doctor exit 0;
   the pull request's CI green on every job.
 
-## Phase 2: Merge
+## Phase 2: Merge (thread merge path, not tracked in Progress)
 - After #340's pull request merges: master merged in, CI green on every job, merge, master CI green on the merge commit.
 
 ## Progress
@@ -30,7 +30,5 @@ delete the local workaround, and measure the slowest `createTestContext` under C
   green under load — c71495b
 - [x] 1.3 Gates green: typecheck, lint, test (226 files, 1793 tests) — c71495b
 - [x] 1.4 `npx softure-skills doctor` exit 0 (`context/ contract OK`) — c71495b
-- [ ] 1.5 Pull request CI green (gates, e2e, deploy-dry-run, cli-package, context-doctor)
-
-### Phase 2: Merge
-- [ ] 2.1 Merged after #340, master CI green on the merge commit
+- [x] 1.5 Pull request CI green (gates, e2e, deploy-dry-run, cli-package, context-doctor) on faa1ae5: run
+  https://github.com/SOFTURE/COCKPIT/actions/runs/48833980890 — faa1ae5

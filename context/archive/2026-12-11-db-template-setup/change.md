@@ -1,11 +1,12 @@
 ---
 change_id: db-template-setup
 title: "@softure-ai/db 0.1.19 template setup"
-status: impl_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-9fk6zb
 created: 2026-12-11
 updated: 2026-12-11
+archived_at: 2026-12-11
 ---
 
 ## Intent
@@ -33,3 +34,7 @@ set's template in the main process, before any worker starts. COCKPIT's `tests/s
   both entries: it prepares the folder itself, so `@softure-ai/db/testing/global-setup` is no longer listed.
 - No `app` option: the tests pass none to `createTestDatabase`, and the template name must match theirs.
 - `tests/test-template-ready.test.ts` stays as the guard that the template exists before a file opens a database.
+
+## Done
+The unit test run builds its database template with `@softure-ai/db` 0.1.19's `createTemplateSetup`; the local
+workaround setup from #332 is gone (issue #341). No owner step; rides the next release.
