@@ -1,11 +1,12 @@
 ---
 change_id: eslint-10
 title: "The lint gate runs on ESLint 10"
-status: plan_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-kf6p9t
 created: 2026-12-11
 updated: 2026-12-11
+archived_at: 2026-12-11
 ---
 
 ## Intent
@@ -37,3 +38,8 @@ at 9: `eslint-plugin-react` 7.37.5 (`^9.7`), `eslint-plugin-import` 2.32.0 (`^9`
 - Scope the peer override to the three plugins (`"overrides": { "<plugin>": { "eslint": "$eslint" } }`), not a
   global `legacy-peer-deps`: the rest of the tree keeps npm's peer checks. Remove the block once each plugin declares
   `^10`.
+
+## Done
+`eslint` 10.16.0 and `@eslint/js` 10.0.1, with a scoped peer override for `eslint-plugin-react`,
+`eslint-plugin-import` and `eslint-plugin-jsx-a11y`. Every plugin still reports under ESLint 10; gates green; `npm ci`
+prints no deprecation warning. No owner step.

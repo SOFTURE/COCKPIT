@@ -19,10 +19,11 @@ root ESLint through scoped npm `overrides`, prove those plugins still report und
 ### Phase 1: Upgrade
 
 #### Automated
-- [ ] 1.1 Lockfile resolves `eslint` 10.16.0 and `@eslint/js` 10.0.1 (`npm ls`: every plugin dedupes onto the root
-  ESLint); `rm -rf node_modules && npm ci` prints no warning
-- [ ] 1.2 Probe file under ESLint 10 reports `react/jsx-key`, `react/no-unescaped-entities`,
+- [x] 1.1 Lockfile resolves `eslint` 10.16.0 and `@eslint/js` 10.0.1 (`npm ls`: every plugin dedupes onto the root
+  ESLint); `rm -rf node_modules && npm ci` prints no warning (`added 564 packages`, no `npm warn`) — 2cedca5
+- [x] 1.2 Probe file under ESLint 10 reports `react/jsx-key`, `react/no-unescaped-entities`,
   `react-hooks/rules-of-hooks`, `react-hooks/exhaustive-deps`, `import/no-anonymous-default-export`,
   `jsx-a11y/alt-text`, `jsx-a11y/aria-props`, `@next/next/no-img-element`, `@next/next/no-html-link-for-pages`
-- [ ] 1.3 Gates green: typecheck, lint (`eslint . --max-warnings 0` + language scan), test
-- [ ] 1.4 `npx softure-skills doctor` exit 0
+  (all nine reported; probe deleted, never committed) — 2cedca5
+- [x] 1.3 Gates green: typecheck, lint (`eslint . --max-warnings 0` + language scan), test (221 files, 1755 tests) — 2cedca5
+- [x] 1.4 `npx softure-skills doctor` exit 0 — 2cedca5
