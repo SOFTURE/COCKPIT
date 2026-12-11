@@ -17,7 +17,7 @@ The Packages page shows group tabs and, inside the chosen group, project tabs wi
 > - **Change ID:** `packages-group-and-project-tabs`
 > - **Status:** blocked (SOFTURE/AI#1635)
 > - **Outcome:** the Packages page shows one tab per project group, and inside the chosen group one tab per project
->   (named without the group prefix: `ASYSTENT`, not `jarmatys/ASYSTENT`); every tab header carries a status mark
+>   (named without the group prefix: `WIDGETS`, not `acme/WIDGETS`); every tab header carries a status mark
 >   (green check: every SOFTURE package current and nothing held; orange mark: something still needs an update), so
 >   the owner verifies every project from the tabs alone; a project's package details show only once its tab is chosen.
 > - **From:** owner feedback F-3 (Packages page is one long list of cards, 2026-12-03).
@@ -65,7 +65,7 @@ The Packages page shows group tabs and, inside the chosen group, project tabs wi
 >   - evidence: Packages before/after, group strip and a chosen project, 390 and 1280, light and dark.
 > - **Input:** context/archive/2026-12-04-packages-group-and-project-tabs/change.md
 
-Owner input: F-3: the owner, 2026-12-03 08:20Z in the project chat, with a screenshot of the Packages page (group "jarmatys 6", then one long card per project: last package update, held packages, every SOFTURE package with its lock and newest version and an "Current" badge): "The Packages page should also be split into tabs, and all of it should show only after opening. Tabs per group, and inside them tabs per project, then without the prefix, since they are clearly in that group; the tab header shows whether all is OK with a green check, or an orange mark if something still needs an update. So that the tabs alone let me check quickly whether every package is updated" (translated from Polish).
+Owner input: F-3: the owner, 2026-12-03 08:20Z in the project chat, with a screenshot of the Packages page (group "acme 6", then one long card per project: last package update, held packages, every SOFTURE package with its lock and newest version and an "Current" badge): "The Packages page should also be split into tabs, and all of it should show only after opening. Tabs per group, and inside them tabs per project, then without the prefix, since they are clearly in that group; the tab header shows whether all is OK with a green check, or an orange mark if something still needs an update. So that the tabs alone let me check quickly whether every package is updated" (translated from Polish).
 
 Findings gathered while recording the item:
 - Today: `app/(app)/packages/page.tsx` renders `src/adapters/packages/packages-sections.tsx`, which groups the cards with `ProjectGroupSections` (`src/projects/project-group-sections.tsx`, CT-35) and draws each with `PackagesDetails` (`src/adapters/packages/packages-details.tsx`; `countBehind` at :156).
