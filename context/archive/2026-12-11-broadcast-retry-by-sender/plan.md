@@ -24,5 +24,5 @@ MCP path reads the token account's admin role; the detail pages hide the Retry b
 ### Phase 1: Retry only by the sender or an admin
 
 #### Automated
-- [x] 1.1 New refusal tests fail without the check (3 failed: core issue, core workflow, MCP teammate) and pass with it
-- [x] 1.2 typecheck, lint and unit tests pass: 1766 passed (222 files)
+- [x] 1.1 New refusal tests fail without the check (3 failed: core issue, core workflow, MCP teammate) and pass with it — bfc6301
+- [x] 1.2 typecheck, lint and unit tests pass: 1766 passed (222 files) — bfc6301
