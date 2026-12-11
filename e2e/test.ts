@@ -7,4 +7,20 @@
 //   context sent has answered, so a navigation never cancels an action a click started (log out, delete, Scan now).
 // - Shown locators: `shown(…)` limits a page-level locator to what the page shows, never React's hidden streamed copy
 //   (`<div hidden id="S:0">`); lint (`softure/shown-locators`) refuses an unwrapped one.
-export { expect, shown, test } from "@softure-ai/testing/playwright";
+// On top of it, every test fails when its page broke the Content-Security-Policy (#312): the browser reports each blocked
+// script, style, image or connection, so every spec checks the policy of every screen it visits.
+import { test as base } from "@softure-ai/testing/playwright";
+import { watchCspViolations } from "./csp-violations.ts";
+
+export { expect, shown } from "@softure-ai/testing/playwright";
+
+export const test = base.extend<{ cspGuard: undefined }>({
+  cspGuard: [
+    async ({ page }, use) => {
+      const violations = await watchCspViolations(page);
+      await use(undefined);
+      base.expect(violations, "the page broke its Content-Security-Policy").toEqual([]);
+    },
+    { auto: true },
+  ],
+});
