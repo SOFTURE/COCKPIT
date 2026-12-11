@@ -29,4 +29,4 @@ no violation while a script from another host is blocked.
 - [x] 1.2 Unit: built policy has both Cloudflare hosts, no `'strict-dynamic'`, nonce kept, no `'unsafe-inline'`, no `form-action` (`tests/security/content-security-policy.test.ts`, red before the option, 9/9 after) — cd6002c
 - [x] 1.3 E2E: edge-style beacon runs with no violation; a script from another host is blocked and reported (`e2e/csp.spec.ts`; on the old policy the beacon test fails with `script-src-elem blocked https://static.cloudflareinsights.com/…`, the production failure) — cd6002c
 - [x] 1.4 Gates green: typecheck, lint, test (226 files, 1793 tests); `npm run build`; full e2e 221 passed, 1 skipped (evidence capture); doctor exit 0 — cd6002c
-- [ ] 1.5 Pull request CI green (gates, e2e, deploy-dry-run, cli-package, context-doctor)
+- [x] 1.5 Pull request CI green (gates, e2e, deploy-dry-run, cli-package, context-doctor, CodeQL) on cbdece8: run https://github.com/SOFTURE/COCKPIT/actions/runs/48814854793 — cbdece8

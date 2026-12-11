@@ -1,11 +1,12 @@
 ---
 change_id: cloudflare-beacon-csp
 title: "security: the enforced page policy admits the Cloudflare Web Analytics beacon (#335)"
-status: plan_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-bsrmd3
 created: 2026-12-11
 updated: 2026-12-11
+archived_at: 2026-12-11
 ---
 
 ## Intent
@@ -39,3 +40,9 @@ script that carries no nonce. Closes #335 (release blocker).
 - Prove the beacon end to end in the e2e: the page's HTML is rewritten in the test to carry an edge-style beacon tag
   without a nonce (the beacon URL answered by a stub), as the edge does; a script from another host injected the same
   way must be blocked and reported.
+
+## Done
+The enforced page policy admits the edge-injected Cloudflare Web Analytics beacon and still blocks every other
+nonce-less script: `@softure-ai/security` 0.2.18, `strictDynamic: false`, two Cloudflare origins. Unit, e2e and CI
+green. No owner step; rides the next release, whose post-deploy checks read the policy header through the edge and
+load a page with no violation.
