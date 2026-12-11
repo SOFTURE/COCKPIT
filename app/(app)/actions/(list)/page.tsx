@@ -1,7 +1,8 @@
 // Actions: run one workflow in many projects (WD-1..WD-3, moved out of Broadcast), and see every run sent so far with
 // how far it got. "Run" and "Runs" are tabs (the shown tab lives in the address, `?tab=`), laid out like Broadcast: the
 // form in one section card, the runs as theme list rows that open the run's page, with a delete in the row.
-import { requireUser } from "@softure-ai/auth/next";
+import { ADMIN_ROLE } from "@softure-ai/auth";
+import { hasRole, requireUser } from "@softure-ai/auth/next";
 import { List, ListEntry, ListItem } from "@softure-ai/theme-notion";
 import { History, Play } from "lucide-react";
 import { randomUUID } from "node:crypto";
@@ -11,6 +12,7 @@ import { BroadcastKindBadge } from "../../../../src/broadcast/broadcast-kind-bad
 import { BroadcastOriginBadge } from "../../../../src/broadcast/broadcast-origin-badge.tsx";
 import { ACTIONS_PAGE, getBroadcastPath } from "../../../../src/broadcast/broadcast-path.ts";
 import { getBroadcastSummary } from "../../../../src/broadcast/broadcast-summary.ts";
+import { canDeleteBroadcast } from "../../../../src/broadcast/broadcast-delete-scope.ts";
 import { DeleteBroadcastButton } from "../../../../src/broadcast/delete-broadcast-button.tsx";
 import { loadBroadcasts } from "../../../../src/broadcast/load-broadcasts.ts";
 import { createTimeFormatter } from "../../../../src/projects/format-time.ts";
@@ -31,11 +33,19 @@ const TAB_KEYS = ["new", "runs"] as const;
 export default async function ActionsPage({ searchParams }: {
   readonly searchParams: Promise<Readonly<Record<string, string | string[] | undefined>>>;
 }) {
-  await requireUser();
+  const user = await requireUser();
   const messages = getMessages(config.locale);
   const copy = messages.actions;
   const broadcastCopy = messages.broadcast;
-  const [repositories, groups, broadcasts, query] = await Promise.all([loadWatchedRepositories(), loadProjectGroups(), loadBroadcasts(), searchParams]);
+  const [repositories, groups, broadcasts, query, isAdmin] = await Promise.all([
+    loadWatchedRepositories(),
+    loadProjectGroups(),
+    loadBroadcasts(),
+    searchParams,
+    hasRole(ADMIN_ROLE),
+  ]);
+  // A teammate deletes only the runs they sent; an admin any (the action checks it again).
+  const deleter = { userId: user.id, isAdmin };
   const runs = broadcasts.filter((broadcast) => broadcast.kind === "workflow");
   const formatTime = createTimeFormatter(config.locale, config.timezone);
   const current = pickTab(TAB_KEYS, typeof query.tab === "string" ? query.tab : undefined, "new");
@@ -92,12 +102,14 @@ export default async function ActionsPage({ searchParams }: {
                         </span>
                       }
                       actions={
-                        <DeleteBroadcastButton
-                          copy={{ ...broadcastCopy, deleteQuestion: copy.deleteQuestion, deleteHint: copy.deleteHint }}
-                          broadcastId={run.id}
-                          title={run.title}
-                          action={deleteBroadcastAction}
-                        />
+                        canDeleteBroadcast(deleter, run) ? (
+                          <DeleteBroadcastButton
+                            copy={{ ...broadcastCopy, deleteQuestion: copy.deleteQuestion, deleteHint: copy.deleteHint }}
+                            broadcastId={run.id}
+                            title={run.title}
+                            action={deleteBroadcastAction}
+                          />
+                        ) : null
                       }
                     />
                   </ListItem>

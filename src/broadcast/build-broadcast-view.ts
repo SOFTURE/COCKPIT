@@ -58,6 +58,8 @@ export interface BroadcastView {
   readonly body: string | null;
   /** The dispatched workflow of a workflow broadcast; null for an issue broadcast. */
   readonly workflow: BroadcastWorkflow | null;
+  /** The member who sent it (a user id): who besides an admin may delete it. */
+  readonly sentBy: string;
   readonly sentByName: string | null;
   /** How it was ordered (CT-40), shown next to the sender. */
   readonly origin: BroadcastOrigin;
@@ -182,6 +184,7 @@ export function buildBroadcastView(
     kind: broadcast.kind,
     body: broadcast.kind === "issue" ? broadcast.body : null,
     workflow: broadcast.kind === "workflow" ? broadcast.workflow : null,
+    sentBy: broadcast.sentBy,
     sentByName: broadcast.sentByName,
     origin: broadcast.origin,
     originClient: broadcast.originClient,

@@ -164,13 +164,18 @@ export async function findBroadcasts(db: Queryable): Promise<Result<StoredBroadc
   }
 }
 
+/** Whose broadcasts a delete may remove: any (an admin) or only those one member sent. */
+export type BroadcastDeleteScope = { readonly kind: "any" } | { readonly kind: "sender"; readonly userId: string };
+
 /**
  * Removes one broadcast from COCKPIT's history; the foreign key's cascade removes its sends. The issues it created in
- * the projects stay. Returns whether a broadcast was removed.
+ * the projects stay. The scope is part of the one conditional `DELETE`, so a broadcast someone else sent is never
+ * removed for a member limited to their own. Returns whether a broadcast was removed.
  */
-export async function deleteBroadcast(db: Queryable, id: string): Promise<Result<boolean>> {
+export async function deleteBroadcast(db: Queryable, id: string, scope: BroadcastDeleteScope): Promise<Result<boolean>> {
   try {
-    const deleted = await db.delete(broadcasts).where(eq(broadcasts.id, id)).returning({ id: broadcasts.id });
+    const condition = scope.kind === "any" ? eq(broadcasts.id, id) : and(eq(broadcasts.id, id), eq(broadcasts.sentBy, scope.userId));
+    const deleted = await db.delete(broadcasts).where(condition).returning({ id: broadcasts.id });
     return ok(deleted.length === 1);
   } catch (error) {
     return fail("deleting a broadcast", error);

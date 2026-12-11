@@ -1,7 +1,8 @@
 // Broadcast (CV-1): write one word for many projects, see every message broadcast sent so far with how far it got, and
 // delete one from the list. "New" and "Sent" are tabs (CT-21; the shown tab lives in the address, `?tab=`). Running a
 // workflow is its own page, Actions (`app/(app)/actions/page.tsx`).
-import { requireUser } from "@softure-ai/auth/next";
+import { ADMIN_ROLE } from "@softure-ai/auth";
+import { hasRole, requireUser } from "@softure-ai/auth/next";
 import { List, ListEntry, ListItem } from "@softure-ai/theme-notion";
 import { AppLink } from "../../../../src/shell/app-link.tsx";
 import { randomUUID } from "node:crypto";
@@ -13,6 +14,7 @@ import { BroadcastForm } from "../../../../src/broadcast/broadcast-form.tsx";
 import { getBroadcastSummary } from "../../../../src/broadcast/broadcast-summary.ts";
 import { getBroadcastPath } from "../../../../src/broadcast/broadcast-path.ts";
 import { BroadcastOriginBadge } from "../../../../src/broadcast/broadcast-origin-badge.tsx";
+import { canDeleteBroadcast } from "../../../../src/broadcast/broadcast-delete-scope.ts";
 import { DeleteBroadcastButton } from "../../../../src/broadcast/delete-broadcast-button.tsx";
 import { loadBroadcasts } from "../../../../src/broadcast/load-broadcasts.ts";
 import { createTimeFormatter } from "../../../../src/projects/format-time.ts";
@@ -29,9 +31,17 @@ const TAB_KEYS = ["new", "sent"] as const;
 export default async function BroadcastPage({ searchParams }: {
   readonly searchParams: Promise<Readonly<Record<string, string | string[] | undefined>>>;
 }) {
-  await requireUser();
+  const user = await requireUser();
   const copy = getMessages(config.locale).broadcast;
-  const [repositories, groups, allBroadcasts, query] = await Promise.all([loadWatchedRepositories(), loadProjectGroups(), loadBroadcasts(), searchParams]);
+  const [repositories, groups, allBroadcasts, query, isAdmin] = await Promise.all([
+    loadWatchedRepositories(),
+    loadProjectGroups(),
+    loadBroadcasts(),
+    searchParams,
+    hasRole(ADMIN_ROLE),
+  ]);
+  // A teammate deletes only the broadcasts they sent; an admin any (the action checks it again).
+  const deleter = { userId: user.id, isAdmin };
   const broadcasts = allBroadcasts.filter((broadcast) => broadcast.kind === "issue");
   const formatTime = createTimeFormatter(config.locale, config.timezone);
   const current = pickTab(TAB_KEYS, typeof query.tab === "string" ? query.tab : undefined, "new");
@@ -88,7 +98,11 @@ export default async function BroadcastPage({ searchParams }: {
                           <BroadcastOriginBadge copy={copy.origin} origin={broadcast.origin} client={broadcast.originClient} />
                         </span>
                       }
-                      actions={<DeleteBroadcastButton copy={copy} broadcastId={broadcast.id} title={broadcast.title} action={deleteBroadcastAction} />}
+                      actions={
+                        canDeleteBroadcast(deleter, broadcast) ? (
+                          <DeleteBroadcastButton copy={copy} broadcastId={broadcast.id} title={broadcast.title} action={deleteBroadcastAction} />
+                        ) : null
+                      }
                     />
                   </ListItem>
                 ))}
