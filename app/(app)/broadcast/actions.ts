@@ -2,8 +2,9 @@
 
 // The broadcast screen's actions (CV-1): send one message broadcast to the picked projects, retry one project's send,
 // and delete a broadcast from COCKPIT's history. Retry and delete serve workflow runs (Actions) too: both are one table.
-// Each checks the signed-in member first.
-import { requireUser } from "@softure-ai/auth/next";
+// Each checks the signed-in member first; a teammate deletes only the broadcasts they sent, an admin any.
+import { ADMIN_ROLE } from "@softure-ai/auth";
+import { hasRole, requireUser } from "@softure-ai/auth/next";
 import { systemClock } from "@softure-ai/core";
 import { createLogger } from "@softure-ai/observability";
 import { revalidatePath } from "next/cache";
@@ -15,6 +16,7 @@ import type { BroadcastFormState } from "../../../src/broadcast/broadcast-form-s
 import { MAX_BODY_LENGTH, MAX_TITLE_LENGTH } from "../../../src/broadcast/broadcast-limits.ts";
 import { ACTIONS_PAGE, BROADCAST_PAGE, getBroadcastPath } from "../../../src/broadcast/broadcast-path.ts";
 import { deleteBroadcast } from "../../../modules/projects/broadcasts.ts";
+import { getBroadcastDeleteScope } from "../../../src/broadcast/broadcast-delete-scope.ts";
 import { retryBroadcastSend } from "../../../src/broadcast/send-broadcast.ts";
 import { sendFromPanel } from "../../../src/broadcast/send-from-panel.ts";
 import { getDatabase } from "../../../src/database.ts";
@@ -96,7 +98,7 @@ export async function retryBroadcastSendAction(formData: FormData): Promise<void
   revalidatePath(`${ACTIONS_PAGE}/${parsed.data.broadcastId}`);
 }
 
-/** Removes one broadcast and its sends from COCKPIT; the issues it created in the projects stay. */
+/** Removes one broadcast and its sends from COCKPIT, when the member sent it or is an admin; the issues it created stay. */
 export async function deleteBroadcastAction(formData: FormData): Promise<void> {
   const user = await requireUser();
   const parsed = deleteFormSchema.safeParse({ broadcastId: formData.get("broadcastId") });
@@ -104,13 +106,15 @@ export async function deleteBroadcastAction(formData: FormData): Promise<void> {
     return;
   }
   const { db } = await getDatabase();
-  const result = await deleteBroadcast(db, parsed.data.broadcastId);
+  const scope = getBroadcastDeleteScope({ userId: user.id, isAdmin: await hasRole(ADMIN_ROLE) });
+  const result = await deleteBroadcast(db, parsed.data.broadcastId, scope);
   if (!result.ok) {
     logger.error("broadcast delete failed", { user_id: user.id, broadcast: parsed.data.broadcastId, code: result.error });
     throw new Error(`deleteBroadcastAction: deleting broadcast ${parsed.data.broadcastId} failed (${result.error})`);
   }
-  logger.info("broadcast deleted", { user_id: user.id, broadcast: parsed.data.broadcastId, deleted: result.value });
-  // An id already gone (a second click, another tab) leaves nothing to do; the list refreshes either way.
+  logger.info("broadcast deleted", { user_id: user.id, broadcast: parsed.data.broadcastId, deleted: result.value, scope: scope.kind });
+  // An id already gone (a second click, another tab) or another member's broadcast for a teammate leaves nothing to do;
+  // the list refreshes either way.
   revalidatePath(BROADCAST_PAGE, "layout");
   revalidatePath(ACTIONS_PAGE, "layout");
 }
