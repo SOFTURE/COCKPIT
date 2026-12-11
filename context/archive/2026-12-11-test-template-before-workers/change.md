@@ -1,11 +1,12 @@
 ---
 change_id: test-template-before-workers
 title: "Test database template built before any worker starts"
-status: impl_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-703xks
 created: 2026-12-11
 updated: 2026-12-11
+archived_at: 2026-12-11
 ---
 
 ## Intent

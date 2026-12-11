@@ -23,4 +23,4 @@ Done when: the red test passes, the max call time drops below 2 s under load, ga
 - [x] 1.3 Under 2x oversubscription: master first-wave calls 5.1–5.3 s; after, max 1.36 s over 360 calls
 - [x] 1.4 Gates green: typecheck, lint, test (226 files, 1791 tests)
 ### Phase 2: Merge
-- [ ] 2.1 PR CI green, merged, master CI green
+- [x] 2.1 PR #334 CI green on every job (gates, e2e, deploy-dry-run, cli-package, context-doctor) on 6ed1aab; master merged in after #333 (no conflict), gates re-run green
