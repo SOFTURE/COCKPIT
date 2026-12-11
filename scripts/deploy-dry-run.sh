@@ -4,8 +4,8 @@
 # requires is accounted for), brings the production compose file up on a local edge network named by EDGE_NETWORK (`up --wait`: postgres
 # with its roles, migrate, app and worker healthy), then asks the health and build info routes, checks the MCP
 # switches reached the app and that its MCP endpoint and OAuth discovery answer through the security module, checks the observability settings reached the worker and not the app,
-# dry-runs the create-account ops script inside the app container and checks the grant-role ops script ships in
-# it.
+# dry-runs the create-account ops script inside the app container, checks the grant-role ops script ships in
+# it, and checks every container runs with least privilege (read-only root, no capabilities, no new privileges).
 # Everything it starts is removed at the end.
 #
 # Usage: scripts/deploy-dry-run.sh   (needs Docker with the compose plugin; CI runs it in the job deploy-dry-run)
@@ -162,5 +162,22 @@ compose exec -T app node ops/create-account.mjs --email=owner@example.com
 
 echo "dry-run: grant-role ops script ships in the image (the owner step after create-account)"
 compose exec -T app test -f ops/grant-role.mjs
+
+echo "dry-run: every container runs with least privilege (read-only root for the app's image, no capabilities)"
+for service in app worker migrate postgres; do
+  container="$(compose ps --all --quiet "$service")"
+  docker inspect --format '{{.Name}} {{.HostConfig.ReadonlyRootfs}} {{json .HostConfig.CapDrop}} {{json .HostConfig.SecurityOpt}}' "$container" |
+    node -e '
+const [name, readOnly, capDrop, securityOpt] = require("node:fs").readFileSync(0, "utf8").trim().split(" ");
+const service = process.argv[1];
+if (!JSON.parse(capDrop ?? "null")?.includes("ALL")) throw new Error(`${service} keeps its capabilities: ${capDrop}`);
+if (!JSON.parse(securityOpt ?? "null")?.includes("no-new-privileges:true")) throw new Error(`${service} may gain privileges`);
+if (service !== "postgres" && readOnly !== "true") throw new Error(`${service} has a writable root`);
+console.log(`${name}: read-only root ${readOnly}, cap_drop ${capDrop}, ${securityOpt}`);
+' "$service"
+done
+compose exec -T app sh -c 'if touch /app/probe 2>/dev/null; then echo "the app root is writable" >&2; exit 1; fi; touch /tmp/probe /app/.next/cache/probe'
+compose exec -T worker sh -c 'if touch /app/probe 2>/dev/null; then echo "the worker root is writable" >&2; exit 1; fi; touch /tmp/probe'
+docker inspect --format '{{.State.ExitCode}}' "$(compose ps --all --quiet migrate)" | grep -qx 0
 
 echo "dry-run: ok"
