@@ -1,0 +1,13 @@
+# Dependabot keeps the pinned upstream images of the production stack current (@softure-ai/deploy README, "Pinned
+# base images"): it updates a pinned `image:` line's version and digest. npm packages follow the nightly package
+# update routine instead.
+version: 2
+updates:
+  - package-ecosystem: docker-compose
+    directory: /docker/prod
+    schedule:
+      interval: weekly
+    # A new Postgres major needs a dump and restore of the data volume: a change of its own, never a bump.
+    ignore:
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]

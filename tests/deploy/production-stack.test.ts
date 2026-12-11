@@ -20,6 +20,7 @@ function getLockedDeployVersion(lockfile: unknown): string {
 const DEPLOY_TAG_COMMITS: Readonly<Record<string, string>> = {
   "0.7.12": "9990cb13702037cc759d684313b69b5a228e19b0",
   "0.7.13": "e33714b562d764ff7c3af155118ae0c559368b0a",
+  "0.7.15": "34967a895a7454791ef2aa46b09ee5900a504dc5",
 };
 
 /** Names the repository variables give (`app-vars: toJSON(vars)`); `softure-host app add` sets APP_HOST. */
@@ -214,9 +215,9 @@ describe("the production stack", () => {
     expect(new Set(pins)).toEqual(new Set([DEPLOY_TAG_COMMITS[version]]));
   });
 
-  it("builds the helper image from the Postgres 16 image, so no Alpine package can drop the client tools", () => {
-    expect(SERVER_SCRIPT).toContain('"FROM postgres:16-alpine"');
-    expect(SERVER_SCRIPT).toContain('"COPY --from=node:22-alpine /usr/local/bin/node /usr/local/bin/node"');
+  it("builds the helper image from the pinned Postgres 16 image, so no Alpine package can drop the client tools", () => {
+    expect(SERVER_SCRIPT).toMatch(/"FROM postgres:16\.\d+-alpine@sha256:[0-9a-f]{64}"/);
+    expect(SERVER_SCRIPT).toMatch(/"COPY --from=node:22\.\d+\.\d+-alpine@sha256:[0-9a-f]{64} \/usr\/local\/bin\/node \/usr\/local\/bin\/node"/);
     expect(SERVER_SCRIPT).not.toContain("apk add");
     expect(SERVER_SCRIPT).toContain('build_tools_image "nothing was restarted."');
   });
