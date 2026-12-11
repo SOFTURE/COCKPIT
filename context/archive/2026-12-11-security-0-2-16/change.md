@@ -1,11 +1,12 @@
 ---
 change_id: security-0-2-16
 title: "npm audit is clean: @softure-ai/security 0.2.16 drops css-what 6"
-status: implemented
+status: archived
 roadmap_item: null
 branch: claude/project-thread-34twen
 created: 2026-12-11
 updated: 2026-12-11
+archived_at: 2026-12-11
 ---
 
 ## Intent
@@ -31,3 +32,7 @@ itself.
 ## Decisions (auto)
 - Raise the range to `^0.2.16` instead of only refreshing the lockfile, so a fresh resolve can never fall back to a
   version that carries `css-what` 6.
+
+## Done
+`@softure-ai/security` 0.2.16: `css-what` 6 and `node-html-parser` left the tree, `npm audit` reports 0
+vulnerabilities; gates and CI green. No owner step; rides the next release.

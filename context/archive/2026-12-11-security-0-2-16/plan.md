@@ -24,4 +24,5 @@ every gate. No project code changes.
 - [x] 1.2 `npm audit` reports `found 0 vulnerabilities` (baseline: 4 moderate in `css-what`) — d71acf0
 - [x] 1.3 Gates green: typecheck, lint (`eslint . --max-warnings 0` + language scan), test (224 files, 1775 tests) — d71acf0
 - [x] 1.4 `npx softure-skills doctor` exit 0 (`context/ contract OK`) — d71acf0
-- [ ] 1.5 Pull request CI green (gates, e2e, deploy-dry-run, cli-package, context-doctor)
+- [x] 1.5 Pull request CI green (gates, e2e, deploy-dry-run, cli-package, context-doctor) on ebb57bb: run
+  https://github.com/SOFTURE/COCKPIT/actions/runs/48782069821 — ebb57bb
