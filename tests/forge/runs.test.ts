@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findLastCiRun, findLastQualityReview, isCiRun, isPullRequestCiRun, isQualityReviewRun, summarizePullRequestCi, summarizeRun, type WorkflowRun } from "../../src/forge/runs.ts";
+import { findLastQualityReview, findMainBranchCiRuns, isCiRun, isMainBranchCiRun, isNeverStartedCandidate, isPullRequestCiRun, isQualityReviewRun, summarizePullRequestCi, summarizeRun, type WorkflowRun } from "../../src/forge/runs.ts";
 
 function run(overrides: Partial<WorkflowRun>): WorkflowRun {
   return {
@@ -38,7 +38,7 @@ describe("workflow run picking", () => {
       run({ createdAt: "2026-11-04T10:00:00Z", conclusion: "success", url: "https://forge.example.test/passed" }),
       run({ createdAt: "2026-11-07T10:00:00Z", name: "ci-usage", path: ".github/workflows/ci-usage.yml" }),
     ];
-    expect(findLastCiRun(runs)).toEqual({ result: "failed", url: "https://forge.example.test/failed", at: "2026-11-05T10:10:00Z" });
+    expect(summarizePullRequestCi(findMainBranchCiRuns(runs))).toEqual({ result: "failed", url: "https://forge.example.test/failed", at: "2026-11-05T10:10:00Z" });
   });
 
   it("takes the newest quality review even while it runs", () => {
@@ -50,7 +50,7 @@ describe("workflow run picking", () => {
   });
 
   it("finds nothing in an empty list", () => {
-    expect(findLastCiRun([])).toBeNull();
+    expect(findMainBranchCiRuns([])).toEqual([]);
     expect(findLastQualityReview([])).toBeNull();
   });
 
@@ -122,5 +122,58 @@ describe("a pull request's CI", () => {
     expect(summarizePullRequestCi([])).toBeNull();
     expect(summarizePullRequestCi([run({ isCompleted: false, conclusion: null })])).toBeNull();
     expect(summarizePullRequestCi([run({ name: "deploy", path: ".github/workflows/deploy.yml" })])).toBeNull();
+  });
+});
+
+describe("main branch CI picking (#326)", () => {
+  const push = (overrides: Partial<WorkflowRun>): WorkflowRun => run({ event: "push", ...overrides });
+
+  it("counts a ci.yml run, or a push run of any workflow but quality review and deploy", () => {
+    expect(isMainBranchCiRun(run({}))).toBe(true);
+    expect(isMainBranchCiRun(push({ name: "context-doctor", path: ".github/workflows/context-doctor.yml" }))).toBe(true);
+    expect(isMainBranchCiRun(run({ name: "context-doctor", path: ".github/workflows/context-doctor.yml" }))).toBe(false);
+    expect(isMainBranchCiRun(run({ event: "schedule", name: "ci-usage", path: ".github/workflows/ci-usage.yml" }))).toBe(false);
+    expect(isMainBranchCiRun(run({ event: "workflow_dispatch", name: "auto-release", path: ".github/workflows/auto-release.yml" }))).toBe(false);
+    expect(isMainBranchCiRun(push({ name: "quality-review", path: ".github/workflows/quality-review.yml" }))).toBe(false);
+    expect(isMainBranchCiRun(push({ name: "deploy", path: ".github/workflows/deploy.yml" }))).toBe(false);
+  });
+
+  it("keeps a ci.yml run first when the branch has one", () => {
+    const runs = [
+      push({ name: "tests", path: ".github/workflows/tests.yml", conclusion: "failure", createdAt: "2026-11-06T10:00:00Z", url: "tests" }),
+      run({ createdAt: "2026-11-05T10:00:00Z", url: "ci" }),
+    ];
+    expect(findMainBranchCiRuns(runs).map((found) => found.url)).toEqual(["ci"]);
+  });
+
+  it("without ci.yml takes every completed push check of the newest commit, newest per workflow", () => {
+    const runs = [
+      push({ headSha: "new", name: "context-doctor", path: ".github/workflows/context-doctor.yml", createdAt: "2026-11-06T10:00:00Z", url: "doctor-new" }),
+      push({ headSha: "new", name: "tests", path: ".github/workflows/tests.yml", conclusion: "failure", createdAt: "2026-11-06T09:59:00Z", url: "tests-new" }),
+      push({ headSha: "new", name: "build", path: ".github/workflows/build.yml", isCompleted: false, conclusion: null, createdAt: "2026-11-06T10:01:00Z", url: "build-running" }),
+      push({ headSha: "old", name: "context-doctor", path: ".github/workflows/context-doctor.yml", createdAt: "2026-11-05T10:00:00Z", url: "doctor-old" }),
+      run({ event: "workflow_dispatch", headSha: "newer", name: "quality-review", path: ".github/workflows/quality-review.yml", createdAt: "2026-11-07T10:00:00Z", url: "qr" }),
+      run({ event: "schedule", headSha: "newer", name: "ci-usage", path: ".github/workflows/ci-usage.yml", createdAt: "2026-11-07T11:00:00Z", url: "usage" }),
+    ];
+    expect(findMainBranchCiRuns(runs).map((found) => found.url).sort()).toEqual(["doctor-new", "tests-new"]);
+    expect(summarizePullRequestCi(findMainBranchCiRuns(runs))?.result).toBe("failed");
+  });
+
+  it("finds none when the branch has only scheduled, dispatched or unfinished runs", () => {
+    expect(
+      findMainBranchCiRuns([
+        run({ event: "schedule", name: "ci-usage", path: ".github/workflows/ci-usage.yml" }),
+        push({ name: "tests", path: ".github/workflows/tests.yml", isCompleted: false, conclusion: null }),
+      ]),
+    ).toEqual([]);
+  });
+
+  it("asks for the jobs only of a finished failed run with an id", () => {
+    expect(isNeverStartedCandidate(run({ conclusion: "failure" }))).toBe(true);
+    expect(isNeverStartedCandidate(run({ conclusion: "startup_failure" }))).toBe(true);
+    expect(isNeverStartedCandidate(run({ conclusion: "success" }))).toBe(false);
+    expect(isNeverStartedCandidate(run({ conclusion: "cancelled" }))).toBe(false);
+    expect(isNeverStartedCandidate(run({ conclusion: "failure", id: null }))).toBe(false);
+    expect(isNeverStartedCandidate(run({ isCompleted: false, conclusion: null }))).toBe(false);
   });
 });

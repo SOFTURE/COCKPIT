@@ -38,13 +38,14 @@ export interface WorkflowRun {
   readonly url: string;
   readonly createdAt: string;
   readonly updatedAt: string;
+  /** What started the run, e.g. `push`, `schedule` or `workflow_dispatch`; null or absent when the answer leaves it out. */
+  readonly event?: string | null;
 }
 
 /** A run a dispatch may have started (WD-3): a workflow run with its forge status and what started it. */
 export interface DispatchedRun extends WorkflowRun {
   /** The forge's status: `queued`, `in_progress`, `completed`, `waiting`, …; null only in answers that leave it out. */
   readonly status: string | null;
-  /** What started the run, e.g. `push` or `workflow_dispatch`; null only in answers that leave it out. */
   readonly event: string | null;
 }
 
@@ -72,6 +73,7 @@ function toWorkflowRun(run: RunAnswer): WorkflowRun {
     url: run.html_url,
     createdAt: run.created_at,
     updatedAt: run.updated_at ?? run.created_at,
+    event: run.event ?? null,
   };
 }
 
@@ -179,9 +181,44 @@ function findNewest(runs: readonly WorkflowRun[], matches: (run: WorkflowRun) =>
   return found === undefined ? null : summarizeRun(found);
 }
 
-/** The last completed CI run: an unfinished run says nothing about the branch yet. */
-export function findLastCiRun(runs: readonly WorkflowRun[]): RunSummary | null {
-  return findNewest(runs, (run) => isCiRun(run) && run.isCompleted);
+/**
+ * Whether a main-branch run counts as the branch's own CI: the `ci` workflow, or a run a push started of any workflow
+ * but the quality review and the deploy (projects that run their checks as `tests`, `context-doctor`, …; #326).
+ * Scheduled and dispatched runs (usage reports, releases) are not the branch's CI.
+ */
+export function isMainBranchCiRun(run: WorkflowRun): boolean {
+  return isCiRun(run) || (run.event === "push" && isPullRequestCiRun(run));
+}
+
+function sortNewestFirst(runs: readonly WorkflowRun[]): WorkflowRun[] {
+  return [...runs].sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+}
+
+/**
+ * The completed runs that make the main branch's CI result: the newest `ci` run when the branch has one; otherwise every
+ * completed push check at the newest commit that has one (summarise them with `summarizePullRequestCi`). Empty when the
+ * branch has no CI run of its own. An unfinished run says nothing about the branch yet.
+ */
+export function findMainBranchCiRuns(runs: readonly WorkflowRun[]): WorkflowRun[] {
+  const completed = sortNewestFirst(runs.filter((run) => run.isCompleted && isMainBranchCiRun(run)));
+  const ci = completed.find(isCiRun);
+  if (ci !== undefined) {
+    return [ci];
+  }
+  const newest = completed[0];
+  if (newest === undefined) {
+    return [];
+  }
+  return completed.filter((run) => run === newest || (newest.headSha !== null && run.headSha === newest.headSha));
+}
+
+/**
+ * Whether a run's jobs must be read to tell a red check from a workflow that never started: a finished, failed run
+ * with an id. A failed run whose latest attempt has no job did not start (e.g. on a bot's pull request) and is no
+ * red CI (#326).
+ */
+export function isNeverStartedCandidate(run: WorkflowRun): boolean {
+  return run.id !== null && toRunResult(run.isCompleted, run.conclusion) === "failed";
 }
 
 /**

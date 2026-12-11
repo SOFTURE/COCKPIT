@@ -473,6 +473,119 @@ describe("scanProjects", () => {
     expect(byKey["example-org/gamma-app"]).toMatchObject({ ciRun: null, runsStatus: "ok" });
   });
 
+  it("reads the main branch's own push checks when it has no ci.yml, and leaves out runs that never started (#326)", async () => {
+    const run = (fields: Record<string, unknown>) => ({ status: "completed", created_at: "2026-11-02T09:00:00Z", updated_at: "2026-11-02T09:10:00Z", ...fields });
+    const merged = (repository: string, sha: string) => ({
+      json: [{ number: 12, title: "Report", html_url: `https://forge.example.test/${repository}/pull/12`, merged_at: "2026-11-02T10:00:00Z", head: { sha } }],
+    });
+    const noJobs = (repository: string, id: number) => ({
+      method: "GET",
+      url: `${TEST_FORGE_API}/repos/example-org/${repository}/actions/runs/${String(id)}/jobs?filter=latest&per_page=100`,
+      json: { total_count: 0, jobs: [] },
+    });
+    const forge = fakeFetch([
+      // alpha: no ci.yml; the push checks of the newest commit decide; a scheduled report does not count.
+      ...scanRoutes("example-org/alpha-app", {
+        state: { json: createStateFixture() },
+        issues: { json: [] },
+        release: NO_RELEASE,
+        doctor: NO_DOCTOR,
+        runs: {
+          json: {
+            total_count: 3,
+            workflow_runs: [
+              run({ id: 3, head_sha: "c0ffee", event: "schedule", name: "ci-usage", path: ".github/workflows/ci-usage.yml", conclusion: "failure", html_url: "https://forge.example.test/usage", created_at: "2026-11-03T09:00:00Z" }),
+              run({ id: 2, head_sha: "beef02", event: "push", name: "context-doctor", path: ".github/workflows/context-doctor.yml", conclusion: "success", html_url: "https://forge.example.test/doctor-push" }),
+              run({ id: 1, head_sha: "beef01", event: "push", name: "context-doctor", path: ".github/workflows/context-doctor.yml", conclusion: "failure", html_url: "https://forge.example.test/doctor-old", created_at: "2026-11-01T09:00:00Z" }),
+            ],
+          },
+        },
+      }),
+      // beta: no main CI; the merged pull request's only failed run has zero jobs (never started), the rest passed.
+      ...scanRoutes("example-org/beta-app", {
+        state: { json: createStateFixture() },
+        issues: { json: [] },
+        release: NO_RELEASE,
+        runs: NO_RUNS,
+        doctor: NO_DOCTOR,
+        merges: merged("beta-app", "feed12"),
+        headRuns: {
+          sha: "feed12",
+          json: {
+            total_count: 2,
+            workflow_runs: [
+              run({ id: 41, event: "pull_request", name: "context-doctor", path: ".github/workflows/context-doctor.yml", conclusion: "failure", html_url: "https://forge.example.test/never-started" }),
+              run({ id: 42, event: "pull_request", name: "tests", path: ".github/workflows/tests.yml", conclusion: "success", html_url: "https://forge.example.test/pr-tests", updated_at: "2026-11-02T09:05:00Z" }),
+            ],
+          },
+        },
+      }),
+      noJobs("beta-app", 41),
+      // gamma: the main branch's only push check never started: no CI result, never red.
+      ...scanRoutes("example-org/gamma-app", {
+        state: { json: createStateFixture() },
+        issues: { json: [] },
+        release: NO_RELEASE,
+        doctor: NO_DOCTOR,
+        runs: {
+          json: {
+            total_count: 1,
+            workflow_runs: [run({ id: 51, head_sha: "beef51", event: "push", name: "tests", path: ".github/workflows/tests.yml", conclusion: "startup_failure", html_url: "https://forge.example.test/main-never-started" })],
+          },
+        },
+      }),
+      noJobs("gamma-app", 51),
+    ]);
+    await scanProjects({ db: context.db, client: createForgeClient({ token: "t", baseUrl: TEST_FORGE_API, fetch: forge.fetch }), clock: context.clock });
+    forge.expectAllUsed();
+
+    const stored = await findForgeFacts(context.db);
+    const byKey = Object.fromEntries((stored.ok ? stored.value : []).map((facts) => [facts.key, facts]));
+    expect(byKey["example-org/alpha-app"]?.ciRun).toEqual({ result: "passed", url: "https://forge.example.test/doctor-push", at: "2026-11-02T09:10:00Z", pullRequest: null });
+    expect(byKey["example-org/beta-app"]?.ciRun).toEqual({
+      result: "passed",
+      url: "https://forge.example.test/pr-tests",
+      at: "2026-11-02T09:05:00Z",
+      pullRequest: { number: 12, url: "https://forge.example.test/beta-app/pull/12" },
+    });
+    expect(byKey["example-org/gamma-app"]).toMatchObject({ ciRun: null, runsStatus: "ok" });
+  });
+
+  it("keeps a red pull request CI whose failed run had jobs (#326)", async () => {
+    const forge = fakeFetch([
+      ...scanRoutes("example-org/alpha-app", {
+        state: { json: createStateFixture() },
+        issues: { json: [] },
+        release: NO_RELEASE,
+        runs: NO_RUNS,
+        doctor: NO_DOCTOR,
+        merges: { json: [{ number: 12, title: "Fix", html_url: "https://forge.example.test/alpha-app/pull/12", merged_at: "2026-11-02T10:00:00Z", head: { sha: "feed12" } }] },
+        headRuns: {
+          sha: "feed12",
+          json: {
+            total_count: 1,
+            workflow_runs: [
+              { id: 61, status: "completed", conclusion: "failure", event: "pull_request", name: "tests", path: ".github/workflows/tests.yml", html_url: "https://forge.example.test/red", created_at: "2026-11-02T09:00:00Z", updated_at: "2026-11-02T09:10:00Z" },
+            ],
+          },
+        },
+      }),
+      {
+        method: "GET",
+        url: `${TEST_FORGE_API}/repos/example-org/alpha-app/actions/runs/61/jobs?filter=latest&per_page=100`,
+        json: { total_count: 1, jobs: [{ id: 610, name: "test", status: "completed", conclusion: "failure" }] },
+      },
+      ...scanRoutes("example-org/beta-app", { ...NO_FACTS, state: { json: createStateFixture() }, issues: { json: [] } }),
+      ...scanRoutes("example-org/gamma-app", { ...NO_FACTS, state: { json: createStateFixture() }, issues: { json: [] } }),
+    ]);
+    await scanProjects({ db: context.db, client: createForgeClient({ token: "t", baseUrl: TEST_FORGE_API, fetch: forge.fetch }), clock: context.clock });
+    forge.expectAllUsed();
+
+    const stored = await findForgeFacts(context.db);
+    const alpha = (stored.ok ? stored.value : []).find((facts) => facts.key === "example-org/alpha-app");
+    expect(alpha?.ciRun).toMatchObject({ result: "failed", url: "https://forge.example.test/red" });
+  });
+
   it("stops at a rate-limited read of the last merged pull request", async () => {
     const forge = fakeFetch([
       ...scanRoutes("example-org/alpha-app", {

@@ -217,6 +217,18 @@ describe("buildHistoryRuns with a merged pull request's runs", () => {
     });
   });
 
+  it("keeps the main branch's push checks of any workflow as its CI, not a scheduled report (#326)", () => {
+    const built = buildHistoryRuns(
+      [
+        run({ event: "push", name: "context-doctor", path: ".github/workflows/context-doctor.yml", url: "doctor" }),
+        run({ event: "schedule", name: "ci-usage", path: ".github/workflows/ci-usage.yml", url: "usage" }),
+      ],
+      { merge, runs: [run({ url: "pr-ci" })] },
+    );
+    expect(built.ci.map((entry) => entry.url)).toEqual(["doctor"]);
+    expect(built.ciPullRequest).toBeNull();
+  });
+
   it("shows none when the pull request has no CI run either", () => {
     expect(buildHistoryRuns([], { merge, runs: [] })).toEqual({ ci: [], ciPullRequest: null, qualityReview: [] });
   });

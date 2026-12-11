@@ -28,7 +28,7 @@ async function readDoctorAnswer({ client, owner, name, branch }: ReadHistoryOpti
   return { ok: true, value: { run, annotations: await getCheckRunAnnotations(client, owner, name, run.id) } };
 }
 
-/** The last merged pull request's head runs, read only when the main branch has no CI run (CT-7). */
+/** The last merged pull request's head runs, read only when the main branch has no CI run (CT-7). The main branch's CI is its `ci` run or its push checks (#326). */
 async function readPullRequestRuns(
   options: ReadHistoryOptions,
   merges: ForgeRead<ForgeMerge[]>,

@@ -228,6 +228,8 @@ const OVERVIEW_REPOSITORIES: readonly FakeRepository[] = [
         { id: 1202, name: "tests", path: ".github/workflows/tests.yml", status: "completed", conclusion: "success", html_url: `${FAKE_FORGE_ORIGIN}/runs/pr-tests-1202`, created_at: "2026-11-05T08:00:00Z", updated_at: "2026-11-05T08:20:00Z" },
       ],
     },
+    // The failed run really ran: a failed run with no job never started and is no red CI (#326).
+    jobs: { "1201": [{ id: 12011, name: "checks", status: "completed", conclusion: "failure" }] },
   },
   {
     fullName: "example-org/xi-app",
