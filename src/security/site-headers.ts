@@ -1,7 +1,8 @@
 // The security headers every path sends (#312): the OAuth consent page's (no framing, from @softure-ai/mcp-access)
-// plus the script-independent part of a Content-Security-Policy. `script-src` needs a per-request nonce, which waits
-// for the package helper (SOFTURE/AI#1726); `form-action` stays unset, because Chrome applies it to the consent form's
-// redirect to the client's callback on another origin.
+// plus the script-independent part of a Content-Security-Policy. Pages also get the nonce-based policy from proxy.ts
+// (content-security-policy.ts); this one still covers what the proxy skips (`/api/`, static files, redirects).
+// `form-action` stays unset, because Chrome applies it to the consent form's redirect to the client's callback on
+// another origin.
 import { OAUTH_CONSENT_PAGE_HEADERS } from "@softure-ai/mcp-access";
 
 const CSP_HEADER = "Content-Security-Policy";
