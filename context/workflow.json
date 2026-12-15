@@ -24,7 +24,7 @@
       "npm ci"
     ],
     "maxParallel": 4,
-    "cloudState": "branch"
+    "cloudState": "action"
   },
   "release": {
     "owner": true
@@ -41,7 +41,7 @@
   "notes": [
     "Gates run the same in the git hooks (lefthook) and in CI (.github/workflows/ci.yml).",
     "The e2e (integration.local) builds the app and runs Playwright against `next start` on a migrated PGlite directory.",
-    "worktree.cloudState is \"branch\": one thread carries the roadmap items serially as the coordinator assigned them, so each pull request carries its own roadmap row.",
+    "worktree.cloudState is \"action\": item pull requests never touch context/foundation/roadmap.md or context/state.json; the roadmap-sync workflow (.github/workflows/roadmap-sync.yml) marks merged items done on master after every merge.",
     "No evidence store yet: screenshots are inspected in the session and not committed (WORKFLOW §11)."
   ]
 }
