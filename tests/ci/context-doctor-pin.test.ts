@@ -1,7 +1,8 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const CI_WORKFLOW = readFileSync(".github/workflows/ci.yml", "utf8");
+const ROADMAP_SYNC_WORKFLOW_PATH = ".github/workflows/roadmap-sync.yml";
 const LOCKFILE: unknown = JSON.parse(readFileSync("package-lock.json", "utf8"));
 
 /** The @softure-ai/skills version the lockfile resolves; the doctor in CI must run this same version. */
@@ -20,5 +21,19 @@ describe("context-doctor check in CI", () => {
     const locked = getLockedSkillsVersion(LOCKFILE);
     expect(locked).not.toBe("");
     expect(getPinnedSkillsVersions(CI_WORKFLOW)).toEqual([locked]);
+  });
+});
+
+describe("roadmap-sync workflow", () => {
+  const workflow = existsSync(ROADMAP_SYNC_WORKFLOW_PATH) ? readFileSync(ROADMAP_SYNC_WORKFLOW_PATH, "utf8") : "";
+
+  it("runs the roadmap sync with the @softure-ai/skills version the lockfile resolves", () => {
+    expect(workflow).toContain("softure-skills roadmap-sync --push");
+    expect(getPinnedSkillsVersions(workflow)).toEqual([getLockedSkillsVersion(LOCKFILE)]);
+  });
+
+  it("dispatches the ci workflow, which allows a dispatch", () => {
+    expect(workflow).toContain("actions/workflows/ci.yml/dispatches");
+    expect(CI_WORKFLOW).toMatch(/^\s+workflow_dispatch:/m);
   });
 });

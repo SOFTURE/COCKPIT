@@ -6,6 +6,7 @@ on:
   pull_request:
   push:
     branches: [master]
+  workflow_dispatch:  # the roadmap-sync workflow starts this run on its sync commit (a GITHUB_TOKEN push starts none)
 
 permissions:
   contents: read
