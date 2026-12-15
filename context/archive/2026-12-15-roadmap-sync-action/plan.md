@@ -19,11 +19,9 @@ let `ci.yml` be dispatched, and extend the skills-pin guard test to the new work
 ### Phase 1: Roadmap sync workflow
 
 #### Automated
-- [ ] 1.1 Guard test red without `roadmap-sync.yml`, green with it
-- [ ] 1.2 `cloudState: "action"` set; `npx softure-skills doctor` exit 0
-- [ ] 1.3 Gates green: typecheck, lint, test
-- [ ] 1.4 Pull request CI green
-
-#### Run checks after the merge
-- [ ] 1.5 The first push to master runs `roadmap-sync` (pushes nothing while no item is archived and not done, or
-  is refused by the ruleset until the owner's bypass exists)
+- [x] 1.1 Guard test red without `roadmap-sync.yml`, green with it: `npx vitest run tests/ci/context-doctor-pin.test.ts`
+  2 failed before the workflow, `npx vitest run tests/ci` 21 passed after — f0d0787
+- [x] 1.2 `cloudState: "action"` set; doctor showed `FAIL roadmap-sync-missing` before the workflow and
+  `context/ contract OK` after; `wt-roadmap.py sync` in a scratch clone ran and committed only the state — f0d0787
+- [x] 1.3 Gates green: typecheck, lint, test (227 files, 1801 tests) — f0d0787
+- [x] 1.4 Pull request CI green: PR #348 on f0d0787, gates, e2e, deploy-dry-run, cli-package, context-doctor all success
