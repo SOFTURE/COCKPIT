@@ -19,7 +19,8 @@ deploy-key workflow, and extend the guard test.
 ### Phase 1: Deploy-key roadmap sync
 
 #### Automated
-- [ ] 1.1 Guard test red on the token workflow, green on the deploy-key one
-- [ ] 1.2 Doctor clean on 0.46.0 (no `roadmap-sync-push`)
-- [ ] 1.3 Gates green: typecheck, lint, test
+- [x] 1.1 Guard test red on the token workflow, green on the deploy-key one: `npx vitest run tests/ci/context-doctor-pin.test.ts`
+  3 failed on the token workflow, `npx vitest run tests/ci` 22 passed after — 1ab13e3
+- [x] 1.2 Doctor on 0.46.0: `FAIL roadmap-sync-push` on the token workflow, `context/ contract OK` on the deploy-key one — 1ab13e3
+- [x] 1.3 Gates green: typecheck, lint (language check included), tests/ci; the full suite runs in the PR CI — 1ab13e3
 - [ ] 1.4 Pull request CI green

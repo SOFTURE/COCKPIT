@@ -1,11 +1,12 @@
 ---
 change_id: roadmap-sync-deploy-key
 title: "The roadmap sync pushes to the protected master with a deploy key"
-status: impl_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-i22h4x
 created: 2026-12-17
 updated: 2026-12-17
+archived_at: 2026-12-17
 ---
 
 ## Intent
@@ -34,3 +35,12 @@ protected one.
   workflows use (v4.4.0).
 - `ci.yml` keeps `workflow_dispatch:` (manual runs), without the comment that tied it to the sync.
 - The guard test checks the deploy-key secret, `syncPush`, read-only permissions and no dispatch.
+
+## Done
+The `roadmap-sync` workflow pushes its sync commit to master over SSH with the write deploy key in the secret
+`ROADMAP_SYNC_DEPLOY_KEY` (`worktree.syncPush: "deploy-key"`, `@softure-ai/skills` 0.46.0), which the `MASTER`
+ruleset lets bypass its required checks; the push starts `ci.yml` itself. Doctor clean, gates green.
+Owner step: make the key pair on your machine (`ssh-keygen -t ed25519 -N "" -C roadmap-sync -f roadmap-sync`), add
+`roadmap-sync.pub` at https://github.com/SOFTURE/COCKPIT/settings/keys/new with "Allow write access", store the
+private key file as the Actions secret `ROADMAP_SYNC_DEPLOY_KEY` at
+https://github.com/SOFTURE/COCKPIT/settings/secrets/actions/new, then delete both key files.
