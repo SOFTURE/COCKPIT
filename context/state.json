@@ -4,7 +4,7 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-17T14:08:14Z",
+  "updated_at": "2026-12-17T14:28:51Z",
   "active_roadmap": null,
   "queued": [
     {
@@ -25,16 +25,7 @@
       ]
     }
   ],
-  "open_changes": [
-    {
-      "change_id": "roadmap-sync-push-check",
-      "title": "Prove the roadmap sync pushes to master with the deploy key",
-      "status": "new",
-      "roadmap_item": null,
-      "updated": "2026-12-17",
-      "stage": null
-    }
-  ],
+  "open_changes": [],
   "owner_queue": [],
   "owner_queue_pending": [],
   "last_release": {
