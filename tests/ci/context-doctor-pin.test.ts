@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 
 const CI_WORKFLOW = readFileSync(".github/workflows/ci.yml", "utf8");
 const ROADMAP_SYNC_WORKFLOW_PATH = ".github/workflows/roadmap-sync.yml";
+const WORKFLOW_CONFIG = JSON.parse(readFileSync("context/workflow.json", "utf8")) as {
+  worktree?: { syncPush?: string };
+};
 const LOCKFILE: unknown = JSON.parse(readFileSync("package-lock.json", "utf8"));
 
 /** The @softure-ai/skills version the lockfile resolves; the doctor in CI must run this same version. */
@@ -32,8 +35,16 @@ describe("roadmap-sync workflow", () => {
     expect(getPinnedSkillsVersions(workflow)).toEqual([getLockedSkillsVersion(LOCKFILE)]);
   });
 
-  it("dispatches the ci workflow, which allows a dispatch", () => {
-    expect(workflow).toContain("actions/workflows/ci.yml/dispatches");
-    expect(CI_WORKFLOW).toMatch(/^\s+workflow_dispatch:/m);
+  it("pushes over SSH with the deploy key secret, which the MASTER ruleset lets bypass its checks", () => {
+    expect(workflow).toContain("ssh-key: ${{ secrets.ROADMAP_SYNC_DEPLOY_KEY }}");
+    expect(workflow).toContain("DEPLOY_KEY: ${{ secrets.ROADMAP_SYNC_DEPLOY_KEY }}");
+    expect(WORKFLOW_CONFIG.worktree?.syncPush).toBe("deploy-key");
+  });
+
+  it("leaves CI to the push itself instead of a dispatch, and asks for read access only", () => {
+    expect(workflow).not.toContain("/dispatches");
+    expect(workflow).not.toMatch(/^\s+actions: write/m);
+    expect(workflow).not.toMatch(/^\s+contents: write/m);
+    expect(CI_WORKFLOW).toMatch(/^\s+push:\n\s+branches: \[master\]/m);
   });
 });

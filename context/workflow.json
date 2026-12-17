@@ -24,7 +24,8 @@
       "npm ci"
     ],
     "maxParallel": 4,
-    "cloudState": "action"
+    "cloudState": "action",
+    "syncPush": "deploy-key"
   },
   "release": {
     "owner": true
