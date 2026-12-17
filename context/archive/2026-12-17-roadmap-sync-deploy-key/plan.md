@@ -23,4 +23,5 @@ deploy-key workflow, and extend the guard test.
   3 failed on the token workflow, `npx vitest run tests/ci` 22 passed after — 1ab13e3
 - [x] 1.2 Doctor on 0.46.0: `FAIL roadmap-sync-push` on the token workflow, `context/ contract OK` on the deploy-key one — 1ab13e3
 - [x] 1.3 Gates green: typecheck, lint (language check included), tests/ci; the full suite runs in the PR CI — 1ab13e3
-- [ ] 1.4 Pull request CI green
+- [x] 1.4 Pull request CI green: PR #349 on 785ddc4, gates, e2e, deploy-dry-run, cli-package success (https://github.com/SOFTURE/COCKPIT/actions/runs/49969039482/job/154022464303);
+  context-doctor failed there only on this unticked item
