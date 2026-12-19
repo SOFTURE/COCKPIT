@@ -39,7 +39,7 @@
     "@softure-ai/db": "^0.1.19",
     "@softure-ai/jobs": "^0.1.22",
     "@softure-ai/mcp-access": "^0.7.13",
-    "@softure-ai/observability": "^0.8.14",
+    "@softure-ai/observability": "^0.8.16",
     "@softure-ai/ops": "^0.2.6",
     "@softure-ai/security": "^0.2.18",
     "@softure-ai/theme-kit": "^0.1.11",
