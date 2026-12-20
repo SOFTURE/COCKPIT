@@ -1,11 +1,12 @@
 ---
 change_id: bump-softure-deploy-0-7-18
 title: "The app keeps its own helper image on a shared host (@softure-ai/deploy 0.7.18)"
-status: impl_reviewed
+status: archived
 roadmap_item: null
 branch: claude/nice-hypatia-w76n7i
 created: 2026-12-20
 updated: 2026-12-20
+archived_at: 2026-12-20
 ---
 
 ## Intent
@@ -40,3 +41,7 @@ production (cockpit issue #360, the owner's word for the release, the deploy and
 - Every SOFTURE/AI pin moves to `deploy@0.7.18` (`677b5d598c446c8911ca12041ca1afd0bb9a75f3`).
 - The old shared `softure-deploy-tools:*` tags are left on the host: another app may still run a version before
   0.7.18 and use them (CHANGELOG: remove by hand once every app runs 0.7.18).
+
+## Done
+- Merged #361 (`c770ad8`), released `v2026.12.20` and deployed; one `maintain` ended `result|ok`
+  (off-site copy not configured for this app). Closes cockpit issue #360.
