@@ -23,6 +23,7 @@ const DEPLOY_TAG_COMMITS: Readonly<Record<string, string>> = {
   "0.7.15": "34967a895a7454791ef2aa46b09ee5900a504dc5",
   "0.7.16": "e5e804c17da1fcabaf2b9af8b0796771ead39379",
   "0.7.17": "b7cb96553007a2b5a825c50811b0cca9516f5beb",
+  "0.7.18": "677b5d598c446c8911ca12041ca1afd0bb9a75f3",
 };
 
 /** Names the repository variables give (`app-vars: toJSON(vars)`); `softure-host app add` sets APP_HOST. */
@@ -211,10 +212,20 @@ describe("the production stack", () => {
   it("pins the deploy CLI, its tools image and every SOFTURE/AI workflow to the @softure-ai/deploy version the lockfile resolves", () => {
     const version = getLockedDeployVersion(LOCKFILE);
     expect(SERVER_SCRIPT).toContain(`DEPLOY_CLI="@softure-ai/deploy@${version}"`);
-    expect(SERVER_SCRIPT).toContain(`TOOLS_IMAGE="softure-deploy-tools:${version}-pg16"`);
+    expect(SERVER_SCRIPT).toContain(`TOOLS_IMAGE="$TOOLS_REPOSITORY:${version}-pg16"`);
     const pins = [...`${DEPLOY_WORKFLOW}\n${RELEASE_WORKFLOW}`.matchAll(/uses: SOFTURE\/AI\/\S+@([0-9a-f]{40})/g)].map((match) => match[1]);
     expect(pins.length).toBe(4);
     expect(new Set(pins)).toEqual(new Set([DEPLOY_TAG_COMMITS[version]]));
+  });
+
+  it("keeps its helper image in a repository of its own, so another app's cleanup on the host never removes it", () => {
+    expect(SERVER_SCRIPT).toContain("\nTOOLS_REPOSITORY=softure-deploy-tools-cockpit\n");
+    expect(SERVER_SCRIPT).not.toMatch(/\nTOOLS_REPOSITORY=softure-deploy-tools\n/);
+    expect(SERVER_SCRIPT).toContain('select_tags "$TOOLS_REPOSITORY" "${TOOLS_IMAGE#*:}"');
+  });
+
+  it("rebuilds a helper image that went missing and runs the call once more, never a call fed through stdin", () => {
+    expect(SERVER_SCRIPT).toContain('if [ "$status" -ne 125 ] || [ -n "$stdin" ]; then return "$status"; fi');
   });
 
   it("builds the helper image from the pinned Postgres 16 image, so no Alpine package can drop the client tools", () => {

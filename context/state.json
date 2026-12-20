@@ -4,10 +4,19 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-20T02:12:38Z",
+  "updated_at": "2026-12-20T07:00:07Z",
   "active_roadmap": null,
   "queued": [],
-  "open_changes": [],
+  "open_changes": [
+    {
+      "change_id": "bump-softure-deploy-0-7-18",
+      "title": "The app keeps its own helper image on a shared host (@softure-ai/deploy 0.7.18)",
+      "status": "impl_reviewed",
+      "roadmap_item": null,
+      "updated": "2026-12-20",
+      "stage": null
+    }
+  ],
   "owner_queue": [],
   "owner_queue_pending": [],
   "last_release": {
