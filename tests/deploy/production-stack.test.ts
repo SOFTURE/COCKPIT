@@ -144,6 +144,12 @@ describe("the production stack", () => {
     }
   });
 
+  it("hands the days after which a release is due to the app only, a variable with the default 7", () => {
+    expect(getServiceBlock(COMPOSE, "app")).toContain("\n      RELEASE_DUE_DAYS: ${RELEASE_DUE_DAYS:-7}\n");
+    expect(getServiceBlock(COMPOSE, "worker")).not.toContain("RELEASE_DUE_DAYS");
+    expect(getSecretNames(DEPLOY_WORKFLOW)).not.toContain("RELEASE_DUE_DAYS");
+  });
+
   it("hands the MCP switches to the app, each optional and empty by default", () => {
     const block = getServiceBlock(COMPOSE, "app");
     for (const name of MCP_VARIABLE_NAMES) {

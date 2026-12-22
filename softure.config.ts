@@ -15,6 +15,7 @@ import { overview } from "./modules/overview/index.ts";
 import { projects } from "./modules/projects/index.ts";
 import { isMcpWritingAllowed } from "./src/mcp/mcp-writes.ts";
 import { MCP_SERVER_NAME, MCP_TOOL_CATALOG } from "./src/mcp/tool-catalog.ts";
+import { getReleaseDueDays } from "./src/overview/release-due-days.ts";
 import { getScanSchedule } from "./src/scan/scan-interval.ts";
 import { SCAN_QUEUE } from "./src/scan/scan-queue.ts";
 import { FIRE_QUEUE } from "./src/routines/fire-queue.ts";
@@ -44,6 +45,9 @@ const APP_LOCALE = getAppLocale(process.env.APP_LOCALE);
 
 /** The app's time zone: the dates in the screens. */
 const APP_TIMEZONE = process.env.APP_TIMEZONE ?? "Europe/Warsaw";
+
+/** After how many days without a release a project with unreleased changes is due for one (RF-2). */
+export const RELEASE_DUE_DAYS = getReleaseDueDays(process.env.RELEASE_DUE_DAYS);
 
 const config = defineSoftureConfig({
   database: { url: process.env.DATABASE_URL ?? LOCAL_DATABASE_URL },
