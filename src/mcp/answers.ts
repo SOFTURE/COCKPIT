@@ -70,7 +70,9 @@ function toHistoryAnswer(row: HistoryRow) {
   return {
     project: row.projectName,
     text: row.entryText,
+    kind: row.entryKind,
     answer: row.answer,
+    answeredBy: row.answeredBy,
     note: row.note,
     answeredAt: row.answeredAt.toISOString(),
     issueNumber: row.issueNumber,

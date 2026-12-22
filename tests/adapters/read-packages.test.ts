@@ -136,6 +136,12 @@ describe("the packages adapter", () => {
     await expect(read()).resolves.toMatchObject({ value: { update: { state: "open", checks, failingCheck: null } } });
   });
 
+  it("counts a workflow that ran again at the same commit by its newest run", async () => {
+    const older = { ...run(900, "ci", "failure"), created_at: "2026-11-24T02:01:00Z" };
+    const { read } = readWith({ manifest: manifest({}), pulls: { json: [pull({ number: 9, state: "open", mergedAt: null })] }, headRuns: { json: { workflow_runs: [older, run(901, "ci", "success")] } } });
+    await expect(read()).resolves.toMatchObject({ value: { update: { checks: "passed", failingCheck: null } } });
+  });
+
   it("finds the update by its branch when its title was renamed, and reads a closed one as closed", async () => {
     const { read } = readWith({ manifest: manifest({}), pulls: { json: [pull({ number: 3, title: "Bump packages", mergedAt: null, createdAt: "2026-11-23T02:00:00Z" })] } });
     await expect(read()).resolves.toMatchObject({ value: { update: { kind: "pull", number: 3, state: "closed", at: "2026-11-23T02:00:00Z", checks: "none" } } });

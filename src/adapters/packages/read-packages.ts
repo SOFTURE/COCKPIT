@@ -110,7 +110,16 @@ async function getHeadChecks(client: ForgeClient, project: AdapterProject, sha: 
   if (!runs.ok) {
     return getRateLimit(runs) ?? { checks: "unknown", failingCheck: null };
   }
-  const summaries = runs.value.workflow_runs.map((run) => ({
+  // A workflow that ran again at the same commit counts by its newest run.
+  const newest = new Map<string, (typeof runs.value.workflow_runs)[number]>();
+  for (const run of runs.value.workflow_runs) {
+    const workflow = run.name ?? String(run.id);
+    const known = newest.get(workflow);
+    if (known === undefined || run.created_at.localeCompare(known.created_at) > 0) {
+      newest.set(workflow, run);
+    }
+  }
+  const summaries = [...newest.values()].map((run) => ({
     run,
     result: summarizeRun({
       id: run.id,

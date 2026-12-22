@@ -76,6 +76,13 @@ describe("the MCP answers", () => {
     expect(inboxAnswerSchema.parse(answer).entries[0]).toMatchObject({ ...rest, answerMeanings: answers });
   });
 
+  it("says who gave an earlier answer and to what kind of entry", () => {
+    const row = { projectName: "example-org/alpha-app", entryText: "Set the DNS record", entryKind: "step", answer: "yes", note: null, answeredBy: "Ada Example", answeredAt: FIXTURE_NOW, issueNumber: 9, issueUrl: "https://forge.example.test/issues/9", done: true } as const;
+    expect(toInboxAnswer({ ...inbox, history: [row] }).history).toEqual([
+      { project: "example-org/alpha-app", text: "Set the DNS record", kind: "step", answer: "yes", answeredBy: "Ada Example", note: null, answeredAt: FIXTURE_NOW.toISOString(), issueNumber: 9, issueUrl: "https://forge.example.test/issues/9", done: true },
+    ]);
+  });
+
   it("answers an empty inbox and overview when nothing is watched", () => {
     const empty = buildInbox([], FIXTURE_NOW, "Europe/Warsaw");
     expect(toInboxAnswer(empty)).toEqual({ unansweredCount: 0, entries: [], history: [] });

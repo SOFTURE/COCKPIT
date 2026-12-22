@@ -77,6 +77,14 @@ describe("parseRoadmap", () => {
     expect(rows[2]?.status).toEqual({ keyword: "blocked", detail: "waits for an upstream fix" });
   });
 
+  it("reads an order with the lines it wraps onto, up to the next one", () => {
+    const text = "# Notes\n\n> Run-wide orders:\n> - Release: ordered 2026-11-20: one release\n>   and one deploy after NB-2;\n>   **NB-3** waits.\n> - Parallelism: 2\n>\n> A note of its own.\n";
+    expect(parseRoadmap(text).orders).toEqual([
+      { label: "Release", note: null, text: "ordered 2026-11-20: one release and one deploy after NB-2; **NB-3** waits." },
+      { label: "Parallelism", note: null, text: "2" },
+    ]);
+  });
+
   it("reads item blocks, joining wrapped lines and nested list items", () => {
     const { items } = parseRoadmap(ROADMAP);
 

@@ -271,6 +271,23 @@ export function parseOrder(line: string): RoadmapOrder | null {
     : { label: withNote.before, note: withNote.note, text };
 }
 
+/** The run-wide order lines, each with the quoted lines it wraps onto (`>   …`) up to the next list item. */
+function joinOrderLines(lines: readonly string[]): string[] {
+  const orders: string[][] = [];
+  let open: string[] | null = null;
+  for (const line of lines) {
+    if (ORDER_LINE_RE.test(line)) {
+      open = [line.trimEnd()];
+      orders.push(open);
+    } else if (open !== null && /^>\s+\S/.test(line) && !LIST_ITEM_RE.test(line.slice(1))) {
+      open.push(line.slice(1).trim());
+    } else {
+      open = null;
+    }
+  }
+  return orders.map((parts) => parts.join(" "));
+}
+
 /** The paragraph that starts at `start`: its lines up to a blank line, a heading or a list, and the index after it. */
 function readParagraph(lines: readonly string[], start: number): { readonly text: string; readonly end: number } {
   const parts: string[] = [];
@@ -319,7 +336,7 @@ export function parseRoadmap(markdown: string): ParsedRoadmap {
   const text = markdown.replace(/\r\n|[\r\u2028\u2029]/g, "\n");
   const lines = text.split("\n");
   const titleLine = lines.find((line) => line.startsWith("# "));
-  const orders = lines.flatMap((line) => {
+  const orders = joinOrderLines(lines).flatMap((line) => {
     const order = parseOrder(line);
     return order === null ? [] : [order];
   });
