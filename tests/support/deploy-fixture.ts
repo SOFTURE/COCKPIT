@@ -103,6 +103,8 @@ export interface FixturePlatformDeployment {
   readonly environment?: string;
   /** The bot that wrote it; `vercel[bot]` unless set, null for none. */
   readonly creator?: string | null;
+  /** The branch or tag it deployed; `main` unless set. */
+  readonly ref?: string;
   readonly createdAt: string;
 }
 
@@ -112,7 +114,7 @@ export function platformDeployment(deployment: FixturePlatformDeployment) {
   return {
     id: deployment.id,
     sha: deployment.sha,
-    ref: "main",
+    ref: deployment.ref ?? "main",
     environment: deployment.environment ?? "Production",
     creator: creator === null ? null : { login: creator, type: "Bot" },
     created_at: deployment.createdAt,

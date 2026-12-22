@@ -54,6 +54,8 @@ interface ForgeCase {
   readonly isCompareRefused?: boolean;
   /** A hosting platform deploys every merge. */
   readonly isPlatformDeployed?: boolean;
+  /** A workflow file other than `deploy.yml` deploys each release. */
+  readonly isReleasedByOwnWorkflow?: boolean;
   /** `RELEASE_DUE_DAYS`; the default when left out. */
   readonly releaseDueDays?: number;
 }
@@ -87,6 +89,11 @@ const CASES: readonly (readonly [string, ForgeCase, Expected])[] = [
     "a project deployed on every merge",
     { releasedMsAgo: 30 * DAY_MS, commits: ["fix(security): escape labels (#1)"], isPlatformDeployed: true },
     { note: null, badge: "auto-deploy", mcp: { ...NOT_DUE, autoDeploy: true, unreleased: unreleased(1, 30) }, terminal: "Release v1.0.0 (2026-10-11)" },
+  ],
+  [
+    "a project released from its own workflow file",
+    { releasedMsAgo: 7 * DAY_MS, commits: ["Add search (#1)"], isReleasedByOwnWorkflow: true },
+    { note: "1 change waits for a release for 7 days", badge: "due", mcp: { ...DUE, release: { lastDeployAt: "2026-11-03T12:10:00.000Z" }, unreleased: unreleased(1, 7) }, terminal: "Release v1.0.0 (2026-11-03) · 1 change waits for a release for 7 days · To release" },
   ],
   [
     "automation commits only",
@@ -158,6 +165,22 @@ function getCompareAnswer({ commits = [], isUiBumped = false, isCompareRefused =
   };
 }
 
+/** The deployments GitHub Actions writes: the release's, and a newer one of a job that only reads production secrets. */
+function getOwnWorkflowRoutes(publishedAt: string): FakeFetchRoute[] {
+  const deployedAt = new Date(Date.parse(publishedAt) + 10 * 60 * SECOND_MS).toISOString();
+  const creator = "github-actions[bot]";
+  return [
+    get("/deployments?per_page=100", {
+      json: [
+        platformDeployment({ id: 12, sha: "b2b2b2b2b2", environment: "production", creator, createdAt: NOW.toISOString() }),
+        platformDeployment({ id: 11, sha: "a1a1a1a1a1", environment: "production", creator, ref: "v1.0.0", createdAt: deployedAt }),
+      ],
+    }),
+    get("/deployments/11/statuses?per_page=1", { json: [platformStatus({ state: "success", createdAt: deployedAt, logUrl: "https://forge.example.test/actions/runs/501/job/7" })] }),
+    get("/releases?per_page=20", { json: [{ tag_name: "v1.0.0", body: null }] }),
+  ];
+}
+
 /** Everything the scan asks the forge about the project; any other read answers 404, as for a file it does not have. */
 function getForgeRoutes(forge: ForgeCase): FakeFetchRoute[] {
   const publishedAt = forge.releasedMsAgo === null ? null : new Date(NOW.getTime() - forge.releasedMsAgo).toISOString();
@@ -177,6 +200,7 @@ function getForgeRoutes(forge: ForgeCase): FakeFetchRoute[] {
           get("/deployments/9/statuses?per_page=1", { json: [platformStatus({ state: "success", createdAt: deployedAt, logUrl: "https://platform.example.test/9" })] }),
         ]
       : []),
+    ...(forge.isReleasedByOwnWorkflow === true ? getOwnWorkflowRoutes(publishedAt ?? NOW.toISOString()) : []),
     get("/compare/v1.0.0...main", getCompareAnswer(forge)),
     get("/contents/package-lock.json?ref=v1.0.0", lockfile(UI_BUMP.released)),
     get("/contents/package-lock.json?ref=main", lockfile(forge.isUiBumped === true ? UI_BUMP.current : UI_BUMP.released)),

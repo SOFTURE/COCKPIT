@@ -1,47 +1,32 @@
 // The deploy adapter's read (FR-17): the runs of the project's deploy workflow (`.github/workflows/deploy.yml`,
 // written by `softure-deploy init`) and the deployment history its release reports keep in the GitHub Releases. Both
 // are forge reads (Actions and Contents read); nothing touches the project's servers. A project without the workflow,
-// or whose workflow never ran, is read from the forge deployments a hosting platform writes
+// or whose workflow never ran, is read from the forge deployments a hosting platform or another workflow writes
 // (`read-platform-deploys.ts`), and shows no deploy without them. For every project the last release is compared with
 // the main branch: that tells how fresh the release is (`read-unreleased.ts`) and, with the compose file at two refs,
 // what waits for the next deploy (`read-waiting.ts`).
 import { z } from "zod";
-import type { ForgeClient, ForgeRead } from "../../forge/client.ts";
+import type { ForgeRead } from "../../forge/client.ts";
 import { isOwnRun, summarizeRun } from "../../forge/runs.ts";
 import type { AdapterContext, AdapterProject, AdapterRead } from "../contract.ts";
 import { DEPLOY_WORKFLOW_FILE, type DeployState, type LastDeploy, type VerifyResult } from "./deploy-state.ts";
 import type { DeployResult } from "./deploy-result.ts";
+import { deployRunSchema, type DeployRun } from "./deploy-run.ts";
 import type { ReleaseFreshness } from "./freshness-state.ts";
 import { getMergedChanges, type MergedChanges } from "./merged-changes.ts";
 import { readCompare, type Compare } from "./read-compare.ts";
 import { readPlatformDeploys } from "./read-platform-deploys.ts";
+import { getReleases, type Release } from "./read-releases.ts";
 import { readUnreleased } from "./read-unreleased.ts";
 import { readWaiting } from "./read-waiting.ts";
 import { parseDeploymentRows, type DeploymentRow } from "./release-report.ts";
 
-/** Runs and releases read per project and scan: one short page each, newest first. */
+/** Runs read per project and scan: one short page, newest first. */
 export const DEPLOY_READ_PAGE = 20;
 
 const PRODUCTION = "production";
 
-const deployRunSchema = z.object({
-  id: z.number().int(),
-  head_branch: z.string().nullable().optional(),
-  event: z.string().nullable().optional(),
-  head_repository: z.object({ full_name: z.string() }).nullable().optional(),
-  status: z.string().nullable(),
-  conclusion: z.string().nullable(),
-  // Rendered as a link on the project page: only a web address, never another scheme.
-  html_url: z.url({ protocol: /^https?$/ }),
-  created_at: z.string(),
-  updated_at: z.string().nullable().optional(),
-});
-type DeployRun = z.infer<typeof deployRunSchema>;
-
 const deployRunsSchema = z.object({ workflow_runs: z.array(deployRunSchema) });
-
-const releasesSchema = z.array(z.object({ tag_name: z.string(), body: z.string().nullable().optional() }));
-type Release = z.infer<typeof releasesSchema>[number];
 
 interface ReportedDeployment extends DeploymentRow {
   readonly tag: string;
@@ -49,12 +34,6 @@ interface ReportedDeployment extends DeploymentRow {
 
 function repositoryPath(project: AdapterProject): string {
   return `/repos/${encodeURIComponent(project.owner)}/${encodeURIComponent(project.name)}`;
-}
-
-/** The newest releases; empty when they cannot be read (the runs still answer). */
-async function getReleases(client: ForgeClient, project: AdapterProject): Promise<Release[]> {
-  const answer = await client.getJson(`${repositoryPath(project)}/releases?per_page=${String(DEPLOY_READ_PAGE)}`, releasesSchema);
-  return answer.ok ? answer.value : [];
 }
 
 /** Every deployment row of the releases. */
@@ -196,11 +175,39 @@ async function toDeployRead(context: AdapterContext, source: DeploySource, since
   return { status: "value", value: { ...source.state, freshness: { autoDeploy: source.autoDeploy, lastDeploy: source.lastDeploy, release } } };
 }
 
-/** A project without a deploy workflow, or whose workflow never ran: what a hosting platform deployed, if any. */
+/** The deploy state from the runs that deployed the project, newest first. */
+async function readFromRuns(context: AdapterContext, newest: readonly [DeployRun, ...DeployRun[]], releases: readonly Release[]): Promise<AdapterRead<DeployState>> {
+  const { client, project } = context;
+  const [last] = newest;
+  const reported = getReportedDeployments(releases);
+  const releaseTags = new Set(releases.map((release) => release.tag_name));
+  const production = getProduction(newest, reported, releaseTags);
+  const since = await readReleaseSince(context);
+  if (!since.compare.ok && since.compare.kind === "rate_limited") {
+    return { status: "rate_limited", retryAfterSeconds: since.compare.retryAfterSeconds };
+  }
+  const waiting = await readWaiting({ client, project, releaseTag: since.tag, compare: since.compare, merged: since.merged, productionTag: production?.version ?? null });
+  if (!waiting.ok) {
+    return { status: "rate_limited", retryAfterSeconds: waiting.retryAfterSeconds };
+  }
+  const productionRun = getProductionRuns(newest, reported)[0];
+  const lastProduction = productionRun === undefined ? null : getLastDeploy(productionRun, reported, releaseTags);
+  const source: DeploySource = {
+    state: { production, last: getLastDeploy(last, reported, releaseTags), waiting: waiting.value },
+    autoDeploy: isDeployedOnMerge(newest, project.branch, releaseTags),
+    lastDeploy: lastProduction === null ? null : { result: lastProduction.result, at: lastProduction.at },
+  };
+  return toDeployRead(context, source, since);
+}
+
+/** A project without a deploy workflow, or whose workflow never ran: what a platform or another workflow deployed, if anything. */
 async function readWithoutWorkflow(context: AdapterContext): Promise<AdapterRead<DeployState>> {
   const platform = await readPlatformDeploys(context.client, context.project);
   if (platform.status === "unknown" || platform.status === "rate_limited") {
     return platform;
+  }
+  if (platform.status === "runs") {
+    return readFromRuns(context, platform.runs, platform.releases);
   }
   const since = await readReleaseSince(context);
   if (!since.compare.ok && since.compare.kind === "rate_limited") {
@@ -229,28 +236,9 @@ export async function readDeploy(context: AdapterContext): Promise<AdapterRead<D
     return { status: "unknown", reason: runs.kind === "invalid_answer" ? "runs_invalid" : "runs_unreadable" };
   }
   const newest = runs.value.workflow_runs.filter((run) => isOwnRun(run, `${project.owner}/${project.name}`)).sort(byNewest((run) => run.created_at));
-  const last = newest[0];
+  const [last, ...older] = newest;
   if (last === undefined) {
     return readWithoutWorkflow(context);
   }
-  const releases = await getReleases(client, project);
-  const reported = getReportedDeployments(releases);
-  const releaseTags = new Set(releases.map((release) => release.tag_name));
-  const production = getProduction(newest, reported, releaseTags);
-  const since = await readReleaseSince(context);
-  if (!since.compare.ok && since.compare.kind === "rate_limited") {
-    return { status: "rate_limited", retryAfterSeconds: since.compare.retryAfterSeconds };
-  }
-  const waiting = await readWaiting({ client, project, releaseTag: since.tag, compare: since.compare, merged: since.merged, productionTag: production?.version ?? null });
-  if (!waiting.ok) {
-    return { status: "rate_limited", retryAfterSeconds: waiting.retryAfterSeconds };
-  }
-  const productionRun = getProductionRuns(newest, reported)[0];
-  const lastProduction = productionRun === undefined ? null : getLastDeploy(productionRun, reported, releaseTags);
-  const source: DeploySource = {
-    state: { production, last: getLastDeploy(last, reported, releaseTags), waiting: waiting.value },
-    autoDeploy: isDeployedOnMerge(newest, project.branch, releaseTags),
-    lastDeploy: lastProduction === null ? null : { result: lastProduction.result, at: lastProduction.at },
-  };
-  return toDeployRead(context, source, since);
+  return readFromRuns(context, [last, ...older], await getReleases(client, project));
 }

@@ -25,6 +25,8 @@ notes. This file lists what each version of the app brings.
   no longer counts roadmap bookkeeping among the merged changes, and never takes a prerelease for the last release.
 - **Worth releasing (RF-2):** each project knows whether a release is due: `RELEASE_DUE_DAYS` (7 by default) passed since the
   last one and changes wait, with the reasons (security fixes, bumped SOFTURE packages).
+- **Released from its own workflow file (#385):** a project a workflow other than `deploy.yml` deploys is no longer taken for
+  auto-deployed: it becomes due for a release like any other, and Deploys names its release instead of a hosting platform.
 - **What to release (RF-3):** Projects says how many changes wait for a release and for how long, from the forge instead of
   the project's own state, marks the ones worth releasing and lists them under **To release** (`/projects?view=release`).
   An opened row adds the last deploy, what is not released yet and why a release is worth it. `get_overview`,

@@ -537,7 +537,7 @@ export const pl: AppMessages = {
     unknownReasons: {
       runs_unreadable: "Nie udało się odczytać z forge'a przebiegów jego workflow wdrożenia (.github/workflows/deploy.yml).",
       runs_invalid: "Forge odpowiedział czymś, co nie jest listą przebiegów wdrożenia.",
-      deployments_unreadable: "Nie udało się odczytać wdrożeń, które jego platforma hostingowa zapisuje w forge'u.",
+      deployments_unreadable: "Nie udało się odczytać wdrożeń na produkcję zapisanych w forge'u.",
       deployments_invalid: "Forge odpowiedział czymś, co nie jest listą wdrożeń z linkami.",
       other: "Jego źródło wdrożeń zawiodło.",
     },
@@ -677,7 +677,7 @@ export const pl: AppMessages = {
     title: "Wdrożenia",
     description: "Co czeka na następne wdrożenie każdej aplikacji: zmiany scalone od ostatniego wydania i sekrety, o które poprosi wdrożenie. Strony wdrażane przez platformę hostingową pokazują wdrożenie, które działa na produkcji.",
     emptyTitle: "Żadna aplikacja nie ma źródła wdrożeń",
-    emptyDescription: "Aplikacja, której repozytorium ma .github/workflows/deploy.yml albo której platforma hostingowa zapisuje wdrożenia w forge'u, pojawi się tutaj po skanie.",
+    emptyDescription: "Aplikacja, której repozytorium ma .github/workflows/deploy.yml albo której wdrożenia na produkcję są zapisane w forge'u, pojawi się tutaj po skanie.",
     listLabel: "Aplikacje ze źródłem wdrożeń: {group}",
     platform: "{platform}",
     platformUnnamed: "Platforma hostingowa",

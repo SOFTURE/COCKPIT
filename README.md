@@ -71,7 +71,9 @@ The watched repositories are added on the Settings screen and read with a fine-g
 Metadata, Contents, Pull requests and Deployments read, Issues read and write, Actions read and write, limited to
 those repositories). Deployments read shows the deploys of a site a hosting platform builds from its repository (no
 `.github/workflows/deploy.yml`): the platform's git integration records each deployment on the forge, and the
-newest successful production one is the version live; without that permission such a site shows no deploys. Actions write is used for one thing only: a "Run workflow" broadcast dispatches the workflow the owner
+newest successful production one is the version live; without that permission such a site shows no deploys. An app a
+workflow of another name releases is read the same way, from the deployments GitHub Actions records for its
+`production` environment. Actions write is used for one thing only: a "Run workflow" broadcast dispatches the workflow the owner
 picked (`workflow_dispatch`) once in each picked project; without it that dispatch fails with HTTP 403 and the rest of
 COCKPIT keeps working. The
 Repository field on Settings lists the repositories that token can read (organisation and personal alike) and offers
@@ -135,7 +137,8 @@ its console only.
 shows on its page the version running in production and its last deploy: passed, failed (with the server step it
 stopped at), cancelled or running, its verification, and a link to the run. The scan reads the workflow's runs and
 the deployment history the release report keeps in each GitHub Release, with the same token (Actions and Contents
-read); it never contacts the project's servers. A project without that workflow shows nothing extra.
+read); it never contacts the project's servers. A project without that workflow is
+read from the production deployments on the forge, and shows nothing extra when it has none.
 
 **Package updates.** The Packages page shows, per watched Node project, the last pull request of the nightly
 package-update routine (`@softure-ai/skills` `routines/package-updates.md`, found by its title or its
