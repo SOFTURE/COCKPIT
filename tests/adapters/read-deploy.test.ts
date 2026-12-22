@@ -34,13 +34,13 @@ describe("the deploy adapter", () => {
   it("is absent for a project without a deploy workflow or platform deployments, reading only those two", async () => {
     const { forge, read } = readWith({ status: 404, json: { message: "Not Found" } });
     await expect(read()).resolves.toEqual({ status: "absent" });
-    expect(forge.calls.map((call) => call.url)).toEqual([RUNS_URL, `${BASE}/deployments?per_page=20`]);
+    expect(forge.calls.map((call) => call.url)).toEqual([RUNS_URL, `${BASE}/deployments?per_page=100`]);
   });
 
   it("is absent while the deploy workflow never ran and no platform deploys", async () => {
     const { forge, read } = readWith(runsAnswer());
     await expect(read()).resolves.toEqual({ status: "absent" });
-    expect(forge.calls.map((call) => call.url)).toEqual([RUNS_URL, `${BASE}/deployments?per_page=20`]);
+    expect(forge.calls.map((call) => call.url)).toEqual([RUNS_URL, `${BASE}/deployments?per_page=100`]);
   });
 
   it.each([

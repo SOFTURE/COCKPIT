@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { findLastQualityReview, findMainBranchCiRuns, isCiRun, isMainBranchCiRun, isNeverStartedCandidate, isPullRequestCiRun, isQualityReviewRun, summarizePullRequestCi, summarizeRun, type WorkflowRun } from "../../src/forge/runs.ts";
+import { fakeFetch } from "@softure-ai/testing";
+import { createForgeClient } from "../../src/forge/client.ts";
+import { findLastQualityReview, findMainBranchCiRuns, getMainBranchRuns, isCiRun, isMainBranchCiRun, isNeverStartedCandidate, isPullRequestCiRun, isQualityReviewRun, summarizePullRequestCi, summarizeRun, type WorkflowRun } from "../../src/forge/runs.ts";
 
 function run(overrides: Partial<WorkflowRun>): WorkflowRun {
   return {
@@ -175,5 +177,36 @@ describe("main branch CI picking (#326)", () => {
     expect(isNeverStartedCandidate(run({ conclusion: "cancelled" }))).toBe(false);
     expect(isNeverStartedCandidate(run({ conclusion: "failure", id: null }))).toBe(false);
     expect(isNeverStartedCandidate(run({ isCompleted: false, conclusion: null }))).toBe(false);
+  });
+});
+
+describe("getMainBranchRuns", () => {
+  const answer = (overrides: Record<string, unknown>) => ({ id: 1, name: "ci", path: ".github/workflows/ci.yml", status: "completed", conclusion: "success", html_url: "https://forge.example.test/own", created_at: "2026-11-05T10:00:00Z", event: "push", ...overrides });
+
+  it("leaves out runs of a fork's branch of the same name, which the forge lists too", async () => {
+    const forge = fakeFetch([
+      {
+        method: "GET",
+        url: /\/actions\/runs\?branch=main/,
+        json: {
+          workflow_runs: [
+            answer({ event: "pull_request", conclusion: "failure", html_url: "https://forge.example.test/fork", head_repository: { full_name: "stranger/alpha-app" } }),
+            answer({ event: "pull_request", conclusion: "failure", html_url: "https://forge.example.test/deleted-fork", head_repository: null }),
+            answer({ head_repository: { full_name: "Example-Org/alpha-app" } }),
+            answer({ html_url: "https://forge.example.test/unnamed" }),
+          ],
+        },
+      },
+    ]);
+    const runs = await getMainBranchRuns(createForgeClient({ token: "t", baseUrl: "https://forge.example.test", fetch: forge.fetch }), "example-org", "alpha-app", "main");
+
+    expect(runs.ok && runs.value.map((one) => one.url)).toEqual(["https://forge.example.test/own", "https://forge.example.test/unnamed"]);
+  });
+
+  it("reads a refusal that names a wait as the forge asking to slow down", async () => {
+    const forge = fakeFetch([{ method: "GET", url: /./, status: 403, headers: { "retry-after": "60", "x-ratelimit-remaining": "4800" }, json: { message: "secondary rate limit" } }]);
+    const runs = await getMainBranchRuns(createForgeClient({ token: "t", baseUrl: "https://forge.example.test", fetch: forge.fetch }), "example-org", "alpha-app", "main");
+
+    expect(runs).toEqual({ ok: false, kind: "rate_limited", retryAfterSeconds: 60 });
   });
 });

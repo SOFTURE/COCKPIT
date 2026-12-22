@@ -20,6 +20,7 @@ const runSchema = z.object({
   created_at: z.string(),
   updated_at: z.string().nullable().optional(),
   event: z.string().nullable().optional(),
+  head_repository: z.object({ full_name: z.string() }).nullable().optional(),
 });
 type RunAnswer = z.infer<typeof runSchema>;
 
@@ -81,6 +82,18 @@ function toDispatchedRun(run: RunAnswer): DispatchedRun {
   return { ...toWorkflowRun(run), status: run.status, event: run.event ?? null };
 }
 
+/**
+ * Whether a run ran on the repository's own code. The forge matches `branch` against a run's head branch by name only, so
+ * a pull request from a fork's branch of the same name is listed with the main branch's runs, with a workflow file its
+ * author wrote. A run whose head repository is gone was a fork's when a pull request started it.
+ */
+export function isOwnRun(run: { readonly head_repository?: { readonly full_name: string } | null | undefined; readonly event?: string | null | undefined }, fullName: string): boolean {
+  if (run.head_repository === undefined || run.head_repository === null) {
+    return run.event !== "pull_request" && run.event !== "pull_request_target";
+  }
+  return run.head_repository.full_name.toLowerCase() === fullName.toLowerCase();
+}
+
 async function getRuns(client: ForgeClient, path: string): Promise<ForgeRead<WorkflowRun[]>> {
   const answer = await client.getJson(path, runsSchema);
   return answer.ok ? { ok: true, value: answer.value.workflow_runs.map(toWorkflowRun) } : answer;
@@ -116,7 +129,8 @@ export async function getMainBranchRuns(client: ForgeClient, owner: string, name
   const path =
     `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/actions/runs` +
     `?branch=${encodeURIComponent(branch)}&per_page=${String(RUNS_PER_READ)}&exclude_pull_requests=true`;
-  return getRuns(client, path);
+  const answer = await client.getJson(path, runsSchema);
+  return answer.ok ? { ok: true, value: answer.value.workflow_runs.filter((run) => isOwnRun(run, `${owner}/${name}`)).map(toWorkflowRun) } : answer;
 }
 
 export interface HeadRunsQuery {
