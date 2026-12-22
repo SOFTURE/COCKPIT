@@ -14,6 +14,12 @@ template of 0.7.24 into `docker/server/deploy.sh`, which carries the app's own v
   every table of the migrated app and writes none; typecheck, lint, test and build are green; the doctor exits 0 and the
   audit finds no high or critical advisory. The pull request merges only with every CI job green, e2e included.
 
+## Phase 2: Navigations return an interactive page
+
+- Files: `e2e/wait-until-interactive.ts`, `e2e/test.ts`, `e2e/interactive-navigation.spec.ts`.
+- Mode: TDD.
+- Done when: the new spec fails without the wait and passes with it, and the whole e2e suite is green.
+
 ## Progress
 
 > `- [ ]` pending, `- [x]` done. A phase ends with ` — <commit sha>` on its done items. Never rename items.
@@ -27,3 +33,9 @@ template of 0.7.24 into `docker/server/deploy.sh`, which carries the app's own v
   creates the role, a write as it is refused, and a role that may write is refused
 - [x] 1.4 Gates green: typecheck, lint, test (239 files, 1967 tests), build, `grafana check`
 - [x] 1.5 `npx softure-skills doctor` exit 0; `state` unchanged; `doctor --audit`: no high or critical advisory
+
+### Phase 2: Navigations return an interactive page
+
+#### Automated
+- [x] 2.1 The spec is red without the wait (10 of 10 navigations returned too early) and green with it
+- [x] 2.2 The whole e2e suite is green locally with 4 workers (226 passed)

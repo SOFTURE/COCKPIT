@@ -25,6 +25,12 @@ Other packages: `@modelcontextprotocol/server` 2.6.0, `next` and `eslint-config-
 
 Held: TypeScript 7 and `@types/node` 26 (majors; the runtime is Node 22).
 
+The first CI run on the updated branch failed one e2e test: a click right after `goto` did nothing. Its page snapshot
+matches a page that never got the click, and a probe caught React error #418 rebuilding the whole page about 120 ms
+after `load`. This is react/react#37321 (open; the fix is not released): hydration that starts while the browser parses
+the streamed HTML can fail on correct HTML. About 1,400 first loads on Next 16.4.5 and as many on 16.5.3 showed no
+error on either, so nothing points at the bump; the e2e navigation is fixed here because the pull request ran into it.
+
 ## Constraints
 - No release, tag, publish or deploy: the bump rides the next release the owner orders.
 - The pinned Postgres image stays: the deploy templates name the same image digests in both versions.
@@ -37,4 +43,5 @@ Held: TypeScript 7 and `@types/node` 26 (majors; the runtime is Node 22).
 
 ## Done
 Packages at the versions above; the generated deploy files, the workflow pins and the helper image at deploy 0.7.24.
+The e2e `goto` and `reload` return only once the page answers a click.
 No owner step.
