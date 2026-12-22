@@ -49,6 +49,6 @@ Done when:
 ### Phase 1: The rule and its threshold on every row
 
 #### Automated
-- [ ] 1.1 The item's matrix is green (boundary, changes, exclusions, reasons, threshold)
-- [ ] 1.2 A due release changes neither the project's status nor its unanswered count
-- [ ] 1.3 Gates green (typecheck, lint, the whole unit suite, the build, the e2e)
+- [x] 1.1 The item's matrix is green (boundary, changes, exclusions, reasons, threshold) (`release-due`, `release-due-days` tests; two deliberate breaks of the rule turned them red) — a6aa2b9
+- [x] 1.2 A due release changes neither the project's status nor its unanswered count (`build-overview` test "changes nothing else on the row") — a6aa2b9
+- [x] 1.3 Gates green (typecheck, lint, the whole unit suite, the build, the e2e) (2112 unit tests; CI run 51116909528: gates, e2e, deploy-dry-run, cli-package, context-doctor) — a6aa2b9
