@@ -4,7 +4,7 @@
 import { fillMessage, type AppMessages } from "../../messages/index.ts";
 import type { Tone } from "@softure-ai/theme-notion";
 import { getRunTone } from "../status/state-colors.ts";
-import type { OverviewNumbers, OverviewRelease, OverviewRun } from "./build-overview.ts";
+import type { OverviewNumbers, OverviewRow, OverviewRun } from "./build-overview.ts";
 import { describeRun } from "./describe-overview-row.ts";
 
 type Copy = AppMessages["overview"];
@@ -22,8 +22,19 @@ export function getWaitingBadge(copy: Copy, numbers: OverviewNumbers): ShortBadg
   return { text: fillMessage(copy.waiting, { count: numbers.waiting }), tone: numbers.unanswered > 0 ? "warning" : "muted" };
 }
 
-export function getReleaseBadge(copy: Copy, release: OverviewRelease | null): ShortBadge {
-  return release === null ? { text: copy.noRelease, tone: "warning" } : { text: copy.released, tone: "success" };
+export interface ReleaseBadge extends ShortBadge {
+  readonly state: "due" | "auto-deploy" | "released" | "none";
+}
+
+/** A release worth ordering first; a project that deploys itself on merge needs none, so a missing one is no warning. */
+export function getReleaseBadge(copy: Copy, row: Pick<OverviewRow, "release" | "releaseDue" | "freshness">): ReleaseBadge {
+  if (row.releaseDue) {
+    return { state: "due", text: copy.releaseDue, tone: "warning" };
+  }
+  if (row.freshness?.autoDeploy === true) {
+    return { state: "auto-deploy", text: copy.autoDeploy, tone: "muted" };
+  }
+  return row.release === null ? { state: "none", text: copy.noRelease, tone: "warning" } : { state: "released", text: copy.released, tone: "success" };
 }
 
 /** A run's tone on a badge: like everywhere else, except that a run that never happened is missing (warning). */

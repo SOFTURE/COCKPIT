@@ -1,6 +1,7 @@
 // The read tools' answers as the CLI reads them: the shapes of src/mcp/answers.ts, narrowed at the boundary.
 import { z } from "zod";
 import { ANSWERS } from "../src/inbox/answer-marker.ts";
+import { unreleasedPackageSchema } from "../src/adapters/deploy/freshness-state.ts";
 import { ownerQueueEntrySchema } from "../src/state/state-schema.ts";
 import { BROKEN_REASONS, PROJECT_STATUSES } from "../src/status/project-status.ts";
 
@@ -31,6 +32,15 @@ const doctorSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("not_read") }),
 ]);
 
+const unreleasedSchema = z.object({
+  prs: z.number().nullable(),
+  isLowerBound: z.boolean(),
+  items: z.number().nullable(),
+  isItemsLowerBound: z.boolean(),
+  packages: z.array(unreleasedPackageSchema).nullable(),
+  daysSinceRelease: z.number().nullable(),
+});
+
 const projectSchema = z.object({
   project: z.string(),
   status: z.enum(PROJECT_STATUSES),
@@ -47,7 +57,12 @@ const projectSchema = z.object({
       awaitingRelease: z.object({ items: z.array(z.string()), since: z.string().nullable(), ageDays: z.number().nullable() }).nullish(),
     })
     .nullable(),
-  release: z.object({ version: z.string(), date: z.string().nullable(), source: z.enum(["release", "roadmap"]) }).nullable(),
+  release: z.object({ version: z.string(), date: z.string().nullable(), source: z.enum(["release", "roadmap"]), lastDeployAt: z.string().nullish() }).nullable(),
+  // A server older than RF-3 leaves the next four out; a reason this CLI does not know yet is kept as it is.
+  unreleased: unreleasedSchema.nullish(),
+  autoDeploy: z.boolean().nullish(),
+  releaseDue: z.boolean().optional(),
+  releaseDueReasons: z.array(z.string()).optional(),
   ci: runSchema,
   qualityReview: runSchema,
   doctor: doctorSchema,

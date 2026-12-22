@@ -21,10 +21,15 @@ notes. This file lists what each version of the app brings.
 - **Retry only for watched projects:** a broadcast's failed send, or an issue's routine fire, in a project that left the
   watched list is no longer retried, from the panel or over MCP; its row says why. Watching it again brings Retry back.
 - **Release freshness (RF-1):** each scan also keeps a project's last release, its last production deploy and what is merged
-  but not released: pull requests, roadmap items and bumped `@softure-ai/*` packages. No screen shows it yet. Deploys
+  but not released: pull requests, roadmap items and bumped `@softure-ai/*` packages. Deploys
   no longer counts roadmap bookkeeping among the merged changes, and never takes a prerelease for the last release.
 - **Worth releasing (RF-2):** each project knows whether a release is due: `RELEASE_DUE_DAYS` (7 by default) passed since the
-  last one and changes wait, with the reasons (security fixes, bumped SOFTURE packages). No screen shows it yet.
+  last one and changes wait, with the reasons (security fixes, bumped SOFTURE packages).
+- **What to release (RF-3):** Projects says how many changes wait for a release and for how long, from the forge instead of
+  the project's own state, marks the ones worth releasing and lists them under **To release** (`/projects?view=release`).
+  An opened row adds the last deploy, what is not released yet and why a release is worth it. `get_overview`,
+  `get_project` and `cockpit` give the same values (`release.lastDeployAt`, `unreleased`, `autoDeploy`, `releaseDue`,
+  `releaseDueReasons`); Deploys counts the same changes.
 - **Assistants and the terminal:** broadcasts say how a workflow's run ended; `cockpit inbox` reads put-off entries.
 - **`MCP_ALLOW_WRITES`:** any value other than empty, `1`, `true`, `on` or `yes` now turns writing off.
 

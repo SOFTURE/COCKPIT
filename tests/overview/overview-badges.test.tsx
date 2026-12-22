@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { getMessages } from "../../messages/index.ts";
 import type { OverviewRow as OverviewRowData, OverviewRun } from "../../src/overview/build-overview.ts";
 import { getReleaseBadge, getRoadmapBadge, getRunBadge, getRunBadgeTone, getWaitingBadge } from "../../src/overview/describe-overview-badges.ts";
-import { describeAwaitingRelease } from "../../src/overview/describe-overview-row.ts";
 import { buildOverviewDetails, getOverviewBadgeItems, OverviewRow } from "../../src/overview/overview-row.tsx";
 import { CompactBadges, splitCompactBadges } from "../../src/shell/compact-badges.tsx";
 
@@ -36,6 +35,8 @@ function buildRow(overrides: Partial<OverviewRowData> = {}): OverviewRowData {
     wake: "on_its_own",
     drift: [],
     deployedAt: null,
+    freshness: null,
+    unreleased: null,
     releaseDue: false,
     releaseDueReasons: [],
     ...overrides,
@@ -51,29 +52,15 @@ describe("the short badges", () => {
   });
 
   it("reads a release green and its absence orange, without the version", () => {
-    expect(getReleaseBadge(COPY, { version: "v1.4.0", date: "2026-11-03", source: "release" })).toEqual({ text: "Released", tone: "success" });
-    expect(getReleaseBadge(COPY, null)).toEqual({ text: "No release", tone: "warning" });
-    expect(getReleaseBadge(PL.overview, null).text).toBe("Brak wydania");
+    expect(getReleaseBadge(COPY, buildRow())).toEqual({ state: "released", text: "Released", tone: "success" });
+    expect(getReleaseBadge(COPY, buildRow({ release: null }))).toEqual({ state: "none", text: "No release", tone: "warning" });
+    expect(getReleaseBadge(PL.overview, buildRow({ release: null })).text).toBe("Brak wydania");
   });
 
   it("reads waiting orange only while an entry is unanswered", () => {
     const numbers = { activeRoadmap: null, queued: 0, openChanges: 0, waiting: 2, unanswered: 1, awaitingRelease: null };
     expect(getWaitingBadge(COPY, numbers)).toEqual({ text: "Waiting 2", tone: "warning" });
     expect(getWaitingBadge(COPY, { ...numbers, waiting: 0, unanswered: 0, awaitingRelease: null })).toEqual({ text: "Waiting 0", tone: "muted" });
-  });
-
-  it("says on the row and in its table how much work waits for a release, and nothing when none does", () => {
-    const awaiting = { items: ["AL-1", "AL-2"], since: "2026-11-01", ageDays: 9 };
-    const numbers = { activeRoadmap: null, queued: 0, openChanges: 0, waiting: 0, unanswered: 0, awaitingRelease: awaiting };
-    const all = { copy: COPY, healthCopy: EN.health, wakeCopy: EN.wake, driftCopy: EN.drift, compactCopy: EN.compactBadges };
-    const render = (row: OverviewRowData) => renderToStaticMarkup(<OverviewRow row={row} formatTime={FORMAT_TIME} {...all} />);
-    expect(render(buildRow({ numbers }))).toMatch(/data-awaiting-release="">2 changes wait for a release for 9 days</);
-    expect(render(buildRow())).not.toContain("data-awaiting-release");
-    expect(buildOverviewDetails(buildRow({ numbers }), all, FORMAT_TIME).find((detail) => detail.key === "awaiting-release")?.value).toBe("2 changes wait for a release for 9 days · AL-1, AL-2");
-    expect(describeAwaitingRelease(COPY, awaiting)).toBe("2 changes wait for a release for 9 days");
-    expect(describeAwaitingRelease(COPY, { ...awaiting, items: ["AL-1"], ageDays: 1 })).toBe("1 change waits for a release for 1 day");
-    expect(describeAwaitingRelease(COPY, { ...awaiting, ageDays: 0 })).toBe("2 changes wait for a release since today");
-    expect(describeAwaitingRelease(PL.overview, { ...awaiting, ageDays: null })).toBe(PL.overview.awaitingReleaseMany.replace("{count}", "2"));
   });
 
   it("gives a run its label and result only, with no time or pull request", () => {
@@ -90,14 +77,14 @@ describe("the short badges", () => {
   });
 });
 
-const all = { copy: COPY, healthCopy: EN.health, wakeCopy: EN.wake, driftCopy: EN.drift, compactCopy: EN.compactBadges };
+const all = { copy: COPY, healthCopy: EN.health, wakeCopy: EN.wake, driftCopy: EN.drift, compactCopy: EN.compactBadges, deployCopy: EN.deploy, locale: "en" };
 
 describe("the details table", () => {
 
   it("carries the full wording the badges leave out", () => {
     const details = buildOverviewDetails(buildRow(), all, FORMAT_TIME);
     const byKey = new Map(details.map((row) => [row.key, row]));
-    expect(details.map((row) => row.key)).toEqual(["roadmap", "queued", "open-changes", "waiting", "release", "doctor", "health", "wake", "ci", "quality-review", "read"]);
+    expect(details.map((row) => row.key)).toEqual(["roadmap", "queued", "open-changes", "waiting", "release", "last-deploy", "unreleased", "doctor", "health", "wake", "ci", "quality-review", "read"]);
     expect(byKey.get("roadmap")?.value).toBe("alpha-v1 1/3 · Alpha v1");
     expect(byKey.get("queued")?.value).toBe("2");
     expect(byKey.get("open-changes")?.value).toBe("1");
@@ -123,6 +110,8 @@ describe("the details table", () => {
       "open-changes": undefined,
       waiting: "warning",
       release: "success",
+      "last-deploy": "muted",
+      unreleased: "muted",
       doctor: "success",
       health: undefined,
       wake: "success",
@@ -154,7 +143,7 @@ describe("the details table", () => {
 
 describe("the overview row", () => {
   it("is the shared folding row: name and eye link to the project, short badges, the status on the right", () => {
-    const markup = renderToStaticMarkup(<OverviewRow row={buildRow()} formatTime={FORMAT_TIME} copy={COPY} healthCopy={EN.health} wakeCopy={EN.wake} driftCopy={EN.drift} compactCopy={EN.compactBadges} />);
+    const markup = renderToStaticMarkup(<OverviewRow row={buildRow()} formatTime={FORMAT_TIME} {...all} />);
     expect(markup).toMatch(/^<li data-slot="list-item"[^>]*data-project="example-org\/alpha-app"/);
     expect(markup).toMatch(/<a [^>]*data-name-link=""[^>]*href="\/projects\/example-org\/alpha-app"[^>]*>example-org\/alpha-app<\/a>/);
     expect(markup).toMatch(/<a aria-label="Open example-org\/alpha-app"[^>]*data-open-link=""[^>]*href="\/projects\/example-org\/alpha-app"/);

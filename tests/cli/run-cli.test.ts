@@ -10,7 +10,11 @@ import config from "../../softure.config.ts";
 import { createCockpitServerFactory } from "../../src/mcp/cockpit-server.ts";
 import type { AnswerState } from "../../src/inbox/build-inbox.ts";
 import type { CockpitReader } from "../../src/mcp/cockpit-reader.ts";
-import { HOSTILE_TEXT, FIXTURE_READER } from "../mcp/cockpit-fixture.ts";
+import { overviewAnswerSchema, type ProjectAnswer } from "../../cli/answer-schemas.ts";
+import { renderOverview } from "../../cli/render-views.ts";
+import { PL_NOTES } from "../overview/pl/unreleased-notes.ts";
+import { buildFreshness, freshnessRead } from "../support/release-freshness.ts";
+import { buildFixtureOverview, HOSTILE_TEXT, FIXTURE_READER } from "../mcp/cockpit-fixture.ts";
 import { createTestContext, type TestContext } from "../support/test-context.ts";
 
 /** A read token never reaches the answer tool; the CLI only reads. */
@@ -116,6 +120,37 @@ describe("the cockpit CLI", () => {
 
     expect(result).toMatchObject({ code: 0, stderr: "" });
     expect(result.stdout).toContain(`example-org/beta-app: ${en.overview.brokenReasons.unhealthy}`);
+  });
+
+  it("says what waits for a release in the screen's words, and every value with --json (RF-3)", async () => {
+    const reads = [freshnessRead("example-org/alpha-app", buildFreshness())];
+    const reader: CockpitReader = { ...FIXTURE_READER, readOverview: (inbox) => Promise.resolve(buildFixtureOverview(inbox, reads)) };
+    const dueFetch = routeTo(createMcpEndpoint({ createServer: createCockpitServerFactory({ reader, answer: refuseAnswer, send: refuseAnswer, retry: refuseAnswer, promote: refuseAnswer }) }), ctx);
+
+    expect((await run(["overview"], { fetch: dueFetch })).stdout).toContain("Release v0.4.1 (2026-11-03) · 3 changes wait for a release for 9 days · To release");
+    expect((await run(["project", "example-org/alpha-app"], { fetch: dueFetch, env: { COCKPIT_URL: URL_VALUE, COCKPIT_TOKEN: token, COCKPIT_LOCALE: "pl" } })).stdout).toContain(
+      PL_NOTES.terminal,
+    );
+    const json = JSON.parse((await run(["project", "example-org/alpha-app", "--json"], { fetch: dueFetch })).stdout) as { project: ProjectAnswer };
+    expect(json.project).toMatchObject({
+      release: { version: "v0.4.1", lastDeployAt: "2026-11-01T12:10:00Z" },
+      unreleased: { prs: 3, isLowerBound: false, items: 2, isItemsLowerBound: false, packages: [], daysSinceRelease: 9 },
+      autoDeploy: false,
+      releaseDue: true,
+      releaseDueReasons: [],
+    });
+  });
+
+  it("prints the release alone for a server that does not know what waits yet", async () => {
+    const json = JSON.parse((await run(["overview", "--json"])).stdout) as { groups: { projects: Record<string, unknown>[] }[] };
+    for (const project of json.groups.flatMap((group) => group.projects)) {
+      for (const key of ["unreleased", "autoDeploy", "releaseDue", "releaseDueReasons"]) {
+        expect(project).toHaveProperty(key);
+        delete project[key];
+      }
+    }
+    const older = overviewAnswerSchema.parse(json);
+    expect(renderOverview(older, { messages: en, locale: "en", formatTime })).toMatch(/Release v0\.4\.1 \(2026-11-03\) {2,}Doctor OK/);
   });
 
   it("names the cause when the connection breaks while the answer is read", async () => {

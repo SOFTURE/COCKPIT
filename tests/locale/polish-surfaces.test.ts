@@ -99,7 +99,7 @@ describe("the MCP server in Polish", () => {
 describe("the CLI in Polish", () => {
   it("render the CLI's tables with Polish headings", async () => {
     const inbox = await FIXTURE_READER.readInbox();
-    const context = { messages: pl, formatTime: (date: Date) => date.toISOString() };
+    const context = { messages: pl, locale: "pl", formatTime: (date: Date) => date.toISOString() };
     // The CLI reads the answers as they come over the wire, through its own schemas.
     const overviewAnswer = overviewAnswerSchema.parse(JSON.parse(JSON.stringify(toOverviewAnswer(await FIXTURE_READER.readOverview(inbox)))));
     const overview = renderOverview(overviewAnswer, context);

@@ -19,6 +19,8 @@ import { getAwaitingRelease, getDeployedAt, isStateReleased, type AwaitingReleas
 import { getAgeDays, isWaitingRow, toLocalDate, type InboxRow } from "../inbox/build-inbox.ts";
 import { countDropped } from "../roadmap/summarize-roadmap.ts";
 import { getReleaseFreshness } from "../adapters/deploy/deploy-view.ts";
+import type { ReleaseFreshness } from "../adapters/deploy/freshness-state.ts";
+import { getUnreleasedView, type UnreleasedView } from "../adapters/deploy/unreleased-view.ts";
 import { getReleaseDue, type ReleaseDueReason } from "./release-due.ts";
 
 export interface OverviewRelease {
@@ -74,6 +76,10 @@ export interface OverviewRow {
   readonly drift: readonly ContextDrift[];
   /** When the release in production was published (`getDeployedAt`); null when not known. */
   readonly deployedAt: string | null;
+  /** How fresh the last release is (RF-1); null when no scan could read it. */
+  readonly freshness: ReleaseFreshness | null;
+  /** What waits for the next release; null when unknown or without a published release. */
+  readonly unreleased: UnreleasedView | null;
   /** Whether a release is worth ordering (RF-2): information beside the status, never part of it. */
   readonly releaseDue: boolean;
   /** Why it is worth ordering soon; empty while it is not due. */
@@ -233,6 +239,7 @@ function buildRow(input: BuildOverviewInput, project: OverviewProject, read: Pro
           unanswered: input.unansweredByKey.get(project.key) ?? 0,
           awaitingRelease: awaiting === null ? null : { ...awaiting, ageDays: getAgeDays(awaiting.since, toLocalDate(input.now, input.timeZone ?? "UTC")) },
         });
+  const freshness = getReleaseFreshness(input.adapterReads ?? [], project.key);
   const ci = toRun(facts, facts?.ciRun);
   const doctor = toDoctor(facts);
   const health = getHealthView(input.adapterReads ?? [], project.key);
@@ -267,7 +274,9 @@ function buildRow(input: BuildOverviewInput, project: OverviewProject, read: Pro
     wake: getProjectWake(input.routines ?? [], project.key),
     drift: findContextDrift({ state: read?.state, release: facts?.release }),
     deployedAt,
-    ...getReleaseDue(getReleaseFreshness(input.adapterReads ?? [], project.key), input.now, input.releaseDueDays),
+    freshness,
+    unreleased: getUnreleasedView(freshness, input.now),
+    ...getReleaseDue(freshness, input.now, input.releaseDueDays),
   };
 }
 

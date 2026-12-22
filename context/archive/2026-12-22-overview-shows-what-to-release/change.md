@@ -1,10 +1,11 @@
 ---
 change_id: overview-shows-what-to-release
 title: "What to release, on the overview, over MCP and in the terminal"
-status: new
+status: archived
 roadmap_item: RF-3
 created: 2026-12-22
 updated: 2026-12-22
+archived_at: 2026-12-22
 ---
 
 ## Intent
@@ -85,3 +86,10 @@ Findings from recording the roadmap (master 83ce40a, 2026-12-22; #370 was not me
 - No release or deploy from this change.
 
 ## Notes
+- `frame` skipped: the owner set the outcome and the layout in the roadmap item.
+
+Archived 2026-12-22: Projects, MCP and the terminal say what waits for a release and since when, and Projects lists the due ones.
+
+## Roadmap handoff
+- **Status:** done_code (waiting: release)
+- **Done:** Projects says how many changes wait for a release and for how long, with a "To release" tab; `get_overview`, `get_project` and the CLI answer the same values (`release.lastDeployAt`, `unreleased`, `autoDeploy`, `releaseDue`, `releaseDueReasons`)

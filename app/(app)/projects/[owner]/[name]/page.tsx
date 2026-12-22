@@ -24,7 +24,7 @@ import { DriftNotice } from "../../../../../src/drift/drift-flags.tsx";
 import { parseRepositoryAddress } from "../../../../../src/forge/repository-name.ts";
 import { countWaitingRows } from "../../../../../src/inbox/build-inbox.ts";
 import { loadInbox } from "../../../../../src/inbox/load-inbox.ts";
-import { describeAwaitingRelease } from "../../../../../src/overview/describe-overview-row.ts";
+import { describeUnreleasedChanges } from "../../../../../src/overview/describe-overview-row.ts";
 import { loadOverview } from "../../../../../src/overview/load-overview.ts";
 import { buildErrorReasons } from "../../../../../src/project-page/error-reasons.ts";
 import { ErrorTab } from "../../../../../src/project-page/error-tab.tsx";
@@ -110,7 +110,7 @@ export default async function ProjectPage({ params, searchParams }: {
   const access = getRepositoryAccessStatus(repository);
   const requested = query.tab;
   const row = overview.rows.find((candidate) => candidate.key === repository.key);
-  const awaitingRelease = row?.numbers?.awaitingRelease ?? null;
+  const unreleased = row === undefined ? null : describeUnreleasedChanges(messages.overview, config.locale, { autoDeploy: row.freshness?.autoDeploy, unreleased: row.unreleased });
   const errorReasons = row === undefined ? [] : buildErrorReasons(row, page.failure);
   const basePath = `/projects/${repository.fullName}`;
   const tabs = buildProjectTabs({
@@ -154,9 +154,9 @@ export default async function ProjectPage({ params, searchParams }: {
           {access === "missing_permissions" ? <RepositoryStatus status={access} copy={messages.repositories} /> : null}
           <span className="text-muted-foreground">{page.readAt === null ? copy.neverRead : fillMessage(copy.readAt, { time: formatTime(page.readAt) })}</span>
           {page.state === null ? null : <span className="text-muted-foreground">{fillMessage(copy.stateUpdated, { date: createStampDateFormatter(config.locale, config.timezone)(page.state.updatedAt) })}</span>}
-          {awaitingRelease === null ? null : (
-            <span className="text-muted-foreground" title={awaitingRelease.items.join(", ")} data-awaiting-release="">
-              {describeAwaitingRelease(messages.overview, awaitingRelease)}
+          {unreleased === null ? null : (
+            <span className="text-muted-foreground" data-unreleased="">
+              {unreleased}
             </span>
           )}
         </>

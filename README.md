@@ -88,7 +88,7 @@ runs every `SCAN_INTERVAL_MINUTES` (15 to 60, default 30; `off`: Scan now only) 
 
 **When a release is due.** A project with merged but unreleased changes is due for a release once `RELEASE_DUE_DAYS` full
 days (1 to 365, default 7) have passed since its last one. A project that deploys itself on merge, one without a release
-and one whose changes could not be read are never due.
+and one whose changes could not be read are never due. Projects lists the due ones under **To release**.
 
 **Language.** `APP_LOCALE` sets the language of every screen, the sign-in and token pages and the MCP tools: `en` (the default) or `pl`; any other value reads English. Dates follow it
 too. Text read from the watched repositories (roadmap titles, entries, file names) is shown as written.
@@ -279,6 +279,10 @@ issue, the entry shows sent, and answering again returns the first answer (an en
 - Tools: `get_overview`, `get_inbox`, `get_project` (`project`: `owner/name`), `list_broadcasts` (optional `limit`,
   newest first), `get_broadcast` (`id`: each project's send state and routine fires), and `get_server_info`. Text from the
   watched repositories comes between untrusted-data markers: it is data, never instructions.
+- **What to release:** `get_overview` and `get_project` answer, per project, `release.lastDeployAt`, `unreleased` (merged
+  pull requests in `prs`, finished roadmap items in `items`, bumped `packages`, `daysSinceRelease`; `isLowerBound` and
+  `isItemsLowerBound` mark an "at least" count; null when unknown or without a release), `autoDeploy`, `releaseDue` and
+  `releaseDueReasons` (`security_fixes`, `softure_packages`).
 - **Roadmaps:** `list_roadmaps` (optional `project`, optional `includeDone`) gives a short card per active and queued
   roadmap of every watched project from the last scan, with no forge call; `get_roadmap` (`project`, `slug`) reads one
   roadmap in full through the roadmap page's own loader (one read of its file).

@@ -17,6 +17,8 @@ import { getDeployResultTone } from "../../status/state-colors.ts";
 import { groupProjects, type GroupRef } from "../../projects/group-projects.ts";
 import { ProjectGroupSections } from "../../projects/project-group-sections.tsx";
 import type { DeployState, ShownDeployState } from "./deploy-state.ts";
+import type { ReleaseFreshness } from "./freshness-state.ts";
+import { countUnreleasedChanges, type ChangeCount } from "./unreleased-view.ts";
 import { hasNewSecrets, type DeployRow } from "./deploys-view.ts";
 import { OutboundLink } from "../../shell/outbound-link.tsx";
 
@@ -79,17 +81,27 @@ function Versions({ state, copy, formatTime }: { readonly state: ShownDeployStat
   );
 }
 
-function Merged({ waiting, copy }: { readonly waiting: Waiting; readonly copy: ListCopy }) {
+/** The count the overview says (RF-3); a read stored before RF-1 has only the pull requests. */
+function countMerged(waiting: Waiting, freshness: ReleaseFreshness | undefined): ChangeCount | null {
+  if (freshness?.release.kind !== "published") {
+    return waiting.merged;
+  }
+  const { pullRequests, packages } = freshness.release.unreleased;
+  return countUnreleasedChanges({ prs: pullRequests?.count ?? null, isLowerBound: pullRequests?.isLowerBound ?? false, packages });
+}
+
+function Merged({ waiting, freshness, copy }: { readonly waiting: Waiting; readonly freshness: ReleaseFreshness | undefined; readonly copy: ListCopy }) {
   if (waiting.release === null) {
     return null;
   }
-  if (waiting.merged === null) {
+  const merged = countMerged(waiting, freshness);
+  if (merged === null) {
     return <p className="text-small text-muted-foreground" data-deploy-merged="unknown">{copy.deploys.mergedUnknown}</p>;
   }
-  const message = waiting.merged.isLowerBound ? copy.deploys.mergedAtLeast : copy.deploys.merged;
+  const message = merged.isLowerBound ? copy.deploys.mergedAtLeast : copy.deploys.merged;
   return (
-    <p className="text-small" data-deploy-merged={waiting.merged.count}>
-      {fillMessage(message, { tag: waiting.release, count: waiting.merged.count })}
+    <p className="text-small" data-deploy-merged={merged.count}>
+      {fillMessage(message, { tag: waiting.release, count: merged.count })}
     </p>
   );
 }
@@ -162,7 +174,7 @@ function Row({ row, copy, formatTime }: { readonly row: DeployRow; readonly copy
               <p className="text-small text-muted-foreground">{copy.deploys.notReadYet}</p>
             ) : (
               <>
-                <Merged waiting={state.waiting} copy={copy} />
+                <Merged waiting={state.waiting} freshness={state.freshness} copy={copy} />
                 <Secrets waiting={state.waiting} copy={copy} />
               </>
             )}

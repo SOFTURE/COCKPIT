@@ -1,15 +1,16 @@
 // The overview, the inbox and a project's detail as terminal tables, worded as the screens word them (FR-15).
 import { fillMessage, type AppMessages } from "../messages/index.ts";
 import { describeAge } from "../src/inbox/describe-age.ts";
-import { describeDoctor, describeRelease, describeRoadmap, describeRunWithSource } from "../src/overview/describe-overview-row.ts";
+import { describeDoctor, describeRelease, describeRoadmap, describeRunWithSource, describeUnreleasedChanges } from "../src/overview/describe-overview-row.ts";
 import type { EntryAnswer, InboxAnswer, OverviewAnswer, ProjectAnswer, ProjectDetailAnswer } from "./answer-schemas.ts";
 import { renderTable, toCellText } from "./render-table.ts";
 
 export type FormatTime = (date: Date) => string;
 
-/** What every view needs: the copy in the CLI's language and the time format. */
+/** What every view needs: the copy in the CLI's language, its locale and the time format. */
 export interface RenderContext {
   readonly messages: AppMessages;
+  readonly locale: string;
   readonly formatTime: FormatTime;
 }
 
@@ -18,17 +19,23 @@ function describeRead(at: string | null, context: RenderContext): string {
   return at === null ? copy.neverRead : fillMessage(copy.readAt, { time: context.formatTime(new Date(at)) });
 }
 
+/** The last release, what waits for the next one, and whether it is worth ordering, as the screen's note and badge say it. */
+function describeReleaseCell(project: ProjectAnswer, { messages, locale }: RenderContext): string {
+  const copy = messages.overview;
+  const parts = [describeRelease(copy, project.release), describeUnreleasedChanges(copy, locale, project), project.releaseDue === true ? copy.releaseDue : null];
+  return parts.filter((part) => part !== null).join(" · ");
+}
+
 /** The values of one overview row, in the order of `getProjectColumns`. */
 function toProjectCells(project: ProjectAnswer, context: RenderContext): string[] {
   const overviewCopy = context.messages.overview;
   const { numbers } = project;
   const counts = numbers === null ? ["", "", ""] : [String(numbers.queued), String(numbers.openChanges), String(numbers.waiting)];
-  const awaiting = numbers?.awaitingRelease ?? null;
   return [
     project.project,
     numbers === null ? overviewCopy.noState : describeRoadmap(overviewCopy, numbers.activeRoadmap),
     ...counts,
-    [describeRelease(overviewCopy, project.release), ...(awaiting === null ? [] : [fillMessage(overviewCopy.awaitingRelease, { count: awaiting.items.length })])].join(" · "),
+    describeReleaseCell(project, context),
     describeDoctor(overviewCopy, project.doctor).text,
     describeRunWithSource(overviewCopy, overviewCopy.ci, project.ci, context.formatTime),
     describeRunWithSource(overviewCopy, overviewCopy.qualityReview, project.qualityReview, context.formatTime),
