@@ -1,6 +1,7 @@
 // The decision inbox (FR-4, FR-6): every owner-queue entry of every watched project, oldest first, with its answer
 // state from COCKPIT's own answers and from cockpit issues; answers whose entry has left form the history.
 import { z } from "zod";
+import { STALE_CLAIM_MS } from "../decisions/answer-limits.ts";
 import type { OwnerQueueEntry } from "../state/state-schema.ts";
 import { getStoredEntries } from "../state/stored-entries.ts";
 import type { IssueWake } from "../routines/wake-view.ts";
@@ -250,6 +251,14 @@ function isAnswerDone(answer: InboxAnswer, issueNumber: number, closed: Readonly
   return closed.has(issueNumber) || (answer.issueClosedAt ?? null) !== null;
 }
 
+/**
+ * Whether the answer's request is gone without a recorded issue (it died, or the forge never said whether the issue
+ * exists). The entry is open again then: only a new answer takes the claim over, and it looks for the issue first.
+ */
+function isLeftBehind(answer: InboxAnswer, now: Date): boolean {
+  return answer.status === "creating" && now.getTime() - answer.answeredAt.getTime() > STALE_CLAIM_MS;
+}
+
 function toAnswerState(answer: InboxAnswer, closed: ReadonlySet<number>): AnswerState {
   if (answer.status === "creating" || answer.issueNumber === null || answer.issueUrl === null) {
     return { kind: "sending", answer: answer.answer };
@@ -298,7 +307,7 @@ export function buildInbox(sources: readonly InboxSource[], now: Date, timeZone:
   for (const source of sources) {
     const issues = getIssues(source.issues);
     const closed = new Set(issues.filter((issue) => issue.state === "closed").map((issue) => issue.number));
-    const ownAnswers = answers.filter((answer) => answer.repositoryKey === source.key);
+    const ownAnswers = answers.filter((answer) => answer.repositoryKey === source.key && !isLeftBehind(answer, now));
     const claimed = new Set(ownAnswers.flatMap((answer) => (answer.issueNumber === null ? [] : [answer.issueNumber])));
     const markerAnswers = getMarkerAnswers(issues, claimed);
     const entries = getStoredEntries(source.state);

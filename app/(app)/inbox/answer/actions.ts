@@ -50,8 +50,10 @@ export async function answerEntryAction(_previous: AnswerFormState, formData: Fo
   });
   if (!result.ok) {
     // A refresh the page asked for just before this send can be rendered while the answer is claimed, showing the entry
-    // as sending; the router applies it after this result. The claim is released now: this answer carries the page's
-    // fresh render, applied last, so the entry is open again with this failure under its form (CI run 46938596272).
+    // as sending; the router applies it after this result. A refused claim is released now: this answer carries the
+    // page's fresh render, applied last, so the entry is open again with this failure under its form (CI run
+    // 46938596272). Only when the forge does not say whether the issue exists does the claim stay: the entry shows as
+    // sending, and opens again after STALE_CLAIM_MS.
     revalidatePath("/", "layout");
     // Every code starts with `decisions.` (AnswerErrorCode).
     const key = result.error.slice("decisions.".length) as AnswerErrorKey;
