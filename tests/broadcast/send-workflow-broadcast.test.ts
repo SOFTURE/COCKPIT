@@ -2,7 +2,7 @@
 // routine, and never dispatches twice by itself after a lost answer.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { claimSend, findBroadcast, findSends } from "../../modules/projects/broadcasts.ts";
-import { insertRepository } from "../../modules/projects/queries.ts";
+import { deleteRepository, insertRepository } from "../../modules/projects/queries.ts";
 import { retryBroadcastSend, sendBroadcast, STALE_SEND_MS, type SendBroadcastInput } from "../../src/broadcast/send-broadcast.ts";
 import { createForgeClient } from "../../src/forge/client.ts";
 import { addProjectRoutine } from "../../src/routines/manage-routines.ts";
@@ -254,5 +254,19 @@ describe("sendBroadcast of a workflow", () => {
     const eleven = Object.fromEntries(Array.from({ length: 11 }, (_, index) => [`k${String(index)}`, "v"]));
     expect(await sendBroadcast(workflowInput({ path: WORKFLOW.path, inputs: eleven }))).toEqual({ ok: false, error: "broadcast.inputs_too_many" });
     expect(dispatchCount(ALPHA)).toBe(0);
+  });
+
+  it("refuses a retry in a project no longer watched and dispatches nothing", async () => {
+    forges.get(ALPHA).dispatchFailures.push({ status: 422 });
+    await sendBroadcast(input);
+    const callsBefore = forges.calls.length;
+    await deleteRepository(context.db, ALPHA);
+
+    expect(await retryBroadcastSend({ db: context.db, client: input.client, clock: context.clock, wake: null, broadcastId: BROADCAST_ID, repositoryKey: ALPHA, actor: ADMIN })).toEqual({
+      ok: false,
+      error: "broadcast.retry_not_watched",
+    });
+    expect(forges.calls).toHaveLength(callsBefore);
+    expect((await sendsByProject())[ALPHA]).toMatchObject({ status: "failed", failure: "workflow_rejected" });
   });
 });

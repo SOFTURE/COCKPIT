@@ -88,8 +88,8 @@ export async function retryBroadcastSendAction(formData: FormData): Promise<void
     throw new Error(`retryBroadcastSendAction: retrying a broadcast send failed (${result.error})`);
   }
   if (!result.ok) {
-    // No forge token, a broadcast or project the page no longer matches, or another member's broadcast for a teammate
-    // (the page hides Retry there): the send stays as it was.
+    // No forge token, a broadcast or project the page no longer matches, another member's broadcast for a teammate or a
+    // project no longer watched (the page hides Retry in both): the send stays as it was.
     logger.warn("broadcast retry refused", {
       user_id: user.id,
       broadcast: parsed.data.broadcastId,

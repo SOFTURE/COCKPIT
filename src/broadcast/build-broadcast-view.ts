@@ -34,6 +34,8 @@ export interface RunCounts {
 export interface SendView {
   readonly key: string;
   readonly fullName: string;
+  /** Whether COCKPIT watches the project now; a project that left the list takes no Retry. */
+  readonly isWatched: boolean;
   readonly state: SendState;
   readonly issueNumber: number | null;
   readonly issueUrl: string | null;
@@ -71,10 +73,16 @@ export interface BroadcastView {
   readonly runCounts: RunCounts | null;
 }
 
-/** The scan's stored issues of one project, as far as this page needs them. */
+/** One watched project with the scan's stored issues, as far as this page needs them; null before its first scan. */
 export interface ProjectIssues {
   readonly key: string;
   readonly issues: unknown;
+}
+
+/** Every watched project with its stored issues: the list decides what is watched, since a new project has no read yet. */
+export function toWatchedIssues(repositories: readonly { readonly key: string }[], reads: readonly ProjectIssues[]): ProjectIssues[] {
+  const issuesByKey = new Map(reads.map((read) => [read.key, read.issues]));
+  return repositories.map(({ key }) => ({ key, issues: issuesByKey.get(key) ?? null }));
 }
 
 const storedIssueSchema = z.object({ number: z.number(), state: z.enum(["open", "closed"]) });
@@ -137,10 +145,10 @@ function countRuns(sends: readonly SendView[]): RunCounts {
   return counts;
 }
 
-function toSendView(send: StoredSend, closed: ReadonlySet<number>, fires: readonly StoredFire[]): SendView {
+function toSendView(send: StoredSend, closed: ReadonlySet<number> | undefined, fires: readonly StoredFire[]): SendView {
   let state: SendState;
   if (send.status === "sent") {
-    state = send.issueNumber !== null && closed.has(send.issueNumber) ? "done" : "sent";
+    state = send.issueNumber !== null && closed?.has(send.issueNumber) === true ? "done" : "sent";
   } else if (send.status === "dispatched") {
     state = "dispatched";
   } else {
@@ -149,6 +157,7 @@ function toSendView(send: StoredSend, closed: ReadonlySet<number>, fires: readon
   return {
     key: send.repositoryKey,
     fullName: send.fullName,
+    isWatched: closed !== undefined,
     state,
     issueNumber: send.issueNumber,
     issueUrl: send.issueUrl,
@@ -164,6 +173,7 @@ function toSendView(send: StoredSend, closed: ReadonlySet<number>, fires: readon
   };
 }
 
+/** `projects` holds every watched project: a send whose project is not among them shows as no longer watched. */
 export function buildBroadcastView(
   broadcast: StoredBroadcast,
   sends: readonly StoredSend[],
@@ -173,7 +183,7 @@ export function buildBroadcastView(
   const closedByKey = new Map(projects.map((project) => [project.key, getClosedIssues(project.issues)]));
   const views = sends
     .filter((send) => send.broadcastId === broadcast.id)
-    .map((send) => toSendView(send, closedByKey.get(send.repositoryKey) ?? new Set(), fires));
+    .map((send) => toSendView(send, closedByKey.get(send.repositoryKey), fires));
   const counts: Record<SendState, number> = { sending: 0, sent: 0, dispatched: 0, done: 0, failed: 0 };
   for (const view of views) {
     counts[view.state] += 1;

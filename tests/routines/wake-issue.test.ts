@@ -16,6 +16,7 @@ import {
 import { captureLogs, type CapturedLogs } from "../support/capture-logs.ts";
 import { createTestContext, type TestContext } from "../support/test-context.ts";
 import { createFakeProviders, createFakeRoutinesApi, type FakeRoutinesApi } from "./fake-routines-api.ts";
+import { deleteRepository } from "../../modules/projects/queries.ts";
 import { watchRepositories } from "../support/watch-repositories.ts";
 
 const ALPHA = "example-org/alpha-app";
@@ -265,5 +266,16 @@ describe("waking a project", () => {
 
   it("keeps the owner's hourly limits", () => {
     expect(FIRE_LIMITS).toEqual({ perRoutine: 30, total: 100, windowMs: 3_600_000 });
+  });
+
+  it("refuses a Retry in a project no longer watched and leaves its fire as it was", async () => {
+    await wakeIssue(deps, issue(BETA));
+    const before = await firesOf(BETA);
+    await deleteRepository(context.db, BETA);
+
+    context.clock.advance(60_000);
+    expect(await retryIssueWakeByNumber(deps, BETA, 4)).toEqual({ ok: false, error: "wake.project_not_watched" });
+    expect(await firesOf(BETA)).toEqual(before);
+    expect(api.calls).toEqual([]);
   });
 });

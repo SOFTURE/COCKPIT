@@ -40,6 +40,7 @@ function toFiresAnswer(wake: IssueWake | null) {
 function toSendAnswer(send: SendView, kind: BroadcastView["kind"], copy: FailureCopy) {
   return {
     project: send.fullName,
+    watched: send.isWatched,
     state: send.state,
     issue: send.issueNumber === null ? null : { number: send.issueNumber, url: send.issueUrl },
     failure: send.failure === null ? null : { code: send.failure, text: getFailureText(copy, send, kind), token: send.failureToken, httpStatus: send.failureStatus },
@@ -47,7 +48,7 @@ function toSendAnswer(send: SendView, kind: BroadcastView["kind"], copy: Failure
     dispatch: send.dispatch === null ? null : { ref: send.dispatch.ref, at: send.dispatch.at.toISOString(), run: send.dispatch.run },
     failedAt: send.failedAt?.toISOString() ?? null,
     routineFires: toFiresAnswer(send.wake),
-    canRetryFire: send.wake?.canRetry ?? false,
+    canRetryFire: send.isWatched && (send.wake?.canRetry ?? false),
   };
 }
 

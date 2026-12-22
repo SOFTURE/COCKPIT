@@ -25,6 +25,7 @@ function send(overrides: Partial<SendView>): SendView {
   return {
     key: "example-org/alpha-app",
     fullName: "example-org/alpha-app",
+    isWatched: true,
     state: "sent",
     issueNumber: 4,
     issueUrl: "https://forge.example.test/example-org/alpha-app/issues/4",
@@ -168,5 +169,21 @@ describe("a broadcast project row", () => {
     const refused = render(send({ ...failed, failure: "forge_refused", failureStatus: 403, failureToken: "FORGE_TOKEN" }), "workflow");
     expect(refused).toContain("needs Actions read and write");
     expect(refused).toContain("HTTP 403 · Refused token: FORGE_TOKEN · Last tried 21:04");
+  });
+
+  it("offers no Retry in a project no longer watched and says why, keeping the Issue link", () => {
+    const failed = render(send({ isWatched: false, state: "failed", issueNumber: null, issueUrl: null, failure: "label_missing", failedAt: AT }));
+    expect(failed).toContain(MESSAGES.broadcast.errors.retry_not_watched);
+    expect(failed).not.toContain('data-slot="list-entry-actions"');
+
+    const unfired = render(send({ isWatched: false, wake: wake(true) }));
+    expect(unfired).toContain(MESSAGES.broadcast.errors.retry_not_watched);
+    expect(countControls(actionsLine(unfired))).toBe(1);
+    expect(actionsLine(unfired)).toContain("Issue #4");
+  });
+
+  it("says nothing about watching where there is nothing to retry", () => {
+    expect(render(send({ isWatched: false, wake: wake(false) }))).not.toContain("data-send-unwatched");
+    expect(render(send({ state: "failed", issueNumber: null, issueUrl: null, failure: "label_missing", failedAt: AT }))).not.toContain("data-send-unwatched");
   });
 });

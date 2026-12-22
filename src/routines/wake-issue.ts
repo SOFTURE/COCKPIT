@@ -24,6 +24,7 @@ import {
   type StoredFire,
   type StoredRoutine,
 } from "../../modules/projects/routines.ts";
+import { findRepositories } from "../../modules/projects/queries.ts";
 import { formatIssueFireText } from "./fire-text.ts";
 import type { FireResult, RoutineProviders } from "./providers/contract.ts";
 import type { TokenBox } from "./token-box.ts";
@@ -236,13 +237,16 @@ export async function wakeAfterIssue(deps: WakeDependencies | null, issue: FireI
   return woke.value;
 }
 
-export type RetryErrorCode = WakeErrorCode | "wake.issue_unknown";
+export type RetryErrorCode = WakeErrorCode | "wake.issue_unknown" | "wake.project_not_watched";
 
-/** Retry for one issue named by its project and number: the issue's text comes from its recorded fires. */
+/** Retry for one issue named by its project and number: the issue's text comes from its recorded fires. Only a watched project is woken. */
 export async function retryIssueWakeByNumber(deps: WakeDependencies, repositoryKey: string, issueNumber: number): Promise<Result<WakeSummary, RetryErrorCode>> {
-  const fires = await findFires(deps.db, [{ repositoryKey, issueNumber }]);
-  if (!fires.ok) {
+  const [repositories, fires] = await Promise.all([findRepositories(deps.db), findFires(deps.db, [{ repositoryKey, issueNumber }])]);
+  if (!repositories.ok || !fires.ok) {
     return err("wake.storage_failed");
+  }
+  if (!repositories.value.some((repository) => repository.key === repositoryKey)) {
+    return err("wake.project_not_watched");
   }
   const [first] = fires.value;
   if (first === undefined) {

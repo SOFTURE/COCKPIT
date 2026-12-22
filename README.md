@@ -251,10 +251,10 @@ be replaced or the routine deleted. No token reaches a log, an error, the browse
 
 **What COCKPIT shows.** Every fire is recorded on its issue: sent, failed with the HTTP status and a short reason,
 queued, or no routine. The broadcast page, the inbox answer and the project's Routines tab show it, with a **Retry**
-for that one issue. COCKPIT fires at most 30 times an hour per routine and 100 in all; above that a fire waits in a
-queue that a job drains every minute, and a 429 from the API waits for its `retry-after` (up to five tries). The
-overview's **Wakes on its own** comes only from COCKPIT's own data: an enabled `cockpit-issues` routine whose last
-call succeeded.
+for that one issue. A project no longer watched has no Retry, neither here nor over MCP. COCKPIT fires at most 30
+times an hour per routine and 100 in all; above that a fire waits in a queue that a job drains every minute, and a 429
+from the API waits for its `retry-after` (up to five tries). The overview's **Wakes on its own** comes only from
+COCKPIT's own data: an enabled `cockpit-issues` routine whose last call succeeded.
 
 An answer issue carries the marker `<!-- cockpit: {"entry": …, "answer": …} -->`.
 
@@ -285,7 +285,8 @@ issue, the entry shows sent, and answering again returns the first answer (an en
   `answer_entry` (`project`, `entry`, `text` as `get_inbox` returned them, `answer`: `yes`, `no` or `later`, optional
   `note`), `send_broadcast` (`title`, `body`, `projects`, optional `requestId`) and `retry_broadcast_send`
   (`broadcastId`, `project`: one failed project's send again, as the panel's Retry; a project that already has its
-  issue is refused). A read token never sees them. `MCP_ALLOW_WRITES=0` makes every token read only.
+  issue, or that is no longer watched, is refused). A read token never sees them. `MCP_ALLOW_WRITES=0` makes
+  every token read only.
 - **Promoting:** the same write access also gets `promote_roadmap` (`project`, `slug` as `list_roadmaps` returned them,
   optional `item`): it promotes a queued roadmap, or one open item, exactly as the roadmap page's Promote button does
   (one cockpit issue naming you, the project's routines fired); a repeat returns the open issue.
