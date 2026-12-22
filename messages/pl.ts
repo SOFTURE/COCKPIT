@@ -844,13 +844,13 @@ export const pl: AppMessages = {
       getInbox: {
         title: "Skrzynka",
         description:
-          "Każdy wpis czekający na właściciela ze wszystkich obserwowanych projektów, od najstarszego, z rodzajem, pozycją, wiekiem w dniach i stanem odpowiedzi, oraz odpowiedzi, których wpisy zniknęły (historia), tak jak pokazuje je ekran skrzynki.",
+          "Każdy wpis czekający na właściciela ze wszystkich obserwowanych projektów, od najstarszego, z rodzajem, pozycją, wiekiem w dniach, stanem odpowiedzi i tym, co projekt napisał dla właściciela (`title`, `why`, `what`, `steps` i `answerMeanings`: co uruchomi każda odpowiedź), oraz odpowiedzi, których wpisy zniknęły (historia), tak jak pokazuje je ekran skrzynki.",
         example: "Co czeka na moją decyzję?",
       },
       getProject: {
         title: "Szczegóły projektu",
         description:
-          "Szczegóły jednego obserwowanego projektu: jego wiersz przeglądu (stan, liczby, zdrowie z tytułami odpalonych alertów i błędy w logach z ostatnich 24 godzin) i jego wpisy ze skrzynki. `project` to repozytorium jako `owner/name`.",
+          "Szczegóły jednego obserwowanego projektu: jego wiersz przeglądu (stan, liczby, zdrowie z tytułami odpalonych alertów i błędy w logach z ostatnich 24 godzin) i jego wpisy ze skrzynki z krokami i tym, co uruchomi każda odpowiedź. `project` to repozytorium jako `owner/name`.",
         example: "Jak stoi example-org/billing?",
         projectInput: "Obserwowane repozytorium jako owner/name, na przykład example-org/billing.",
       },

@@ -36,6 +36,19 @@ export function toProjectAnswer(row: OverviewRow) {
   };
 }
 
+/** What the project wrote for the owner about an entry (state schema 3 and later); null or empty when it wrote none. */
+function toOwnerFields({ entry }: InboxRow) {
+  return {
+    title: entry.title ?? null,
+    why: entry.why ?? null,
+    what: entry.what ?? null,
+    steps: entry.steps ?? [],
+    answerMeanings: entry.answers ?? null,
+    refs: entry.refs ?? [],
+    origin: entry.origin ?? null,
+  };
+}
+
 /** One inbox entry as the inbox screen shows it. */
 export function toEntryAnswer(row: InboxRow) {
   return {
@@ -43,6 +56,7 @@ export function toEntryAnswer(row: InboxRow) {
     id: row.entry.id,
     kind: row.entry.kind,
     text: row.entry.text,
+    ...toOwnerFields(row),
     item: row.entry.item,
     source: row.entry.source,
     since: row.entry.since,

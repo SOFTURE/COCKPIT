@@ -844,13 +844,13 @@ export const en = {
       getInbox: {
         title: "Inbox",
         description:
-          "Every entry that waits for the owner across all watched projects, oldest first, with its kind, item, age in days and answer state, plus the answers whose entries have left (history), as the inbox screen shows them.",
+          "Every entry that waits for the owner across all watched projects, oldest first, with its kind, item, age in days, answer state and what the project wrote for the owner (`title`, `why`, `what`, `steps`, and `answerMeanings`: what each answer starts), plus the answers whose entries have left (history), as the inbox screen shows them.",
         example: "What waits for my decision?",
       },
       getProject: {
         title: "Project detail",
         description:
-          "One watched project's detail: its overview row (status, numbers, health with any firing alert titles and log errors of the last 24 hours) and its inbox entries. `project` is the repository as `owner/name`.",
+          "One watched project's detail: its overview row (status, numbers, health with any firing alert titles and log errors of the last 24 hours) and its inbox entries, with their steps and what each answer starts. `project` is the repository as `owner/name`.",
         example: "How does example-org/billing stand?",
         projectInput: "The watched repository as owner/name, for example example-org/billing.",
       },
