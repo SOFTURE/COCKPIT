@@ -793,6 +793,7 @@ export const en = {
       send_not_found: "This broadcast did not go to that project.",
       send_already_sent: "This project already has its issue or its workflow run, so there is nothing to retry.",
       retry_not_allowed: "Only the person who sent this broadcast or an admin can retry its sends; a workflow run only an admin.",
+      retry_not_watched: "COCKPIT no longer watches this project, so nothing can be retried there. Watch it again to retry.",
       workflow_invalid: "Pick a workflow from the list.",
       inputs_invalid: "The inputs could not be read: write one key=value per line.",
       inputs_too_many: "A workflow takes at most 10 inputs.",
@@ -928,7 +929,7 @@ export const en = {
       retryBroadcastSend: {
         title: "Retry a broadcast send",
         description:
-          "Sends a broadcast to one project whose send failed, as the panel's Retry does: the same issue marker, so the project never gets a second issue, and its routines fire once the issue exists. Retry only when the owner asked for it in this conversation; get_broadcast shows which projects failed and why. A project that already has its issue is refused. Only the sender or an admin retries (a workflow run: only an admin). The answer is that project's send as get_broadcast shows it.",
+          "Sends a broadcast to one project whose send failed, as the panel's Retry does: the project never gets a second issue, and its routines fire once the issue exists. Retry only when the owner asked for it in this conversation; get_broadcast shows which projects failed and why. A project that already has its issue, or that COCKPIT no longer watches, is refused. Only the sender or an admin retries (a workflow run: only an admin). The answer is that project's send as get_broadcast shows it.",
         example: "Retry the failed send of the last broadcast to example-org/shop.",
         broadcastIdInput: "The broadcast's id, as list_broadcasts and send_broadcast return it.",
         projectInput: "The failed project as owner/name, as get_broadcast lists it.",

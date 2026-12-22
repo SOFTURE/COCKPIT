@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { claimSend, findBroadcasts, findSends } from "../../modules/projects/broadcasts.ts";
-import { insertRepository } from "../../modules/projects/queries.ts";
+import { deleteRepository, insertRepository } from "../../modules/projects/queries.ts";
 import { parseBroadcastMarker } from "../../src/broadcast/broadcast-marker.ts";
 import { retryBroadcastSend, SEND_CONCURRENCY, sendBroadcast, STALE_SEND_MS, type SendBroadcastInput } from "../../src/broadcast/send-broadcast.ts";
 import { createForgeClient, type ForgeClient } from "../../src/forge/client.ts";
@@ -9,6 +9,7 @@ import { TEST_FORGE_API } from "../support/fake-forge-routes.ts";
 import { createMemoryForges, type MemoryForges } from "../support/memory-forge.ts";
 import { captureLogs } from "../support/capture-logs.ts";
 import { createTestContext, TEST_START, type TestContext } from "../support/test-context.ts";
+import { watchRepositories } from "../support/watch-repositories.ts";
 
 const PROJECTS = ["example-org/alpha-app", "example-org/beta-app", "example-org/gamma-app"] as const;
 const [ALPHA, BETA, GAMMA] = PROJECTS;
@@ -352,5 +353,24 @@ describe("sendBroadcast", () => {
     expect(await retryBroadcastSend(retry)).toEqual({ ok: false, error: "broadcast.not_found" });
     await sendBroadcast({ ...input, repositoryKeys: [BETA] });
     expect(await retryBroadcastSend(retry)).toEqual({ ok: false, error: "broadcast.send_not_found" });
+  });
+
+  it("refuses a retry in a project no longer watched, without a forge call, until it is watched again", async () => {
+    forges.get(BETA).createFailures.push({ status: 403 });
+    await sendBroadcast(input);
+    const failed = (await sendsByProject())[BETA];
+    const callsBefore = forges.calls.length;
+    const retry = { db: context.db, client: input.client, clock: context.clock, wake: null, broadcastId: BROADCAST_ID, repositoryKey: BETA };
+    expect(await deleteRepository(context.db, BETA)).toEqual({ ok: true, value: true });
+
+    // Neither the sender nor an admin gets past it.
+    expect(await retryBroadcastSend({ ...retry, actor: SENDER })).toEqual({ ok: false, error: "broadcast.retry_not_watched" });
+    expect(await retryBroadcastSend({ ...retry, actor: ADMIN })).toEqual({ ok: false, error: "broadcast.retry_not_watched" });
+    expect(forges.calls).toHaveLength(callsBefore);
+    expect((await sendsByProject())[BETA]).toEqual(failed);
+
+    await watchRepositories(context.db, [BETA]);
+    expect(await retryBroadcastSend({ ...retry, actor: SENDER })).toEqual({ ok: true, value: "sent" });
+    expect(markedIssues(BETA)).toHaveLength(1);
   });
 });

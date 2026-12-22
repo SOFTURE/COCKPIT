@@ -53,6 +53,7 @@ export type BroadcastErrorCode =
   | "broadcast.send_not_found"
   | "broadcast.send_already_sent"
   | "broadcast.retry_not_allowed"
+  | "broadcast.retry_not_watched"
   | "broadcast.workflow_invalid"
   | "broadcast.inputs_invalid"
   | "broadcast.inputs_too_many"
@@ -129,8 +130,8 @@ export interface RetrySendInput {
 export interface Project {
   readonly key: string;
   readonly fullName: string;
-  /** The branch a dispatch runs on; null when COCKPIT no longer knows it (a project that left the list). */
-  readonly defaultBranch: string | null;
+  /** The branch a dispatch runs on. */
+  readonly defaultBranch: string;
 }
 
 export type SendOutcome = "sent" | "dispatched" | "failed" | "in_progress";
@@ -426,7 +427,10 @@ export async function sendBroadcast(input: SendBroadcastInput): Promise<Result<{
   return ok({ id: saved.value.id });
 }
 
-/** Sends a failed (or stale) send of a broadcast again; a sent one is refused and stays as it is. */
+/**
+ * Sends a failed (or stale) send of a broadcast again; a sent one is refused and stays as it is. So is the send of a
+ * project that left the watched list (the owner's word on #366), until the project is watched again.
+ */
 export async function retryBroadcastSend(input: RetrySendInput): Promise<Result<SendOutcome, BroadcastErrorCode>> {
   const { db, client, clock } = input;
   if (client === null) {
@@ -449,9 +453,14 @@ export async function retryBroadcastSend(input: RetrySendInput): Promise<Result<
   if (send.status === "sent" || send.status === "dispatched") {
     return err("broadcast.send_already_sent");
   }
-  // The send keeps the project's name from when it was sent, so a retry still reaches it after it left the list.
   const repositories = await findRepositories(db);
-  const watched = repositories.ok ? repositories.value.find((candidate) => candidate.key === send.repositoryKey) : undefined;
-  const project: Project = { key: send.repositoryKey, fullName: send.fullName, defaultBranch: watched?.defaultBranch ?? send.dispatchRef };
+  if (!repositories.ok) {
+    return err("broadcast.storage_failed");
+  }
+  const watched = repositories.value.find((candidate) => candidate.key === send.repositoryKey);
+  if (watched === undefined) {
+    return err("broadcast.retry_not_watched");
+  }
+  const project: Project = { key: send.repositoryKey, fullName: send.fullName, defaultBranch: watched.defaultBranch };
   return sendToProject(db, client, clock, broadcast.value, project, input.wake ?? null, true);
 }

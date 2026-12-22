@@ -210,8 +210,11 @@ const SENDS: readonly StoredSend[] = [
   send(PANEL_BROADCAST_ID, "example-org/alpha-app", { issueNumber: 5, issueUrl: "https://forge.example.test/example-org/alpha-app/issues/5" }),
 ];
 
-/** The scan saw beta-app's issue closed, so its send reads as done. */
-const BROADCAST_ISSUES = [{ key: "example-org/beta-app", issues: [{ number: 3, state: "closed" }] }];
+/** Every project is watched; the scan saw beta-app's issue closed, so its send reads as done. */
+const BROADCAST_ISSUES = [
+  ...["example-org/alpha-app", "example-org/delta-app", "example-org/gamma-app"].map((key) => ({ key, issues: null })),
+  { key: "example-org/beta-app", issues: [{ number: 3, state: "closed" }] },
+];
 
 /** The fires of alpha-app's issue: one sent, one failed with a reason a hostile endpoint could write. */
 const FIRES: readonly StoredFire[] = [
