@@ -1,7 +1,7 @@
 // The watched project a Monitoring route's address names, shared by the route files: its key, or null when the address
 // is not a repository name or the project is not watched.
 import "server-only";
-import { parseRepositoryName } from "../forge/repository-name.ts";
+import { parseRepositoryAddress } from "../forge/repository-name.ts";
 import { loadWatchedRepositories } from "../projects/load-repositories.ts";
 
 export interface ProjectAddress {
@@ -10,8 +10,7 @@ export interface ProjectAddress {
 }
 
 export async function findWatchedProjectKey(params: Promise<ProjectAddress>): Promise<string | null> {
-  const { owner, name } = await params;
-  const parsed = parseRepositoryName(`${decodeURIComponent(owner)}/${decodeURIComponent(name)}`);
+  const parsed = parseRepositoryAddress(await params);
   if (!parsed.ok) {
     return null;
   }

@@ -26,3 +26,17 @@ export function parseRepositoryName(input: string): Result<RepositoryName, "proj
   const fullName = `${owner}/${name}`;
   return ok({ owner, name, fullName, key: fullName.toLowerCase() });
 }
+
+/** A percent-encoded part of an address, decoded; null when its encoding is broken (`decodeURIComponent` throws then). */
+export function decodeAddressPart(encoded: string): string | null {
+  try {
+    return decodeURIComponent(encoded);
+  } catch {
+    return null;
+  }
+}
+
+/** The repository a project's address (`/projects/<owner>/<name>`) names, from its route parameters. */
+export function parseRepositoryAddress(address: { readonly owner: string; readonly name: string }): Result<RepositoryName, "projects.name_invalid"> {
+  return parseRepositoryName(decodeAddressPart(`${address.owner}/${address.name}`) ?? "");
+}

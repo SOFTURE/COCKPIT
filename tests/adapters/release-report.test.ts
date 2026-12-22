@@ -48,6 +48,7 @@ describe("the release report's deployment rows", () => {
       "| yesterday | ✅ deployed | production | — | — | ✅ success | [run](https://forge.example.test/actions/runs/8) |",
       "| 2026-11-10 09:12 | ✅ deployed | production | — | — | ✅ success | no link |",
       "| 2026-11-10 09:12 | ✅ deployed |",
+      "| 2026-13-45 99:99 | ✅ deployed | production | — | — | ✅ success | [run](https://forge.example.test/actions/runs/7) |",
       valid,
       "<!-- /softure-deploy:deployments -->",
     ].join("\n");

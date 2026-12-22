@@ -202,8 +202,8 @@ async function fillTask(dialog: Locator, task: { readonly title: string; readonl
   await dialog.getByRole("checkbox", { name: ALMANAC_WEB, exact: true }).click();
 }
 
-/** Yesterday's date in the browser's zone: always in the past whatever the app's zone. */
-function yesterday(): string {
+/** The date two days ago: in the past whatever the app's and the browser's zones. */
+function pastDay(): string {
   return new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
@@ -277,7 +277,7 @@ test("a refused save keeps the values and shows the error under its field", asyn
     const before = await readTitles(scheduledList(page));
     const dialog = await openNewTask(page);
     await dialog.getByRole("textbox", { name: "Title" }).fill("Almanac too early");
-    await dialog.getByLabel("Date", { exact: true }).fill(yesterday());
+    await dialog.getByLabel("Date", { exact: true }).fill(pastDay());
     await dialog.getByRole("checkbox", { name: ALMANAC_APP, exact: true }).click();
     await dialog.getByRole("button", { name: "Schedule" }).click();
 
@@ -293,7 +293,7 @@ test("a refused save keeps the values and shows the error under its field", asyn
     await expect(dialog.getByText("This time has already passed. Pick a time in the future.")).toBeVisible();
     await expect(prompt).not.toHaveAttribute("aria-invalid", "true");
     await expect(prompt).toHaveValue("Too early on purpose.");
-    await expect(date).toHaveValue(yesterday());
+    await expect(date).toHaveValue(pastDay());
     await expect(dialog.getByRole("checkbox", { name: ALMANAC_APP, exact: true })).toBeChecked();
 
     await dialog.locator("[data-slot=dialog-footer]").getByRole("button", { name: "Cancel" }).click();
@@ -309,7 +309,7 @@ test("a refused save keeps the values and shows the error under its field", asyn
       const dialog = await openNewTask(current);
       await dialog.getByRole("textbox", { name: "Title" }).fill("Almanac too early");
       await dialog.getByRole("textbox", { name: "Prompt" }).fill("Too early on purpose.");
-      await dialog.getByLabel("Date", { exact: true }).fill(yesterday());
+      await dialog.getByLabel("Date", { exact: true }).fill(pastDay());
       await dialog.getByRole("checkbox", { name: ALMANAC_APP, exact: true }).click();
       await dialog.getByRole("button", { name: "Schedule" }).click();
       await expect(dialog.getByText("This time has already passed. Pick a time in the future.")).toBeVisible();

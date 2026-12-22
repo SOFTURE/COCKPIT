@@ -3,13 +3,20 @@
 Releases are cut by the `release` workflow as date tags (`vYYYY.MM.DD`); each GitHub Release carries its generated
 notes. This file lists what each version of the app brings.
 
+## Unreleased
+
+- **Security and correctness review (#366):** stricter checks when a broadcast is sent again, a removed teammate's
+  scheduled tasks are paused, text from watched repositories is bounded and defused before it is parsed or quoted, one
+  project's unusual data no longer stops the scan of the others, and Packages no longer says "all current" for
+  versions it could not read. `create-account` creates teammates again, and `npm run worker` starts outside the image.
+
 ## 0.7.1
 
 - **The CLI is published without a token:** `publish-cli` publishes `@softure-ai/cockpit` through npm trusted
   publishing (GitHub Actions OIDC, with provenance) and no longer reads an npm token. The command itself is
   unchanged.
 
-## 0.7.0 (unreleased)
+## 0.7.0
 
 The terminal: COCKPIT's views from a shell, installable from npm.
 
