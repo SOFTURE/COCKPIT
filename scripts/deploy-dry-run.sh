@@ -6,7 +6,11 @@
 # switches reached the app and that its MCP endpoint and OAuth discovery answer through the security module, checks the observability settings reached the worker and the app,
 # dry-runs the create-account ops script inside the app container, checks the grant-role ops script ships in
 # it, and checks every container runs with least privilege (read-only root, no capabilities, no new privileges).
-# Everything it starts is removed at the end.
+# Last it runs the server's own script (docker/server/deploy.sh) on that stack: reports through the read-only role
+# softure_report, which must read the app's tables and must not write them, and a cleanup dry run on a PATH without
+# Node, as on the server, so the helper image is built and reads deploy.json. Its `deploy` command stays out: it pulls
+# a published image and rewrites the crontab.
+# Everything it starts is removed at the end, the helper image too unless it was there before.
 #
 # Usage: scripts/deploy-dry-run.sh   (needs Docker with the compose plugin; CI runs it in the job deploy-dry-run)
 # DRY_RUN_IMAGE_BUILT=1 skips the build and uses ghcr.io/softure/cockpit:dry-run as it is (a machine whose builder
@@ -20,6 +24,9 @@ PROJECT="cockpit-dry-run"
 EDGE_NETWORK="cockpit-dry-run-edge"
 WORK_DIR="$(mktemp -d)"
 CREATED_NETWORK=false
+# The helper image deploy.sh builds on a host without Node, by the name it gives it itself.
+TOOLS_IMAGE="$(sed -n 's/^TOOLS_REPOSITORY=//p' docker/server/deploy.sh):$(sed -n 's/^TOOLS_IMAGE="$TOOLS_REPOSITORY:\(.*\)"$/\1/p' docker/server/deploy.sh)"
+CREATED_TOOLS_IMAGE=false
 
 compose() {
   docker compose --project-name "$PROJECT" --file "$WORK_DIR/docker-compose.yml" --env-file "$WORK_DIR/.env.prod" "$@"
@@ -33,6 +40,7 @@ cleanup() {
   fi
   if [ -f "$WORK_DIR/.env.prod" ]; then compose down --volumes --remove-orphans > /dev/null 2>&1 || true; fi
   if [ "$CREATED_NETWORK" = true ]; then docker network rm "$EDGE_NETWORK" > /dev/null 2>&1 || true; fi
+  if [ "$CREATED_TOOLS_IMAGE" = true ]; then docker image rm "$TOOLS_IMAGE" > /dev/null 2>&1 || true; fi
   rm -rf "$WORK_DIR"
   exit "$status"
 }
@@ -179,5 +187,56 @@ done
 compose exec -T app sh -c 'if touch /app/probe 2>/dev/null; then echo "the app root is writable" >&2; exit 1; fi; touch /tmp/probe /app/.next/cache/probe'
 compose exec -T worker sh -c 'if touch /app/probe 2>/dev/null; then echo "the worker root is writable" >&2; exit 1; fi; touch /tmp/probe'
 docker inspect --format '{{.State.ExitCode}}' "$(compose ps --all --quiet migrate)" | grep -qx 0
+
+# The server's script next to the stack's files, as a release installs it; its compose calls find this stack by name.
+cp docker/server/deploy.sh deploy.json "$WORK_DIR/"
+server_script() {
+  local command="$1"
+  shift
+  env COMPOSE_PROJECT_NAME="$PROJECT" SSH_ORIGINAL_COMMAND="$command" "$@" bash "$WORK_DIR/deploy.sh"
+}
+
+echo "dry-run: a report reads the app's tables as the read-only role softure_report, on every run"
+REPORT_SQL="SELECT 'report|' || current_user || '|' || :'label' || '|' || (SELECT count(*) FROM projects.repositories) || '|' || (SELECT count(*) FROM adapters.reads);"
+for label in first second; do
+  report="$(server_script "report --label=$label" <<< "$REPORT_SQL")"
+  if ! grep -qF "report|softure_report|$label|0|0" <<< "$report"; then
+    echo "dry-run: the $label report answered: $report" >&2
+    exit 1
+  fi
+done
+echo "softure_report reads projects.repositories and adapters.reads"
+
+echo "dry-run: a report cannot write, even with its read-only transaction switched off"
+write_status=0
+write_output="$(server_script report 2>&1 <<< "SET TRANSACTION READ WRITE; DELETE FROM projects.repositories;")" || write_status=$?
+if [ "$write_status" -eq 0 ] || ! grep -qF "permission denied for table repositories" <<< "$write_output"; then
+  echo "dry-run: a writing report ended with $write_status: $write_output" >&2
+  exit 1
+fi
+echo "refused: permission denied for table repositories"
+
+echo "dry-run: a host without Node builds the helper image and reads deploy.json with it (cleanup, nothing removed)"
+mkdir "$WORK_DIR/host-bin"
+for tool in /usr/bin/* /bin/*; do
+  case "${tool##*/}" in
+    node | nodejs | npm | npx | corepack) ;;
+    *) ln -sf "$tool" "$WORK_DIR/host-bin/" ;;
+  esac
+done
+ln -sf "$(command -v docker)" "$WORK_DIR/host-bin/docker"
+if ! docker image inspect "$TOOLS_IMAGE" > /dev/null 2>&1; then CREATED_TOOLS_IMAGE=true; fi
+cleanup_output="$(server_script cleanup PATH="$WORK_DIR/host-bin" < /dev/null)" || {
+  echo "$cleanup_output" >&2
+  exit 1
+}
+echo "$cleanup_output"
+docker image inspect "$TOOLS_IMAGE" > /dev/null
+for line in "step|settings|ok" "step|plan|ok|dry run, keep 5" "result|ok"; do
+  if ! grep -qxF "$line" <<< "$cleanup_output"; then
+    echo "dry-run: the cleanup printed no line: $line" >&2
+    exit 1
+  fi
+done
 
 echo "dry-run: ok"
