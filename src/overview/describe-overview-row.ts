@@ -11,6 +11,18 @@ export function describeRoadmap(copy: Copy, roadmap: OverviewNumbers["activeRoad
   return roadmap === null ? copy.noRoadmap : fillMessage(copy.roadmapValue, { slug: roadmap.slug ?? "?", done: roadmap.done, total: roadmap.total });
 }
 
+/** Merged work waiting for a release as a sentence: how many changes, and for how many days when the state says since when. */
+export function describeAwaitingRelease(copy: Copy, awaiting: NonNullable<OverviewNumbers["awaitingRelease"]>): string {
+  const count = awaiting.items.length;
+  const changes = count === 1 ? copy.awaitingReleaseOne : fillMessage(copy.awaitingReleaseMany, { count });
+  const days = awaiting.ageDays;
+  if (days === null) {
+    return changes;
+  }
+  const since = days === 0 ? copy.awaitingSinceToday : days === 1 ? copy.awaitingSinceOneDay : copy.awaitingSinceDays;
+  return fillMessage(since, { changes, days });
+}
+
 export function describeRelease(copy: Copy, release: OverviewRelease | null): string {
   if (release === null) {
     return copy.noRelease;

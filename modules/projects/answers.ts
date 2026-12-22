@@ -3,7 +3,7 @@
 import { errorLogLabel, ok, safeError, type CoreErrorCode, type Err, type Result } from "@softure-ai/core";
 import { createLogger } from "@softure-ai/observability";
 import type { Queryable } from "@softure-ai/db";
-import { and, asc, eq, isNotNull, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { answers } from "./schema.ts";
 
 export type AnswerValue = "yes" | "no" | "later";
@@ -179,9 +179,13 @@ export async function restoreKeptAnswer(db: Queryable, previous: StoredAnswer): 
 /** Values an answer is recorded with; a taken-over claim that adopts the dead request's issue restores that request's. */
 export type AnswerValues = Pick<NewAnswer, "answer" | "note" | "answeredBy" | "answeredByName" | "answeredAt">;
 
-export async function markAnswerSent(
+/**
+ * Records the issue of every claim it answers, in one statement: an issue for several entries with the same step is
+ * recorded for all of them or for none.
+ */
+export async function markAnswersSent(
   db: Queryable,
-  id: number,
+  ids: readonly number[],
   issue: { readonly number: number; readonly url: string },
   values?: AnswerValues,
 ): Promise<Result<undefined>> {
@@ -189,11 +193,11 @@ export async function markAnswerSent(
     const rows = await db
       .update(answers)
       .set({ ...values, status: "sent", issueNumber: issue.number, issueUrl: issue.url })
-      .where(and(eq(answers.id, id), eq(answers.status, "creating")))
+      .where(and(inArray(answers.id, [...ids]), eq(answers.status, "creating")))
       .returning({ id: answers.id });
-    if (rows.length === 0) {
-      // The claim is no longer open: another request (a takeover of a stale claim) recorded its outcome first.
-      logger.warn("outcome already recorded, this one dropped", { operation: "recording a sent answer", id });
+    if (rows.length < ids.length) {
+      // A claim is no longer open: another request (a takeover of a stale claim) recorded its outcome first.
+      logger.warn("outcome already recorded, this one dropped", { operation: "recording a sent answer", ids: ids.join(",") });
     }
     return ok();
   } catch (error) {

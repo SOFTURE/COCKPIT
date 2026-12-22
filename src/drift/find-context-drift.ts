@@ -5,6 +5,7 @@
 // The state lists no done rows (`@softure-ai/skills` context_state.py): `active_roadmap.items` holds the open ones,
 // `done` / `total` count them all, and the rows waiting for a release are one `word` entry of the owner queue.
 import { z } from "zod";
+import { getAwaitingRelease } from "../state/release-status.ts";
 
 export type ContextDrift =
   | {
@@ -36,33 +37,18 @@ const driftStateSchema = z.object({
       items: z.array(z.object({ status: z.string() })),
     })
     .nullable(),
-  owner_queue: z.array(z.object({ kind: z.string(), source: z.string(), text: z.string() })),
+  owner_queue: z.array(z.object({ source: z.string() })),
 });
 type DriftState = z.infer<typeof driftStateSchema>;
 
 const releaseSchema = z.object({ version: z.string(), date: z.string(), publishedAt: z.string() });
-
-/** The release word's text (context_state.py): `release: AL-1, AL-2 merged and waiting for a release`. */
-const RELEASE_WORD_PATTERN = /^release: (.+) merged and waiting for a release$/;
-
-/** The rows the active roadmap waits to release; empty when none does. */
-function findWaitingRows(state: DriftState): readonly string[] {
-  for (const entry of state.owner_queue) {
-    const rows = entry.kind === "word" && entry.source === `${state.active_roadmap?.path ?? ""}#At a glance` ? RELEASE_WORD_PATTERN.exec(entry.text)?.[1] : undefined;
-    if (rows !== undefined) {
-      return rows.split(",").map((row) => row.trim());
-    }
-  }
-  return [];
-}
 
 /**
  * A release published after the state was last written, while the state still shows rows waiting for one: every one of
  * them had merged by then. A state written after the release says nothing for sure: a row in it may have merged since (the
  * word's own `since` outlives the rows it was first written for), so it is not flagged.
  */
-function findUnsettledRelease(state: DriftState, release: z.infer<typeof releaseSchema> | null): ContextDrift | null {
-  const items = findWaitingRows(state);
+function findUnsettledRelease(state: DriftState, items: readonly string[], release: z.infer<typeof releaseSchema> | null): ContextDrift | null {
   if (release === null || items.length === 0) {
     return null;
   }
@@ -87,7 +73,9 @@ export function findContextDrift({ state, release }: FindContextDriftInput): Con
     return [];
   }
   const parsedRelease = releaseSchema.safeParse(release);
-  return [findUnsettledRelease(parsedState.data, parsedRelease.success ? parsedRelease.data : null), findFinishedRoadmap(parsedState.data)].filter(
+  const { active_roadmap: roadmap } = parsedState.data;
+  const waiting = roadmap === null ? [] : (getAwaitingRelease(state, roadmap.path)?.items ?? []);
+  return [findUnsettledRelease(parsedState.data, waiting, parsedRelease.success ? parsedRelease.data : null), findFinishedRoadmap(parsedState.data)].filter(
     (drift): drift is ContextDrift => drift !== null,
   );
 }

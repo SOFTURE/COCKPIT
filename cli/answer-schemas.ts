@@ -43,6 +43,8 @@ const projectSchema = z.object({
       openChanges: z.number(),
       waiting: z.number(),
       unanswered: z.number(),
+      // An older server leaves it out.
+      awaitingRelease: z.object({ items: z.array(z.string()), since: z.string().nullable(), ageDays: z.number().nullable() }).nullish(),
     })
     .nullable(),
   release: z.object({ version: z.string(), date: z.string().nullable(), source: z.enum(["release", "roadmap"]) }).nullable(),
@@ -72,6 +74,8 @@ const entrySchema = z.object({
   refs: ownerQueueEntrySchema.shape.refs,
   origin: z.string().nullable().optional(),
   item: z.string().nullable(),
+  // An older server leaves it out.
+  items: z.array(z.string()).optional(),
   source: z.string(),
   since: z.string().nullable(),
   ageDays: z.number().nullable(),

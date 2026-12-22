@@ -1,13 +1,16 @@
 // The one write COCKPIT makes (FR-5, NFR-7): an answer to an owner-queue entry becomes exactly one cockpit issue
-// in that project. The answer is claimed in the database first, so a second answer of the same entry text (double
-// click, two devices, the assistant) finds the first instead of creating another issue.
+// in that project; an answer to a step several entries share is one issue for all of them (cockpit #370). Each entry's
+// answer is claimed in the database first, so a second answer of the same entry text (double click, two devices, the
+// assistant) finds the first instead of creating another issue.
 import { err, ok, type Clock, type Result } from "@softure-ai/core";
 import { createLogger } from "@softure-ai/observability";
 import type { Queryable } from "@softure-ai/db";
+import { findAdapterReads } from "../../modules/adapters/reads.ts";
+import { findForgeFacts } from "../../modules/overview/facts.ts";
 import {
   claimAnswer,
   findAnswers,
-  markAnswerSent,
+  markAnswersSent,
   reclaimKeptAnswer,
   releaseAnswer,
   restoreKeptAnswer,
@@ -20,9 +23,11 @@ import { findReads } from "../../modules/projects/reads.ts";
 import type { ForgeClient, ForgeReadFailure } from "../forge/client.ts";
 import { hasIssueLabel } from "../forge/issue-label.ts";
 import { formatAnswerIssue } from "../forge/issues.ts";
-import { parseAnswerMarker, type Answer } from "../inbox/answer-marker.ts";
+import { parseAnswerMarkers, type Answer } from "../inbox/answer-marker.ts";
 import type { OwnerQueueEntry } from "../state/state-schema.ts";
-import { getStoredEntries } from "../state/stored-entries.ts";
+import { getActionableEntries } from "../state/owner-entries.ts";
+import { getDeployedAtByKey } from "../state/release-status.ts";
+import { getSameStepKey } from "../inbox/same-steps.ts";
 import { wakeAfterIssue, type WakeDependencies } from "../routines/wake-issue.ts";
 import { toLineFeeds } from "../form-text.ts";
 import { isKeptAfter } from "../state/kept-entries.ts";
@@ -55,6 +60,11 @@ export interface AnswerEntryInput {
   readonly entryId: string;
   /** The entry text the owner saw: an answer never lands on text they did not read. */
   readonly entryText: string;
+  /**
+   * The other entries with the same step the answerer saw with this one: only those are answered with it. Left out (the
+   * assistant), every entry the inbox shows with this one is.
+   */
+  readonly sameStepIds?: readonly string[] | undefined;
   readonly answer: Answer;
   readonly note: string | null;
   /** Fires the project's routines once the issue exists (CT-10); null or left out fires nothing. */
@@ -75,6 +85,16 @@ interface Target {
   readonly name: string;
   readonly fullName: string;
   readonly entry: OwnerQueueEntry;
+  /** The other entries with the same step, answered together with `entry`. */
+  readonly sameSteps: readonly OwnerQueueEntry[];
+}
+
+/** One entry's claimed row in the database, while its issue is being created. */
+interface Claim {
+  readonly id: number;
+  readonly entry: OwnerQueueEntry;
+  /** The settled answer this claim replaces: put back when nothing was created; null for any other claim. */
+  readonly putOff: StoredAnswer | null;
 }
 
 function normalizeNote(note: string | null): string | null {
@@ -99,9 +119,9 @@ function toAnswerError(failure: ForgeReadFailure): AnswerErrorCode {
   }
 }
 
-async function findTarget(db: Queryable, repositoryKey: string, entryId: string, entryText: string): Promise<Result<Target, AnswerErrorCode>> {
-  const [repositories, reads] = await Promise.all([findRepositories(db), findReads(db)]);
-  if (!repositories.ok || !reads.ok) {
+async function findTarget({ db, repositoryKey, entryId, entryText, sameStepIds }: AnswerEntryInput): Promise<Result<Target, AnswerErrorCode>> {
+  const [repositories, reads, facts, adapterReads] = await Promise.all([findRepositories(db), findReads(db), findForgeFacts(db), findAdapterReads(db)]);
+  if (!repositories.ok || !reads.ok || !facts.ok || !adapterReads.ok) {
     return err("decisions.storage_failed");
   }
   const repository = repositories.value.find((candidate) => candidate.key === repositoryKey);
@@ -109,19 +129,34 @@ async function findTarget(db: Queryable, repositoryKey: string, entryId: string,
     return err("decisions.project_not_watched");
   }
   const read = reads.value.find((candidate) => candidate.key === repositoryKey);
-  const entry = getStoredEntries(read?.state ?? null).find((candidate) => candidate.id === entryId);
+  // The same entries the inbox shows: one it holds back or shows as the project's status cannot be answered.
+  const entries = getActionableEntries(read?.state ?? null, getDeployedAtByKey(facts.value, adapterReads.value).get(repositoryKey) ?? null);
+  const entry = entries.find((candidate) => candidate.id === entryId);
   if (entry === undefined) {
     return err("decisions.entry_gone");
   }
   if (toLineFeeds(entry.text) !== toLineFeeds(entryText)) {
     return err("decisions.entry_changed");
   }
+  const step = getSameStepKey(entry);
+  const sameSteps = entries.filter(
+    (candidate) =>
+      step !== null && candidate.id !== entry.id && getSameStepKey(candidate) === step && (sameStepIds === undefined || sameStepIds.includes(candidate.id)),
+  );
   const [owner = "", name = ""] = repository.fullName.split("/");
-  return ok({ key: repository.key, owner, name, fullName: repository.fullName, entry });
+  return ok({ key: repository.key, owner, name, fullName: repository.fullName, entry, sameSteps });
 }
 
 /** The forge stamps an issue to the second and by its own clock: an issue this much older than the claim is still its own. */
 const FORGE_CLOCK_SLACK_MS = 60_000;
+
+interface LeftBehindIssue {
+  readonly number: number;
+  readonly url: string;
+  readonly title: string;
+  /** Every entry the issue answers. */
+  readonly entryIds: readonly string[];
+}
 
 /**
  * A cockpit issue for this entry and answer created since the claim at `since` that no other answer claims (null:
@@ -133,7 +168,7 @@ async function findLeftBehindIssue(
   target: Target,
   answer: Answer,
   since: Date,
-): Promise<Result<{ number: number; url: string; title: string } | null, AnswerErrorCode>> {
+): Promise<Result<LeftBehindIssue | null, AnswerErrorCode>> {
   const [issues, answers] = await Promise.all([client.listCockpitIssues(target.owner, target.name), findAnswers(db)]);
   if (!issues.ok) {
     return err(toAnswerError(issues));
@@ -143,16 +178,13 @@ async function findLeftBehindIssue(
   }
   const claimed = new Set(answers.value.filter((row) => row.issueNumber !== null).map((row) => `${row.repositoryKey}#${row.issueNumber}`));
   const issue = issues.value.find((candidate) => {
-    const marker = parseAnswerMarker(candidate.body);
     return (
-      marker !== null &&
-      marker.entry === target.entry.id &&
-      marker.answer === answer &&
+      parseAnswerMarkers(candidate.body).some((marker) => marker.entry === target.entry.id && marker.answer === answer) &&
       Date.parse(candidate.createdAt) >= since.getTime() - FORGE_CLOCK_SLACK_MS &&
       !claimed.has(`${target.key}#${candidate.number}`)
     );
   });
-  return ok(issue === undefined ? null : { number: issue.number, url: issue.url, title: issue.title });
+  return ok(issue === undefined ? null : { number: issue.number, url: issue.url, title: issue.title, entryIds: parseAnswerMarkers(issue.body).map((marker) => marker.entry) });
 }
 
 /** A settled answer on an entry its project keeps as it is: the inbox offers it again, so a new answer takes its place. */
@@ -207,13 +239,13 @@ async function answerEntryOnce(input: AnswerEntryInput): Promise<Result<SentAnsw
   if (client === null) {
     return err("decisions.forge_not_configured");
   }
-  const target = await findTarget(db, input.repositoryKey, input.entryId, input.entryText);
+  const target = await findTarget(input);
   if (!target.ok) {
     return target;
   }
-  const { entry } = target.value;
+  const { entry, sameSteps } = target.value;
   const now = clock.now();
-  const newAnswer: NewAnswer = {
+  const toNewAnswer = (entry: OwnerQueueEntry): NewAnswer => ({
     repositoryKey: input.repositoryKey,
     fullName: target.value.fullName,
     entryId: entry.id,
@@ -226,7 +258,8 @@ async function answerEntryOnce(input: AnswerEntryInput): Promise<Result<SentAnsw
     answeredBy: input.userId,
     answeredByName: input.answeredByName,
     answeredAt: now,
-  };
+  });
+  const newAnswer = toNewAnswer(entry);
 
   const claim = await claimAnswer(db, newAnswer);
   if (!claim.ok) {
@@ -234,6 +267,7 @@ async function answerEntryOnce(input: AnswerEntryInput): Promise<Result<SentAnsw
   }
   let claimId: number;
   let putOff: StoredAnswer | null = null;
+  let deadRequestAt: Date | null = null;
   if (claim.value.kind === "claimed") {
     claimId = claim.value.id;
   } else if (isPutOff(entry, claim.value.existing)) {
@@ -266,8 +300,13 @@ async function answerEntryOnce(input: AnswerEntryInput): Promise<Result<SentAnsw
       return err("decisions.answer_in_progress");
     }
     if (leftBehind !== null) {
-      // The issue carries the dead request's answer, so the row keeps that answer, not this request's.
-      const recorded = await markAnswerSent(db, existing.id, leftBehind, {
+      // The dead request had claimed every entry its issue answers: they are recorded with it.
+      const others = await takeOverSameSteps(db, sameSteps.filter((same) => leftBehind.entryIds.includes(same.id)), toNewAnswer);
+      if (!others.ok) {
+        return others;
+      }
+      // The issue carries the dead request's answer, so the rows keep that answer, not this request's.
+      const recorded = await markAnswersSent(db, [existing.id, ...others.value], leftBehind, {
         answer: existing.answer,
         note: existing.note,
         answeredBy: existing.answeredBy,
@@ -281,14 +320,19 @@ async function answerEntryOnce(input: AnswerEntryInput): Promise<Result<SentAnsw
       return ok({ answer: existing.answer, issueNumber: leftBehind.number, issueUrl: leftBehind.url, alreadyAnswered: true });
     }
     claimId = existing.id;
+    deadRequestAt = existing.answeredAt;
   }
 
-  return createIssueForClaim({
+  const others = await claimSameSteps(db, { sameSteps, toNewAnswer, deadRequestAt });
+  if (!others.ok) {
+    const released = await releaseClaims(db, [{ id: claimId, entry, putOff }]);
+    return released ? others : err("decisions.storage_failed");
+  }
+  return createIssueForClaims({
     db,
     client,
     target: target.value,
-    claimId,
-    putOff,
+    claims: [{ id: claimId, entry, putOff }, ...others.value],
     answer: input.answer,
     note,
     answeredBy: input.answeredByName,
@@ -297,23 +341,107 @@ async function answerEntryOnce(input: AnswerEntryInput): Promise<Result<SentAnsw
   });
 }
 
-async function createIssueForClaim(options: {
+/** Lets go of claims whose issue was not created: a settled answer comes back, any other entry is open again. */
+async function releaseClaims(db: Queryable, claims: readonly Claim[]): Promise<boolean> {
+  let isReleased = true;
+  for (const { id, putOff } of claims) {
+    const released = putOff === null ? await releaseAnswer(db, id) : await restoreKeptAnswer(db, putOff);
+    isReleased = released.ok && isReleased;
+  }
+  return isReleased;
+}
+
+interface ClaimSameStepsInput {
+  readonly sameSteps: readonly OwnerQueueEntry[];
+  readonly toNewAnswer: (entry: OwnerQueueEntry) => NewAnswer;
+  /** When the request that died without an issue claimed its entries, and this one took it over; null otherwise. */
+  readonly deadRequestAt: Date | null;
+}
+
+/**
+ * Claims the other entries with the same step; one that already has an answer of its own keeps it and is left out. The
+ * claims of the dead request this one took over are taken over too.
+ */
+async function claimSameSteps(db: Queryable, { sameSteps, toNewAnswer, deadRequestAt }: ClaimSameStepsInput): Promise<Result<Claim[], AnswerErrorCode>> {
+  const claims: Claim[] = [];
+  for (const entry of sameSteps) {
+    const claim = await claimSameStep(db, entry, toNewAnswer(entry), deadRequestAt);
+    if (!claim.ok) {
+      await releaseClaims(db, claims);
+      return claim;
+    }
+    if (claim.value !== null) {
+      claims.push(claim.value);
+    }
+  }
+  return ok(claims);
+}
+
+/** Claims one more entry for the answer; null when it has an answer of its own. */
+async function claimSameStep(db: Queryable, entry: OwnerQueueEntry, answer: NewAnswer, deadRequestAt: Date | null): Promise<Result<Claim | null, AnswerErrorCode>> {
+  const claim = await claimAnswer(db, answer);
+  if (!claim.ok) {
+    return err("decisions.storage_failed");
+  }
+  if (claim.value.kind === "claimed") {
+    return ok({ id: claim.value.id, entry, putOff: null });
+  }
+  const { existing } = claim.value;
+  if (isPutOff(entry, existing)) {
+    const reclaimed = await reclaimKeptAnswer(db, existing, answer);
+    return reclaimed.ok ? ok(reclaimed.value ? { id: existing.id, entry, putOff: existing } : null) : err("decisions.storage_failed");
+  }
+  if (deadRequestAt !== null && existing.status === "creating" && existing.answeredAt.getTime() === deadRequestAt.getTime()) {
+    const tookOver = await takeOverStaleClaim(db, existing.id, new Date(answer.answeredAt.getTime() - STALE_CLAIM_MS), answer);
+    return tookOver.ok ? ok(tookOver.value ? { id: existing.id, entry, putOff: null } : null) : err("decisions.storage_failed");
+  }
+  return ok(null);
+}
+
+/** The claims a request that died left on the other entries of its issue, taken over; one no longer stale is left alone. */
+async function takeOverSameSteps(
+  db: Queryable,
+  sameSteps: readonly OwnerQueueEntry[],
+  toNewAnswer: (entry: OwnerQueueEntry) => NewAnswer,
+): Promise<Result<number[], AnswerErrorCode>> {
+  const ids: number[] = [];
+  for (const entry of sameSteps) {
+    const answer = toNewAnswer(entry);
+    const claim = await claimAnswer(db, answer);
+    if (!claim.ok) {
+      return err("decisions.storage_failed");
+    }
+    if (claim.value.kind === "claimed") {
+      ids.push(claim.value.id);
+      continue;
+    }
+    const { existing } = claim.value;
+    const tookOver = await takeOverStaleClaim(db, existing.id, new Date(answer.answeredAt.getTime() - STALE_CLAIM_MS), answer);
+    if (!tookOver.ok) {
+      return err("decisions.storage_failed");
+    }
+    if (tookOver.value) {
+      ids.push(existing.id);
+    }
+  }
+  return ok(ids);
+}
+
+async function createIssueForClaims(options: {
   readonly db: Queryable;
   readonly client: ForgeClient;
   readonly target: Target;
-  readonly claimId: number;
-  /** The settled answer this claim replaces: put back when nothing was created; null for any other claim. */
-  readonly putOff: StoredAnswer | null;
+  /** The answered entry's claim first, then those of the entries with the same step. */
+  readonly claims: readonly Claim[];
   readonly answer: Answer;
   readonly note: string | null;
   readonly answeredBy: string;
   readonly since: Date;
   readonly wake: WakeDependencies | null;
 }): Promise<Result<SentAnswer, AnswerErrorCode>> {
-  const { db, client, target, claimId, answer } = options;
+  const { db, client, target, claims, answer } = options;
   const release = async (code: AnswerErrorCode): Promise<Result<SentAnswer, AnswerErrorCode>> => {
-    const released = options.putOff === null ? await releaseAnswer(db, claimId) : await restoreKeptAnswer(db, options.putOff);
-    return err(released.ok ? code : "decisions.storage_failed");
+    return err((await releaseClaims(db, claims)) ? code : "decisions.storage_failed");
   };
 
   const label = await hasIssueLabel(client, target.owner, target.name);
@@ -325,7 +453,7 @@ async function createIssueForClaim(options: {
     return release("decisions.label_missing");
   }
 
-  const issueToCreate = formatAnswerIssue({ entry: target.entry, answer, note: options.note, answeredBy: options.answeredBy });
+  const issueToCreate = formatAnswerIssue({ entry: target.entry, sameSteps: claims.slice(1).map((claim) => claim.entry), answer, note: options.note, answeredBy: options.answeredBy });
   const created = await client.createIssue(target.owner, target.name, issueToCreate);
   let issue: { number: number; url: string; title: string } | null = created.ok ? { ...created.value, title: issueToCreate.title } : null;
   if (!created.ok && (created.kind === "unavailable" || created.kind === "invalid_answer")) {
@@ -340,7 +468,7 @@ async function createIssueForClaim(options: {
   if (issue === null) {
     return release(created.ok ? "decisions.forge_unavailable" : toAnswerError(created));
   }
-  const recorded = await markAnswerSent(db, claimId, issue);
+  const recorded = await markAnswersSent(db, claims.map((claim) => claim.id), issue);
   if (!recorded.ok) {
     // The issue exists; the claim stays, and a later answer adopts the issue once the claim is stale.
     return err("decisions.storage_failed");
