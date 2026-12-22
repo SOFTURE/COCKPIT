@@ -107,7 +107,7 @@ export const en = {
       done: "You confirm it is done; the project checks it and closes the entry.",
       no: "The project declines the entry and records what follows from it.",
       later: "The project moves the item to its later roadmap as a new item, and the entry leaves this list.",
-      laterKept: "The project keeps the entry as it is; it moves to Put off, where you can answer it again.",
+      kept: "The project keeps the entry as it is; it moves to Put off, where you can answer it again.",
     },
     answerBecomesIssue: "Your answer becomes one issue labelled cockpit in {project}, which the project acts on.",
     secretHint: "COCKPIT never asks for or stores a secret: provide it where the project says.",

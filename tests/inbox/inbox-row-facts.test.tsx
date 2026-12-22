@@ -48,6 +48,13 @@ function render(data: InboxRowData, withWake = false): string {
 
 const SENT: AnswerState = { kind: "sent", answer: "yes", issueNumber: 12, issueUrl: ISSUE_URL, answeredBy: "Alice Example" };
 
+describe("a put-off inbox row", () => {
+  it("still opens its details to answer again", () => {
+    const putOff = render(row({ kind: "deferred", issueNumber: 12, issueUrl: ISSUE_URL }));
+    expect(getRowPart(putOff, "side")).toContain(COPY.details);
+  });
+});
+
 describe("an answered inbox row", () => {
   it("says who answered once, on the left", () => {
     const markup = render(row(SENT));

@@ -303,15 +303,17 @@ function citesIssue(text: string, issueNumber: number): boolean {
  * The answer an entry still carries after its project re-worded it while settling that answer: the new text cites the
  * answer's issue. That is the project's own bookkeeping, never a new question, so it must not open the entry again. An
  * entry that cites the issue from another section is what the answer left for the owner (WORKFLOW §8.6: a new entry
- * under "Before the next release", which keeps the id), so it is a question of its own.
+ * under "Before the next release", which keeps the id), so it is a question of its own. So is one that is still listed
+ * once the issue is closed: the project settled the answer, and what it kept in the queue waits for the owner.
  */
-function getSettlingAnswer(answers: readonly InboxAnswer[], entry: OwnerQueueEntry): InboxAnswer | undefined {
+function getSettlingAnswer(answers: readonly InboxAnswer[], entry: OwnerQueueEntry, closed: ReadonlySet<number>): InboxAnswer | undefined {
   // Answers come oldest first: the newest one the text cites wins.
   return answers.findLast(
     (answer) =>
       answer.entryId === entry.id &&
       (answer.entrySource === undefined || answer.entrySource === entry.source) &&
       answer.issueNumber !== null &&
+      !isAnswerDone(answer, answer.issueNumber, closed) &&
       citesIssue(entry.text, answer.issueNumber),
   );
 }
@@ -356,7 +358,7 @@ export function buildInbox(sources: readonly InboxSource[], now: Date, timeZone:
         });
         continue;
       }
-      const current = ownAnswer ?? getSettlingAnswer(ownAnswers, entry);
+      const current = ownAnswer ?? getSettlingAnswer(ownAnswers, entry, closed);
       rows.push({
         projectKey: source.key,
         projectName: source.fullName,

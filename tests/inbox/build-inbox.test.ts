@@ -195,7 +195,20 @@ describe("buildInbox with COCKPIT's answers", () => {
     const given = answer({ entrySource: "context/foundation/roadmap.md#Owner decisions and checks", issueClosedAt: NOW });
 
     expect(buildInbox([source(KEY, [left])], NOW, ZONE, [given])).toMatchObject({ rows: [{ answer: { kind: "open" }, previousAnswer: { issueNumber: 9 } }], unansweredCount: 1 });
-    expect(buildInbox([source(KEY, [{ ...left, source: given.entrySource ?? "" }])], NOW, ZONE, [given]).rows[0]?.answer.kind).toBe("done");
+  });
+
+  it("opens the step an answer left in the same section once its issue is closed, and keeps the answer until then", () => {
+    const section = "context/foundation/roadmap.md#Before the next release";
+    const left = { ...entry("a1", "2026-11-10", "step"), source: section, text: "Point the DNS record at it (left from #9)" };
+    const given = answer({ entrySource: section });
+
+    expect(buildInbox([source(KEY, [left], [issue(9, "open", "a1")])], NOW, ZONE, [given]).rows[0]?.answer.kind).toBe("sent");
+    for (const settled of [
+      buildInbox([source(KEY, [left])], NOW, ZONE, [{ ...given, issueClosedAt: NOW }]),
+      buildInbox([source(KEY, [left], [issue(9, "closed", "a1")])], NOW, ZONE, [given]),
+    ]) {
+      expect(settled).toMatchObject({ rows: [{ answer: { kind: "open" }, previousAnswer: { issueNumber: 9 } }], unansweredCount: 1 });
+    }
   });
 
   it("opens a reworded routine step whose Later was answered again, whatever its earlier issue said", () => {

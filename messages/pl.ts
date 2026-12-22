@@ -108,7 +108,7 @@ export const pl: AppMessages = {
       done: "Potwierdzasz, że to zrobione; projekt to sprawdzi i zamknie wpis.",
       no: "Projekt odrzuci wpis i zapisze, co z tego wynika.",
       later: "Projekt przeniesie pozycję na swoją roadmapę „later” jako nową pozycję, a wpis zniknie z tej listy.",
-      laterKept: "Projekt zostawi wpis bez zmian; trafi on do odłożonych i możesz na niego odpowiedzieć ponownie.",
+      kept: "Projekt zostawi wpis bez zmian; trafi on do odłożonych i możesz na niego odpowiedzieć ponownie.",
     },
     answerBecomesIssue: "Twoja odpowiedź staje się jednym zgłoszeniem z etykietą cockpit w {project}, na które projekt reaguje.",
     secretHint: "COCKPIT nigdy nie prosi o sekret ani go nie przechowuje: podaj go tam, gdzie wskazuje projekt.",

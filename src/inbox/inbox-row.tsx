@@ -124,8 +124,8 @@ function getAnswerMeanings(copy: InboxRowProps["copy"], entry: InboxRowData["ent
   const yes = isDone ? pick(own.done ?? own.yes, copy.answerMeanings.done) : pick(own.yes ?? own.done, copy.answerMeanings.yes);
   return [
     [getAnswerLabel(copy, kind, "yes"), yes],
-    [getAnswerLabel(copy, kind, "no"), pick(own.no, copy.answerMeanings.no)],
-    [getAnswerLabel(copy, kind, "later"), pick(own.later, isKeptAfter(entry.source, "later") ? copy.answerMeanings.laterKept : copy.answerMeanings.later)],
+    [getAnswerLabel(copy, kind, "no"), pick(own.no, isKeptAfter(entry.source, "no") ? copy.answerMeanings.kept : copy.answerMeanings.no)],
+    [getAnswerLabel(copy, kind, "later"), pick(own.later, isKeptAfter(entry.source, "later") ? copy.answerMeanings.kept : copy.answerMeanings.later)],
   ];
 }
 

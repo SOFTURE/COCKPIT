@@ -76,6 +76,7 @@ describe("formatAnswerIssue", () => {
 
     expect(issue.body).toContain("For the project: settle entry `oq-9` in `context/changes/x/change.md`");
     expect(issue.body).toContain("yes: carry it out and tick it `— done: #<this issue>`");
+    expect(issue.body).toContain("or a new entry under `## Before the next release` citing this issue when it gates a release or a deploy;");
     expect(issue.body).toContain("later: move the item to `context/foundation/roadmaps/roadmap-later.md` as a new item");
     expect(issue.body).toContain("tick the entry `— later: #<this issue> → <new ID>`");
     expect(issue.body).toContain("Never re-word the entry in place");

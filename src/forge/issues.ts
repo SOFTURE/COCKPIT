@@ -126,7 +126,7 @@ function getSettleSteps(entry: OwnerQueueEntry): string[] {
   return [
     `For the project: settle entry ${toCode(entry.id)} in ${toCode(entry.source)}, citing this issue, so it leaves the owner queue:`,
     "",
-    "- yes: carry it out and tick it `— done: #<this issue>`; what only the owner can still do becomes a new item of `context/foundation/roadmaps/roadmap-later.md`;",
+    "- yes: carry it out and tick it `— done: #<this issue>`; what only the owner can still do becomes a new item of `context/foundation/roadmaps/roadmap-later.md`, or a new entry under `## Before the next release` citing this issue when it gates a release or a deploy;",
     "- no: tick it `— declined: #<this issue>` and record what follows;",
     "- later: move the item to `context/foundation/roadmaps/roadmap-later.md` as a new item with the next number of that roadmap's own prefix (its backlog entry moves with it), mark the old row `carried (to roadmaps/roadmap-later.md <new ID>, #<this issue>)` and tick the entry `— later: #<this issue> → <new ID>`.",
     "",
