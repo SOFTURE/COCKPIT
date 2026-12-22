@@ -301,6 +301,7 @@ describe("the retry_broadcast_send MCP tool", () => {
       issue: { number: 1, url: forges.get(BETA).issueUrl(1) },
       failure: null,
       failedAt: null,
+      dispatch: null,
       routineFires: [],
       canRetryFire: false,
     });
@@ -311,7 +312,7 @@ describe("the retry_broadcast_send MCP tool", () => {
 
     // The same retry again is refused in the panel's words and creates no second issue.
     const again = await readResult(await retry(writeToken, { broadcastId: REQUEST_ID, project: BETA }));
-    expect(again).toMatchObject({ isError: true, content: [{ text: "This project already has its issue, so there is nothing to retry." }] });
+    expect(again).toMatchObject({ isError: true, content: [{ text: "This project already has its issue or its workflow run, so there is nothing to retry." }] });
     expect(forges.get(BETA).issues).toHaveLength(1);
   });
 
@@ -330,7 +331,7 @@ describe("the retry_broadcast_send MCP tool", () => {
   });
 
   it.each([
-    ["a project already sent", { project: ALPHA }, "This project already has its issue, so there is nothing to retry."],
+    ["a project already sent", { project: ALPHA }, "This project already has its issue or its workflow run, so there is nothing to retry."],
     ["a project the broadcast did not go to", { project: "example-org/omega-app" }, "This broadcast did not go to that project."],
     ["an unknown broadcast", { broadcastId: "0b1c2d3e-4f50-4617-8899-aabbccddeeff" }, "This broadcast does not exist."],
     ["a malformed project name", { project: "not a name" }, "Name the project as owner/name, as get_overview lists it."],

@@ -12,7 +12,7 @@ export const BROADCAST_LIST_MAX_LIMIT = 100;
 
 type FailureCopy = AppMessages["broadcast"]["failures"];
 
-/** One broadcast's identity: who ordered it, how, when, and how many of its sends are in each state. */
+/** One broadcast's identity: who ordered it, how, when, and how many of its sends (and of a workflow's runs) are in each state. */
 function toBroadcastSummary(view: BroadcastView) {
   return {
     id: view.id,
@@ -24,6 +24,7 @@ function toBroadcastSummary(view: BroadcastView) {
     sentBy: view.sentByName,
     sentAt: view.createdAt.toISOString(),
     counts: view.counts,
+    runCounts: view.runCounts,
   };
 }
 
@@ -43,7 +44,9 @@ function toSendAnswer(send: SendView, failures: FailureCopy) {
     project: send.fullName,
     state: send.state,
     issue: send.issueNumber === null ? null : { number: send.issueNumber, url: send.issueUrl },
-    failure: send.failure === null ? null : { code: send.failure, text: failures[send.failure], token: send.failureToken },
+    failure: send.failure === null ? null : { code: send.failure, text: failures[send.failure], token: send.failureToken, httpStatus: send.failureStatus },
+    // What the dispatch started: a send that reached the project says nothing yet about how its run ended.
+    dispatch: send.dispatch === null ? null : { ref: send.dispatch.ref, at: send.dispatch.at.toISOString(), run: send.dispatch.run },
     failedAt: send.failedAt?.toISOString() ?? null,
     routineFires: toFiresAnswer(send.wake),
     canRetryFire: send.wake?.canRetry ?? false,
