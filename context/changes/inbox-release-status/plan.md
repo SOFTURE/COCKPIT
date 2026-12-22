@@ -22,7 +22,7 @@ Done when: unit tests cover each point in both formats.
 Done when: tests cover one issue for all, partly answered groups, a refused issue and a request that died.
 
 ## Phase 3: Screens and end to end
-Row, dialog, overview badge, project page, messages, changelog, PRD; e2e in the built app.
+Row, dialog, a line on the project row, project page, messages, changelog, PRD; e2e in the built app.
 Done when: typecheck, lint, unit, build and e2e are green and the screens were looked at.
 
 ## Phase 4: Merge, release, deploy
@@ -31,10 +31,10 @@ Done when: CI is green on the pull request and on master, the release is deploye
 ## Progress
 ### Phase 1: Entries and project status
 #### Automated
-- [ ] 1.1 Unit tests for release status, held steps and grouping
+- [x] 1.1 Unit tests for release status, held steps and grouping
 ### Phase 2: One answer for the group
 #### Automated
-- [ ] 2.1 Unit tests for the group answer
+- [x] 2.1 Unit tests for the group answer
 ### Phase 3: Screens and end to end
 #### Automated
 - [ ] 3.1 typecheck, lint, unit tests, build and e2e

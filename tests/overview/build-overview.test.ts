@@ -332,6 +332,31 @@ describe("buildOverview CI from the last merged pull request (CT-7)", () => {
   });
 });
 
+describe("buildOverview for work waiting for a release (#370)", () => {
+  const KEY = "example-org/alpha-app";
+  const word = { id: "oq-1", kind: "word" as const, source: "context/foundation/roadmap.md#At a glance", item: null, since: "2026-11-02", text: "release: AL-1, AL-2 merged and waiting for a release" };
+  const state = createStateFixture({ owner_queue: [word], updated_at: "2026-11-05T09:00:00Z" });
+  const build = (publishedAt: string | null) =>
+    buildOverview({
+      projects: [{ key: KEY, fullName: KEY }],
+      reads: [read(KEY, state)],
+      facts: [facts(KEY, { release: publishedAt === null ? null : { version: "v1", date: publishedAt.slice(0, 10), publishedAt } })],
+      unansweredByKey: new Map(),
+      now: NOW,
+    }).rows[0];
+
+  it("reports it as the project's status with its items and age, never as an entry waiting for the owner", () => {
+    const row = build(null);
+    expect(row?.numbers).toMatchObject({ waiting: 0, unanswered: 0, awaitingRelease: { items: ["AL-1", "AL-2"], since: "2026-11-02", ageDays: 8 } });
+    expect(row?.status).not.toBe("waiting");
+  });
+
+  it("stops once a release published after the state is out, and not for an older one", () => {
+    expect(build("2026-11-05T10:00:00Z")?.numbers?.awaitingRelease).toBeNull();
+    expect(build("2026-11-05T08:00:00Z")?.numbers?.awaitingRelease?.items).toEqual(["AL-1", "AL-2"]);
+  });
+});
+
 describe("countUnansweredByProject", () => {
   it("counts only entries waiting for an answer per project, as the inbox and the sidebar do", () => {
     expect(

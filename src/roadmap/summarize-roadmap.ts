@@ -2,6 +2,7 @@
 // owner, or an assistant, to choose where to spend the next run. `done` and `total` are the state's own numbers, the
 // same the overview row shows, so the card and the row never disagree.
 import type { OwnerQueueEntry, ProjectState } from "../state/state-schema.ts";
+import { getActionableEntries } from "../state/owner-entries.ts";
 import { ACTIVE_ROADMAP_SLUG, groupStatus } from "./build-roadmap-view.ts";
 import { isOpenItemStatus } from "./promote-roadmap.ts";
 
@@ -36,6 +37,8 @@ export interface RoadmapSummary {
 export interface SummarizeOptions {
   /** Keep queued roadmaps whose every item is done; left out by default. */
   readonly includeDone: boolean;
+  /** When the release in production was published; null or left out when not known. */
+  readonly deployedAt?: string | null;
 }
 
 interface SummaryItem {
@@ -83,8 +86,9 @@ function isFullyDone(summary: RoadmapSummary): boolean {
 }
 
 /** The active roadmap first, then the queued ones in the state's order; a fully done queued one only on request. */
-export function summarizeRoadmaps(state: ProjectState, { includeDone }: SummarizeOptions): RoadmapSummary[] {
+export function summarizeRoadmaps(state: ProjectState, { includeDone, deployedAt = null }: SummarizeOptions): RoadmapSummary[] {
   const summaries: RoadmapSummary[] = [];
+  const queue = getActionableEntries(state, deployedAt);
   const active = state.active_roadmap;
   if (active !== null) {
     summaries.push(
@@ -100,7 +104,7 @@ export function summarizeRoadmaps(state: ProjectState, { includeDone }: Summariz
           total: active.total,
           items: active.items.map((item) => ({ id: item.id, outcome: item.outcome, status: item.status, stage: item.stage })),
         },
-        state.owner_queue,
+        queue,
       ),
     );
   }
@@ -117,7 +121,7 @@ export function summarizeRoadmaps(state: ProjectState, { includeDone }: Summariz
         total: queued.total,
         items: queued.items.map((item) => ({ id: item.id, outcome: item.outcome, status: item.status, stage: null })),
       },
-      state.owner_queue,
+      queue,
     );
     if (includeDone || !isFullyDone(summary)) {
       summaries.push(summary);

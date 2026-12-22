@@ -1,14 +1,14 @@
 ---
 project: "COCKPIT"
-version: 7
+version: 8
 status: accepted
 context_type: greenfield
 created: 2026-11-20
-updated: 2026-12-06
+updated: 2026-12-22
 source: shape-notes.md (session 1)
 ---
 
-# PRD v7: one place to see every SOFTURE project and answer what waits for the owner
+# PRD v8: one place to see every SOFTURE project and answer what waits for the owner
 
 ## Summary
 - Problem: the owner of several autonomous SOFTURE projects (seven today) reviews every repository by hand,
@@ -159,6 +159,11 @@ Acceptance:
 - Given no entries, then the inbox says nothing waits and when the last scan ran.
 - Given an entry already answered, then it shows "sent" or "done" and offers no second answer.
 - The sidebar shows the number of unanswered entries.
+- Given work merged and waiting for a release, then no entry shows for it; the project shows how many changes wait and
+  since when (v8).
+- Given steps with the same content in one project, then one entry shows with every item, and one answer becomes one
+  issue that settles all of them (v8).
+- Given a step that can be done only after a release, then it shows once the release with its item is deployed (v8).
 - On a 390 px wide phone screen every row is readable and every answer control is at least 44 px high.
 Challenge: rows could be grouped by project instead of by age → it stands as the default (the brief: "oldest
 first"); grouping by project is a view option, not a requirement.
@@ -341,6 +346,8 @@ Acceptance:
 - v6 2026-12-02: COCKPIT sends no mail (owner in the project chat): FR-12 (digest mail) removed, FR-16 modified
   (the operator creates a teammate's account instead of a mailed invitation), G-5 without the digest. Change
   `remove-mail-sending`.
+- v8 2026-12-22: FR-4 modified (owner's cockpit issue #370): waiting for a release is project status, same steps are one
+  entry, steps for after a release wait for it; the waiting count (FR-7) follows the inbox. Change `inbox-release-status`.
 - v7 2026-12-06: FR-12 leaves the document with every note of it; its ID stays unused (owner's cockpit issue #296).
   Change `drop-digest-leftovers` (`archive/2026-12-06-drop-digest-leftovers/`).
 

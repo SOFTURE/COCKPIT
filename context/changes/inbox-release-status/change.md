@@ -1,7 +1,7 @@
 ---
 change_id: inbox-release-status
 title: "Inbox: waiting for a release is project status, same steps are one entry"
-status: planned
+status: impl_reviewed
 roadmap_item: null
 branch: claude/nice-hypatia-h5yxkp
 created: 2026-12-22

@@ -3,10 +3,13 @@
 import { z } from "zod";
 import { STALE_CLAIM_MS } from "../decisions/answer-limits.ts";
 import { isKeptAfter } from "../state/kept-entries.ts";
+import { isReleaseStatus } from "../state/release-status.ts";
 import type { OwnerQueueEntry } from "../state/state-schema.ts";
+import { getActionableEntries } from "../state/owner-entries.ts";
 import { getStoredEntries } from "../state/stored-entries.ts";
 import type { IssueWake } from "../routines/wake-view.ts";
-import { parseAnswerMarker, type Answer } from "./answer-marker.ts";
+import { parseAnswerMarkers, type Answer } from "./answer-marker.ts";
+import { getSameStepKey } from "./same-steps.ts";
 
 export type AnswerState =
   | { readonly kind: "open" }
@@ -76,6 +79,8 @@ export interface InboxRow {
   readonly projectKey: string;
   readonly projectName: string;
   readonly entry: OwnerQueueEntry;
+  /** The project's other entries with the same step and answer state, shown and answered with this one; absent when none. */
+  readonly sameSteps?: readonly OwnerQueueEntry[];
   /** Whole days since `since` in the app's time zone; null when the entry has no date. */
   readonly ageDays: number | null;
   readonly answer: AnswerState;
@@ -105,6 +110,8 @@ export interface InboxSource {
   /** The last good state as stored; read defensively. */
   readonly state: unknown;
   readonly issues: unknown;
+  /** When the release in production was published (`getDeployedAt`); absent or null when not known. */
+  readonly deployedAt?: string | null;
 }
 
 const storedIssueSchema = z.object({ number: z.number(), state: z.enum(["open", "closed"]), body: z.string(), url: z.string() });
@@ -192,7 +199,8 @@ export function toLocalDate(date: Date, timeZone: string): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 }
 
-function getAgeDays(since: string | null, today: string): number | null {
+/** Whole days from `since` to `today` (both `YYYY-MM-DD`); null without a date. */
+export function getAgeDays(since: string | null, today: string): number | null {
   if (since === null || !/^\d{4}-\d{2}-\d{2}/.test(since)) {
     return null;
   }
@@ -228,20 +236,18 @@ function getMarkerAnswers(issues: readonly StoredIssue[], ownAnswers: readonly I
   }
   const answers = new Map<string, AnswerState>();
   for (const issue of issues) {
-    const marker = claimed.has(issue.number) ? null : parseAnswerMarker(issue.body);
-    if (marker === null || issue.number < (newestOwn.get(marker.entry) ?? 0)) {
-      continue;
-    }
-    const state: AnswerState = {
-      kind: issue.state === "closed" ? "done" : "sent",
-      answer: marker.answer,
-      issueNumber: issue.number,
-      issueUrl: issue.url,
-      answeredBy: null,
-    };
-    // The newest issue for an entry wins: the list comes newest first, so keep the first seen.
-    if (!answers.has(marker.entry)) {
-      answers.set(marker.entry, state);
+    for (const marker of claimed.has(issue.number) ? [] : parseAnswerMarkers(issue.body)) {
+      // The newest issue for an entry wins: the list comes newest first, so keep the first seen.
+      if (issue.number < (newestOwn.get(marker.entry) ?? 0) || answers.has(marker.entry)) {
+        continue;
+      }
+      answers.set(marker.entry, {
+        kind: issue.state === "closed" ? "done" : "sent",
+        answer: marker.answer,
+        issueNumber: issue.number,
+        issueUrl: issue.url,
+        answeredBy: null,
+      });
     }
   }
   return answers;
@@ -329,9 +335,38 @@ function getPreviousAnswer(answers: readonly InboxAnswer[], entry: OwnerQueueEnt
   return null;
 }
 
+/** What tells two answer states apart for one shown entry: the issue behind them, or that there is none yet. */
+function getAnswerKey({ answer, previousAnswer }: InboxRow): string {
+  const issue = "issueNumber" in answer ? answer.issueNumber : null;
+  return JSON.stringify([answer.kind, "answer" in answer ? answer.answer : null, issue, previousAnswer?.issueNumber ?? null]);
+}
+
+/** One project's rows with the same steps merged into the oldest of them. */
+function mergeSameSteps(rows: readonly InboxRow[]): InboxRow[] {
+  const merged = new Map<string, InboxRow>();
+  for (const row of [...rows].sort(compareRows)) {
+    const step = getSameStepKey(row.entry);
+    const key = step === null ? `entry ${row.entry.id}` : `${step} ${getAnswerKey(row)}`;
+    const first = merged.get(key);
+    merged.set(key, first === undefined ? row : { ...first, sameSteps: [...(first.sameSteps ?? []), row.entry] });
+  }
+  return [...merged.values()];
+}
+
+/** The answers given earlier, one per issue: an answer to several entries with the same step is one issue. */
+function mergeByIssue(history: readonly HistoryRow[]): HistoryRow[] {
+  const byIssue = new Map<string, HistoryRow>();
+  for (const row of history) {
+    if (!byIssue.has(row.issueUrl)) {
+      byIssue.set(row.issueUrl, row);
+    }
+  }
+  return [...byIssue.values()];
+}
+
 export function buildInbox(sources: readonly InboxSource[], now: Date, timeZone: string, answers: readonly InboxAnswer[] = []): Inbox {
   const today = toLocalDate(now, timeZone);
-  const rows: InboxRow[] = [];
+  const allRows: InboxRow[] = [];
   const history: HistoryRow[] = [];
   const watched = new Set(sources.map((source) => source.key));
   for (const source of sources) {
@@ -339,7 +374,8 @@ export function buildInbox(sources: readonly InboxSource[], now: Date, timeZone:
     const closed = new Set(issues.filter((issue) => issue.state === "closed").map((issue) => issue.number));
     const ownAnswers = answers.filter((answer) => answer.repositoryKey === source.key && !isLeftBehind(answer, now));
     const markerAnswers = getMarkerAnswers(issues, ownAnswers);
-    const entries = getStoredEntries(source.state);
+    const entries = getActionableEntries(source.state, source.deployedAt ?? null);
+    const rows: InboxRow[] = [];
     const issueUrls = new Map(issues.map((issue) => [issue.number, issue.url]));
     const roadmapTitles = getRoadmapTitles(source.state);
     for (const entry of entries) {
@@ -369,21 +405,23 @@ export function buildInbox(sources: readonly InboxSource[], now: Date, timeZone:
         sourceTitle,
       });
     }
+    allRows.push(...mergeSameSteps(rows));
     if (source.state !== null) {
-      const listed = new Set(entries.map((entry) => entry.id));
+      // A step held back until its release is still listed: its answer is not history yet. A release word is no entry.
+      const listed = new Set(getStoredEntries(source.state).filter((entry) => !isReleaseStatus(entry)).map((entry) => entry.id));
       history.push(...ownAnswers.filter((answer) => !listed.has(answer.entryId)).flatMap((answer) => toHistoryRow(answer, closed)));
     }
   }
   // Answers of projects no longer watched stay in the history (FR-6).
   history.push(...answers.filter((answer) => !watched.has(answer.repositoryKey)).flatMap((answer) => toHistoryRow(answer, new Set())));
-  rows.sort(compareRows);
+  const rows = allRows.sort(compareRows);
   history.sort((left, right) => right.answeredAt.getTime() - left.answeredAt.getTime());
   return {
     rows,
     unansweredCount: countWaitingRows(rows),
     answeredCount: rows.filter(isAnsweredRow).length,
     deferredCount: rows.filter(isDeferredRow).length,
-    history,
+    history: mergeByIssue(history),
   };
 }
 

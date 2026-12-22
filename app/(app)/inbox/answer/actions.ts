@@ -19,6 +19,7 @@ const answerFormSchema = z.object({
   repositoryKey: z.string().min(1).max(200),
   entryId: z.string().min(1).max(200),
   entryText: z.string().max(10_000),
+  sameStepIds: z.array(z.string().min(1).max(200)).max(200),
   answer: z.enum(ANSWERS),
   // A longer note is refused by the rule with its own message.
   note: z.string().max(MAX_NOTE_LENGTH * 2).optional(),
@@ -30,7 +31,7 @@ type AnswerErrorKey = AnswerErrorCode extends `decisions.${infer Key}` ? Key : n
 export async function answerEntryAction(_previous: AnswerFormState, formData: FormData): Promise<AnswerFormState> {
   const user = await requireUser();
   const copy = getMessages(config.locale).inbox;
-  const parsed = answerFormSchema.safeParse(Object.fromEntries(formData));
+  const parsed = answerFormSchema.safeParse({ ...Object.fromEntries(formData), sameStepIds: formData.getAll("sameStepId") });
   if (!parsed.success) {
     return { status: "failed", message: copy.errors.invalid_request };
   }
@@ -44,6 +45,7 @@ export async function answerEntryAction(_previous: AnswerFormState, formData: Fo
     repositoryKey: parsed.data.repositoryKey,
     entryId: parsed.data.entryId,
     entryText: parsed.data.entryText,
+    sameStepIds: parsed.data.sameStepIds,
     answer: parsed.data.answer,
     note: parsed.data.note ?? null,
     wake: await getWakeDependencies(),

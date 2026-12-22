@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { getMessages } from "../../messages/index.ts";
 import type { OverviewRow as OverviewRowData, OverviewRun } from "../../src/overview/build-overview.ts";
 import { getReleaseBadge, getRoadmapBadge, getRunBadge, getRunBadgeTone, getWaitingBadge } from "../../src/overview/describe-overview-badges.ts";
+import { describeAwaitingRelease } from "../../src/overview/describe-overview-row.ts";
 import { buildOverviewDetails, getOverviewBadgeItems, OverviewRow } from "../../src/overview/overview-row.tsx";
 import { CompactBadges, splitCompactBadges } from "../../src/shell/compact-badges.tsx";
 
@@ -25,7 +26,7 @@ function buildRow(overrides: Partial<OverviewRowData> = {}): OverviewRowData {
     brokenReasons: [],
     readStatus: "ok",
     readAt: new Date("2026-12-01T07:30:00Z"),
-    numbers: { activeRoadmap: { slug: "alpha-v1", title: "Alpha v1", done: 1, total: 3 }, queued: 2, openChanges: 1, waiting: 3, unanswered: 2 },
+    numbers: { activeRoadmap: { slug: "alpha-v1", title: "Alpha v1", done: 1, total: 3 }, queued: 2, openChanges: 1, waiting: 3, unanswered: 2, awaitingRelease: null },
     release: { version: "v1.4.0", date: "2026-11-03", source: "release" },
     ci: PASSED,
     qualityReview: { kind: "none" },
@@ -34,6 +35,7 @@ function buildRow(overrides: Partial<OverviewRowData> = {}): OverviewRowData {
     logErrors: { kind: "none" },
     wake: "on_its_own",
     drift: [],
+    deployedAt: null,
     ...overrides,
   };
 }
@@ -53,9 +55,23 @@ describe("the short badges", () => {
   });
 
   it("reads waiting orange only while an entry is unanswered", () => {
-    const numbers = { activeRoadmap: null, queued: 0, openChanges: 0, waiting: 2, unanswered: 1 };
+    const numbers = { activeRoadmap: null, queued: 0, openChanges: 0, waiting: 2, unanswered: 1, awaitingRelease: null };
     expect(getWaitingBadge(COPY, numbers)).toEqual({ text: "Waiting 2", tone: "warning" });
-    expect(getWaitingBadge(COPY, { ...numbers, waiting: 0, unanswered: 0 })).toEqual({ text: "Waiting 0", tone: "muted" });
+    expect(getWaitingBadge(COPY, { ...numbers, waiting: 0, unanswered: 0, awaitingRelease: null })).toEqual({ text: "Waiting 0", tone: "muted" });
+  });
+
+  it("says on the row and in its table how much work waits for a release, and nothing when none does", () => {
+    const awaiting = { items: ["AL-1", "AL-2"], since: "2026-11-01", ageDays: 9 };
+    const numbers = { activeRoadmap: null, queued: 0, openChanges: 0, waiting: 0, unanswered: 0, awaitingRelease: awaiting };
+    const all = { copy: COPY, healthCopy: EN.health, wakeCopy: EN.wake, driftCopy: EN.drift, compactCopy: EN.compactBadges };
+    const render = (row: OverviewRowData) => renderToStaticMarkup(<OverviewRow row={row} formatTime={FORMAT_TIME} {...all} />);
+    expect(render(buildRow({ numbers }))).toMatch(/data-awaiting-release="">2 changes wait for a release for 9 days</);
+    expect(render(buildRow())).not.toContain("data-awaiting-release");
+    expect(buildOverviewDetails(buildRow({ numbers }), all, FORMAT_TIME).find((detail) => detail.key === "awaiting-release")?.value).toBe("2 changes wait for a release for 9 days · AL-1, AL-2");
+    expect(describeAwaitingRelease(COPY, awaiting)).toBe("2 changes wait for a release for 9 days");
+    expect(describeAwaitingRelease(COPY, { ...awaiting, items: ["AL-1"], ageDays: 1 })).toBe("1 change waits for a release for 1 day");
+    expect(describeAwaitingRelease(COPY, { ...awaiting, ageDays: 0 })).toBe("2 changes wait for a release since today");
+    expect(describeAwaitingRelease(PL.overview, { ...awaiting, ageDays: null })).toBe(PL.overview.awaitingReleaseMany.replace("{count}", "2"));
   });
 
   it("gives a run its label and result only, with no time or pull request", () => {
