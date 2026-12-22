@@ -119,9 +119,12 @@ async function findTarget(db: Queryable, repositoryKey: string, entryId: string,
   return ok({ key: repository.key, owner, name, fullName: repository.fullName, entry });
 }
 
+/** The forge stamps an issue to the second and by its own clock: an issue this much older than the claim is still its own. */
+const FORGE_CLOCK_SLACK_MS = 60_000;
+
 /**
- * An cockpit issue for this entry and answer created at or after `since` that no other answer claims: what a
- * request that lost the forge's answer (a timeout) or died before recording it may have left behind.
+ * A cockpit issue for this entry and answer created since the claim at `since` that no other answer claims (null:
+ * none): what a request that lost the forge's answer (a timeout) or died before recording it may have left behind.
  */
 async function findLeftBehindIssue(
   db: Queryable,
@@ -129,10 +132,13 @@ async function findLeftBehindIssue(
   target: Target,
   answer: Answer,
   since: Date,
-): Promise<{ number: number; url: string; title: string } | null> {
+): Promise<Result<{ number: number; url: string; title: string } | null, AnswerErrorCode>> {
   const [issues, answers] = await Promise.all([client.listCockpitIssues(target.owner, target.name), findAnswers(db)]);
-  if (!issues.ok || !answers.ok) {
-    return null;
+  if (!issues.ok) {
+    return err(toAnswerError(issues));
+  }
+  if (!answers.ok) {
+    return err("decisions.storage_failed");
   }
   const claimed = new Set(answers.value.filter((row) => row.issueNumber !== null).map((row) => `${row.repositoryKey}#${row.issueNumber}`));
   const issue = issues.value.find((candidate) => {
@@ -141,11 +147,11 @@ async function findLeftBehindIssue(
       marker !== null &&
       marker.entry === target.entry.id &&
       marker.answer === answer &&
-      Date.parse(candidate.createdAt) >= since.getTime() &&
+      Date.parse(candidate.createdAt) >= since.getTime() - FORGE_CLOCK_SLACK_MS &&
       !claimed.has(`${target.key}#${candidate.number}`)
     );
   });
-  return issue === undefined ? null : { number: issue.number, url: issue.url, title: issue.title };
+  return ok(issue === undefined ? null : { number: issue.number, url: issue.url, title: issue.title });
 }
 
 function toSent(existing: StoredAnswer): Result<SentAnswer, AnswerErrorCode> {
@@ -226,6 +232,13 @@ async function answerEntryOnce(input: AnswerEntryInput): Promise<Result<SentAnsw
     if (existing.status === "sent" || now.getTime() - existing.answeredAt.getTime() < STALE_CLAIM_MS) {
       return toSent(existing);
     }
+    // The request that died may have created the issue before it could record it. Looked up before the claim is taken
+    // over: while the forge does not say, the claim keeps the dead request's answer and time for the next look.
+    const lookup = await findLeftBehindIssue(db, client, target.value, existing.answer, existing.answeredAt);
+    if (!lookup.ok) {
+      return lookup;
+    }
+    const leftBehind = lookup.value;
     const tookOver = await takeOverStaleClaim(db, existing.id, new Date(now.getTime() - STALE_CLAIM_MS), newAnswer);
     if (!tookOver.ok) {
       return err("decisions.storage_failed");
@@ -233,8 +246,6 @@ async function answerEntryOnce(input: AnswerEntryInput): Promise<Result<SentAnsw
     if (!tookOver.value) {
       return err("decisions.answer_in_progress");
     }
-    // The request that died may have created the issue before it could record it.
-    const leftBehind = await findLeftBehindIssue(db, client, target.value, existing.answer, existing.answeredAt);
     if (leftBehind !== null) {
       // The issue carries the dead request's answer, so the row keeps that answer, not this request's.
       const recorded = await markAnswerSent(db, existing.id, leftBehind, {
@@ -299,7 +310,12 @@ async function createIssueForClaim(options: {
   let issue: { number: number; url: string; title: string } | null = created.ok ? { ...created.value, title: issueToCreate.title } : null;
   if (!created.ok && (created.kind === "unavailable" || created.kind === "invalid_answer")) {
     // The forge may have created the issue and lost its answer: adopt it rather than invite a second one.
-    issue = await findLeftBehindIssue(db, client, target, answer, new Date(options.since.getTime() - 60_000));
+    const adopted = await findLeftBehindIssue(db, client, target, answer, options.since);
+    if (!adopted.ok) {
+      // Nobody knows whether the issue exists: the claim stays, and an answer after it went stale looks again.
+      return err(toAnswerError(created));
+    }
+    issue = adopted.value;
   }
   if (issue === null) {
     return release(created.ok ? "decisions.forge_unavailable" : toAnswerError(created));

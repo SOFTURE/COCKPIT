@@ -227,6 +227,23 @@ describe("answerEntry", () => {
     expect(stored.ok && stored.value.map((row) => [row.answer, row.status, row.issueNumber])).toEqual([["no", "sent", 1]]);
   });
 
+  it("keeps the claim when the forge lost the answer and cannot say whether the issue exists, then adopts it", async () => {
+    forge.createFailures.push({ status: 504, created: true });
+    forge.failingListings = 1;
+    // The forge stamps the issue to the second, so it reads as older than the claim that made it.
+    context.clock.advance(400);
+    forge.now = () => new Date(Math.floor(context.clock.now().getTime() / 1000) * 1000);
+    expect(await answerEntry(input)).toEqual({ ok: false, error: "decisions.forge_unavailable" });
+    expect(await answerEntry(input)).toEqual({ ok: false, error: "decisions.answer_in_progress" });
+
+    context.clock.advance(STALE_CLAIM_MS + 1);
+    forge.failingListings = 1;
+    expect(await answerEntry({ ...input, answer: "no" })).toEqual({ ok: false, error: "decisions.forge_unavailable" });
+
+    expect(await answerEntry({ ...input, answer: "no" })).toEqual({ ok: true, value: { answer: "yes", issueNumber: 1, issueUrl: forge.issueUrl(1), alreadyAnswered: true } });
+    expect(forge.issues).toHaveLength(1);
+  });
+
   it("takes over a stale claim with no issue behind it and creates the issue", async () => {
     await claimAnswer(context.db, {
       repositoryKey: FULL_NAME,
