@@ -1,6 +1,7 @@
 import { fakeFetch, type FakeFetchRoute } from "@softure-ai/testing";
 import { describe, expect, it } from "vitest";
 import { createDeployAdapter } from "../../src/adapters/deploy/deploy-adapter.ts";
+import type { AdapterContext } from "../../src/adapters/contract.ts";
 import { createForgeClient } from "../../src/forge/client.ts";
 import { TEST_FORGE_API, type ScanAnswer } from "../support/fake-forge-routes.ts";
 import { CLI_RELEASE_BODY, createReleaseBody, deployRun } from "../support/deploy-fixture.ts";
@@ -22,7 +23,18 @@ function readWith(runs: ScanAnswer, releases?: ScanAnswer, more: readonly FakeFe
   routes.push(...more, NOT_FOUND_ELSEWHERE);
   const forge = fakeFetch(routes);
   const client = createForgeClient({ token: "t", baseUrl: TEST_FORGE_API, fetch: forge.fetch });
-  return { forge, read: () => createDeployAdapter().read({ client, project: PROJECT }) };
+  const latestRelease = getLatestRelease(releases);
+  return { forge, read: () => createDeployAdapter().read({ client, project: PROJECT, latestRelease }) };
+}
+
+/** What the scan reads as the latest release (`releases/latest`) beside the scripted list. */
+function getLatestRelease(releases: ScanAnswer | undefined): AdapterContext["latestRelease"] {
+  if (releases !== undefined && !Array.isArray(releases.json)) {
+    return { status: "not_readable" };
+  }
+  const listed = (releases?.json ?? []) as readonly { tag_name: string; draft?: boolean; prerelease?: boolean }[];
+  const latest = listed.find((release) => release.draft !== true && release.prerelease !== true);
+  return { status: "ok", value: latest === undefined ? null : { version: latest.tag_name, date: "2026-11-20", publishedAt: "2026-11-20T07:55:00Z" } };
 }
 
 const runsAnswer = (...runs: unknown[]): ScanAnswer => ({ json: { total_count: runs.length, workflow_runs: runs } });
@@ -30,16 +42,19 @@ const releasesAnswer = (...releases: { tag: string; body: string | null }[]): Sc
   json: releases.map((release) => ({ tag_name: release.tag, body: release.body })),
 });
 
+/** What is stored for a project nothing deploys and that has no release. */
+const NO_DEPLOY_VALUE = { production: null, last: null, waiting: null, freshness: { autoDeploy: false, lastDeploy: null, release: { kind: "none" } } };
+
 describe("the deploy adapter", () => {
-  it("is absent for a project without a deploy workflow or platform deployments, reading only those two", async () => {
+  it("shows no deploy for a project without a deploy workflow, platform deployments or a release, reading only those two", async () => {
     const { forge, read } = readWith({ status: 404, json: { message: "Not Found" } });
-    await expect(read()).resolves.toEqual({ status: "absent" });
+    await expect(read()).resolves.toEqual({ status: "value", value: NO_DEPLOY_VALUE });
     expect(forge.calls.map((call) => call.url)).toEqual([RUNS_URL, `${BASE}/deployments?per_page=100`]);
   });
 
-  it("is absent while the deploy workflow never ran and no platform deploys", async () => {
+  it("shows no deploy while the deploy workflow never ran and no platform deploys", async () => {
     const { forge, read } = readWith(runsAnswer());
-    await expect(read()).resolves.toEqual({ status: "absent" });
+    await expect(read()).resolves.toEqual({ status: "value", value: NO_DEPLOY_VALUE });
     expect(forge.calls.map((call) => call.url)).toEqual([RUNS_URL, `${BASE}/deployments?per_page=100`]);
   });
 
@@ -67,6 +82,7 @@ describe("the deploy adapter", () => {
         production: { version: "v2.0.0", at: "2026-11-20T08:00:00Z" },
         last: { result: "passed", version: "v2.0.0", verify: null, failedStep: null, url: RUN_URL(31), at: "2026-11-20T08:00:00Z" },
         waiting: { release: "v2.0.0", merged: null, secrets: null },
+        freshness: expect.any(Object) as unknown,
       },
     });
   });
@@ -113,6 +129,7 @@ describe("the deploy adapter", () => {
         production: { version: "v1.4.0", at: "2026-11-10T09:12:00Z" },
         last: { result: "failed", version: "v1.4.0", verify: "skipped", failedStep: "migrate", url: RUN_URL(507), at: "2026-11-12T09:50:00Z" },
         waiting: { release: "v1.4.0", merged: null, secrets: null },
+        freshness: expect.any(Object) as unknown,
       },
     });
   });
@@ -143,6 +160,7 @@ describe("the deploy adapter", () => {
         production: { version: "v1.0.0", at: "2026-11-21T10:00:00Z" },
         last: { result: "running", version: "v1.1.0", verify: null, failedStep: null, url: RUN_URL(51), at: "2026-11-22T10:00:00Z" },
         waiting: { release: null, merged: null, secrets: null },
+        freshness: expect.any(Object) as unknown,
       },
     });
   });
@@ -156,6 +174,7 @@ describe("the deploy adapter", () => {
         production: null,
         last: { result: "cancelled", version: null, verify: null, failedStep: null, url: RUN_URL(60), at: "2026-11-22T10:00:00Z" },
         waiting: { release: null, merged: null, secrets: null },
+        freshness: expect.any(Object) as unknown,
       },
     });
   });
@@ -165,7 +184,7 @@ describe("the deploy adapter", () => {
     const COMPOSE_URL = (ref: string) => `${BASE}/contents/docker/prod/docker-compose.yml?ref=${ref}`;
     const composeAnswer = (text: string): ScanAnswer => ({ json: { type: "file", encoding: "base64", content: Buffer.from(text, "utf8").toString("base64") } });
     const compareAnswer = (aheadBy: number, ...messages: string[]): ScanAnswer => ({
-      json: { ahead_by: aheadBy, commits: messages.map((message, index) => ({ sha: `c${String(index)}`, commit: { message }, parents: [{ sha: `c${String(index - 1)}` }] })) },
+      json: { ahead_by: aheadBy, behind_by: 0, files: [{ filename: "docker/prod/docker-compose.yml", status: "modified" }], commits: messages.map((message, index) => ({ sha: `c${String(index)}`, commit: { message }, parents: [{ sha: `c${String(index - 1)}` }] })) },
     });
     const DEPLOYED_COMPOSE = "services:\n  app:\n    environment:\n      DATABASE_URL: ${DATABASE_URL:?}\n";
     const run = deployRun({ id: 90, event: "release", headBranch: "v1.0.0", createdAt: "2026-11-20T08:00:00Z", htmlUrl: RUN_URL(90) });
@@ -200,6 +219,20 @@ describe("the deploy adapter", () => {
       await expect(read()).resolves.toMatchObject({
         value: { waiting: { release: "v1.0.0", merged: { count: 0, isLowerBound: false }, secrets: { since: "v1.0.0", added: [] } } },
       });
+    });
+
+    it("reads the compose file once when it did not change since the deployed release", async () => {
+      const { forge, read } = readWaiting([
+        { method: "GET", url: COMPARE_URL("v1.0.0"), json: { ahead_by: 0, behind_by: 0, commits: [], files: [] } },
+        { method: "GET", url: COMPOSE_URL("main"), ...composeAnswer(DEPLOYED_COMPOSE) },
+      ]);
+      await expect(read()).resolves.toMatchObject({ value: { waiting: { secrets: { since: "v1.0.0", added: [] } } } });
+      expect(forge.calls.filter((call) => call.url.includes("/contents/")).map((call) => call.url)).toEqual([COMPOSE_URL("main")]);
+    });
+
+    it("leaves the secrets unknown for an app without a compose file", async () => {
+      const { read } = readWaiting([{ method: "GET", url: COMPARE_URL("v1.0.0"), json: { ahead_by: 0, behind_by: 0, commits: [], files: [] } }]);
+      await expect(read()).resolves.toMatchObject({ value: { waiting: { secrets: null } } });
     });
 
     it("marks the count a lower bound when the forge lists fewer commits than the branch is ahead", async () => {

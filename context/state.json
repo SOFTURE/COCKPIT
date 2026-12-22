@@ -4,27 +4,16 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-22T15:19:43Z",
+  "updated_at": "2026-12-22T16:52:40Z",
   "active_roadmap": {
     "slug": "release-freshness",
     "title": "Roadmap release-freshness: the overview and MCP show which app has unreleased changes, and for how long",
     "status": "ready",
     "version": "1",
     "path": "context/foundation/roadmap.md",
-    "done": 0,
+    "done": 1,
     "total": 4,
     "items": [
-      {
-        "id": "RF-1",
-        "change_id": "scan-reads-release-freshness",
-        "outcome": "(foundation) the scan stores each project's last release, last production deploy and what is merged but not released",
-        "status": "ready",
-        "stage": null,
-        "since": null,
-        "detail": null,
-        "prerequisites": [],
-        "mode": "autonomous"
-      },
       {
         "id": "RF-2",
         "change_id": "project-knows-release-is-due",
@@ -91,19 +80,19 @@
       "roadmap_item": "RF-4",
       "updated": "2026-12-22",
       "stage": "ready"
-    },
-    {
-      "change_id": "scan-reads-release-freshness",
-      "title": "Release freshness facts per project",
-      "status": "new",
-      "roadmap_item": "RF-1",
-      "updated": "2026-12-22",
-      "stage": "ready"
     }
   ],
   "owner_queue": [],
   "owner_queue_pending": [],
-  "release_pending": null,
+  "release_pending": {
+    "items": [
+      "RF-1"
+    ],
+    "since": "2026-12-22",
+    "sources": [
+      "context/foundation/roadmap.md"
+    ]
+  },
   "last_release": {
     "version": "v2026.12.11",
     "date": "2026-12-11",

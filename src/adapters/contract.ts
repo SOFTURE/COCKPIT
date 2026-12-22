@@ -3,7 +3,9 @@
 // source shows nothing extra; a source that fails shows as unknown with a reason code; a forge rate limit stops the
 // scan like any other forge read.
 import type { HealthFolderSetting } from "../../modules/projects/health-folder.ts";
+import type { FactUpdate } from "../../modules/overview/facts.ts";
 import type { ForgeClient } from "../forge/client.ts";
+import type { ForgeRelease } from "../forge/releases.ts";
 
 export interface AdapterProject {
   readonly owner: string;
@@ -18,6 +20,8 @@ export interface AdapterContext {
   /** The scan's forge client, for files the adapter reads from the repository (read-only). */
   readonly client: ForgeClient;
   readonly project: AdapterProject;
+  /** The latest release as this scan read it for the overview, so no adapter picks another; unknown when missing. */
+  readonly latestRelease?: FactUpdate<ForgeRelease>;
 }
 
 /** One adapter read: what is stored (`value`, `absent`, `unknown`), or a forge rate limit that stops the scan. */

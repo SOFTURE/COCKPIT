@@ -73,7 +73,8 @@ export function getActionableEntries(state: unknown, deployedAt: string | null):
   const unbuilt = getUnbuiltItems(state);
   const unreleased = new Set([...unbuilt, ...(isReleased ? [] : (getAwaitingRelease(state)?.items ?? []))]);
   const isHeld = (entry: OwnerQueueEntry): boolean => {
-    if (!isAfterRelease(entry)) {
+    // Schema 5 holds an `after_release` step back itself, so one in the queue has its release.
+    if (entry.after_release === true || !isAfterRelease(entry)) {
       return false;
     }
     if (!isReleased && isFromClosedRoadmap(entry.source)) {

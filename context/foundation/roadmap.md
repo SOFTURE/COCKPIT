@@ -24,7 +24,7 @@ updated: 2026-12-22
 
 | ID | Change | Outcome | Depends on | Mode | Status |
 | --- | --- | --- | --- | --- | --- |
-| **RF-1** | `scan-reads-release-freshness` | (foundation) the scan stores each project's last release, last production deploy and what is merged but not released | — | autonomous | ready |
+| **RF-1** | `scan-reads-release-freshness` | (foundation) the scan stores each project's last release, last production deploy and what is merged but not released | — | autonomous | done_code (2026-12-22; waiting: release) |
 | **RF-2** | `project-knows-release-is-due` | each project carries `releaseDue` and its reasons by one tested rule with a configurable threshold | RF-1 | autonomous | ready |
 | **RF-3** | `overview-shows-what-to-release` | the overview, MCP and the CLI show what waits for a release and since when, with a "To release" view | RF-2 | autonomous | ready |
 | **RF-4** | `release-freshness-holds-end-to-end` | one scan-to-screen test matrix proves the rule, and the batch is ready for its release | RF-3 | autonomous | ready |
@@ -121,7 +121,7 @@ phases or several surfaces fed by one source. L: four phases with a migration an
 
 ### RF-1: Release freshness facts per project
 - **Change ID:** `scan-reads-release-freshness`
-- **Status:** ready
+- **Status:** done_code (2026-12-22; waiting: release)
 - **Outcome:** (foundation) after a scan COCKPIT knows, for every watched project: the last release (tag, publication
   time), the last production deploy (time, result), the pull requests and roadmap items merged since that release without
   automation, the `@softure-ai/*` packages whose version on master differs from the release's, whether a security fix is
@@ -290,3 +290,4 @@ None yet.
 None yet.
 
 ## Done
+- **RF-1** `scan-reads-release-freshness`: every scan stores each project's last release, last production deploy, what is merged but not released, and whether a merge deploys it; at most two more forge requests per project; archived in `archive/2026-12-22-scan-reads-release-freshness/`

@@ -16,7 +16,7 @@ import { ResultBadge } from "@softure-ai/theme-notion";
 import { getDeployResultTone } from "../../status/state-colors.ts";
 import { groupProjects, type GroupRef } from "../../projects/group-projects.ts";
 import { ProjectGroupSections } from "../../projects/project-group-sections.tsx";
-import type { DeployState } from "./deploy-state.ts";
+import type { DeployState, ShownDeployState } from "./deploy-state.ts";
 import { hasNewSecrets, type DeployRow } from "./deploys-view.ts";
 import { OutboundLink } from "../../shell/outbound-link.tsx";
 
@@ -36,7 +36,7 @@ interface ListProps {
 
 type Waiting = NonNullable<DeployState["waiting"]>;
 
-function LastResult({ state, copy }: { readonly state: DeployState; readonly copy: ListCopy }) {
+function LastResult({ state, copy }: { readonly state: ShownDeployState; readonly copy: ListCopy }) {
   const last = state.last;
   const result = last.result === "failed" && last.failedStep !== null ? fillMessage(copy.deploy.failedAt, { step: last.failedStep }) : copy.deploy.results[last.result];
   return (
@@ -46,7 +46,7 @@ function LastResult({ state, copy }: { readonly state: DeployState; readonly cop
   );
 }
 
-function SourceBadge({ state, copy }: { readonly state: DeployState; readonly copy: ListCopy }) {
+function SourceBadge({ state, copy }: { readonly state: ShownDeployState; readonly copy: ListCopy }) {
   if (state.platform !== undefined) {
     // A hosting platform deploys every push: its name stands where an app's last release would.
     const name = state.platform.name;
@@ -64,7 +64,7 @@ function SourceBadge({ state, copy }: { readonly state: DeployState; readonly co
   );
 }
 
-function Versions({ state, copy, formatTime }: { readonly state: DeployState; readonly copy: ListCopy; readonly formatTime: (date: Date) => string }) {
+function Versions({ state, copy, formatTime }: { readonly state: ShownDeployState; readonly copy: ListCopy; readonly formatTime: (date: Date) => string }) {
   const last = state.last;
   return (
     <div className="relative flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">

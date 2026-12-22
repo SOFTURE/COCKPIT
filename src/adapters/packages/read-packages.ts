@@ -8,6 +8,7 @@ import type { ForgeClient, ForgeRead } from "../../forge/client.ts";
 import { getRunJobs, summarizeRun } from "../../forge/runs.ts";
 import type { AdapterContext, AdapterProject, AdapterRead } from "../contract.ts";
 import type { NpmRegistry } from "./npm-registry.ts";
+import { readLockfile, type LockedPackages } from "./read-lockfile.ts";
 import {
   KEY_PACKAGES,
   PACKAGE_SCOPE,
@@ -27,7 +28,6 @@ const HEAD_RUNS_READ = 100;
 
 const WORKFLOW_FILE = "context/workflow.json";
 const MANIFEST_FILE = "package.json";
-const LOCKFILE = "package-lock.json";
 
 const pullSchema = z.object({
   number: z.number().int(),
@@ -76,8 +76,6 @@ const manifestSchema = z
     devDependencies: z.record(z.string(), z.unknown()).optional(),
   })
   .loose();
-
-const lockfileSchema = z.object({ packages: z.record(z.string(), z.object({ version: z.string().optional() }).loose()).optional() }).loose();
 
 type RateLimited = { readonly status: "rate_limited"; readonly retryAfterSeconds: number | null };
 
@@ -203,15 +201,9 @@ function byKeyThenName(left: string, right: string): number {
   return left.localeCompare(right);
 }
 
-type LockedPackages = Readonly<Record<string, { readonly version?: string }>>;
-
 async function readLocked(client: ForgeClient, project: AdapterProject): Promise<LockedPackages | RateLimited> {
-  const file = await client.getJsonFile(project.owner, project.name, LOCKFILE, project.branch);
-  if (!file.ok) {
-    return getRateLimit(file) ?? {};
-  }
-  const lockfile = lockfileSchema.safeParse(file.value);
-  return lockfile.success ? (lockfile.data.packages ?? {}) : {};
+  const lockfile = await readLockfile(client, project, project.branch);
+  return lockfile.ok ? lockfile.value : (getRateLimit(lockfile) ?? {});
 }
 
 type ManifestRead =
