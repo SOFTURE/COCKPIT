@@ -10,7 +10,7 @@ import { ALERT_HISTORY_DAYS, ALERT_HISTORY_LIMIT, ALERT_STATES, type AlertRuleRo
 const DAY_MS = 86_400_000;
 
 /** Grafana names an instance's state with an optional reason: `Normal (NoData)`, `Alerting (Error)`. */
-const STATE_PATTERN = /^\s*([A-Za-z]+)\s*(?:\(\s*([A-Za-z]+)\s*\))?\s*$/;
+const STATE_PATTERN = /^([A-Za-z]+)(?:\s*\(\s*([A-Za-z]+)\s*\))?$/;
 
 const historyFrameSchema = z.looseObject({
   schema: z.looseObject({ fields: z.array(z.looseObject({ name: z.string() })) }),
@@ -23,7 +23,7 @@ export type AlertStatesRead = { readonly ok: true; readonly rules: readonly Aler
 
 /** A state as Grafana names it (rule state, health or instance state), or null when it names none of ours. */
 export function toAlertState(name: string): AlertState | null {
-  const match = STATE_PATTERN.exec(name);
+  const match = STATE_PATTERN.exec(name.trim());
   if (match === null) {
     return null;
   }
@@ -75,7 +75,7 @@ export function getRuleSince(rule: GrafanaRuleState, state: AlertState, history:
     .map((instance) => toTime(instance.activeAt))
     .filter((at): at is number => at !== null);
   if (instances.length > 0) {
-    return Math.min(...instances);
+    return instances.reduce((earliest, at) => Math.min(earliest, at));
   }
   const ruleActiveAt = toTime(rule.activeAt);
   if (ruleActiveAt !== null && state !== "normal") {

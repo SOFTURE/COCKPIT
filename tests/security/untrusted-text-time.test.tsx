@@ -7,9 +7,12 @@ import { getRequiredNames } from "../../src/adapters/deploy/required-secrets.ts"
 import { findLogFailureCodes, parseFailureCodes } from "../../src/doctor/parse-failure-codes.ts";
 import { stripDeferralMarker } from "../../src/inbox/answer-facts.tsx";
 import { getEntrySummary } from "../../src/inbox/entry-summary.ts";
+import { toAlertState } from "../../src/monitoring/read-alert-states.ts";
+import { buildPlanBoard } from "../../src/plan/build-plan-board.ts";
 import { buildRoadmapView } from "../../src/roadmap/build-roadmap-view.ts";
 import { parseRoadmap, parseStatus } from "../../src/roadmap/parse-roadmap.ts";
 import { renderInlineMarkdown } from "../../src/shell/inline-markdown.tsx";
+import { createStateFixture } from "../support/state-fixture.ts";
 
 const LENGTH = 200_000;
 const BUDGET_MS = 1_000;
@@ -19,6 +22,21 @@ const viewRoadmap = (value: string) =>
   buildRoadmapView({ target: { kind: "active", slug: "a", path: "context/x.md", title: null, status: null, startCondition: null, done: 0, total: 0, stateItems: [] }, file: { ok: true, value } });
 const createDeploymentRow = (run: string) =>
   `<!-- softure-deploy:deployments -->\n| 2026-11-10 09:12 | ✅ deployed | production | — | — | ✅ success | ${run} |\n<!-- /softure-deploy:deployments -->`;
+
+const buildBoard = (count: number) => {
+  const { active_roadmap: roadmap, ...state } = createStateFixture();
+  if (roadmap === null) {
+    throw new Error("buildBoard: the fixture has no roadmap");
+  }
+  const [item] = roadmap.items;
+  const items = Array.from({ length: count }, (_, index) => ({ ...item, id: `AB-${String(index)}`, status: "ready" }));
+  const key = "example-org/alpha-app";
+  return buildPlanBoard({
+    projects: [{ key, fullName: key, groupId: null }],
+    reads: [{ key, state: { ...state, active_roadmap: { ...roadmap, items } }, issues: [] }],
+    filter: { kind: "all" },
+  });
+};
 
 const CASES: ReadonlyArray<readonly [string, () => unknown]> = [
   ["an entry with a run of spaces", () => getEntrySummary(GAP, "AL-1")],
@@ -41,6 +59,10 @@ const CASES: ReadonlyArray<readonly [string, () => unknown]> = [
   ["a compose file with a run of dollars", () => getRequiredNames("$".repeat(LENGTH))],
   ["a deployment row with many unfinished links", () => parseDeploymentRows(createDeploymentRow("](https://x".repeat(LENGTH / 10)))],
   ["a doctor log line that repeats the marker", () => findLogFailureCodes(`${"context-doctor failure codes: x".repeat(LENGTH / 31)}\ry`)],
+  ["an entry whose item is longer than a pattern may be", () => getEntrySummary("Do it (AL-1).", "A".repeat(LENGTH))],
+  ["a roadmap field of labels", () => viewRoadmap(`### AB-1: t\n- **x:** ${"**a:**".repeat(LENGTH)}`)],
+  ["a board of one roadmap with many items", () => buildBoard(LENGTH / 4)],
+  ["a Grafana state name", () => toAlertState(`${GAP}!`)],
   ["the doctor's codes", () => parseFailureCodes(GAP)],
   ["a doctor log line", () => findLogFailureCodes(`context-doctor failure codes: ${GAP}`)],
 ];
@@ -50,5 +72,9 @@ describe("parsing hostile repository text", () => {
     const started = performance.now();
     parse();
     expect(performance.now() - started).toBeLessThan(BUDGET_MS);
+  });
+
+  it("still shows every item of the large board", () => {
+    expect(buildBoard(3_000).columns.reduce((sum, column) => sum + column.count, 0)).toBe(3_000);
   });
 });
