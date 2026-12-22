@@ -9,6 +9,12 @@ notes. This file lists what each version of the app brings.
   scheduled tasks are paused, text from watched repositories is bounded and defused before it is parsed or quoted, one
   project's unusual data no longer stops the scan of the others, and Packages no longer says "all current" for
   versions it could not read. `create-account` creates teammates again, and `npm run worker` starts outside the image.
+- **Answers:** an owner step or a release word its project keeps after a Later can be answered again; what an answer leaves
+  for the owner shows as a new entry.
+- **Screens:** the Board shows new card data after Refresh, the context drift flags show, a pull request from a fork no
+  longer counts as the main branch's CI, and a site with many preview deployments keeps its place on Deploys.
+- **Assistants and the terminal:** broadcasts say how a workflow's run ended; `cockpit inbox` reads put-off entries.
+- **`MCP_ALLOW_WRITES`:** any value other than empty, `1`, `true`, `on` or `yes` now turns writing off.
 
 ## 0.7.1
 

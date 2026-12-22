@@ -52,6 +52,14 @@ export function ProjectHealthSettings({ repositoryKey, setting, source, copy, ac
   const [stored, setStored] = useState(setting);
   const [isOff, setIsOff] = useState(setting.isOff);
   const [folder, setFolder] = useState(setting.folderUid ?? "");
+  const [received, setReceived] = useState(setting);
+  if (received.folderUid !== setting.folderUid || received.isOff !== setting.isOff) {
+    // The page was read again and the setting changed, here or by another admin: a save must not send the old one back.
+    setReceived(setting);
+    setStored(setting);
+    setIsOff(setting.isOff);
+    setFolder(setting.folderUid ?? "");
+  }
   const [saves, setSaves] = useState<Record<Row, SaveState>>({ enabled: IDLE, folder: IDLE });
   const [isSaving, startSaving] = useTransition();
   const switchId = useId();

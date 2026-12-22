@@ -55,6 +55,7 @@ properly"): delete it and run `npm run migrate` again.
 ```bash
 npm ci
 cp .env.example .env.local
+set -a; . ./.env.local; set +a                         # the scripts below read the environment, not .env.local
 npm run migrate                                        # creates .data/dev and applies every migration
 npm run create-account -- --email=owner@example.com --commit   # prints a temporary password once
 npm run grant-role -- --email=owner@example.com --role=admin --commit   # lets the owner manage the team
@@ -260,7 +261,7 @@ An answer issue carries the marker `<!-- cockpit: {"entry": …, "answer": …} 
 
 An assistant reads the overview, the inbox and one project's detail over MCP (`@softure-ai/mcp-access`), with the
 same values as the screens. With write access it also answers an entry exactly as the inbox does: one cockpit
-issue, the entry shows sent, and answering again returns the first answer.
+issue, the entry shows sent, and answering again returns the first answer (an entry its project keeps after a Later takes a new one).
 
 - **With a token:** Settings → *Assistant access (MCP)* issues a token (shown once) with ready setup for Claude Code,
   Claude Desktop and other clients. The endpoint is `<app origin>/api/mcp`; revoke a token on the same page.
@@ -277,7 +278,7 @@ issue, the entry shows sent, and answering again returns the first answer.
   roadmap of every watched project from the last scan, with no forge call; `get_roadmap` (`project`, `slug`) reads one
   roadmap in full through the roadmap page's own loader (one read of its file).
 - **Board:** `get_plan_board` (optional `project`, optional `group` by its name) answers the Board column by column
-  (Backlog, Next, Sent, In progress, Done), each with its roadmap groups and their items, built by the Board page's own
+  (Backlog, Next, Sent, In progress), each with its roadmap groups and their items, built by the Board page's own
   loader from the last scan and the owner's picks, with no forge call; the answer names the project groups.
 - **Answering:** a token issued with *Allow changes* (or an OAuth grant where you ticked write access) also gets
   `answer_entry` (`project`, `entry`, `text` as `get_inbox` returned them, `answer`: `yes`, `no` or `later`, optional

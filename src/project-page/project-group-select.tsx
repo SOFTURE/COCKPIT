@@ -36,6 +36,13 @@ type SaveState = { readonly status: "idle" } | { readonly status: "saved" } | { 
 export function ProjectGroupSelect({ repositoryKey, options, copy, action }: ProjectGroupSelectProps) {
   const [value, setValue] = useState(options.selected);
   const [stored, setStored] = useState(options.selected);
+  const [received, setReceived] = useState(options.selected);
+  if (received !== options.selected) {
+    // The page was read again and the group changed, here or by another admin.
+    setReceived(options.selected);
+    setStored(options.selected);
+    setValue(options.selected);
+  }
   const [save, setSave] = useState<SaveState>({ status: "idle" });
   const [isSaving, startSaving] = useTransition();
 
