@@ -357,6 +357,45 @@ describe("buildOverview for work waiting for a release (#370)", () => {
   });
 });
 
+describe("buildOverview for a release that is due (RF-2)", () => {
+  const KEY = "example-org/alpha-app";
+  const build = (publishedAt: string | null, releaseDueDays?: number) => {
+    const freshness = {
+      autoDeploy: false,
+      lastDeploy: null,
+      release: { kind: "published", tag: "v0.4.1", publishedAt, unreleased: { pullRequests: { count: 2, isLowerBound: false, hasSecurityFix: true }, items: null, packages: [] } },
+    };
+    return buildOverview({
+      projects: [{ key: KEY, fullName: KEY }],
+      reads: [read(KEY, STATES[KEY])],
+      facts: [facts(KEY, { ciRun: PASSED_CI })],
+      adapterReads: publishedAt === null ? [] : [{ key: KEY, adapter: "deploy", status: "value", value: { production: null, last: null, waiting: null, freshness }, readAt: READ_AT }],
+      unansweredByKey: new Map([[KEY, 1]]),
+      now: NOW,
+      ...(releaseDueDays === undefined ? {} : { releaseDueDays }),
+    }).rows[0];
+  };
+
+  it("carries the flag and its reasons from the stored freshness, 7 days after the release by default", () => {
+    expect(build("2026-11-03T12:00:00Z")).toMatchObject({ releaseDue: true, releaseDueReasons: ["security_fixes"] });
+    expect(build("2026-11-03T12:00:01Z")).toMatchObject({ releaseDue: false, releaseDueReasons: [] });
+    expect(build(null)).toMatchObject({ releaseDue: false, releaseDueReasons: [] });
+  });
+
+  it("uses the configured number of days", () => {
+    expect(build("2026-11-08T12:00:00Z", 2)?.releaseDue).toBe(true);
+    expect(build("2026-11-03T12:00:00Z", 8)?.releaseDue).toBe(false);
+  });
+
+  it("changes nothing else on the row: the same status and the same waiting and unanswered counts", () => {
+    const due = build("2026-11-03T12:00:00Z");
+    const notDue = build("2026-11-09T12:00:00Z");
+    expect(due?.releaseDue).toBe(true);
+    expect(due).toEqual({ ...notDue, releaseDue: true, releaseDueReasons: ["security_fixes"] });
+    expect(due).toMatchObject({ status: "waiting", brokenReasons: [], numbers: { waiting: 1, unanswered: 1 } });
+  });
+});
+
 describe("countUnansweredByProject", () => {
   it("counts only entries waiting for an answer per project, as the inbox and the sidebar do", () => {
     expect(

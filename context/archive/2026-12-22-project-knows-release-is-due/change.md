@@ -1,10 +1,11 @@
 ---
 change_id: project-knows-release-is-due
 title: "The worth releasing rule"
-status: new
+status: archived
 roadmap_item: RF-2
 created: 2026-12-22
 updated: 2026-12-22
+archived_at: 2026-12-22
 ---
 
 ## Intent
@@ -64,3 +65,11 @@ Findings from recording the roadmap (master 83ce40a, 2026-12-22; #370 was not me
 - No release or deploy from this change.
 
 ## Notes
+- `frame` skipped: the roadmap item was shaped and its problem confirmed the same day (#371).
+- RF-3 reads `releaseDue` and `releaseDueReasons` from the overview row and gives the reason codes their words.
+
+Archived 2026-12-22: every overview row says whether a release is due and why, by one rule with a configurable threshold.
+
+## Roadmap handoff
+- **Status:** done_code (waiting: release)
+- **Done:** every overview row carries `releaseDue` and `releaseDueReasons`: 7 days (`RELEASE_DUE_DAYS`) since the last release and unreleased changes, never for auto-deployed projects or unknown facts

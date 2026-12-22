@@ -36,6 +36,8 @@ function buildRow(overrides: Partial<OverviewRowData> = {}): OverviewRowData {
     wake: "on_its_own",
     drift: [],
     deployedAt: null,
+    releaseDue: false,
+    releaseDueReasons: [],
     ...overrides,
   };
 }

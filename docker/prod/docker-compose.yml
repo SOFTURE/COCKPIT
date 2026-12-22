@@ -65,6 +65,8 @@ services:
       # The language of the screens and MCP: en (default) or pl.
       APP_LOCALE: ${APP_LOCALE:-en}
       SCAN_INTERVAL_MINUTES: ${SCAN_INTERVAL_MINUTES:-30}
+      # After how many days a release with unreleased changes is due: 1 to 365.
+      RELEASE_DUE_DAYS: ${RELEASE_DUE_DAYS:-7}
       # Waking projects (CT-10): seals the routine tokens stored in the database (at least 32 characters, never
       # changed). Optional: without it no routine can be stored or fired. The app stores and tests routines and fires
       # after an answer or a broadcast; the worker drains the queued fires.

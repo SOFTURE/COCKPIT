@@ -18,6 +18,8 @@ import { getActionableEntries } from "../state/owner-entries.ts";
 import { getAwaitingRelease, getDeployedAt, isStateReleased, type AwaitingRelease } from "../state/release-status.ts";
 import { getAgeDays, isWaitingRow, toLocalDate, type InboxRow } from "../inbox/build-inbox.ts";
 import { countDropped } from "../roadmap/summarize-roadmap.ts";
+import { getReleaseFreshness } from "../adapters/deploy/deploy-view.ts";
+import { getReleaseDue, type ReleaseDueReason } from "./release-due.ts";
 
 export interface OverviewRelease {
   readonly version: string;
@@ -72,6 +74,10 @@ export interface OverviewRow {
   readonly drift: readonly ContextDrift[];
   /** When the release in production was published (`getDeployedAt`); null when not known. */
   readonly deployedAt: string | null;
+  /** Whether a release is worth ordering (RF-2): information beside the status, never part of it. */
+  readonly releaseDue: boolean;
+  /** Why it is worth ordering soon; empty while it is not due. */
+  readonly releaseDueReasons: readonly ReleaseDueReason[];
 }
 
 export interface OverviewAwaitingRelease extends AwaitingRelease {
@@ -126,6 +132,8 @@ export interface BuildOverviewInput {
   readonly now: Date;
   /** The zone whose days `awaitingRelease` counts; UTC when left out. */
   readonly timeZone?: string;
+  /** After how many days a release with unreleased changes is due; the default when left out. */
+  readonly releaseDueDays?: number;
 }
 
 // The stored state was valid when written; it is read defensively all the same.
@@ -259,6 +267,7 @@ function buildRow(input: BuildOverviewInput, project: OverviewProject, read: Pro
     wake: getProjectWake(input.routines ?? [], project.key),
     drift: findContextDrift({ state: read?.state, release: facts?.release }),
     deployedAt,
+    ...getReleaseDue(getReleaseFreshness(input.adapterReads ?? [], project.key), input.now, input.releaseDueDays),
   };
 }
 

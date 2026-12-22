@@ -86,6 +86,10 @@ count. The scan
 runs every `SCAN_INTERVAL_MINUTES` (15 to 60, default 30; `off`: Scan now only) in the job worker: inside the app process with
 `JOBS_IN_APP_PROCESS=true` (needed on a PGlite directory), or as its own process with `npm run worker` on Postgres.
 
+**When a release is due.** A project with merged but unreleased changes is due for a release once `RELEASE_DUE_DAYS` full
+days (1 to 365, default 7) have passed since its last one. A project that deploys itself on merge, one without a release
+and one whose changes could not be read are never due.
+
 **Language.** `APP_LOCALE` sets the language of every screen, the sign-in and token pages and the MCP tools: `en` (the default) or `pl`; any other value reads English. Dates follow it
 too. Text read from the watched repositories (roadmap titles, entries, file names) is shown as written.
 
@@ -173,7 +177,7 @@ pull request, so a release fails only on what needs the server.
 | `FORGE_EXTRA_TOKENS` | optional secret: more fine-grained tokens, one per further resource owner, comma-separated | the operator |
 | `ROUTINE_TOKEN_SECRET` | secret, needed to wake projects: `openssl rand -base64 32` (see Waking projects) | the operator |
 | `EDGE_NETWORK` | optional variable: the external Docker network of the server's shared Traefik (default `softure-edge`) | the operator |
-| `CLIENT_IP_SOURCE`, `SCAN_INTERVAL_MINUTES`, `APP_TIMEZONE`, `FORGE_API_URL` | optional variables | the operator |
+| `CLIENT_IP_SOURCE`, `SCAN_INTERVAL_MINUTES`, `RELEASE_DUE_DAYS`, `APP_TIMEZONE`, `FORGE_API_URL` | optional variables | the operator |
 | `APP_LOCALE` | optional variable: `en` (default) or `pl`; stored as a secret it still reaches the app | the operator |
 | `MCP_ALLOW_WRITES`, `MCP_DIAGNOSTICS` | optional variables for MCP: `0` turns answering off, `1` turns request logs on | the operator |
 | `GRAFANA_URL` | optional variable: the Grafana the scan reads health from | the operator |
