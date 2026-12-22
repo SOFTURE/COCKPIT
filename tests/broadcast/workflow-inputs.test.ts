@@ -98,3 +98,12 @@ describe("pickDeclaredInputs", () => {
     expect(pickDeclaredInputs({ kind: "invalid" }, { scope: "all" })).toEqual({ scope: "all" });
   });
 });
+
+describe("an input named like a member every object has", () => {
+  it("reads as not submitted until it is", () => {
+    const fields = getWorkflowInputFields([project("alpha-app", [input("constructor")])], new Set(["alpha-app"]), PATH);
+
+    expect(checkWorkflowInputs(fields, getSubmittedInputs([]))).toEqual({ ok: true, value: {} });
+    expect(checkWorkflowInputs(fields, getSubmittedInputs([["input.constructor", "x"]]))).toEqual({ ok: true, value: { constructor: "x" } });
+  });
+});

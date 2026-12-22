@@ -37,11 +37,14 @@ function shorten(text: string, limit: number): string {
   return line.length <= limit ? line : `${line.slice(0, limit - 3).trimEnd()}...`;
 }
 
-/** Quoted text is the project's or the owner's; an HTML comment in it could pass for the issue's own marker. */
+/**
+ * Quoted text is the project's or the owner's; an HTML comment in it could pass for the issue's own marker. A lone
+ * carriage return ends a line in markdown too, so the text after it would leave the quote.
+ */
 function quote(text: string): string {
   return text
     .replaceAll("<!--", "&lt;!--")
-    .split(/\r?\n/)
+    .split(/\r\n|\r|\n/)
     .map((line) => `> ${line}`)
     .join("\n");
 }

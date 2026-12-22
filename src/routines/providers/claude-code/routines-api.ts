@@ -74,13 +74,9 @@ const sessionIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,100}$/);
 const sessionUrlSchema = z
   .string()
   .max(MAX_SESSION_URL_LENGTH)
-  .refine((value) => {
-    try {
-      return new URL(value).protocol === "https:";
-    } catch {
-      return false;
-    }
-  });
+  // The table's check asks for the literal prefix: a URL that only parses as https (`HTTPS://`, a leading space) would
+  // fail the write that records the fire, and an unrecorded fire is sent again.
+  .refine((value) => value.startsWith("https://") && URL.canParse(value));
 const answerSchema = z.object({ claude_code_session_id: z.unknown(), claude_code_session_url: z.unknown() }).partial();
 
 /** At most `limit` bytes of the body as text; null when it is longer. The rest is never read. */

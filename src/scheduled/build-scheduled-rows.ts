@@ -64,7 +64,12 @@ export function buildScheduledRow(task: StoredScheduledTask): ScheduledRow {
 /** The result of one run from its broadcast's sends; a failed task with no sends sent nothing. */
 export function getRunResult(task: StoredScheduledTask, sends: readonly StoredSend[]): RunResult {
   if (sends.length === 0) {
-    return task.status === "failed" ? { kind: "not_sent", failure: task.failure } : { kind: "sending" };
+    if (task.status === "failed") {
+      return { kind: "not_sent", failure: task.failure };
+    }
+    // A sent run without sends: its broadcast was deleted from the history, the issues it made stay.
+    const sent = task.repositoryKeys.length - task.skippedKeys.length;
+    return task.status === "sent" ? { kind: "sent", sent, total: sent } : { kind: "sending" };
   }
   const failed = sends.filter((send) => send.status === "failed").length;
   if (failed > 0) {

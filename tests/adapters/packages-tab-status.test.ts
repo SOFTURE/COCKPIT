@@ -40,6 +40,7 @@ describe("a project's Packages tab status", () => {
   it("is unknown, never ok, when a version or the last update could not be read, unless something needs attention", () => {
     expect(getPackagesTabStatus(view({ packages: [CURRENT, { ...CURRENT, latest: null }] }))).toBe("unknown");
     expect(getPackagesTabStatus(view({ packages: [{ ...CURRENT, locked: null }] }))).toBe("unknown");
+    expect(getPackagesTabStatus(view({ packages: [{ ...CURRENT, locked: "file:../auth" }] }))).toBe("unknown");
     expect(getPackagesTabStatus(view({ update: { kind: "unknown" } }))).toBe("unknown");
     expect(getPackagesTabStatus(view({ packages: [BEHIND, { ...CURRENT, latest: null }] }))).toBe("attention");
   });

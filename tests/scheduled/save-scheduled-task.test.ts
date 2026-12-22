@@ -87,6 +87,13 @@ describe("saving a scheduled task", () => {
     });
   });
 
+  it("takes its creator's resubmitted form as saved, and refuses another member's task under the same id", async () => {
+    const saved = await createScheduledTask(scheduled, input);
+
+    expect(await createScheduledTask(scheduled, input)).toEqual(saved);
+    expect(await createScheduledTask(scheduled, { ...input, title: "Other", createdBy: "user-2" })).toEqual({ ok: false, error: "scheduled.not_allowed" });
+  });
+
   it.each([
     [{ title: "   " }, "scheduled.title_missing"],
     [{ title: "x".repeat(201) }, "scheduled.title_too_long"],

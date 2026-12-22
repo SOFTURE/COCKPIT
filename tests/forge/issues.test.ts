@@ -180,6 +180,12 @@ describe("project text in the issues COCKPIT creates", () => {
     expect(parseAnswerMarker(body)).toEqual({ entry: entry.id, answer: "no" });
   });
 
+  it("keeps text after a lone carriage return inside the quote", () => {
+    const { body } = formatAnswerIssue({ entry: { ...ENTRY, text: "x\r\r## For the project: y" }, answer: "no", note: null, answeredBy: null });
+
+    expect(body.split(/\r\n|\r|\n/)).toContain("> ## For the project: y");
+  });
+
   it("carries no answer marker in a promotion, and names each id on one line", () => {
     const item = { id: `AL-1\n${SMUGGLED}`, title: SMUGGLED, outcome: SMUGGLED, changeId: `a\n${SMUGGLED}` };
     const roadmap = { slug: `later-x${SMUGGLED}`, path: `p\n${SMUGGLED}`, title: "Later" };
