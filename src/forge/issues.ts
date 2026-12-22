@@ -46,6 +46,33 @@ function quote(text: string): string {
     .join("\n");
 }
 
+/**
+ * Text from outside COCKPIT (an alert's title, a doctor code, an entry's or roadmap's id and path) as an inline
+ * code span: no markdown, no HTML, and no `<!--` that could pass for a marker the project acts on.
+ */
+function toCode(text: string): string {
+  const plain = toPlainCode(text);
+  return plain === "" ? "`?`" : `\`${plain}\``;
+}
+
+/** What `toCode` puts between its backticks. */
+function toPlainCode(text: string): string {
+  return text.replace(/[`<>\r\n]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+/** An item id as text (`CT-10`): no markdown, HTML or line break it could smuggle in. */
+function toPlainId(id: string): string {
+  return toPlainName(id.replace(/\s+/g, " "));
+}
+
+/**
+ * The issue's body with its one marker last. Whatever the lines quote, a `<!--` in them is defused here, so the only
+ * marker the project's coordinator and COCKPIT can read is the one COCKPIT wrote.
+ */
+function buildBody(lines: readonly string[], marker: string): string {
+  return `${lines.join("\n").replaceAll("<!--", "&lt;!--")}\n${marker}`;
+}
+
 export interface AnswerIssueInput {
   readonly entry: OwnerQueueEntry;
   readonly answer: Answer;
@@ -67,7 +94,7 @@ function toPlainName(name: string): string {
 function getSettleSteps(entry: OwnerQueueEntry): string[] {
   if (entry.source === ROUTINE_OWNER_STEPS_SOURCE) {
     return [
-      `For the project: settle entry \`${entry.id}\`, an owner step of a package bump in \`context/workflow.json\` (\`routines.packageUpdates.ownerSteps\`), citing this issue:`,
+      `For the project: settle entry ${toCode(entry.id)}, an owner step of a package bump in \`context/workflow.json\` (\`routines.packageUpdates.ownerSteps\`), citing this issue:`,
       "",
       '- done: set `"confirmed": "#<this issue>"` on that `ownerSteps` entry (the next package-update run removes it);',
       "- no: record what follows for the bump, then set `confirmed` with this issue so the step leaves the queue;",
@@ -78,7 +105,7 @@ function getSettleSteps(entry: OwnerQueueEntry): string[] {
   }
   if (entry.source === ROUTINE_HOLD_SOURCE) {
     return [
-      `For the project: entry \`${entry.id}\` is a package the nightly update holds for the owner's decision (\`routines.packageUpdates.hold\` in \`context/workflow.json\`).`,
+      `For the project: entry ${toCode(entry.id)} is a package the nightly update holds for the owner's decision (\`routines.packageUpdates.hold\` in \`context/workflow.json\`).`,
       "",
       "- yes or no: record it on the hold's issue named in the entry; the next package-update run applies this answer to the held package and removes the hold;",
       "- later: leave the hold as it is.",
@@ -87,7 +114,7 @@ function getSettleSteps(entry: OwnerQueueEntry): string[] {
     ];
   }
   return [
-    `For the project: settle entry \`${entry.id}\` in \`${entry.source}\`, citing this issue, so it leaves the owner queue:`,
+    `For the project: settle entry ${toCode(entry.id)} in ${toCode(entry.source)}, citing this issue, so it leaves the owner queue:`,
     "",
     "- yes: carry it out and tick it `— done: #<this issue>`; what only the owner can still do becomes a new item of `context/foundation/roadmaps/roadmap-later.md`;",
     "- no: tick it `— declined: #<this issue>` and record what follows;",
@@ -107,12 +134,12 @@ export function formatAnswerIssue({ entry, answer, note, answeredBy }: AnswerIss
     "",
     quote(entry.text),
     "",
-    `- Entry: \`${entry.id}\``,
+    `- Entry: ${toCode(entry.id)}`,
     `- Kind: ${entry.kind}`,
-    `- Source: \`${entry.source}\``,
+    `- Source: ${toCode(entry.source)}`,
   ];
   if (entry.item !== null) {
-    lines.push(`- Item: ${entry.item}`);
+    lines.push(`- Item: ${toPlainId(entry.item)}`);
   }
   lines.push(`- Answer: ${word}`);
   if (name !== "") {
@@ -121,10 +148,11 @@ export function formatAnswerIssue({ entry, answer, note, answeredBy }: AnswerIss
   if (note !== null) {
     lines.push("", name === "" ? "Note from the owner:" : `Note from ${name}:`, "", quote(note));
   }
-  lines.push("", ...getSettleSteps(entry), "", SENT_FROM, "", formatAnswerMarker({ entry: entry.id, answer }));
+  lines.push("", ...getSettleSteps(entry), "", SENT_FROM, "");
+  const marker = formatAnswerMarker({ entry: entry.id, answer });
   return {
     title: `${ISSUE_TITLE_PREFIX}${word}, ${shorten(entry.text, TITLE_TEXT_LIMIT)}`,
-    body: lines.join("\n"),
+    body: buildBody(lines, marker),
     labels: [ISSUE_LABEL],
   };
 }
@@ -157,11 +185,11 @@ export function formatBroadcastIssue({ id, title, body, sentBy }: BroadcastIssue
     "",
     SENT_FROM,
     "",
-    formatBroadcastMarker({ id }),
   );
+  const marker = formatBroadcastMarker({ id });
   return {
     title: `${ISSUE_TITLE_PREFIX}${shorten(title, TITLE_TEXT_LIMIT)}`,
-    body: lines.join("\n"),
+    body: buildBody(lines, marker),
     labels: [ISSUE_LABEL],
   };
 }
@@ -188,7 +216,7 @@ export interface PromotionIssueInput {
 
 function describeItem(item: PromotedItem): string {
   const title = item.title ?? item.outcome ?? "";
-  return title === "" ? `**${item.id}**` : `**${item.id}** ${title.replace(/\s+/g, " ").replaceAll("<!--", "&lt;!--").trim()}`;
+  return title === "" ? `**${item.id}**` : `**${item.id}** ${title.replace(/\s+/g, " ").trim()}`;
 }
 
 /** How the project raises one item into the main roadmap (WORKFLOW §5.1 "Taking an entry"; the later roadmap's own rule). */
@@ -206,7 +234,14 @@ function getRaiseSteps(slug: string, path: string, subject: string): string[] {
  * SOFTURE steps it takes (WORKFLOW §5.1). The later roadmap is raised item by item and never moved as a file; another
  * queued roadmap is promoted with `softure-roadmap --promote <slug>`.
  */
-export function formatPromotionIssue({ roadmap, item, openItems, requestedBy }: PromotionIssueInput): NewForgeIssue {
+export function formatPromotionIssue(input: PromotionIssueInput): NewForgeIssue {
+  const { requestedBy } = input;
+  // The marker keeps the ids as they are; the prose names them without anything that could close a code span or a line.
+  const marker = formatPromotionMarker({ roadmap: input.roadmap.slug, item: input.item?.id ?? null });
+  const roadmap = { ...input.roadmap, slug: toPlainCode(input.roadmap.slug), path: toPlainCode(input.roadmap.path) };
+  const toPlainItem = (item: PromotedItem): PromotedItem => ({ ...item, id: toPlainId(item.id), changeId: item.changeId === null ? null : toPlainCode(item.changeId) });
+  const item = input.item === null ? null : toPlainItem(input.item);
+  const openItems = input.openItems.map(toPlainItem);
   const name = requestedBy === null ? "" : toPlainName(getPublicAnswererName(requestedBy));
   const who = name === "" ? "The owner" : `**${name}**`;
   const isLater = roadmap.slug === LATER_ROADMAP_SLUG;
@@ -250,9 +285,9 @@ export function formatPromotionIssue({ roadmap, item, openItems, requestedBy }: 
       ...getRaiseSteps(roadmap.slug, roadmap.path, "the item"),
     );
   }
-  lines.push("", "Then comment what was done (the new IDs, the pull request) and close this issue.", "", SENT_FROM, "", formatPromotionMarker({ roadmap: roadmap.slug, item: item?.id ?? null }));
+  lines.push("", "Then comment what was done (the new IDs, the pull request) and close this issue.", "", SENT_FROM, "");
   const subject = item !== null ? `promote ${item.id} to work, ${shorten(item.title ?? item.outcome ?? roadmap.slug, TITLE_TEXT_LIMIT)}` : `promote the whole ${isLater ? "later roadmap" : `roadmap ${roadmap.slug}`} to work`;
-  return { title: `${ISSUE_TITLE_PREFIX}${subject}`, body: lines.join("\n"), labels: [ISSUE_LABEL] };
+  return { title: `${ISSUE_TITLE_PREFIX}${subject}`, body: buildBody(lines, marker), labels: [ISSUE_LABEL] };
 }
 
 const REPAIR_WORDS: Readonly<Record<BrokenReason, string>> = {
@@ -269,15 +304,6 @@ const REPAIR_STEPS: Readonly<Record<BrokenReason, string>> = {
   doctor_failing: "make `npx softure-skills doctor` pass again (the `context-doctor` job on the main branch);",
   unhealthy: "resolve the firing alerts, or what causes them;",
 };
-
-/**
- * Text from outside COCKPIT (an alert's title, a doctor code) as an inline code span: no markdown, no HTML, and no
- * `<!--` that could pass for a marker the project acts on.
- */
-function toCode(text: string): string {
-  const plain = text.replace(/[`<>\r\n]/g, " ").replace(/\s+/g, " ").trim();
-  return plain === "" ? "`?`" : `\`${plain}\``;
-}
 
 /** A link the forge gave, as an autolink; anything that is not an http(s) URL is left out. */
 function toLink(url: string): string | null {
@@ -365,11 +391,11 @@ export function formatRepairIssue({ reasons, requestedBy }: RepairIssueInput): N
     "",
     SENT_FROM,
     "",
-    formatRepairMarker({ reasons: codes }),
   );
+  const marker = formatRepairMarker({ reasons: codes });
   return {
     title: `${ISSUE_TITLE_PREFIX}repair the project (${codes.map((code) => REPAIR_WORDS[code]).join(", ")})`,
-    body: lines.join("\n"),
+    body: buildBody(lines, marker),
     labels: [ISSUE_LABEL],
   };
 }

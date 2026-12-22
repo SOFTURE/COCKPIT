@@ -4,8 +4,9 @@
 // COCKPIT and to the project's own skill.
 import { z } from "zod";
 import { BROKEN_REASONS, type BrokenReason } from "../status/project-status.ts";
+import { formatMarkerJson } from "../forge/marker-json.ts";
 
-const MARKER_PATTERN = /<!--\s*cockpit-repair:\s*(\{[^}]*\})\s*-->/;
+const MARKER_PATTERN = /<!--\s*cockpit-repair:\s*(\{[^{}]*\})\s*-->/;
 const markerSchema = z.object({ reasons: z.array(z.enum(BROKEN_REASONS)) });
 
 export interface RepairMarker {
@@ -30,5 +31,5 @@ export function parseRepairMarker(body: string): RepairMarker | null {
 }
 
 export function formatRepairMarker(marker: RepairMarker): string {
-  return `<!-- cockpit-repair: ${JSON.stringify({ reasons: marker.reasons })} -->`;
+  return `<!-- cockpit-repair: ${formatMarkerJson({ reasons: marker.reasons })} -->`;
 }
