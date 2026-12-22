@@ -69,9 +69,11 @@ const CASES: ReadonlyArray<readonly [string, () => unknown]> = [
 
 describe("parsing hostile repository text", () => {
   it.each(CASES)("stays linear for %s", (_name, parse) => {
-    const started = performance.now();
+    // The process's own CPU time: a busy machine makes the clock run on, never this.
+    const started = process.cpuUsage();
     parse();
-    expect(performance.now() - started).toBeLessThan(BUDGET_MS);
+    const { user, system } = process.cpuUsage(started);
+    expect((user + system) / 1000).toBeLessThan(BUDGET_MS);
   });
 
   it("still shows every item of the large board", () => {

@@ -12,8 +12,8 @@ Merged on green CI, with round 3.
 ## Progress
 ### Phase 1: Fixes
 #### Automated
-- [x] 1.1 The three important findings and the minor ones fixed
-- [x] 1.2 New tests red on `f295f5d6` (11 cases failed there), green here
+- [x] 1.1 The four important findings and the minor ones fixed
+- [x] 1.2 New tests red on `f295f5d6` (12 cases failed there), green here
 - [ ] 1.3 typecheck, lint, unit tests, build, e2e green
 ### Phase 2: Merge
 #### Automated
