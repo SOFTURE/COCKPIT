@@ -9,9 +9,20 @@ vi.mock("../../src/projects/load-repositories.ts", () => ({ loadWatchedRepositor
 vi.mock("../../src/broadcast/load-cached-workflow-listing.ts", () => ({ loadCachedWorkflowListing: spies.loadCachedWorkflowListing }));
 vi.mock("../../src/scan/load-scan-progress.ts", () => ({ loadScanProgress: spies.loadScanProgress }));
 
+const MONITORING = "/api/projects/[owner]/[name]/monitoring";
+const params = Promise.resolve({ owner: "example-org", name: "alpha-app" });
+const alerts = await import("../../app/api/projects/[owner]/[name]/monitoring/alerts/route.ts");
+const lines = await import("../../app/api/projects/[owner]/[name]/monitoring/lines/route.ts");
+const series = await import("../../app/api/projects/[owner]/[name]/monitoring/series/route.ts");
+const request = new Request("https://cockpit.example.test/?window=24h");
+
+/** Each route, and what it answers a member: the Monitoring ones find no such project in an empty list. */
 const ROUTES = [
-  ["/api/workflows", (await import("../../app/api/workflows/route.ts")).GET],
-  ["/api/scan-progress", (await import("../../app/api/scan-progress/route.ts")).GET],
+  ["/api/workflows", (await import("../../app/api/workflows/route.ts")).GET, 200],
+  ["/api/scan-progress", (await import("../../app/api/scan-progress/route.ts")).GET, 200],
+  [`${MONITORING}/alerts`, () => alerts.GET(request, { params }), 404],
+  [`${MONITORING}/lines`, () => lines.GET(request, { params }), 404],
+  [`${MONITORING}/series`, () => series.GET(request, { params }), 404],
 ] as const;
 
 beforeEach(() => {
@@ -20,7 +31,7 @@ beforeEach(() => {
   spies.loadScanProgress.mockReset().mockResolvedValue({});
 });
 
-describe.each(ROUTES)("GET %s", (_path, get) => {
+describe.each(ROUTES)("GET %s", (_path, get, answer) => {
   it("answers 401 without a session and reads nothing", async () => {
     auth.user = null;
     expect((await get()).status).toBe(401);
@@ -31,6 +42,6 @@ describe.each(ROUTES)("GET %s", (_path, get) => {
 
   it("answers a signed-in member", async () => {
     auth.user = { id: "user-teammate" };
-    expect((await get()).status).toBe(200);
+    expect((await get()).status).toBe(answer);
   });
 });

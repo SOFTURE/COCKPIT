@@ -7,6 +7,7 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const APP_DIR = join(import.meta.dirname, "../../app");
+const SOURCE_DIRS = [APP_DIR, join(import.meta.dirname, "../../src")];
 
 const ADMIN_ACTIONS = [
   "(app)/actions/actions.ts runWorkflowAction",
@@ -36,15 +37,36 @@ function getCheck(firstStatement: string): Check {
   return /await requireUser\(\)/.test(firstStatement) ? "member" : "none";
 }
 
-function findActionFiles(): string[] {
-  return readdirSync(APP_DIR, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile() && /\.tsx?$/.test(entry.name))
-    .map((entry) => join(entry.parentPath, entry.name))
-    .filter((path) => /^["']use server["']/.test(readFileSync(path, "utf8")));
+function findSourceFiles(): string[] {
+  return SOURCE_DIRS.flatMap((directory) =>
+    readdirSync(directory, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile() && /\.tsx?$/.test(entry.name))
+      .map((entry) => join(entry.parentPath, entry.name)),
+  );
+}
+
+const parse = (path: string) => ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true);
+const isServerDirective = (node: ts.Node) => ts.isExpressionStatement(node) && ts.isStringLiteral(node.expression) && node.expression.text === "use server";
+
+/** Whether the file is an action file: the directive leads it, whatever comment stands above. */
+function isActionFile(path: string): boolean {
+  const [first] = parse(path).statements;
+  return first !== undefined && isServerDirective(first);
+}
+
+/** Whether a function somewhere in the file is an action of its own: this reading would not see its check. */
+function hasInlineAction(path: string): boolean {
+  let found = false;
+  const visit = (node: ts.Node): void => {
+    found ||= ts.isBlock(node) && node.statements.some(isServerDirective);
+    ts.forEachChild(node, visit);
+  };
+  visit(parse(path));
+  return found;
 }
 
 function readActions(path: string): { readonly name: string; readonly check: Check }[] {
-  const source = ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true);
+  const source = parse(path);
   const isExport = (statement: ts.Statement) =>
     ts.isExportDeclaration(statement) || ts.isExportAssignment(statement) || (ts.canHaveModifiers(statement) && (ts.getModifiers(statement)?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword) ?? false));
   return source.statements.filter(isExport).flatMap((declaration) => {
@@ -58,7 +80,12 @@ function readActions(path: string): { readonly name: string; readonly check: Che
 }
 
 describe("server actions", () => {
-  const actions = findActionFiles().flatMap(readActions);
+  const withDirective = findSourceFiles().filter((path) => readFileSync(path, "utf8").includes("use server"));
+  const actions = withDirective.filter(isActionFile).flatMap(readActions);
+
+  it("live in action files only, never inside another function", () => {
+    expect(withDirective.filter(hasInlineAction)).toEqual([]);
+  });
 
   it("each check the session or the role in their first statement", () => {
     expect(actions.length).toBeGreaterThan(ADMIN_ACTIONS.length);
