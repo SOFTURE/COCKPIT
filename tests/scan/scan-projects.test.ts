@@ -61,6 +61,20 @@ describe("scanProjects", () => {
     await context.database.close();
   });
 
+  it("stores a state with characters PostgreSQL refuses, so the projects after it are still read", async () => {
+    const forge = fakeFetch([
+      ...scanRoutes("example-org/alpha-app", { state: { json: createStateFixture({ project: "alpha\u0000\ud800app" }) }, issues: { json: [] }, ...NO_FACTS }),
+      ...scanRoutes("example-org/beta-app", { state: { json: createStateFixture() }, issues: { json: [] }, ...NO_FACTS }),
+      ...scanRoutes("example-org/gamma-app", { state: { json: createStateFixture() }, issues: { json: [] }, ...NO_FACTS }),
+    ]);
+    const client = createForgeClient({ token: "test-token", baseUrl: TEST_FORGE_API, fetch: forge.fetch });
+
+    expect(await scanProjects({ db: context.db, client, clock: context.clock })).toEqual({ ok: true, value: { kind: "done", summary: { read: 3, failed: 0 } } });
+    const reads = await readsByKey(context);
+    expect(reads["example-org/alpha-app"]?.state).toMatchObject({ project: "alpha\ufffd\ufffdapp" });
+    expect(reads["example-org/gamma-app"]?.status).toBe("ok");
+  });
+
   it("reads every project, records the failing one with its reason and goes on", async () => {
     const forge = fakeFetch([
       ...scanRoutes("example-org/alpha-app", { state: { json: createStateFixture() }, issues: { json: [ISSUE] }, ...NO_FACTS }),
