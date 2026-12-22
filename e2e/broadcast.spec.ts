@@ -377,3 +377,33 @@ test.describe("on a 390 px phone", () => {
     await expectNoSidewaysScroll(page);
   });
 });
+
+// Last in the file: it takes two of this spec's projects off the watched list.
+test("a project taken off the watched list keeps its row in the broadcast, without a Retry and with the reason", async ({ page }) => {
+  expect(detailPath).toMatch(/^\/broadcast\/[0-9a-f-]{36}$/);
+  await signIn(page, "/settings");
+  // One failed project and one whose routine fire could be retried.
+  for (const name of ["example-org/herald-docs", "example-org/herald-web"]) {
+    const remove = page.getByRole("button", { name: `Remove ${name}` });
+    await waitForHydration(remove);
+    await remove.click();
+    await confirmAndWait(page.getByRole("alertdialog", { name: `Stop watching ${name}?` }), "Remove");
+    await expect(remove).toHaveCount(0);
+  }
+
+  await page.goto(detailPath);
+  const failed = projectRow(page, "example-org/herald-docs");
+  await expect(failed).toContainText("Failed");
+  await expect(failed.locator("[data-send-unwatched]")).toHaveText(
+    "COCKPIT no longer watches this project, so nothing can be retried there. Watch it again to retry.",
+  );
+  await expect(failed.getByRole("button")).toHaveCount(0);
+  const sent = projectRow(page, "example-org/herald-web");
+  await expect(sent.locator("[data-send-unwatched]")).toBeVisible();
+  await expect(sent.getByRole("link", { name: "Issue #1" })).toBeVisible();
+  await expect(sent.getByRole("button")).toHaveCount(0);
+  // The project still watched says nothing about it.
+  await expect(projectRow(page, "example-org/herald-app").locator("[data-send-unwatched]")).toHaveCount(0);
+  await expectNoSidewaysScroll(page);
+  await captureEvidence(page, { name: "01-unwatched", target: (current) => projectsCard(current) });
+});

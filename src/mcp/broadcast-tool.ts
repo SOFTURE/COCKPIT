@@ -105,6 +105,7 @@ export function getBroadcastErrorHints(errors: AppMessages["broadcast"]["errors"
     "broadcast.send_not_found": errors.send_not_found,
     "broadcast.send_already_sent": errors.send_already_sent,
     "broadcast.retry_not_allowed": errors.retry_not_allowed,
+    "broadcast.retry_not_watched": errors.retry_not_watched,
     "broadcast.workflow_invalid": errors.workflow_invalid,
     "broadcast.inputs_invalid": errors.inputs_invalid,
     "broadcast.inputs_too_many": errors.inputs_too_many,

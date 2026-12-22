@@ -55,14 +55,7 @@ export async function dispatchHeldSend(input: DispatchHeldSendInput): Promise<Re
     return recordFailed("dispatch_unknown");
   }
   const [owner = "", name = ""] = project.fullName.split("/");
-  let ref = project.defaultBranch;
-  if (ref === null) {
-    const repository = await client.getRepository(owner, name);
-    if (!repository.ok) {
-      return recordFailed(toSendFailure(repository), { ...repository, httpStatus: null });
-    }
-    ref = repository.value.default_branch;
-  }
+  const ref = project.defaultBranch;
   // Only the inputs this project's file declares (WD-2); a file COCKPIT cannot read gets them all and the forge decides.
   const definition = await readWorkflowDefinition(client, owner, name, workflow.path);
   const inputs = pickDeclaredInputs(definition.ok ? definition.value : null, workflow.inputs);

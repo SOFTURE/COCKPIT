@@ -3,6 +3,7 @@
 // the rest (`pickSendControls`). The inline control is a plain link or form, so it works before the page's script runs.
 // A dispatch's row (WD-1) says on which ref and when it ran, with a link to its run once known; its run's state (WD-3)
 // sits beside the send state, as the project history shows runs. A failed one names the HTTP status next to the token.
+// A project no longer watched has no Retry; its row says so where one would be.
 import { Button, ListEntry, ListItem } from "@softure-ai/theme-notion";
 import { RotateCw } from "lucide-react";
 import type { ReactNode } from "react";
@@ -97,10 +98,12 @@ function toMenuItem(control: SendControl, broadcastId: string, send: SendView): 
 export function SendRow({ broadcastId, send, kind, messages, actions, canRetrySend, formatTime }: SendRowProps) {
   const copy = messages.broadcast;
   const failureText = getFailureText(copy, send, kind);
+  const isFireRetryable = send.wake !== null && send.wake.canRetry;
+  const isSendRetryable = send.state === "failed" || send.state === "sending";
   const controls = pickSendControls({
     hasIssue: send.issueUrl !== null && send.issueNumber !== null,
-    canRetryFire: send.wake !== null && send.wake.canRetry,
-    canRetrySend: canRetrySend && (send.state === "failed" || send.state === "sending"),
+    canRetryFire: send.isWatched && isFireRetryable,
+    canRetrySend: send.isWatched && canRetrySend && isSendRetryable,
   });
   const menuItems = controls.menu.flatMap((control) => toMenuItem(control, broadcastId, send) ?? []);
   return (
@@ -111,6 +114,11 @@ export function SendRow({ broadcastId, send, kind, messages, actions, canRetrySe
         details={
           <>
             {failureText === null ? null : <p className="text-small text-muted-foreground">{failureText}</p>}
+            {send.isWatched || !(isFireRetryable || isSendRetryable) ? null : (
+              <p className="text-small text-muted-foreground" data-send-unwatched>
+                {copy.errors.retry_not_watched}
+              </p>
+            )}
             {send.dispatch === null ? null : (
               <p className="text-small text-muted-foreground" data-send-dispatch>
                 {fillMessage(copy.dispatchedOn, { ref: send.dispatch.ref, time: formatTime(send.dispatch.at) })}
