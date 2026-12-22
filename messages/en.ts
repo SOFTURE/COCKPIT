@@ -537,7 +537,7 @@ export const en = {
     unknownReasons: {
       runs_unreadable: "The runs of its deploy workflow (.github/workflows/deploy.yml) could not be read from the forge.",
       runs_invalid: "The forge answered something that is not a list of deploy runs.",
-      deployments_unreadable: "The deployments its hosting platform records on the forge could not be read.",
+      deployments_unreadable: "The production deployments recorded on the forge could not be read.",
       deployments_invalid: "The forge answered something that is not a list of deployments with links.",
       other: "Its deploy source failed.",
     },
@@ -677,7 +677,7 @@ export const en = {
     title: "Deploys",
     description: "What waits for each app's next deploy: the changes merged since its last release and the secrets the deploy will ask for. Sites a hosting platform deploys show the deployment live in production.",
     emptyTitle: "No app with a deploy source",
-    emptyDescription: "An app whose repository has .github/workflows/deploy.yml, or whose hosting platform records deployments on the forge, shows here after a scan.",
+    emptyDescription: "An app whose repository has .github/workflows/deploy.yml, or whose production deployments are recorded on the forge, shows here after a scan.",
     listLabel: "Apps with a deploy source: {group}",
     platform: "{platform}",
     platformUnnamed: "Hosting platform",

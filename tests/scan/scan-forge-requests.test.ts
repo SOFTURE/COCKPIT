@@ -1,6 +1,6 @@
 // NFR-2: a scan of 30 projects stays under 20% of the forge's hourly request limit at the default interval. Counts the
-// forge requests of one project's whole scan with every adapter, for the two usual kinds at their costliest: a deployed
-// app with an alert rules file, and a library with neither. Both have bumped packages waiting for a release, which
+// forge requests of one project's whole scan with every adapter, for the three kinds at their costliest: a deployed
+// app with an alert rules file, such an app released from a workflow file of its own, and a library with neither. All have bumped packages waiting for a release, which
 // makes the scan read the lockfile at the release too, and a token that cannot read check runs.
 import { fakeFetch, type FakeFetchRoute } from "@softure-ai/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -13,7 +13,7 @@ import { createPackagesAdapter } from "../../src/adapters/packages/packages-adap
 import { createForgeClient } from "../../src/forge/client.ts";
 import { DEFAULT_SCAN_INTERVAL_MINUTES } from "../../src/scan/scan-interval.ts";
 import { scanProjects } from "../../src/scan/scan-projects.ts";
-import { deployRun } from "../support/deploy-fixture.ts";
+import { deployRun, platformDeployment, platformStatus } from "../support/deploy-fixture.ts";
 import { createRulesFile } from "../support/grafana-fixture.ts";
 import { scanRoutes, TEST_FORGE_API } from "../support/fake-forge-routes.ts";
 import { createStateFixture } from "../support/state-fixture.ts";
@@ -26,7 +26,7 @@ const FORGE_HOURLY_LIMIT = 5000;
 const BUDGET_SHARE = 0.2;
 const SCANS_PER_HOUR = 60 / DEFAULT_SCAN_INTERVAL_MINUTES;
 /** The 30 projects of NFR-2. */
-const FLEET = { apps: 20, libraries: 10 } as const;
+const FLEET = { apps: 19, ownWorkflowApps: 1, libraries: 10 } as const;
 
 const file = (path: string, ref: string) => `${BASE}/contents/${path}?ref=${ref}`;
 const lockfile = (version: string) => ({ packages: { "node_modules/@softure-ai/ui": { version } } });
@@ -53,6 +53,13 @@ const APP_ROUTES: readonly FakeFetchRoute[] = [
   get(`${BASE}/releases?per_page=20`, [{ tag_name: "v1.0.0", body: null }]),
   get(file("docker/prod/docker-compose.yml", "main"), compose),
   get(file("ops/grafana/rules.json", "main"), createRulesFile("kappa-alerts", [{ uid: "kappa-silent", title: "Kappa app silent" }])),
+];
+
+/** The same app deployed by another workflow than `deploy.yml`: its deployments stand in for the runs. */
+const OWN_WORKFLOW_ROUTES: readonly FakeFetchRoute[] = [
+  get(`${BASE}/deployments?per_page=100`, [platformDeployment({ id: 1, sha: "a1a1a1a1", environment: "production", creator: "github-actions[bot]", ref: "v1.0.0", createdAt: "2026-11-20T08:00:00Z" })]),
+  get(`${BASE}/deployments/1/statuses?per_page=1`, [platformStatus({ state: "success", createdAt: "2026-11-20T08:05:00Z", logUrl: "https://forge.example.test/actions/runs/1/job/1" })]),
+  ...APP_ROUTES.slice(1),
 ];
 
 const COMMON_ROUTES: readonly FakeFetchRoute[] = [
@@ -110,11 +117,12 @@ describe("the forge requests of one project's scan", () => {
 
   it("keep 30 projects under 20% of the hourly limit, and no answer is asked for twice", async () => {
     const app = await scanOnce(APP_ROUTES);
+    const ownWorkflowApp = await scanOnce(OWN_WORKFLOW_ROUTES);
     const library = await scanOnce([]);
-    expect([new Set(app).size, new Set(library).size]).toEqual([app.length, library.length]);
+    expect([new Set(app).size, new Set(ownWorkflowApp).size, new Set(library).size]).toEqual([app.length, ownWorkflowApp.length, library.length]);
     // One more request per project is 60 an hour: a change of these numbers is a decision, not a detail.
-    expect({ app: app.length, library: library.length }).toEqual({ app: 16, library: 17 });
-    const hourly = (FLEET.apps * app.length + FLEET.libraries * library.length) * SCANS_PER_HOUR;
+    expect({ app: app.length, ownWorkflowApp: ownWorkflowApp.length, library: library.length }).toEqual({ app: 16, ownWorkflowApp: 18, library: 17 });
+    const hourly = (FLEET.apps * app.length + FLEET.ownWorkflowApps * ownWorkflowApp.length + FLEET.libraries * library.length) * SCANS_PER_HOUR;
     expect(hourly).toBeLessThanOrEqual(FORGE_HOURLY_LIMIT * BUDGET_SHARE);
   });
 });
