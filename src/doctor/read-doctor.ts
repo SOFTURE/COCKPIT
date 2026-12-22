@@ -110,7 +110,15 @@ async function readFailing(options: ReadDoctorOptions, run: CheckRun, source: "c
   return logged.ok ? read(toDoctorResult(run, logged.value)) : toFailedRead(logged);
 }
 
-/** The workflow runs at the branch's head (the newest run's commit), CI first. */
+/** Whether the run is of the workflow the skills installer adds for the doctor alone. */
+function isDoctorWorkflowRun(run: WorkflowRun): boolean {
+  return run.name === DOCTOR_CHECK_NAME || new RegExp(`/${DOCTOR_CHECK_NAME}\\.ya?ml(@|$)`).test(run.path);
+}
+
+/**
+ * The workflow runs at the branch's head (the newest run's commit) that may hold the doctor's job: its own workflow
+ * first, then CI, then the rest. The forge's own runs (`dynamic/…`, e.g. code scanning) have no job of the project.
+ */
 function findHeadRuns(runs: readonly WorkflowRun[]): WorkflowRun[] {
   const newest = [...runs].sort((left, right) => right.createdAt.localeCompare(left.createdAt))[0];
   if (newest === undefined) {
@@ -118,15 +126,16 @@ function findHeadRuns(runs: readonly WorkflowRun[]): WorkflowRun[] {
   }
   const headSha = newest.headSha;
   const atHead = headSha === null ? [newest] : runs.filter((run) => run.headSha === headSha);
-  const withId = atHead.filter((run) => run.id !== null);
-  return [...withId.filter(isCiRun), ...withId.filter((run) => !isCiRun(run))].slice(0, MAX_FALLBACK_RUNS);
+  const getRank = (run: WorkflowRun) => (isDoctorWorkflowRun(run) ? 0 : isCiRun(run) ? 1 : 2);
+  return atHead.filter((run) => run.id !== null && !run.path.startsWith("dynamic/")).sort((left, right) => getRank(left) - getRank(right));
 }
 
 async function readFromJobs(options: ReadDoctorOptions): Promise<DoctorRead> {
   if (!options.runs.ok) {
     return toFailedRead(options.runs);
   }
-  for (const run of findHeadRuns(options.runs.value)) {
+  const headRuns = findHeadRuns(options.runs.value);
+  for (const run of headRuns.slice(0, MAX_FALLBACK_RUNS)) {
     if (run.id === null) {
       continue;
     }
@@ -139,7 +148,8 @@ async function readFromJobs(options: ReadDoctorOptions): Promise<DoctorRead> {
       return isFailing(doctor) ? readFailing(options, doctor, "jobs") : read(toDoctorResult(doctor, null));
     }
   }
-  return read({ kind: "missing" });
+  // A run left unsearched may hold the doctor: not knowing keeps the last good result.
+  return headRuns.length > MAX_FALLBACK_RUNS ? { kind: "read", doctor: { status: "unavailable" } } : read({ kind: "missing" });
 }
 
 export async function readDoctor(options: ReadDoctorOptions): Promise<DoctorRead> {

@@ -40,7 +40,12 @@ export interface CiPullRequest {
 /** A CI result as stored: from the main branch (`pullRequest` null) or from the last merged pull request. */
 export type StoredCi = RunSummary & { readonly pullRequest: CiPullRequest | null };
 
-type CiRead = { readonly kind: "read"; readonly ci: StoredCi | null } | { readonly kind: "rate_limited"; readonly retryAfterSeconds: number | null };
+type Failure = Exclude<ForgeRead<unknown>, { ok: true }>;
+
+type CiRead =
+  | { readonly kind: "read"; readonly ci: StoredCi | null }
+  | { readonly kind: "failed"; readonly failure: Failure }
+  | { readonly kind: "rate_limited"; readonly retryAfterSeconds: number | null };
 
 type StartedRuns = { readonly kind: "read"; readonly runs: WorkflowRun[] } | { readonly kind: "rate_limited"; readonly retryAfterSeconds: number | null };
 
@@ -66,12 +71,12 @@ async function dropNeverStarted({ client, owner, name }: ReadForgeFactsOptions, 
   return { kind: "read", runs: started };
 }
 
-/** The CI of the last merged pull request's head; null when there is none or it could not be read. */
+/** The CI of the last merged pull request's head; null when there is none. A failed read is no missing CI. */
 async function readLastMergedCi(options: ReadForgeFactsOptions): Promise<CiRead> {
   const { client, owner, name, branch } = options;
   const merges = await getLatestMerges(client, owner, name, branch);
   if (!merges.ok) {
-    return merges.kind === "rate_limited" ? { kind: "rate_limited", retryAfterSeconds: merges.retryAfterSeconds } : { kind: "read", ci: null };
+    return merges.kind === "rate_limited" ? { kind: "rate_limited", retryAfterSeconds: merges.retryAfterSeconds } : { kind: "failed", failure: merges };
   }
   const merge = merges.value[0];
   if (merge === undefined || merge.headSha === null) {
@@ -79,7 +84,7 @@ async function readLastMergedCi(options: ReadForgeFactsOptions): Promise<CiRead>
   }
   const runs = await getHeadRuns(client, { owner, name, sha: merge.headSha });
   if (!runs.ok) {
-    return runs.kind === "rate_limited" ? { kind: "rate_limited", retryAfterSeconds: runs.retryAfterSeconds } : { kind: "read", ci: null };
+    return runs.kind === "rate_limited" ? { kind: "rate_limited", retryAfterSeconds: runs.retryAfterSeconds } : { kind: "failed", failure: runs };
   }
   const started = await dropNeverStarted(options, runs.value.filter((run) => run.isCompleted && isPullRequestCiRun(run)));
   if (started.kind === "rate_limited") {
@@ -89,13 +94,25 @@ async function readLastMergedCi(options: ReadForgeFactsOptions): Promise<CiRead>
   return { kind: "read", ci: summary === null ? null : { ...summary, pullRequest: { number: merge.number, url: merge.url } } };
 }
 
+/** How many results of the main branch are looked at to find one whose workflow started. */
+const MAX_CI_STEPS = 3;
+
 /** The main branch's CI when it has one, else the last merged pull request's. */
 async function readCi(options: ReadForgeFactsOptions, runs: readonly WorkflowRun[]): Promise<CiRead> {
   const mainRuns = findMainBranchCiRuns(runs);
   if (mainRuns.length === 0) {
     return readLastMergedCi(options);
   }
-  const started = await dropNeverStarted(options, mainRuns);
+  // A result that never started hides no earlier one: look further back, a few steps at most.
+  let candidates = runs;
+  let found = mainRuns;
+  let started = await dropNeverStarted(options, found);
+  for (let step = 1; step < MAX_CI_STEPS && started.kind === "read" && started.runs.length === 0 && found.length > 0; step += 1) {
+    const dropped = new Set(found);
+    candidates = candidates.filter((run) => !dropped.has(run));
+    found = findMainBranchCiRuns(candidates);
+    started = await dropNeverStarted(options, found);
+  }
   if (started.kind === "rate_limited") {
     return started;
   }
@@ -103,13 +120,12 @@ async function readCi(options: ReadForgeFactsOptions, runs: readonly WorkflowRun
   return { kind: "read", ci: main === null ? null : { ...main, pullRequest: null } };
 }
 
+function toFailedUpdate(failure: Failure): { readonly status: "not_readable" | "unavailable" } {
+  return { status: failure.kind === "refused" || failure.kind === "unauthorized" || failure.kind === "not_found" ? "not_readable" : "unavailable" };
+}
+
 function toUpdate<T, U>(answer: ForgeRead<T>, pick: (value: T) => U): FactUpdate<U> {
-  if (answer.ok) {
-    return { status: "ok", value: pick(answer.value) };
-  }
-  return answer.kind === "refused" || answer.kind === "unauthorized" || answer.kind === "not_found"
-    ? { status: "not_readable" }
-    : { status: "unavailable" };
+  return answer.ok ? { status: "ok", value: pick(answer.value) } : toFailedUpdate(answer);
 }
 
 export async function readForgeFacts(options: ReadForgeFactsOptions): Promise<ForgeFactsRead> {
@@ -135,7 +151,7 @@ export async function readForgeFacts(options: ReadForgeFactsOptions): Promise<Fo
     facts: {
       doctor: doctor.doctor,
       release: toUpdate(release, (value) => value),
-      runs: toUpdate(runs, (value) => ({ ci: ci?.ci ?? null, qualityReview: findLastQualityReview(value) })),
+      runs: ci?.kind === "failed" ? toFailedUpdate(ci.failure) : toUpdate(runs, (value) => ({ ci: ci?.ci ?? null, qualityReview: findLastQualityReview(value) })),
     },
   };
 }

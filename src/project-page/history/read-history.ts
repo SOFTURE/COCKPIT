@@ -33,13 +33,19 @@ async function readPullRequestRuns(
   options: ReadHistoryOptions,
   merges: ForgeRead<ForgeMerge[]>,
   runs: ForgeRead<WorkflowRun[]>,
-): Promise<PullRequestRuns | null> {
-  const merge = merges.ok ? merges.value[0] : undefined;
-  if (!hasNoMainBranchCi(runs) || merge === undefined || merge.headSha === null) {
-    return null;
+): Promise<ForgeRead<PullRequestRuns | null>> {
+  if (!hasNoMainBranchCi(runs)) {
+    return { ok: true, value: null };
+  }
+  if (!merges.ok) {
+    return merges;
+  }
+  const merge = merges.value[0];
+  if (merge === undefined || merge.headSha === null) {
+    return { ok: true, value: null };
   }
   const headRuns = await getHeadRuns(options.client, { owner: options.owner, name: options.name, sha: merge.headSha });
-  return headRuns.ok ? { merge, runs: headRuns.value } : null;
+  return headRuns.ok ? { ok: true, value: { merge, runs: headRuns.value } } : headRuns;
 }
 
 export async function readHistory(options: ReadHistoryOptions): Promise<ProjectHistory> {
@@ -51,5 +57,8 @@ export async function readHistory(options: ReadHistoryOptions): Promise<ProjectH
     readDoctorAnswer(options),
   ]);
   const pullRequestRuns = await readPullRequestRuns(options, merges, runs);
-  return buildHistory({ merges, releases, runs, doctor, pullRequestRuns });
+  // Without that read the page cannot say the project has no CI run, so the runs show as not read.
+  return pullRequestRuns.ok
+    ? buildHistory({ merges, releases, runs, doctor, pullRequestRuns: pullRequestRuns.value })
+    : buildHistory({ merges, releases, runs: pullRequestRuns, doctor });
 }
