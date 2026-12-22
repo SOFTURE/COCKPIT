@@ -61,15 +61,15 @@ MCP adds, per project: `release.lastDeployAt`, `unreleased`, `autoDeploy` (null 
 ## Progress
 ### Phase 1: The words
 #### Automated
-- [ ] 1.1 Unit matrix of the note, badges and details, both languages
+- [x] 1.1 Unit matrix of the note, badges and details, both languages — 040a427
 ### Phase 2: The "To release" view
 #### Automated
-- [ ] 2.1 Unit tests of the tabs, the order and the fallback
+- [x] 2.1 Unit tests of the tabs, the order and the fallback — 040a427
 ### Phase 3: MCP and the terminal
 #### Automated
-- [ ] 3.1 `toProjectAnswer` matrix and the CLI's cell, older server included
+- [x] 3.1 `toProjectAnswer` matrix and the CLI's cell, older server included — 040a427
 ### Phase 4: End to end
 #### Automated
-- [ ] 4.1 typecheck, lint, unit suite and build green
-- [ ] 4.2 The new spec green on repeated runs, and the full e2e green
-- [ ] 4.3 Evidence at 390 and 1280 px, light and dark, looked at
+- [x] 4.1 typecheck, lint, unit suite and build green — 040a427
+- [x] 4.2 The new spec green on repeated runs, and the full e2e green — 040a427
+- [x] 4.3 Evidence at 390 and 1280 px, light and dark, looked at (16 images in the evidence store, `overview-shows-what-to-release/01`…`04`) — 040a427
