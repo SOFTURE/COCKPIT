@@ -1,11 +1,12 @@
 ---
 change_id: review-round-8
 title: "Security and quality review, round 8: lost access and long broadcast titles"
-status: implementing
+status: archived
 roadmap_item: null
 branch: claude/nice-hypatia-peng4b
 created: 2026-12-22
 updated: 2026-12-22
+archived_at: 2026-12-22
 ---
 
 ## Intent
@@ -31,3 +32,6 @@ of quality, tests and infrastructure, came back without an important finding for
 - A project whose repository cannot be read keeps everything stored: only the failed read is recorded. It costs one more
   request for each project without a readable state file.
 - A broadcast's title goes into the issue's body only when the issue's title had to be cut.
+
+## Done
+The two important findings of round 8 have their fixes and tests, the cheap minor ones too (pull request #369, issue #366). No owner step.

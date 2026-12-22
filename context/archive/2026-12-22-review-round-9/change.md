@@ -1,11 +1,12 @@
 ---
 change_id: review-round-9
 title: "Security and quality review, round 9: wrapped run-wide orders"
-status: implementing
+status: archived
 roadmap_item: null
 branch: claude/nice-hypatia-peng4b
 created: 2026-12-22
 updated: 2026-12-22
+archived_at: 2026-12-22
 ---
 
 ## Intent
@@ -26,3 +27,6 @@ defect; the areas of writes and jobs, and of quality, tests and infrastructure, 
 ## Decisions (auto)
 - The skills' `context_state.py` cuts a wrapped `Start:` order the same way. That is the package's to fix, not this
   repository's.
+
+## Done
+The important finding of round 9 has its fix and test, the cheap minor ones too (pull request #369, issue #366). No owner step.
