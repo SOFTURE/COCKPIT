@@ -14,6 +14,7 @@ import {
 import { MAX_BODY_LENGTH, MAX_TITLE_LENGTH } from "../broadcast/broadcast-limits.ts";
 import { canEditScheduledTask, type ScheduledTaskActor } from "./scheduled-task-access.ts";
 import type { ScheduledTaskErrorCode } from "./scheduled-task-errors.ts";
+import { toLineFeeds } from "../form-text.ts";
 
 /** A time this far in the past is still accepted (the minute picked is the current one) and fires on the next tick. */
 export const PAST_TIME_GRACE_MS = 60_000;
@@ -79,7 +80,7 @@ export function getRunInstant(value: string, timeZone: string, now: Date): Resul
 
 async function checkFields(context: ScheduledTaskContext, fields: ScheduledTaskFields): Promise<Result<CheckedFields, ScheduledTaskErrorCode>> {
   const title = fields.title.replace(/\s+/g, " ").trim();
-  const prompt = fields.prompt.trim();
+  const prompt = toLineFeeds(fields.prompt).trim();
   const invalid = checkText(title, prompt);
   if (invalid !== null) {
     return err(invalid);

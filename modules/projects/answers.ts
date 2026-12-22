@@ -153,6 +153,29 @@ export async function reclaimLaterAnswer(db: Queryable, id: number, answer: NewA
   }
 }
 
+/** Puts back the settled "later" a refused new answer had taken over (`reclaimLaterAnswer`), as it was. */
+export async function restoreLaterAnswer(db: Queryable, previous: StoredAnswer): Promise<Result<undefined>> {
+  try {
+    await db
+      .update(answers)
+      .set({
+        answer: previous.answer,
+        note: previous.note,
+        answeredBy: previous.answeredBy,
+        answeredByName: previous.answeredByName,
+        answeredAt: previous.answeredAt,
+        status: previous.status,
+        issueNumber: previous.issueNumber,
+        issueUrl: previous.issueUrl,
+        issueClosedAt: previous.issueClosedAt,
+      })
+      .where(and(eq(answers.id, previous.id), eq(answers.status, "creating")));
+    return ok();
+  } catch (error) {
+    return fail("restoring a put-off answer", error);
+  }
+}
+
 /** Values an answer is recorded with; a taken-over claim that adopts the dead request's issue restores that request's. */
 export type AnswerValues = Pick<NewAnswer, "answer" | "note" | "answeredBy" | "answeredByName" | "answeredAt">;
 

@@ -211,12 +211,23 @@ function getIssues(issues: unknown): StoredIssue[] {
   });
 }
 
-/** Answers from cockpit issues no recorded answer claims: those created outside COCKPIT count too (FR-6). */
-function getMarkerAnswers(issues: readonly StoredIssue[], claimed: ReadonlySet<number>): Map<string, AnswerState> {
+/**
+ * Answers from cockpit issues no recorded answer claims: those created outside COCKPIT count too (FR-6). An issue older
+ * than the one COCKPIT recorded for the entry is an earlier answer (a "later" answered again), never the current one.
+ */
+function getMarkerAnswers(issues: readonly StoredIssue[], ownAnswers: readonly InboxAnswer[]): Map<string, AnswerState> {
+  const newestOwn = new Map<string, number>();
+  const claimed = new Set<number>();
+  for (const { entryId, issueNumber } of ownAnswers) {
+    if (issueNumber !== null) {
+      claimed.add(issueNumber);
+      newestOwn.set(entryId, Math.max(newestOwn.get(entryId) ?? 0, issueNumber));
+    }
+  }
   const answers = new Map<string, AnswerState>();
   for (const issue of issues) {
     const marker = claimed.has(issue.number) ? null : parseAnswerMarker(issue.body);
-    if (marker === null) {
+    if (marker === null || issue.number < (newestOwn.get(marker.entry) ?? 0)) {
       continue;
     }
     const state: AnswerState = {
@@ -317,15 +328,15 @@ export function buildInbox(sources: readonly InboxSource[], now: Date, timeZone:
     const issues = getIssues(source.issues);
     const closed = new Set(issues.filter((issue) => issue.state === "closed").map((issue) => issue.number));
     const ownAnswers = answers.filter((answer) => answer.repositoryKey === source.key && !isLeftBehind(answer, now));
-    const claimed = new Set(ownAnswers.flatMap((answer) => (answer.issueNumber === null ? [] : [answer.issueNumber])));
-    const markerAnswers = getMarkerAnswers(issues, claimed);
+    const markerAnswers = getMarkerAnswers(issues, ownAnswers);
     const entries = getStoredEntries(source.state);
     const issueUrls = new Map(issues.map((issue) => [issue.number, issue.url]));
     const roadmapTitles = getRoadmapTitles(source.state);
     for (const entry of entries) {
       const sourceTitle = roadmapTitles.get(getSourceFile(entry.source)) ?? null;
       const deferredIssue = getDeferredIssueNumber(entry.text);
-      if (deferredIssue !== null) {
+      const ownAnswer = ownAnswers.find((answer) => answer.entryId === entry.id && answer.entryText === entry.text);
+      if (deferredIssue !== null && ownAnswer === undefined) {
         rows.push({
           projectKey: source.key,
           projectName: source.fullName,
@@ -337,9 +348,7 @@ export function buildInbox(sources: readonly InboxSource[], now: Date, timeZone:
         });
         continue;
       }
-      const current =
-        ownAnswers.find((answer) => answer.entryId === entry.id && answer.entryText === entry.text) ??
-        getSettlingAnswer(ownAnswers, entry);
+      const current = ownAnswer ?? getSettlingAnswer(ownAnswers, entry);
       rows.push({
         projectKey: source.key,
         projectName: source.fullName,

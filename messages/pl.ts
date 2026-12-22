@@ -108,6 +108,7 @@ export const pl: AppMessages = {
       done: "Potwierdzasz, że to zrobione; projekt to sprawdzi i zamknie wpis.",
       no: "Projekt odrzuci wpis i zapisze, co z tego wynika.",
       later: "Projekt przeniesie pozycję na swoją roadmapę „later” jako nową pozycję, a wpis zniknie z tej listy.",
+      laterKept: "Projekt zostawi wpis bez zmian; trafi on do odłożonych i możesz na niego odpowiedzieć ponownie.",
     },
     answerBecomesIssue: "Twoja odpowiedź staje się jednym zgłoszeniem z etykietą cockpit w {project}, na które projekt reaguje.",
     secretHint: "COCKPIT nigdy nie prosi o sekret ani go nie przechowuje: podaj go tam, gdzie wskazuje projekt.",
@@ -880,7 +881,7 @@ export const pl: AppMessages = {
       answerEntry: {
         title: "Odpowiedz na wpis",
         description:
-          "Odpowiada na jeden wpis ze skrzynki: tak, nie albo później, z opcjonalną notatką, dokładnie tak jak skrzynka: COCKPIT tworzy w tym projekcie jedno zgłoszenie cockpit, a ponowna odpowiedź na ten sam wpis zwraca pierwszą odpowiedź. Odpowiadaj tylko tym, o czym właściciel zdecydował w tej rozmowie. Przekaż projekt, id i tekst wpisu tak, jak zwróciło je get_inbox.",
+          "Odpowiada na jeden wpis ze skrzynki: tak, nie albo później, z opcjonalną notatką, dokładnie tak jak skrzynka: COCKPIT tworzy w tym projekcie jedno zgłoszenie cockpit, a ponowna odpowiedź na ten sam wpis zwraca pierwszą odpowiedź (wpis pokazany w skrzynce jako deferred przyjmuje nową). Odpowiadaj tylko tym, o czym właściciel zdecydował w tej rozmowie. Przekaż projekt, id i tekst wpisu tak, jak zwróciło je get_inbox.",
         example: "Odpowiedz tak na wpis o planie przechowywania w example-org/billing, notatka: weź tańszy plan.",
         projectInput: "Obserwowane repozytorium jako owner/name, tak jak wymienia je get_inbox.",
         entryInput: "Id wpisu, tak jak wymienia je get_inbox (na przykład oq-1a2b3c).",
@@ -1152,7 +1153,7 @@ export const pl: AppMessages = {
     noticeHint: "Zwykłe zaraz po wydaniu lub ostatnim merge'u, dopóki sesja projektu nie uporządkuje kontekstu.",
     settleLabel: "Porządkuje to:",
     releaseNotSettled: "Wydanie {version} nierozliczone",
-    releaseNotSettledDetail: "{version} wyszło {date}, po merge'u {items}, a kontekst nadal pokazuje je jako czekające na wydanie.",
+    releaseNotSettledDetail: "{version} wyszło {date}, po merge'u zmian czekających na wydanie, a kontekst nadal pokazuje {items} jako czekające.",
     releaseNotSettledFix: "wt-roadmap.py released {version}",
     finishedRoadmapLive: "Ukończona roadmapa wciąż aktywna",
     finishedRoadmapLiveDetail: "Wszystkie pozycje {slug} ({total}) są gotowe, a to nadal aktywna roadmapa.",

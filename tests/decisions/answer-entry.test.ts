@@ -164,6 +164,27 @@ describe("answerEntry", () => {
     expect(await storedAnswers()).toMatchObject([{ answer: "yes", status: "sent", issueNumber: 2, issueClosedAt: null }]);
   });
 
+  it("keeps the settled Later when the forge refuses the new answer", async () => {
+    const step: OwnerQueueEntry = { ...ENTRY, id: "oq-alpha-r1", kind: "step", source: "context/workflow.json#routines.packageUpdates.hold" };
+    await storeEntries(context, [step]);
+    const answer = { ...input, entryId: step.id, entryText: step.text };
+    expect((await answerEntry({ ...answer, answer: "later" })).ok).toBe(true);
+    await recordAnswerIssueClosed(context.db, (await storedAnswers())[0]?.id ?? 0, context.clock.now());
+    const settled = await storedAnswers();
+    forge.createFailures.push({ status: 403 });
+
+    expect(await answerEntry(answer)).toEqual({ ok: false, error: "decisions.forge_refused" });
+    expect(await storedAnswers()).toEqual(settled);
+  });
+
+  it("answers an entry with a line break from a form, which sends it as CRLF", async () => {
+    const entry = { ...ENTRY, text: "Pick the provider\nand its plan" };
+    await storeEntries(context, [entry]);
+
+    expect((await answerEntry({ ...input, entryText: "Pick the provider\r\nand its plan", note: "a\r\nb" })).ok).toBe(true);
+    expect(await storedAnswers()).toMatchObject([{ entryText: entry.text, note: "a\nb" }]);
+  });
+
   it("keeps a settled Later on any other entry: the project moves that one out of its queue itself", async () => {
     expect((await answerEntry({ ...input, answer: "later" })).ok).toBe(true);
     const [sent] = await storedAnswers();

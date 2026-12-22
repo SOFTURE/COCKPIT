@@ -31,6 +31,7 @@ import { dispatchHeldSend } from "./dispatch-workflow.ts";
 import { MAX_WORKFLOW_INPUTS } from "./workflow-inputs.ts";
 import { isWorkflowPath } from "../forge/workflows.ts";
 import { wakeAfterIssue, type WakeDependencies } from "../routines/wake-issue.ts";
+import { toLineFeeds } from "../form-text.ts";
 
 /** A send still `creating` after this long belongs to a request that died; the next send or retry takes it over. */
 export const STALE_SEND_MS = 10 * 60_000;
@@ -356,7 +357,7 @@ function getContent(
     }
     return ok({ kind: "workflow", workflow: { path: input.workflow.path, inputs: { ...input.workflow.inputs } } });
   }
-  const body = input.body.trim();
+  const body = toLineFeeds(input.body).trim();
   const invalid = checkText(title, body);
   return invalid === null ? ok({ kind: "issue", body }) : err(invalid);
 }
