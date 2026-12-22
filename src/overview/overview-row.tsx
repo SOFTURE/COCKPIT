@@ -13,7 +13,7 @@ import { ProjectStatusBadge } from "../status/project-status-badge.tsx";
 import { getDoctorTone, getHealthTone } from "../status/state-colors.ts";
 import type { OverviewDoctor, OverviewRow as OverviewRowData, OverviewRun } from "./build-overview.ts";
 import { getReleaseBadge, getRoadmapBadge, getRunBadge, getRunBadgeTone, getWaitingBadge } from "./describe-overview-badges.ts";
-import { describeDoctor, describeRelease, describeRoadmap, describeRun, describeRunSource } from "./describe-overview-row.ts";
+import { describeAwaitingRelease, describeDoctor, describeRelease, describeRoadmap, describeRun, describeRunSource } from "./describe-overview-row.ts";
 import { OutboundLink } from "../shell/outbound-link.tsx";
 
 type Copy = AppMessages["overview"];
@@ -74,6 +74,7 @@ export function buildOverviewDetails(row: OverviewRowData, { copy, healthCopy, w
   const labels = copy.details;
   const { numbers } = row;
   const roadmap = numbers?.activeRoadmap ?? null;
+  const awaiting = numbers?.awaitingRelease ?? null;
   const health = row.health.kind === "none" ? null : describeHealth(healthCopy, row.health);
   return [
     {
@@ -91,6 +92,7 @@ export function buildOverviewDetails(row: OverviewRowData, { copy, healthCopy, w
       tone: numbers === null ? undefined : getWaitingBadge(copy, numbers).tone,
     },
     { key: "release", label: labels.release, value: describeRelease(copy, row.release), tone: getReleaseBadge(copy, row.release).tone },
+    ...(awaiting === null ? [] : [{ key: "awaiting-release", label: labels.awaitingRelease, value: `${describeAwaitingRelease(copy, awaiting)} · ${awaiting.items.join(", ")}` }]),
     { key: "doctor", label: labels.doctor, value: <DoctorDetail copy={copy} doctor={row.doctor} />, tone: getDoctorTone(row.doctor) },
     {
       key: "health",
@@ -159,6 +161,7 @@ export function OverviewRow({
   readonly row: OverviewRowData;
   readonly formatTime: FormatTime;
 }) {
+  const awaiting = row.numbers?.awaitingRelease ?? null;
   const all = { copy, healthCopy, wakeCopy, driftCopy, compactCopy };
   return (
     <FoldListRow
@@ -174,13 +177,23 @@ export function OverviewRow({
           <DriftChips drift={row.drift} copy={driftCopy} />
         </span>
       }
-      notes={row.brokenReasons.map((reason) => (
-        <span key={reason} className="block text-small text-muted-foreground" data-broken-reason={reason}>
-          {reason === "ci_failed" && row.ci.kind === "run" && row.ci.pullRequest !== null
-            ? fillMessage(copy.ciFailedFromPullRequest, { number: row.ci.pullRequest.number })
-            : copy.brokenReasons[reason]}
-        </span>
-      ))}
+      notes={[
+        ...row.brokenReasons.map((reason) => (
+          <span key={reason} className="block text-small text-muted-foreground" data-broken-reason={reason}>
+            {reason === "ci_failed" && row.ci.kind === "run" && row.ci.pullRequest !== null
+              ? fillMessage(copy.ciFailedFromPullRequest, { number: row.ci.pullRequest.number })
+              : copy.brokenReasons[reason]}
+          </span>
+        )),
+        // Status, not a badge: the badges fold what is not a problem away, and the owner reads this to order a release.
+        ...(awaiting === null
+          ? []
+          : [
+              <span key="awaiting-release" className="block text-small text-muted-foreground" title={awaiting.items.join(", ")} data-awaiting-release="">
+                {describeAwaitingRelease(copy, awaiting)}
+              </span>,
+            ]),
+      ]}
       badges={<CompactBadges items={getOverviewBadgeItems(row, all)} copy={compactCopy} />}
     />
   );

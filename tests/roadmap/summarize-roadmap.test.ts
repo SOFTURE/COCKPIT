@@ -22,6 +22,21 @@ function queued(slug: string, done: number, total: number, statuses: readonly st
   };
 }
 
+describe("summarizeRoadmaps and the owner's entries", () => {
+  it("counts neither the release entry nor a step held until its release", () => {
+    const source = "context/foundation/roadmap.md#At a glance";
+    const state = createStateFixture({
+      owner_queue: [
+        { id: "oq-1", kind: "word", source, item: null, since: null, text: "release: AL-1 merged and waiting for a release" },
+        { id: "oq-2", kind: "step", source, item: "AL-1", since: null, text: "AL-1: refresh the tools after the release" },
+        { id: "oq-3", kind: "step", source, item: "AL-2", since: null, text: "AL-2: set the domain" },
+      ],
+    });
+    expect(summarizeRoadmaps(state, { includeDone: false })[0]?.waitingForOwner).toBe(1);
+    expect(summarizeRoadmaps(state, { includeDone: false, deployedAt: "2026-11-02T10:00:00Z" })[0]?.waitingForOwner).toBe(2);
+  });
+});
+
 const ACTIVE_STATE = createStateFixture({
   active_roadmap: {
     slug: "alpha-v2",

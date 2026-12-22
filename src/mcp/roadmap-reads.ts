@@ -84,7 +84,7 @@ export function toRoadmapListAnswer(input: RoadmapListInput) {
       return {
         project: row.fullName,
         readStatus: row.readStatus,
-        roadmaps: state === null ? [] : summarizeRoadmaps(state, { includeDone }).map((summary) => toCard(summary, row.fullName, appOrigin)),
+        roadmaps: state === null ? [] : summarizeRoadmaps(state, { includeDone, deployedAt: row.deployedAt }).map((summary) => toCard(summary, row.fullName, appOrigin)),
       };
     }),
   });

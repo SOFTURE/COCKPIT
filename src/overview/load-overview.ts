@@ -9,9 +9,10 @@ import { findForgeFacts } from "../../modules/overview/facts.ts";
 import { findRepositories } from "../../modules/projects/queries.ts";
 import { findReads } from "../../modules/projects/reads.ts";
 import { findRoutines } from "../../modules/projects/routines.ts";
+import config from "../../softure.config.ts";
 import { getDatabase } from "../database.ts";
 import type { Inbox } from "../inbox/build-inbox.ts";
-import { buildOverview, countUnansweredByProject, type Overview } from "./build-overview.ts";
+import { buildOverview, countListedByProject, countUnansweredByProject, type Overview } from "./build-overview.ts";
 
 async function readOverview(inbox: Inbox): Promise<Overview> {
   // Request-time data: never read while the build prerenders.
@@ -33,8 +34,10 @@ async function readOverview(inbox: Inbox): Promise<Overview> {
     facts: facts.value,
     adapterReads: adapterReads.value,
     routines: routines.value,
+    listedByKey: countListedByProject(inbox.rows),
     unansweredByKey: countUnansweredByProject(inbox.rows),
     now: systemClock.now(),
+    timeZone: config.timezone,
   });
 }
 

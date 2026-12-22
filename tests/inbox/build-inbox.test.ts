@@ -183,8 +183,8 @@ describe("buildInbox with COCKPIT's answers", () => {
     expect(build(entry("a1", "2026-11-10"), later).rows[0]?.answer.kind).toBe("done");
   });
 
-  it("puts off a release word after a settled Later or No, until its rows change", () => {
-    const word = { ...entry("a1", "2026-11-10", "word"), source: "context/foundation/roadmap.md#At a glance" };
+  it("puts off an owner step its rows raise after a settled Later or No, until those rows change", () => {
+    const word = { ...entry("a1", "2026-11-10", "step"), source: "context/foundation/roadmap.md#At a glance" };
     for (const [given, kind] of [["later", "deferred"], ["no", "deferred"], ["yes", "done"]] as const) {
       expect(buildInbox([source(KEY, [word])], NOW, ZONE, [answer({ answer: given, issueClosedAt: NOW })]).rows[0]?.answer.kind).toBe(kind);
     }
