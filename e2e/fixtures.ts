@@ -113,7 +113,8 @@ export const GROUPED_PICKER_REPOSITORIES = {
 
 /**
  * The To release e2e (RF-3): a project due for a release, a freshly released one, one deployed on merge and one never
- * released. Only e2e/to-release.spec.ts watches them, on a server and database of its own.
+ * released. Only e2e/to-release.spec.ts and e2e/release-upgrade.spec.ts watch them, each on a server and database of
+ * its own.
  */
 export const TO_RELEASE_REPOSITORIES = {
   due: "example-org/tide-due-app",
@@ -121,6 +122,9 @@ export const TO_RELEASE_REPOSITORIES = {
   auto: "example-org/tide-auto-app",
   never: "example-org/tide-new-app",
 } as const;
+
+/** When the previous version last read the projects e2e/seed-previous-version.ts stores: long before any scan of a run. */
+export const PREVIOUS_VERSION_READ_AT = new Date("2026-01-15T12:00:00.000Z");
 
 /** The Scheduled tasks e2e (CT-37): two fictional projects only it watches, and its tasks, seeded by e2e/prepare.ts. */
 export const SCHEDULED_REPOSITORIES = ["example-org/almanac-app", "example-org/almanac-web"] as const;

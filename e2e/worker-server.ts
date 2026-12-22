@@ -25,15 +25,19 @@ export function getWorkerServerEnv(worker: IsolatedServerWorker): Record<string,
   return getServerEnv(worker.baseURL, getWorkerDatabaseUrl(worker.parallelIndex));
 }
 
+async function runDatabaseScript(worker: IsolatedServerWorker, script: string, env: Readonly<Record<string, string>>): Promise<void> {
+  const child = spawn("npx", ["tsx", script], { env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
+  forwardOutput(child, `app ${String(worker.parallelIndex)}`);
+  const [code] = (await once(child, "exit")) as [number | null];
+  if (code !== 0) {
+    throw new Error(`runDatabaseScript: ${script} for ${env.DATABASE_URL ?? "the worker database"} exited with ${String(code)}`);
+  }
+}
+
 /** Builds the worker's database from nothing (e2e/prepare.ts) and returns the environment its server runs with. */
 async function prepareWorkerServer(worker: IsolatedServerWorker): Promise<Record<string, string>> {
   const env = getWorkerServerEnv(worker);
-  const prepare = spawn("npx", ["tsx", "e2e/prepare.ts"], { env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
-  forwardOutput(prepare, `app ${String(worker.parallelIndex)}`);
-  const [code] = (await once(prepare, "exit")) as [number | null];
-  if (code !== 0) {
-    throw new Error(`prepareWorkerServer: e2e/prepare.ts for ${env.DATABASE_URL ?? "the worker database"} exited with ${String(code)}`);
-  }
+  await runDatabaseScript(worker, "e2e/prepare.ts", env);
   return env;
 }
 
@@ -43,4 +47,17 @@ export const WORKER_SERVER: IsolatedServerOptions = {
   start: ["npx", "next", "start"],
   healthPath: WORKER_HEALTH_PATH,
   prepare: prepareWorkerServer,
+};
+
+/**
+ * A worker's server on a database the previous version filled (e2e/seed-previous-version.ts), with a release due after
+ * one day instead of the default seven. The seed runs before the server starts: PGlite takes one process at a time.
+ */
+export const UPGRADED_SERVER: IsolatedServerOptions = {
+  ...WORKER_SERVER,
+  prepare: async (worker) => {
+    const env = await prepareWorkerServer(worker);
+    await runDatabaseScript(worker, "e2e/seed-previous-version.ts", env);
+    return { ...env, RELEASE_DUE_DAYS: "1" };
+  },
 };
