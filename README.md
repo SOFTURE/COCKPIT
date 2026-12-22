@@ -55,6 +55,7 @@ properly"): delete it and run `npm run migrate` again.
 ```bash
 npm ci
 cp .env.example .env.local
+set -a; . ./.env.local; set +a                         # the scripts below read the environment, not .env.local
 npm run migrate                                        # creates .data/dev and applies every migration
 npm run create-account -- --email=owner@example.com --commit   # prints a temporary password once
 npm run grant-role -- --email=owner@example.com --role=admin --commit   # lets the owner manage the team
@@ -82,7 +83,7 @@ token, and a repository no token finds names the owner that needs a token. The d
 result comes from the `context-doctor` job through Actions; its failure codes need the checks API, which a
 fine-grained token cannot read on a private repository, so there the overview shows "Doctor failing" without the
 count. The scan
-runs every `SCAN_INTERVAL_MINUTES` (15 to 60, default 30; `off`: Scan now, plus one scan at start and once a week) in the job worker: inside the app process with
+runs every `SCAN_INTERVAL_MINUTES` (15 to 60, default 30; `off`: Scan now only) in the job worker: inside the app process with
 `JOBS_IN_APP_PROCESS=true` (needed on a PGlite directory), or as its own process with `npm run worker` on Postgres.
 
 **Language.** `APP_LOCALE` sets the language of every screen, the sign-in and token pages and the MCP tools: `en` (the default) or `pl`; any other value reads English. Dates follow it
@@ -170,6 +171,7 @@ pull request, so a release fails only on what needs the server.
 | `EDGE_PROOF_SECRET` | secret: `openssl rand -hex 32` | the operator |
 | `FORGE_TOKEN` | secret: the fine-grained token (below) | the operator |
 | `FORGE_EXTRA_TOKENS` | optional secret: more fine-grained tokens, one per further resource owner, comma-separated | the operator |
+| `ROUTINE_TOKEN_SECRET` | secret, needed to wake projects: `openssl rand -base64 32` (see Waking projects) | the operator |
 | `EDGE_NETWORK` | optional variable: the external Docker network of the server's shared Traefik (default `softure-edge`) | the operator |
 | `CLIENT_IP_SOURCE`, `SCAN_INTERVAL_MINUTES`, `APP_TIMEZONE`, `FORGE_API_URL` | optional variables | the operator |
 | `APP_LOCALE` | optional variable: `en` (default) or `pl`; stored as a secret it still reaches the app | the operator |
@@ -260,7 +262,7 @@ An answer issue carries the marker `<!-- cockpit: {"entry": …, "answer": …} 
 
 An assistant reads the overview, the inbox and one project's detail over MCP (`@softure-ai/mcp-access`), with the
 same values as the screens. With write access it also answers an entry exactly as the inbox does: one cockpit
-issue, the entry shows sent, and answering again returns the first answer.
+issue, the entry shows sent, and answering again returns the first answer (an entry its project keeps after a Later takes a new one).
 
 - **With a token:** Settings → *Assistant access (MCP)* issues a token (shown once) with ready setup for Claude Code,
   Claude Desktop and other clients. The endpoint is `<app origin>/api/mcp`; revoke a token on the same page.
@@ -277,7 +279,7 @@ issue, the entry shows sent, and answering again returns the first answer.
   roadmap of every watched project from the last scan, with no forge call; `get_roadmap` (`project`, `slug`) reads one
   roadmap in full through the roadmap page's own loader (one read of its file).
 - **Board:** `get_plan_board` (optional `project`, optional `group` by its name) answers the Board column by column
-  (Backlog, Next, Sent, In progress, Done), each with its roadmap groups and their items, built by the Board page's own
+  (Backlog, Next, Sent, In progress), each with its roadmap groups and their items, built by the Board page's own
   loader from the last scan and the owner's picks, with no forge call; the answer names the project groups.
 - **Answering:** a token issued with *Allow changes* (or an OAuth grant where you ticked write access) also gets
   `answer_entry` (`project`, `entry`, `text` as `get_inbox` returned them, `answer`: `yes`, `no` or `later`, optional
@@ -303,7 +305,7 @@ npm run cockpit -- inbox --json
 npm run cockpit -- project example-org/billing
 ```
 
-From a checkout it runs on Node 22 without a build (`node cli/bin.ts`). Times print in the terminal's time zone
+From a checkout it runs on Node 22.18 or newer without a build (`node cli/bin.ts`). Times print in the terminal's time zone
 (`TZ`). It speaks the language in `COCKPIT_LOCALE` (`en` or `pl`), else the terminal's (`LC_ALL`, then `LANG`). A missing token or address exits with 2, a refused token or an unreachable COCKPIT with 1; both name the cause.
 
 Once published, the same command installs without a checkout: `npx @softure-ai/cockpit overview`, or

@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
 import { expect, shown, test } from "./test.ts";
+import { addRoutine } from "./add-routine.ts";
 import { E2E_FORGE_TOKEN, FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { inboxEntryRows } from "./entry-rows.ts";
 import { submitRepository } from "./submit-repository.ts";
@@ -13,6 +14,8 @@ import { expectOutboundLinks } from "./expect-outbound-links.ts";
 
 // Shares the database with the other specs: it watches repositories no other spec uses and looks only at their rows.
 test.describe.configure({ mode: "serial" });
+
+const ANSWER_TRIGGER = "trig_e2e_theta_answer";
 
 async function signIn(page: Page, path: string) {
   await page.goto(path);
@@ -35,6 +38,7 @@ function entryRow(page: Page, text: string) {
 test("an answer with a note becomes one cockpit issue and the entry shows sent with its link", async ({ page, request }) => {
   await signIn(page, "/settings");
   await watchAndScan(page, ["example-org/theta-app", "example-org/iota-app"]);
+  await addRoutine(page, "example-org/theta-app", ANSWER_TRIGGER);
 
   await page.goto("/inbox");
   const row = entryRow(page, "Approve the theta-app pricing page");
@@ -66,6 +70,9 @@ test("an answer with a note becomes one cockpit issue and the entry shows sent w
   expect(issues[0]?.labels).toEqual(["cockpit"]);
   expect(issues[0]?.body).toContain('<!-- cockpit: {"entry":"oq-theta-1","answer":"yes"} -->');
   expect(issues[0]?.body).toContain("> Ship it with the yearly plan.");
+  // The answer wakes the project: its routine fires once for the issue.
+  const fires = await request.get(`http://127.0.0.1:${String(FAKE_FORGE_PORT)}/__fires/${ANSWER_TRIGGER}`);
+  expect(((await fires.json()) as { status: number }[]).map((fire) => fire.status)).toEqual([200]);
 });
 
 async function readCount(locator: Locator): Promise<number> {

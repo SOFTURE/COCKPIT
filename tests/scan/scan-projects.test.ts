@@ -619,6 +619,18 @@ describe("scanProjects", () => {
     expect(await findForgeFacts(context.db)).toEqual({ ok: true, value: [] });
   });
 
+  it("stops at a rate-limited read of the cockpit issues and records nothing for that project", async () => {
+    const forge = fakeFetch([
+      ...scanRoutes("example-org/alpha-app", { state: { json: createStateFixture() }, issues: { status: 429, json: { message: "slow down" }, headers: { "retry-after": "45" } } }),
+    ]);
+    const client = createForgeClient({ token: "t", baseUrl: TEST_FORGE_API, fetch: forge.fetch });
+    expect(await scanProjects({ db: context.db, client, clock: context.clock })).toEqual({
+      ok: true,
+      value: { kind: "retry_later", seconds: 45, summary: { read: 0, failed: 0 } },
+    });
+    expect(await findReads(context.db)).toEqual({ ok: true, value: [] });
+  });
+
   it("stops at a rate-limited forge-facts read and records nothing for that project", async () => {
     const forge = fakeFetch([
       ...scanRoutes("example-org/alpha-app", {

@@ -13,6 +13,7 @@
 // `POST /__runs/<owner>/<name>/<id>` starts it (`{ "status": "in_progress" }`) or finishes it with a conclusion (WD-3).
 // `POST /__label-hold/<owner>/<name>` holds that repository's label reads until `DELETE` on the same path (at most
 // LABEL_HOLD_MS); `GET` on it says how many reads wait, so a test can act while an answer is on its way.
+// `POST /__refuse-state/<owner>/<name>` refuses that repository's state from then on (`contents=read`).
 // Run: `npx tsx e2e/fake-forge.ts` (port FAKE_FORGE_PORT, default 3101).
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { RULES_FILE_PATHS } from "../src/adapters/observability/find-grafana-folder.ts";
@@ -101,8 +102,6 @@ interface FakeRepository {
   readonly jobs?: Readonly<Record<string, readonly unknown[]>>;
   /** Plain-text job logs per job id, served behind a redirect like the forge's signed log URL; none answers 404. */
   readonly jobLogs?: Readonly<Record<string, string>>;
-  /** The state is served this many times, then refused (`contents=read`): a later read fails and the last good one stays. */
-  readonly refuseStateAfterReads?: number;
   /** Closed pull requests on the main branch (`/pulls`), most recently updated first; none unless set. */
   readonly pulls?: readonly unknown[];
   /** Releases (`/releases`), newest first; none unless set. */
@@ -396,8 +395,6 @@ const PROJECT_PAGE_REPOSITORIES: readonly FakeRepository[] = [
     fullName: "example-org/pi-app",
     hasState: true,
     refused: {},
-    // Served to the access check when added and to the first scan; the second scan is refused.
-    refuseStateAfterReads: 2,
     state: createStateFixture({ project: "pi-app", owner_queue: [] }),
   },
   {
@@ -656,7 +653,9 @@ function harborRepository(name: string, waiting: Pick<FakeRepository, "compare" 
   };
 }
 
-const mergeCommit = (number: number) => ({ commit: { message: `Merge pull request #${String(number)} from example-org/change-${String(number)}\n\nChange ${String(number)}` } });
+/** Commits made on the main branch one after another, oldest first, as the compare API lists them. */
+const commitsOnMain = (...messages: readonly string[]) => messages.map((message, index) => ({ sha: `c${String(index)}`, commit: { message }, parents: [{ sha: `c${String(index - 1)}` }] }));
+const mergeMessage = (number: number) => `Merge pull request #${String(number)} from example-org/change-${String(number)}\n\nChange ${String(number)}`;
 
 /** Up to date; three merged pull requests (one direct push not counted); a compose file that gained a required secret. */
 const HARBOR_REPOSITORIES: readonly FakeRepository[] = [
@@ -665,11 +664,11 @@ const HARBOR_REPOSITORIES: readonly FakeRepository[] = [
     filesAtRef: { main: { "docker/prod/docker-compose.yml": HARBOR_COMPOSE }, "v3.0.0": { "docker/prod/docker-compose.yml": HARBOR_COMPOSE } },
   }),
   harborRepository("harbor-web", {
-    compare: { "v3.0.0...main": { ahead_by: 4, commits: [mergeCommit(41), { commit: { message: "Fix a typo" } }, mergeCommit(42), { commit: { message: "Add search (#43)" } }] } },
+    compare: { "v3.0.0...main": { ahead_by: 4, commits: commitsOnMain(mergeMessage(41), "Fix a typo", mergeMessage(42), "Add search (#43)") } },
     filesAtRef: { main: { "docker/prod/docker-compose.yml": HARBOR_COMPOSE }, "v3.0.0": { "docker/prod/docker-compose.yml": HARBOR_COMPOSE } },
   }),
   harborRepository("harbor-api", {
-    compare: { "v3.0.0...main": { ahead_by: 1, commits: [mergeCommit(7)] } },
+    compare: { "v3.0.0...main": { ahead_by: 1, commits: commitsOnMain(mergeMessage(7)) } },
     filesAtRef: {
       main: { "docker/prod/docker-compose.yml": `${HARBOR_COMPOSE}      MAIL_KEY_SECRET: \${MAIL_KEY_SECRET:?}\n` },
       "v3.0.0": { "docker/prod/docker-compose.yml": HARBOR_COMPOSE },
@@ -1656,8 +1655,8 @@ function releaseLabels(fullName: string): void {
   labelHolds.get(fullName)?.end();
   labelHolds.delete(fullName);
 }
-/** How often each repository's state was served (refuseStateAfterReads). */
-const stateReads = new Map<string, number>();
+/** The repositories whose state a test had refused (`POST /__refuse-state/<owner>/<name>`): the last good read stays. */
+const refusedStates = new Set<string>();
 
 interface ReceivedFire {
   readonly text: unknown;
@@ -1747,6 +1746,12 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   if (inspected !== null && request.method === "GET") {
     const fullName = `${inspected[1] ?? ""}/${inspected[2] ?? ""}`;
     send(response, 200, createdIssues.get(fullName) ?? []);
+    return;
+  }
+  const refusedState = /^\/__refuse-state\/([^/]+\/[^/]+)$/.exec(url.pathname);
+  if (refusedState !== null && request.method === "POST") {
+    refusedStates.add(refusedState[1] ?? "");
+    send(response, 200, {});
     return;
   }
   const labelHold = /^\/__label-hold\/([^/]+)\/([^/]+)$/.exec(url.pathname);
@@ -1905,10 +1910,9 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   }
   if (rest === "") {
     send(response, 200, { full_name: repository.fullName, default_branch: "main" });
-  } else if (rest === "/contents/context/state.json" && (stateReads.get(repository.fullName) ?? 0) >= (repository.refuseStateAfterReads ?? Infinity)) {
+  } else if (rest === "/contents/context/state.json" && refusedStates.has(repository.fullName)) {
     send(response, 403, { message: "Resource not accessible by personal access token" }, { "x-accepted-github-permissions": "contents=read" });
   } else if (rest === "/contents/context/state.json") {
-    stateReads.set(repository.fullName, (stateReads.get(repository.fullName) ?? 0) + 1);
     const isAnswered = repository.stateAfterIssues !== undefined && (createdIssues.get(repository.fullName)?.length ?? 0) >= repository.stateAfterIssues.count;
     const state = isAnswered ? repository.stateAfterIssues?.state : (repository.state ?? createStateFixture({ project: repository.fullName.split("/")[1] ?? "project" }));
     send(response, repository.hasState ? 200 : 404, repository.hasState ? state : { message: "Not Found" });

@@ -121,11 +121,14 @@ test("an admin turns health off and the chip disappears at the next scan, at 128
   await signIn(page, `/projects/${PROJECT}?tab=settings`);
   await waitForHydration(folderField(page));
   const toggle = healthCard(page).getByRole("switch", { name: "Read health" });
+  await folderField(page).fill("typed-not-saved");
   await toggle.click();
   const enabledRow = healthCard(page).getByRole("listitem").filter({ hasText: "Read health" });
   await expect(enabledRow.locator("[data-settings-row-status]")).toHaveText("Saved");
   await expect(toggle).not.toBeChecked();
   await expect(source(page)).toHaveText("Off: this project shows no health.");
+  // Saving the switch keeps a folder typed but not saved yet.
+  await expect(folderField(page)).toHaveValue("typed-not-saved");
 
   await scanUntil(page, (row) => expect(row.locator("[data-health]")).toHaveCount(0, { timeout: 1_000 }));
   await page.goto(`/projects/${PROJECT}`);

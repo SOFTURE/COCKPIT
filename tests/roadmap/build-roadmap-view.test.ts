@@ -121,6 +121,9 @@ describe("buildRoadmapView", () => {
       ["NB-3", "waits"],
     ]);
     expect(buildRoadmapView({ target, file: { ok: true, value: "# Nothing here\n" } }).fallback).toBe("no_items");
+    // A roadmap may hold owner steps before it has an item: they still show.
+    const steps = buildRoadmapView({ target, file: { ok: true, value: "---\nversion: 3\n---\n# Later\n\n## Before the next release\n- [x] done\n- [ ] Point the domain at it\n" } });
+    expect(steps).toMatchObject({ fallback: "no_items", version: "3", checks: [{ text: "Point the domain at it", isDone: false }, { text: "done", isDone: true }] });
     expect(buildRoadmapView({ target, file: null }).fallback).toBe("not_configured");
   });
 });
@@ -199,6 +202,11 @@ describe("buildRoadmapView item cleanup", () => {
       { label: "PRD refs", text: "FR-1", list: [] },
       { label: "Feedback", text: "y.", list: [] },
     ]);
+  });
+
+  it("takes no prerequisite from the note of an item that has none", () => {
+    const none = buildRoadmapView({ target, file: { ok: true, value: "### TW-1: none\n- **Prerequisites:** — (MX-2 is done)\n" } });
+    expect(none.items[0]?.prerequisites).toEqual([]);
   });
 
   it("reads an owner step field and joins Depends on into the prerequisites", () => {

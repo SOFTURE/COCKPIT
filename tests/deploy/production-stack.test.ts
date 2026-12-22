@@ -46,7 +46,7 @@ function getRequiredNames(compose: string): string[] {
 /** The MCP switches (FR-13, FR-14): optional variables the app reads; empty keeps writes on and diagnostics off. */
 const MCP_VARIABLE_NAMES = ["MCP_ALLOW_WRITES", "MCP_DIAGNOSTICS"];
 
-/** The observability adapter's settings (FR-16): optional, read by the worker's scan only; unset, health stays off. The
+/** The observability adapter's settings (FR-17): optional, read by the worker's scan and the app; unset, health stays off. The
  * URL and the logs data source are variables, also passed as optional secrets so a value stored as a secret still
  * reaches the worker. */
 const OBSERVABILITY_SECRET_NAMES = ["GRAFANA_TOKEN", "GRAFANA_URL", "GRAFANA_LOGS_DATASOURCE_UID"];

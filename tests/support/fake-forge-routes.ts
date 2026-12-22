@@ -40,6 +40,14 @@ export function scanRoutes(fullName: string, answers: ScanAnswers, branch = "mai
   if (answers.state !== undefined) {
     routes.push({ method: "GET", url: `${base}/contents/context/state.json?ref=${branch}`, ...answers.state });
   }
+  if (answers.state?.status !== undefined && [401, 403, 404].includes(answers.state.status)) {
+    // The scan asks whether the repository itself is still readable.
+    routes.push({ method: "GET", url: base, json: { full_name: fullName, default_branch: branch } });
+    if (answers.state.status !== 404) {
+      // Refused by a token, yet the repository reads: the scan asks for the file once more.
+      routes.push({ method: "GET", url: `${base}/contents/context/state.json?ref=${branch}`, ...answers.state });
+    }
+  }
   if (answers.issues !== undefined) {
     routes.push({ method: "GET", url: `${base}/issues?labels=cockpit&state=all&per_page=100`, ...answers.issues });
   }

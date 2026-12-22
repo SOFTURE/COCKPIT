@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { inboxAnswerSchema } from "../../cli/answer-schemas.ts";
 import { buildInbox } from "../../src/inbox/build-inbox.ts";
 import { toInboxAnswer, toOverviewAnswer, toProjectDetailAnswer } from "../../src/mcp/answers.ts";
 import { buildOverview } from "../../src/overview/build-overview.ts";
@@ -37,6 +38,13 @@ describe("the MCP answers", () => {
         id: "oq-1a2b3c",
         kind: "decision",
         text: HOSTILE_TEXT,
+        title: null,
+        why: null,
+        what: null,
+        steps: [],
+        answerMeanings: null,
+        refs: [],
+        origin: null,
         item: "AL-2",
         source: "context/foundation/roadmap.md",
         since: "2026-11-01",
@@ -47,6 +55,32 @@ describe("the MCP answers", () => {
       expect.objectContaining({ id: "oq-4d5e6f", kind: "secret", ageDays: 2 }),
     ]);
     expect(answer.history).toEqual([]);
+  });
+
+  it("answers what the project wrote for the owner: why, the steps and what each answer starts", () => {
+    const [row] = inbox.rows;
+    if (row === undefined) throw new Error("the fixture inbox is empty");
+    const written = {
+      title: "Choose the mail provider",
+      why: "Without it no message leaves the app.",
+      what: "Pick one of the two offers.",
+      steps: ["Open the comparison.", "Pick a provider."],
+      answers: { yes: "The project sets up the first offer.", no: "AL-2 is dropped." },
+      refs: [{ label: "Comparison", path: "docs/mail.md" }],
+      origin: "Alpha v1",
+    };
+    const answer = toInboxAnswer({ ...inbox, rows: [{ ...row, entry: { ...row.entry, ...written } }] });
+    const { answers, ...rest } = written;
+    expect(answer.entries[0]).toMatchObject({ ...rest, answerMeanings: answers });
+    // The CLI prints the same fields with --json.
+    expect(inboxAnswerSchema.parse(answer).entries[0]).toMatchObject({ ...rest, answerMeanings: answers });
+  });
+
+  it("says who gave an earlier answer and to what kind of entry", () => {
+    const row = { projectName: "example-org/alpha-app", entryText: "Set the DNS record", entryKind: "step", answer: "yes", note: null, answeredBy: "Ada Example", answeredAt: FIXTURE_NOW, issueNumber: 9, issueUrl: "https://forge.example.test/issues/9", done: true } as const;
+    expect(toInboxAnswer({ ...inbox, history: [row] }).history).toEqual([
+      { project: "example-org/alpha-app", text: "Set the DNS record", kind: "step", answer: "yes", answeredBy: "Ada Example", note: null, answeredAt: FIXTURE_NOW.toISOString(), issueNumber: 9, issueUrl: "https://forge.example.test/issues/9", done: true },
+    ]);
   });
 
   it("answers an empty inbox and overview when nothing is watched", () => {

@@ -181,6 +181,17 @@ describe("readHistory without CI on the main branch", () => {
     });
   });
 
+  it("shows the runs as not read, never as none, when that pull request's runs cannot be read", async () => {
+    const history = await read([
+      route(URLS.pulls, [mergeWithHead]),
+      route(URLS.releases, []),
+      route(URLS.runs, { total_count: 0, workflow_runs: [] }),
+      route(URLS.checks, { total_count: 0, check_runs: [] }),
+      route(headRunsUrl, {}, 502),
+    ]);
+    expect(history.runs).toMatchObject({ status: "failed", reason: "unavailable" });
+  });
+
   it("reads no head runs when the main branch has a CI run", async () => {
     const history = await read([
       route(URLS.pulls, [mergeWithHead]),

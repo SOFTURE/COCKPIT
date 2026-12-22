@@ -10,6 +10,8 @@ export default mergeConfig(
       // pays for it (issue #332, @softure-ai/db `createTemplateSetup`).
       globalSetup: ["./tests/support/test-template-setup.ts"],
       testTimeout: 30_000,
+      // Hooks migrate databases too: the same budget, so a busy machine does not fail them first.
+      hookTimeout: 30_000,
     },
   }),
 );

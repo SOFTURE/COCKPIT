@@ -25,7 +25,7 @@ export interface WaitingQuery {
 
 const compareSchema = z.object({
   ahead_by: z.number().int().nonnegative(),
-  commits: z.array(z.object({ commit: z.object({ message: z.string() }) })),
+  commits: z.array(z.object({ sha: z.string(), commit: z.object({ message: z.string() }), parents: z.array(z.object({ sha: z.string() })) })),
 });
 type Compare = z.infer<typeof compareSchema>;
 
@@ -45,7 +45,7 @@ function toMerged(compare: ForgeRead<Compare>): Waiting["merged"] {
     return null;
   }
   const { ahead_by: aheadBy, commits } = compare.value;
-  return { count: countMergedPullRequests(commits.map((entry) => entry.commit.message)), isLowerBound: commits.length < aheadBy };
+  return { count: countMergedPullRequests(commits.map((entry) => ({ sha: entry.sha, message: entry.commit.message, parents: entry.parents.map((parent) => parent.sha) }))), isLowerBound: commits.length < aheadBy };
 }
 
 function toSecrets(since: string | null, deployed: ForgeRead<string>, current: ForgeRead<string>): Waiting["secrets"] {

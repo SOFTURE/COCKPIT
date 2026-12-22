@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { fillMessage, type AppMessages } from "../../messages/index.ts";
 import { getRetryWakeFields, IssueFireBadges, RetryWakeForm } from "../routines/wake-chip.tsx";
 import type { BroadcastKind } from "../../modules/projects/broadcasts.ts";
+import { getFailureText } from "./failure-text.ts";
 import { pickSendControls, type SendControl } from "./send-controls.ts";
 import { SendRowMenu, type SendMenuItem } from "./send-row-menu.tsx";
 import { RunResultBadge } from "../shell/run-result-badge.tsx";
@@ -36,14 +37,6 @@ export interface SendRowProps {
   /** Whether the viewer may retry the broadcast's sends at all: its sender or an admin (#319). */
   readonly canRetrySend: boolean;
   readonly formatTime: (date: Date) => string;
-}
-
-/** Why a send failed, as the row says it. */
-function getFailureText(copy: AppMessages["broadcast"], send: SendView, kind: BroadcastKind): string | null {
-  if (send.failure === null) {
-    return null;
-  }
-  return kind === "workflow" && send.failure === "forge_refused" ? copy.dispatchRefused : copy.failures[send.failure];
 }
 
 /** The run look of a dispatch's run: still on its way reads as running, a run not found as failed. */

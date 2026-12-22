@@ -15,7 +15,7 @@ export interface SendBroadcastAsAccountOptions {
   readonly clock: Clock;
   readonly request: BroadcastRequest;
   /** Fires each project's routines once its issue exists (CT-10). */
-  readonly wake?: WakeDependencies | null;
+  readonly wake: WakeDependencies | null;
 }
 
 /** Looks up who the token's account is, sends, then reads each project's send; an unreadable account sends nothing. */

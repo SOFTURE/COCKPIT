@@ -5,6 +5,7 @@
 // the doctor read (`src/doctor/read-doctor.ts`) uses.
 import { z } from "zod";
 import type { ForgeClient, ForgeRead } from "./client.ts";
+import { getWorkflowFile as getFileOfPath, listWorkflows } from "./workflows.ts";
 
 /** Runs read per project and scan: one page, newest first. */
 export const RUNS_PER_READ = 100;
@@ -20,6 +21,7 @@ const runSchema = z.object({
   created_at: z.string(),
   updated_at: z.string().nullable().optional(),
   event: z.string().nullable().optional(),
+  head_repository: z.object({ full_name: z.string() }).nullable().optional(),
 });
 type RunAnswer = z.infer<typeof runSchema>;
 
@@ -81,6 +83,18 @@ function toDispatchedRun(run: RunAnswer): DispatchedRun {
   return { ...toWorkflowRun(run), status: run.status, event: run.event ?? null };
 }
 
+/**
+ * Whether a run ran on the repository's own code. The forge matches `branch` against a run's head branch by name only, so
+ * a pull request from a fork's branch of the same name is listed with the main branch's runs, with a workflow file its
+ * author wrote. A run whose head repository is gone was a fork's when a pull request started it.
+ */
+export function isOwnRun(run: { readonly head_repository?: { readonly full_name: string } | null | undefined; readonly event?: string | null | undefined }, fullName: string): boolean {
+  if (run.head_repository === undefined || run.head_repository === null) {
+    return run.event !== "pull_request" && run.event !== "pull_request_target";
+  }
+  return run.head_repository.full_name.toLowerCase() === fullName.toLowerCase();
+}
+
 async function getRuns(client: ForgeClient, path: string): Promise<ForgeRead<WorkflowRun[]>> {
   const answer = await client.getJson(path, runsSchema);
   return answer.ok ? { ok: true, value: answer.value.workflow_runs.map(toWorkflowRun) } : answer;
@@ -112,11 +126,57 @@ export async function getDispatchRuns(client: ForgeClient, query: DispatchRunsQu
   return answer.ok ? { ok: true, value: answer.value.workflow_runs.map(toDispatchedRun) } : answer;
 }
 
+/** Runs read of one workflow that the newest page of all workflows did not reach. */
+const RUNS_PER_WORKFLOW = 5;
+
+/**
+ * The newest runs of the workflows whose file `matches`, read from each workflow's own list. A failed read fails the
+ * whole answer: a missing run must never read as a workflow that never ran.
+ */
+async function getOlderRuns(client: ForgeClient, target: { readonly owner: string; readonly name: string; readonly branch: string }, matches: (file: string) => boolean): Promise<ForgeRead<WorkflowRun[]>> {
+  const { owner, name, branch } = target;
+  const workflows = await listWorkflows(client, owner, name);
+  if (!workflows.ok) {
+    return workflows;
+  }
+  const older: WorkflowRun[] = [];
+  for (const file of workflows.value.map((workflow) => getFileOfPath(workflow.path)).filter((file) => matches(file.toLowerCase()))) {
+    const answer = await client.getJson(
+      `${repositoryPath(owner, name)}/actions/workflows/${encodeURIComponent(file)}/runs?branch=${encodeURIComponent(branch)}&per_page=${String(RUNS_PER_WORKFLOW)}&exclude_pull_requests=true`,
+      runsSchema,
+    );
+    if (!answer.ok) {
+      return answer;
+    }
+    older.push(...answer.value.workflow_runs.filter((run) => isOwnRun(run, `${owner}/${name}`)).map(toWorkflowRun));
+  }
+  return { ok: true, value: older };
+}
+
+/**
+ * The newest runs on the main branch. A busy branch fills the page within days, so when a full page holds no finished
+ * `ci` run or no quality review (started by hand, so rare), those are read from their own workflows.
+ */
 export async function getMainBranchRuns(client: ForgeClient, owner: string, name: string, branch: string): Promise<ForgeRead<WorkflowRun[]>> {
   const path =
     `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/actions/runs` +
     `?branch=${encodeURIComponent(branch)}&per_page=${String(RUNS_PER_READ)}&exclude_pull_requests=true`;
-  return getRuns(client, path);
+  const answer = await client.getJson(path, runsSchema);
+  if (!answer.ok) {
+    return answer;
+  }
+  const runs = answer.value.workflow_runs.filter((run) => isOwnRun(run, `${owner}/${name}`)).map(toWorkflowRun);
+  const lacksCi = !runs.some((run) => run.isCompleted && isCiRun(run));
+  const lacksQualityReview = !runs.some(isQualityReviewRun);
+  if (answer.value.workflow_runs.length < RUNS_PER_READ || (!lacksCi && !lacksQualityReview)) {
+    return { ok: true, value: runs };
+  }
+  const older = await getOlderRuns(client, { owner, name, branch }, (file) => (lacksCi && isCiFile(file)) || (lacksQualityReview && file.startsWith(QUALITY_REVIEW_PREFIX)));
+  if (!older.ok) {
+    return older;
+  }
+  const known = new Set(runs.map((run) => run.url));
+  return { ok: true, value: [...runs, ...older.value.filter((run) => !known.has(run.url))] };
 }
 
 export interface HeadRunsQuery {
@@ -133,6 +193,12 @@ export async function getHeadRuns(client: ForgeClient, query: HeadRunsQuery): Pr
   return getRuns(client, path);
 }
 
+const QUALITY_REVIEW_PREFIX = "quality-review";
+
+function isCiFile(file: string): boolean {
+  return file === "ci.yml" || file === "ci.yaml";
+}
+
 function getWorkflowFile(run: WorkflowRun): string {
   // A run's path may carry a ref suffix (`.github/workflows/ci.yml@refs/heads/main`).
   return (run.path.split("@")[0] ?? "").split("/").pop()?.toLowerCase() ?? "";
@@ -140,11 +206,11 @@ function getWorkflowFile(run: WorkflowRun): string {
 
 export function isCiRun(run: WorkflowRun): boolean {
   const file = getWorkflowFile(run);
-  return file === "ci.yml" || file === "ci.yaml" || (file === "" && run.name.toLowerCase() === "ci");
+  return isCiFile(file) || (file === "" && run.name.toLowerCase() === "ci");
 }
 
 export function isQualityReviewRun(run: WorkflowRun): boolean {
-  return getWorkflowFile(run).startsWith("quality-review") || run.name.toLowerCase().startsWith("quality-review");
+  return getWorkflowFile(run).startsWith(QUALITY_REVIEW_PREFIX) || run.name.toLowerCase().startsWith(QUALITY_REVIEW_PREFIX);
 }
 
 function isDeployRun(run: WorkflowRun): boolean {
@@ -152,12 +218,18 @@ function isDeployRun(run: WorkflowRun): boolean {
   return file === "deploy.yml" || file === "deploy.yaml" || (file === "" && run.name.toLowerCase() === "deploy");
 }
 
+/** The skills' own bookkeeping after a merge (`roadmap-sync.yml`), which checks nothing. */
+function isRoadmapSyncRun(run: WorkflowRun): boolean {
+  const file = getWorkflowFile(run);
+  return file === "roadmap-sync.yml" || (file === "" && run.name.toLowerCase() === "roadmap-sync");
+}
+
 /**
- * Whether a run at a pull request's head counts as its CI: every workflow but the quality review and the deploy, as
+ * Whether a run at a pull request's head counts as its CI: every workflow but the quality review, the deploy and the roadmap sync, as
  * watched projects name their checks `ci`, `checks` or `tests`.
  */
 export function isPullRequestCiRun(run: WorkflowRun): boolean {
-  return !isQualityReviewRun(run) && !isDeployRun(run);
+  return !isQualityReviewRun(run) && !isDeployRun(run) && !isRoadmapSyncRun(run);
 }
 
 /** A run's outcome from its completion and conclusion, as the overview names CI results (CT-18). */
@@ -201,7 +273,8 @@ function sortNewestFirst(runs: readonly WorkflowRun[]): WorkflowRun[] {
  */
 export function findMainBranchCiRuns(runs: readonly WorkflowRun[]): WorkflowRun[] {
   const completed = sortNewestFirst(runs.filter((run) => run.isCompleted && isMainBranchCiRun(run)));
-  const ci = completed.find(isCiRun);
+  // A cancelled run (a newer push replaced it) says nothing: the result before it still stands.
+  const ci = completed.find((run) => isCiRun(run) && toRunResult(run.isCompleted, run.conclusion) !== "cancelled") ?? completed.find(isCiRun);
   if (ci !== undefined) {
     return [ci];
   }

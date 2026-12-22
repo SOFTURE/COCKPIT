@@ -71,14 +71,25 @@ describe("formatAnswerIssue", () => {
     expect(parseAnswerMarker(issue.body)).toEqual({ entry: "oq-9", answer: "later" });
   });
 
+  it("asks to remove a handoff line, which has no checkbox to tick", () => {
+    const entry = { ...ENTRY, source: "context/changes/x/change.md#Roadmap handoff" };
+    const { body } = formatAnswerIssue({ entry, answer: "yes", note: null, answeredBy: null });
+
+    expect(body).toContain("yes: carry it out and remove the line");
+    expect(body).not.toContain("tick it");
+  });
+
   it("tells the project how to settle the entry so it leaves the owner's list", () => {
     const issue = formatAnswerIssue({ entry: ENTRY, answer: "yes", note: null, answeredBy: null });
 
     expect(issue.body).toContain("For the project: settle entry `oq-9` in `context/changes/x/change.md`");
     expect(issue.body).toContain("yes: carry it out and tick it `— done: #<this issue>`");
+    expect(issue.body).toContain("or a new entry under `## Before the next release` citing this issue when it gates a release or a deploy;");
     expect(issue.body).toContain("later: move the item to `context/foundation/roadmaps/roadmap-later.md` as a new item");
     expect(issue.body).toContain("tick the entry `— later: #<this issue> → <new ID>`");
     expect(issue.body).toContain("Never re-word the entry in place");
+    expect(formatAnswerIssue({ entry: { ...ENTRY, item: "XY-2" }, answer: "yes", note: null, answeredBy: null }).body).toContain("When the row of `XY-2` waits for this entry, update the row in the same commit");
+    expect(formatAnswerIssue({ entry: { ...ENTRY, item: null }, answer: "yes", note: null, answeredBy: null }).body).not.toContain("When the row of");
     expect(issue.body).not.toContain("leave it open");
     expect(issue.body).toContain("regenerate `context/state.json` in the same commit");
     expect(issue.body.trimEnd().endsWith(formatAnswerMarkerFor("oq-9", "yes"))).toBe(true);
@@ -145,6 +156,16 @@ describe("formatBroadcastIssue", () => {
     expect(parseAnswerMarker(issue.body)).toBeNull();
   });
 
+  it("carries a title too long for the issue whole in the body, and never cuts a character in half", () => {
+    const title = "Upgrade the skills package and run the doctor in every project, but leave staging alone until Monday";
+    const issue = formatBroadcastIssue({ ...BROADCAST, title });
+
+    expect(issue.title).not.toContain("staging");
+    expect(issue.body).toContain(`> ${title}\n> \n> Run the doctor.`);
+    expect(formatBroadcastIssue(BROADCAST).body).not.toContain(`> ${BROADCAST.title}`);
+    expect(formatBroadcastIssue({ ...BROADCAST, title: `${"a".repeat(68)}\u{1F680}\u{1F680}\u{1F680}` }).title).toBe(`COCKPIT command: ${"a".repeat(68)}...`);
+  });
+
   it("names the owner when the sender is not known and shortens a long title", () => {
     const issue = formatBroadcastIssue({ ...BROADCAST, sentBy: null, title: "x".repeat(100) });
 
@@ -196,5 +217,18 @@ describe("project text in the issues COCKPIT creates", () => {
       expect(parseAnswerMarker(body)).toBeNull();
       expect(parsePromotionMarker(body)).toEqual({ roadmap: roadmap.slug, item: promoted?.id ?? null });
     }
+  });
+});
+
+describe("formatAnswerIssue for an entry the state derives from roadmap rows", () => {
+  const word: OwnerQueueEntry = { ...ENTRY, kind: "word", source: "context/foundation/roadmap.md#At a glance", text: "release: SA-7 merged and waiting for a release" };
+
+  it("asks for the release order, and never to tick or carry what has no checkbox", () => {
+    const { body } = formatAnswerIssue({ entry: word, answer: "later", note: null, answeredBy: null });
+
+    expect(body).toContain("`Release:` order");
+    expect(body).toContain("no or later: leave the rows as they are");
+    expect(body).not.toContain("carried");
+    expect(body).not.toContain("tick it");
   });
 });

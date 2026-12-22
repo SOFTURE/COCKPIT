@@ -126,11 +126,27 @@ test("a broadcast becomes one cockpit issue per labelled project, and a project 
   await shown(page.getByLabel("Title")).fill(TITLE);
   await shown(page.getByLabel("Message")).fill("Bump `@softure-ai/skills` and run the doctor with `--fix`.");
   await pickOwnProjects(page);
-  await page.getByRole("button", { name: "Send broadcast" }).click();
+
+  // A refused send keeps the picks and the message, so sending again reaches only the picked projects (checked below).
+  const send = page.getByRole("button", { name: "Send broadcast" });
+  const projects = page.getByRole("group", { name: "Projects", exact: true });
+  const cleared = projects.getByRole("checkbox", { name: "example-org/herald-docs", exact: true });
+  await cleared.click();
+  await shown(page.getByLabel("Title")).fill("   ");
+  await send.click();
+  await expect(shown(page.locator("form")).getByRole("alert")).toBeVisible();
+  await expect(send).toBeEnabled();
+  await expect(cleared).not.toBeChecked();
+  await expect(projects.getByText(/^2 of \d+ picked$/)).toBeVisible();
+  await expect(shown(page.getByLabel("Message"))).toHaveValue("Bump `@softure-ai/skills` and run the doctor with `--fix`.");
+  await cleared.click();
+  await shown(page.getByLabel("Title")).fill(TITLE);
+  await send.click();
 
   await expect(page).toHaveURL(/\/broadcast\/[0-9a-f-]{36}$/);
   detailPath = new URL(page.url()).pathname;
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITLE);
+  await expect(page.getByRole("list", { name: "Projects this broadcast went to" }).getByRole("listitem")).toHaveCount(OWN_PROJECTS.length);
   for (const name of ["example-org/herald-app", "example-org/herald-web"]) {
     const row = projectRow(page, name);
     await expect(row).toContainText("Sent");

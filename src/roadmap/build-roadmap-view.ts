@@ -2,6 +2,7 @@
 // their status, outcome, prerequisites, size and the rest of their fields; the run-wide orders; the owner's open
 // steps), merged with what the project's state says about it. When the file cannot be read or holds no item, the
 // view falls back to the items of the state and says why.
+import { stripCodeSpan } from "../../modules/strip-code-span.ts";
 import type { ForgeRead, ForgeReadFailure } from "../forge/client.ts";
 import type { ProjectState } from "../state/state-schema.ts";
 import { parseRoadmap, parseStatus, type RoadmapCheck, type RoadmapField, type RoadmapItemBlock, type RoadmapOrder, type RoadmapRow } from "./parse-roadmap.ts";
@@ -150,7 +151,7 @@ function fieldText(block: RoadmapItemBlock | undefined, label: string): string |
   if (field === undefined) {
     return null;
   }
-  const text = field.text.replace(/^`|`$/g, "").trim();
+  const text = stripCodeSpan(field.text.trim()).trim();
   return text === "" || text === "—" || text === "-" ? null : text;
 }
 
@@ -214,7 +215,8 @@ function fromFile(row: RoadmapRow | undefined, block: RoadmapItemBlock | undefin
   const blockStatus = fieldText(block, "Status");
   const status = row?.status ?? (blockStatus === null ? null : parseStatus(blockStatus)) ?? { keyword: stateItem?.status ?? "unknown", detail: null };
   // The table's column and the block's `Prerequisites` / `Depends on` say the same thing: one list, in order.
-  const blockPrerequisites = [fieldText(block, "Prerequisites"), fieldText(block, "Depends on")].flatMap((text) => text?.match(ID_RE) ?? []);
+  // A text that starts with a dash says none; an ID in its note ("— (NB-2 is done)") is no prerequisite.
+  const blockPrerequisites = [fieldText(block, "Prerequisites"), fieldText(block, "Depends on")].flatMap((text) => (text === null || /^[—-]/.test(text) ? [] : (text.match(ID_RE) ?? [])));
   const prerequisites = [...new Set([...(row?.prerequisites ?? []), ...blockPrerequisites])];
   const outcome = splitLabelledParts(fieldText(block, "Outcome") ?? row?.outcome ?? stateItem?.outcome ?? "");
   const fields = expandFields(outcome.parts, block);
@@ -261,6 +263,11 @@ export interface BuildRoadmapViewInput {
   readonly file: ForgeRead<string> | null;
 }
 
+/** The owner's steps, open ones first. */
+function orderChecks(checks: readonly RoadmapCheck[]): RoadmapCheck[] {
+  return [...checks.filter((check) => !check.isDone), ...checks.filter((check) => check.isDone)];
+}
+
 export function buildRoadmapView({ target, file }: BuildRoadmapViewInput): RoadmapView {
   const base = {
     kind: target.kind,
@@ -280,11 +287,11 @@ export function buildRoadmapView({ target, file }: BuildRoadmapViewInput): Roadm
       heading: null,
       goal: null,
       status: target.status,
-      version: null,
-      updated: null,
+      version: parsed?.frontmatter.version ?? null,
+      updated: parsed?.frontmatter.updated ?? null,
       orders: parsed?.orders ?? [],
       items: target.stateItems.map(fromState),
-      checks: [],
+      checks: orderChecks(parsed?.checks ?? []),
       fallback,
     };
   }
@@ -302,7 +309,7 @@ export function buildRoadmapView({ target, file }: BuildRoadmapViewInput): Roadm
     updated: parsed.frontmatter.updated ?? null,
     orders: parsed.orders,
     items: ids.map((id) => fromFile(rows.get(id), blocks.get(id), stateItems.get(id), id)),
-    checks: [...parsed.checks.filter((check) => !check.isDone), ...parsed.checks.filter((check) => check.isDone)],
+    checks: orderChecks(parsed.checks),
     fallback: null,
   };
 }

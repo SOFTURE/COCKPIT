@@ -2,7 +2,7 @@
 // state from COCKPIT's own answers and from cockpit issues; answers whose entry has left form the history.
 import { z } from "zod";
 import { STALE_CLAIM_MS } from "../decisions/answer-limits.ts";
-import { isKeptAfterLater } from "../state/routine-sources.ts";
+import { isKeptAfter } from "../state/kept-entries.ts";
 import type { OwnerQueueEntry } from "../state/state-schema.ts";
 import { getStoredEntries } from "../state/stored-entries.ts";
 import type { IssueWake } from "../routines/wake-view.ts";
@@ -34,6 +34,8 @@ export interface InboxAnswer {
   readonly entryText: string;
   /** The answered entry's kind as stored with the answer; absent where a caller does not know it. */
   readonly entryKind?: OwnerQueueEntry["kind"];
+  /** Where the answered entry stood (its file and section); absent where a caller does not know it. */
+  readonly entrySource?: string;
   readonly answer: Answer;
   readonly note: string | null;
   readonly answeredByName: string | null;
@@ -151,7 +153,7 @@ function getDeferredIssueNumber(text: string): number | null {
 /**
  * Where an entry belongs, the one definition every inbox counter and list uses: `waiting` (nobody answered it yet),
  * `answered` (its cockpit issue is being created, sent or done, and the project still lists the entry until it settles
- * it) or `deferred` (put off the older way, `(later: #N)`). Only `waiting` counts as waiting for the owner.
+ * it) or `deferred` (put off: `(later: #N)` in its text, or kept by its project after the answer). Only `waiting` counts as waiting for the owner.
  */
 export type InboxSection = "waiting" | "answered" | "deferred";
 
@@ -285,9 +287,9 @@ function toAnswerState(answer: InboxAnswer, closed: ReadonlySet<number>): Answer
   };
 }
 
-/** A done "later" on an entry its project keeps as it is: put off, so it can be answered again. */
+/** A done answer on an entry its project keeps as it is: put off, so it can be answered again. */
 function deferKeptEntry(entry: OwnerQueueEntry, state: AnswerState): AnswerState {
-  return state.kind === "done" && state.answer === "later" && isKeptAfterLater(entry.source)
+  return state.kind === "done" && isKeptAfter(entry.source, state.answer)
     ? { kind: "deferred", issueNumber: state.issueNumber, issueUrl: state.issueUrl }
     : state;
 }
@@ -299,12 +301,20 @@ function citesIssue(text: string, issueNumber: number): boolean {
 
 /**
  * The answer an entry still carries after its project re-worded it while settling that answer: the new text cites the
- * answer's issue. That is the project's own bookkeeping, never a new question, so it must not open the entry again.
+ * answer's issue. That is the project's own bookkeeping, never a new question, so it must not open the entry again. An
+ * entry that cites the issue from another section is what the answer left for the owner (WORKFLOW §8.6: a new entry
+ * under "Before the next release", which keeps the id), so it is a question of its own. So is one that is still listed
+ * once the issue is closed: the project settled the answer, and what it kept in the queue waits for the owner.
  */
-function getSettlingAnswer(answers: readonly InboxAnswer[], entry: OwnerQueueEntry): InboxAnswer | undefined {
+function getSettlingAnswer(answers: readonly InboxAnswer[], entry: OwnerQueueEntry, closed: ReadonlySet<number>): InboxAnswer | undefined {
   // Answers come oldest first: the newest one the text cites wins.
   return answers.findLast(
-    (answer) => answer.entryId === entry.id && answer.issueNumber !== null && citesIssue(entry.text, answer.issueNumber),
+    (answer) =>
+      answer.entryId === entry.id &&
+      (answer.entrySource === undefined || answer.entrySource === entry.source) &&
+      answer.issueNumber !== null &&
+      !isAnswerDone(answer, answer.issueNumber, closed) &&
+      citesIssue(entry.text, answer.issueNumber),
   );
 }
 
@@ -348,7 +358,7 @@ export function buildInbox(sources: readonly InboxSource[], now: Date, timeZone:
         });
         continue;
       }
-      const current = ownAnswer ?? getSettlingAnswer(ownAnswers, entry);
+      const current = ownAnswer ?? getSettlingAnswer(ownAnswers, entry, closed);
       rows.push({
         projectKey: source.key,
         projectName: source.fullName,

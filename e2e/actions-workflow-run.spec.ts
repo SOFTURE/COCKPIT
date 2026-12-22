@@ -139,10 +139,26 @@ test("a workflow run offers the runnable workflows with their typed inputs and s
   await expect(send).toBeEnabled();
   await captureEvidence(page, { name: "01-compose", target: (current) => shown(current.locator("main")) });
 
+  // A refused run keeps the picks, the workflow and its inputs, so running again reaches only the picked projects.
+  const projects = page.getByRole("group", { name: "Projects", exact: true });
+  const cleared = projects.getByRole("checkbox", { name: "example-org/relay-docs", exact: true });
+  await cleared.click();
+  await shown(page.getByLabel("Title")).fill("   ");
+  await send.click();
+  await expect(shown(page.locator("form")).getByRole("alert")).toBeVisible();
+  await expect(send).toBeEnabled();
+  await expect(cleared).not.toBeChecked();
+  await expect(projects.getByText(/^2 of \d+ picked$/)).toBeVisible();
+  await expect(shown(page.locator("[data-broadcast-workflow-select]"))).toContainText("Quality review");
+  await expect(level.getByRole("combobox")).toHaveText("thorough");
+  await expect(dryRun.getByRole("checkbox")).toBeChecked();
+  await cleared.click();
+  await shown(page.getByLabel("Title")).fill(TITLE);
   await send.click();
   await expect(page).toHaveURL(/\/actions\/[0-9a-f-]{36}$/);
   detailPath = new URL(page.url()).pathname;
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITLE);
+  await expect(page.getByRole("list", { name: "Projects this workflow ran in" }).getByRole("listitem")).toHaveCount(OWN_PROJECTS.length);
   await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: "Actions" })).toHaveAttribute("href", "/actions");
   await expect(shown(page.locator("[data-broadcast-kind=workflow]"))).toHaveText("Run workflow · quality.yml");
   // The inputs are stored as jsonb, which keeps no order, so the page lists them by key.

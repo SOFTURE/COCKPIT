@@ -13,7 +13,7 @@ export interface RetryAsAccountOptions {
   readonly client: ForgeClient | null;
   readonly request: AccountRetryRequest;
   /** Fires the project's routines once its issue exists (CT-10). */
-  readonly wake?: WakeDependencies | null;
+  readonly wake: WakeDependencies | null;
 }
 
 /** Reads whether the account is an admin, then retries; an account that no longer exists retries nothing. */

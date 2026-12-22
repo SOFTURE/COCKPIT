@@ -6,7 +6,7 @@ import type { Overview, OverviewRow } from "../overview/build-overview.ts";
 import { getRoadmapHref } from "../project-page/build-project-page.ts";
 import { splitRoadmapTitle, type RoadmapView, type RoadmapViewItem } from "../roadmap/build-roadmap-view.ts";
 import type { LoadedRoadmapView } from "../roadmap/load-roadmap-view.ts";
-import { isPromotableItem } from "../roadmap/promote-roadmap.ts";
+import { hasPromotableItems, isPromotableItem } from "../roadmap/promote-roadmap.ts";
 import { summarizeRoadmaps, type RoadmapSummary } from "../roadmap/summarize-roadmap.ts";
 import type { ProjectState } from "../state/state-schema.ts";
 import type { ProjectLookupError } from "./answers.ts";
@@ -151,7 +151,7 @@ export function toRoadmapAnswer({ project, loaded, appOrigin }: RoadmapAnswerInp
     items: view.items.map(toItem),
     ownerChecks: view.checks.map((check) => ({ section: check.section, text: check.text, done: check.isDone })),
     openPromotions: promotions.map((promotion) => ({ item: promotion.marker.item, issueNumber: promotion.number, issueUrl: promotion.url })),
-    promotable: view.kind === "queued" && view.items.some(isPromotableItem),
+    promotable: hasPromotableItems(view),
     fallback: view.fallback,
     pageUrl: getRoadmapPageUrl(appOrigin, project, view.slug),
     fileUrl: fileLink,

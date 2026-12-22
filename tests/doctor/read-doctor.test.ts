@@ -240,11 +240,28 @@ describe("readDoctor through the head's jobs when the checks API is refused", ()
     expect(await read([REFUSED, jobs(900, {}, 403)], { ok: true, value: [workflowRun({})] })).toEqual({ kind: "read", doctor: { status: "not_readable" } });
   });
 
-  it("searches at most three runs at the head", async () => {
+  it("looks in the doctor's own workflow first, whatever else ran at the head", async () => {
+    const runs = [
+      workflowRun({ id: 900, name: "roadmap-sync", path: ".github/workflows/roadmap-sync.yml" }),
+      workflowRun({ id: 901, name: "e2e", path: ".github/workflows/e2e.yml" }),
+      workflowRun({ id: 902, name: "context-doctor", path: ".github/workflows/context-doctor.yml" }),
+      workflowRun({ id: 903 }),
+    ];
+    const failing = jobs(902, { total_count: 1, jobs: [checkRun({ id: 2, conclusion: "failure" })] });
+    expect(await read([REFUSED, failing, log(2, "", 404)], { ok: true, value: runs })).toMatchObject({ doctor: { value: { kind: "failing" } } });
+  });
+
+  it("leaves the forge's own runs out of the search", async () => {
+    const scanning = [901, 902, 903].map((id) => workflowRun({ id, name: "CodeQL", path: "dynamic/github-code-scanning/codeql" }));
+    expect(await read([REFUSED, jobs(900, { total_count: 0, jobs: [] })], { ok: true, value: [workflowRun({ id: 900 }), ...scanning] })).toMatchObject({ doctor: { value: { kind: "missing" } } });
+  });
+
+  it("searches at most three runs at the head, and calls nothing missing when one is left", async () => {
     const runs = [900, 901, 902, 903].map((id) => workflowRun({ id, name: `w${String(id)}`, path: `.github/workflows/w${String(id)}.yml` }));
     const empty = { total_count: 0, jobs: [] };
-    expect(await read([REFUSED, jobs(900, empty), jobs(901, empty), jobs(902, empty)], { ok: true, value: runs })).toMatchObject({
-      doctor: { value: { kind: "missing" } },
+    expect(await read([REFUSED, jobs(900, empty), jobs(901, empty), jobs(902, empty)], { ok: true, value: runs })).toEqual({
+      kind: "read",
+      doctor: { status: "unavailable" },
     });
   });
 });

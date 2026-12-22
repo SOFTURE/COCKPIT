@@ -34,6 +34,7 @@ import { fillMessage, type AppMessages } from "../../messages/index.ts";
 import { COCKPIT_ISSUES_KIND, ROUTINE_KINDS } from "../../modules/projects/routine-kinds.ts";
 import { CLAUDE_CODE_PROVIDER, PROVIDER_FIELDS, ROUTINE_PROVIDERS, type RoutineProviderId } from "../../modules/projects/routine-providers.ts";
 import { LabelWithHelp } from "../shell/field-help.tsx";
+import { submitKeptForm } from "../shell/submit-kept-form.ts";
 import { INITIAL_ROUTINE_FORM_STATE, type RoutineFormAction as FormAction, type RoutineFormState } from "./routine-form-state.ts";
 import { MAX_NAME_LENGTH } from "./routine-limits.ts";
 
@@ -101,7 +102,7 @@ function AddRoutineFields({ copy, repositoryKey, action, close }: {
   const ids = { name: useId(), kind: useId(), provider: useId(), token: useId(), result: useId() };
   const [provider, setProvider] = useState<RoutineProviderId>(CLAUDE_CODE_PROVIDER);
   return (
-    <form action={formAction} className="grid gap-4" aria-label={copy.addTitle} data-routine-add>
+    <form action={formAction} onSubmit={submitKeptForm(formAction)} className="grid gap-4" aria-label={copy.addTitle} data-routine-add>
       <input type="hidden" name="repositoryKey" value={repositoryKey} />
       <div className="grid gap-3">
         <Field>

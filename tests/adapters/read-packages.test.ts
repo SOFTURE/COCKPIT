@@ -130,9 +130,16 @@ describe("the packages adapter", () => {
     ["passed", [run(900, "ci", "success")]],
     ["running", [run(900, "ci", null, "in_progress")]],
     ["none", []],
+    ["unknown", [run(900, "ci", "cancelled"), run(901, "context-doctor", "success")]],
   ] as const)("reads an open update whose checks are %s", async (checks, runs) => {
     const { read } = readWith({ manifest: manifest({}), pulls: { json: [pull({ number: 9, state: "open", mergedAt: null })] }, headRuns: { json: { workflow_runs: runs } } });
     await expect(read()).resolves.toMatchObject({ value: { update: { state: "open", checks, failingCheck: null } } });
+  });
+
+  it("counts a workflow that ran again at the same commit by its newest run", async () => {
+    const older = { ...run(900, "ci", "failure"), created_at: "2026-11-24T02:01:00Z" };
+    const { read } = readWith({ manifest: manifest({}), pulls: { json: [pull({ number: 9, state: "open", mergedAt: null })] }, headRuns: { json: { workflow_runs: [older, run(901, "ci", "success")] } } });
+    await expect(read()).resolves.toMatchObject({ value: { update: { checks: "passed", failingCheck: null } } });
   });
 
   it("finds the update by its branch when its title was renamed, and reads a closed one as closed", async () => {

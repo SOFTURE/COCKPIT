@@ -2,12 +2,13 @@ import type { Locator, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
 import { expect, shown, test } from "./test.ts";
+import { addRoutine } from "./add-routine.ts";
 import { captureEvidence } from "./capture-evidence.ts";
 import { expectListEntryRows } from "./expect-list-entry-rows.ts";
 import { expectResultBadge } from "./expect-result-badge.ts";
 import { expectSideHoldsStateAndControls } from "./expect-side-holds-state-and-controls.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
-import { OWNER_EMAIL, OWNER_PASSWORD, SCHEDULED_REPOSITORIES, SCHEDULED_TASKS } from "./fixtures.ts";
+import { FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD, SCHEDULED_REPOSITORIES, SCHEDULED_TASKS } from "./fixtures.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
 import { expectLayout } from "./expect-layout.ts";
@@ -22,6 +23,7 @@ import { confirmAndWait } from "./confirm-dialog.ts";
 test.describe.configure({ mode: "serial" });
 
 const [RUN_NOW, DELETED, KEPT] = SCHEDULED_TASKS.map((task) => task.title) as [string, string, string];
+const TASK_TRIGGER = "trig_e2e_almanac_task";
 const WIDTHS = [
   { width: 1280, height: 900 },
   { width: 390, height: 844 },
@@ -152,13 +154,15 @@ test("Delete asks first: Cancel keeps the task, Delete removes it", async ({ pag
   await expect.poll(() => readTitles(scheduledList(page))).toEqual([RUN_NOW, KEPT]);
 });
 
-test("Run now sends the task to its projects and moves it to Done, whose row opens its broadcast", async ({ page }) => {
+test("Run now sends the task to its projects and moves it to Done, whose row opens its broadcast", async ({ page, request }) => {
   // The task's projects must be watched when it fires.
   await signIn(page, "/settings");
   for (const name of SCHEDULED_REPOSITORIES) {
     await submitRepository(page, name);
     await expect(page.getByRole("status").first()).toContainText(`${name} is now watched.`);
   }
+
+  await addRoutine(page, SCHEDULED_REPOSITORIES[0], TASK_TRIGGER);
 
   await page.goto("/scheduled");
   await (await openMenu(page, RUN_NOW)).getByRole("menuitem", { name: "Run now" }).click();
@@ -176,6 +180,9 @@ test("Run now sends the task to its projects and moves it to Done, whose row ope
   await done.getByRole("link", { name: RUN_NOW }).click();
   await expect(page).toHaveURL(/\/broadcast\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1, name: RUN_NOW })).toBeVisible();
+  // The run wakes the project that has a routine, once.
+  const fires = await request.get(`http://127.0.0.1:${String(FAKE_FORGE_PORT)}/__fires/${TASK_TRIGGER}`);
+  expect(((await fires.json()) as { status: number }[]).map((fire) => fire.status)).toEqual([200]);
 });
 
 // The task dialog (CT-38). The fixture projects are watched by the Run now test above.

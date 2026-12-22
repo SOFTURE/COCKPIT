@@ -77,6 +77,14 @@ describe("parseRoadmap", () => {
     expect(rows[2]?.status).toEqual({ keyword: "blocked", detail: "waits for an upstream fix" });
   });
 
+  it("reads an order with the lines it wraps onto, up to the next one", () => {
+    const text = "# Notes\n\n> Run-wide orders:\n> - Release: ordered 2026-11-20: one release\n>   and one deploy after NB-2;\n>   **NB-3** waits.\n> - Parallelism: 2\n>\n> A note of its own.\n";
+    expect(parseRoadmap(text).orders).toEqual([
+      { label: "Release", note: null, text: "ordered 2026-11-20: one release and one deploy after NB-2; **NB-3** waits." },
+      { label: "Parallelism", note: null, text: "2" },
+    ]);
+  });
+
   it("reads item blocks, joining wrapped lines and nested list items", () => {
     const { items } = parseRoadmap(ROADMAP);
 
@@ -193,5 +201,23 @@ describe("the goal of a roadmap", () => {
   it("reads each goal once, two adjacent goal lines and a goal under its heading", () => {
     expect(parseRoadmap("**Goal (a).** First\n**Goal (b).** second\n\ntext\n\n## Goal\n\nThird\nline\n\n## Items\n").goal).toBe("First **Goal (b).** second\n\nThird line");
     expect(parseRoadmap("## Goal\n\n## Items\n").goal).toBeNull();
+  });
+});
+
+describe("the owner checks of a roadmap", () => {
+  it("joins a check's wrapped line that starts with emphasis, and ends the check at a sub-list", () => {
+    const text = "## Owner decisions and checks\n- [ ] Give the token\n  **read and write** on it,\n  -5 is no list\n  1. first\n     more\n";
+    expect(parseRoadmap(text).checks.map((check) => check.text)).toEqual(["Give the token **read and write** on it, -5 is no list"]);
+  });
+
+  it("strips the backticks of a cell that is one code span, and keeps those of a span inside the text", () => {
+    const row = (outcome: string) => `## At a glance\n\n| ID | Change ID | Outcome | Prerequisites | Mode | Status |\n| --- | --- | --- | --- | --- | --- |\n| **AL-1** | \`first-change\` | ${outcome} | — | auto | ready |\n`;
+    expect(parseRoadmap(row("run `npm test`")).rows[0]).toMatchObject({ changeId: "first-change", outcome: "run `npm test`" });
+    expect(parseRoadmap(row("`npm test` runs")).rows[0]?.outcome).toBe("`npm test` runs");
+  });
+
+  it("joins a check's wrapped lines and leaves its fields out", () => {
+    const text = "## Owner decisions and checks\n- [ ] **AL-1**: set the secret in the production\n  environment\n  - title: Set it\n    here\n- [x] done\n\ntext\n";
+    expect(parseRoadmap(text).checks.map((check) => check.text)).toEqual(["**AL-1**: set the secret in the production environment", "done"]);
   });
 });

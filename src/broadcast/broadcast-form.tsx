@@ -10,6 +10,7 @@ import type { AppMessages } from "../../messages/index.ts";
 import type { ProjectGroupSection } from "../projects/group-projects.ts";
 import { ProjectPicker, type PickerProject } from "../shell/project-picker.tsx";
 import { countPicked } from "../shell/project-picks.ts";
+import { submitKeptForm } from "../shell/submit-kept-form.ts";
 import { INITIAL_BROADCAST_FORM_STATE, type BroadcastFormState } from "./broadcast-form-state.ts";
 import { MAX_BODY_LENGTH, MAX_TITLE_LENGTH } from "./broadcast-limits.ts";
 
@@ -39,7 +40,7 @@ export function BroadcastForm({ copy, broadcastId, sections, action }: Broadcast
   const pickedCount = countPicked(allKeys, picked);
 
   return (
-    <form action={formAction} className="grid grid-cols-1 gap-4" aria-describedby={resultId}>
+    <form action={formAction} onSubmit={submitKeptForm(formAction)} className="grid grid-cols-1 gap-4" aria-describedby={resultId}>
       <input type="hidden" name="broadcastId" value={broadcastId} />
       <Field>
         <FieldLabel htmlFor={titleId}>{copy.titleLabel}</FieldLabel>

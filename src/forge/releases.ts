@@ -9,6 +9,8 @@ export interface ForgeRelease {
   readonly version: string;
   /** `YYYY-MM-DD` of publication; null for a release the forge gave no date. */
   readonly date: string | null;
+  /** The instant of publication, for what must be ordered within a day. */
+  readonly publishedAt: string | null;
 }
 
 export async function getLatestRelease(client: ForgeClient, owner: string, name: string): Promise<ForgeRead<ForgeRelease | null>> {
@@ -22,7 +24,7 @@ export async function getLatestRelease(client: ForgeClient, owner: string, name:
   if (answer.value.tag_name === "") {
     return { ok: true, value: null };
   }
-  return { ok: true, value: { version: answer.value.tag_name, date: answer.value.published_at?.slice(0, 10) ?? null } };
+  return { ok: true, value: { version: answer.value.tag_name, date: answer.value.published_at?.slice(0, 10) ?? null, publishedAt: answer.value.published_at } };
 }
 
 /** Releases shown in a project's history at most. */

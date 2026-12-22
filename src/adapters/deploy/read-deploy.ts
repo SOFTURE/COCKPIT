@@ -6,7 +6,7 @@
 // from three more reads (`read-waiting.ts`).
 import { z } from "zod";
 import type { ForgeClient } from "../../forge/client.ts";
-import { summarizeRun } from "../../forge/runs.ts";
+import { isOwnRun, summarizeRun } from "../../forge/runs.ts";
 import type { AdapterContext, AdapterProject, AdapterRead } from "../contract.ts";
 import { DEPLOY_WORKFLOW_FILE, type DeployResult, type DeployState, type VerifyResult } from "./deploy-state.ts";
 import { readPlatformDeploys } from "./read-platform-deploys.ts";
@@ -22,6 +22,7 @@ const deployRunSchema = z.object({
   id: z.number().int(),
   head_branch: z.string().nullable().optional(),
   event: z.string().nullable().optional(),
+  head_repository: z.object({ full_name: z.string() }).nullable().optional(),
   status: z.string().nullable(),
   conclusion: z.string().nullable(),
   // Rendered as a link on the project page: only a web address, never another scheme.
@@ -137,7 +138,7 @@ export async function readDeploy({ client, project }: AdapterContext): Promise<A
     }
     return { status: "unknown", reason: runs.kind === "invalid_answer" ? "runs_invalid" : "runs_unreadable" };
   }
-  const newest = [...runs.value.workflow_runs].sort(byNewest((run) => run.created_at));
+  const newest = runs.value.workflow_runs.filter((run) => isOwnRun(run, `${project.owner}/${project.name}`)).sort(byNewest((run) => run.created_at));
   const last = newest[0];
   if (last === undefined) {
     return readPlatformDeploys(client, project);

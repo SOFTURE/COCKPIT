@@ -9,7 +9,7 @@ import { deployRun, platformDeployment, platformStatus } from "../support/deploy
 const PROJECT = { owner: "example-org", name: "lambda-site", branch: "main" };
 const BASE = `${TEST_FORGE_API}/repos/example-org/lambda-site`;
 const RUNS_URL = `${BASE}/actions/workflows/deploy.yml/runs?per_page=20`;
-const DEPLOYMENTS_URL = `${BASE}/deployments?per_page=20`;
+const DEPLOYMENTS_URL = `${BASE}/deployments?per_page=100`;
 const STATUSES_URL = (id: number) => `${BASE}/deployments/${String(id)}/statuses?per_page=1`;
 const LOG_URL = (id: number) => `https://platform.example.test/example-org/lambda-site/${String(id)}`;
 const SITE_URL = (id: number) => `https://lambda-site-${String(id)}.platform.example.test`;
@@ -55,6 +55,19 @@ describe("the deploy adapter for a site a hosting platform deploys", () => {
     });
     // It stops at the live deployment: the older one's status is never read.
     expect(forge.calls.map((call) => call.url)).toEqual([RUNS_URL, DEPLOYMENTS_URL, STATUSES_URL(32)]);
+  });
+
+  it("finds the production deployment behind a whole page of previews", async () => {
+    const previews = Array.from({ length: 100 }, (_, index) => platformDeployment({ id: 100 + index, sha: "c3c3c3c3c3c3", environment: "Preview", createdAt: "2026-11-30T12:00:00Z" }));
+    const forge = fakeFetch([
+      { method: "GET", url: RUNS_URL, ...NOT_FOUND },
+      { method: "GET", url: DEPLOYMENTS_URL, json: previews },
+      { method: "GET", url: `${DEPLOYMENTS_URL}&environment=Production`, json: [platformDeployment({ id: 32, sha: "b2b2b2b2b2b2", createdAt: "2026-11-20T10:00:00Z" })] },
+      { method: "GET", url: STATUSES_URL(32), ...success(32, "2026-11-20T10:01:00Z") },
+    ]);
+    const client = createForgeClient({ token: "t", baseUrl: TEST_FORGE_API, fetch: forge.fetch });
+
+    await expect(createDeployAdapter().read({ client, project: PROJECT })).resolves.toMatchObject({ status: "value", value: { production: { version: "b2b2b2b" } } });
   });
 
   it("keeps the earlier deployment live when the newest production deployment failed", async () => {

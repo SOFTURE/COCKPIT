@@ -58,6 +58,8 @@ export const DEFAULT_APP_ORIGIN = "http://localhost:3000";
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 // A repeat returns the first answer (idempotent); it writes to the forge (open world).
 const ANSWER_HINTS = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true } as const;
+/** Sent again without its optional `requestId`, a broadcast is a new one. */
+const BROADCAST_HINTS = { ...ANSWER_HINTS, idempotentHint: false } as const;
 
 // The markers are a protocol, the same in every language (the Polish dictionary keeps them byte for byte).
 export const untrustedText = createUntrustedWrapper({ open: en.mcp.untrustedOpen, close: en.mcp.untrustedClose });
@@ -187,7 +189,7 @@ function registerBroadcastReadTools(server: McpServer, options: { reader: Cockpi
         MCP_TOOL_NAMES.getBroadcast,
         userId,
         async () => {
-          const answer = findBroadcastAnswer(await reader.readBroadcast(id), messages.broadcast.failures);
+          const answer = findBroadcastAnswer(await reader.readBroadcast(id), messages.broadcast);
           return answer.ok ? { ok: true as const, value: wrapAnswer(answer.value) } : answer;
         },
         { label: MCP_TOOL_NAMES.getBroadcast, hints: { "mcp.broadcast_unknown": messages.mcp.errors.broadcastUnknown } },
@@ -321,7 +323,7 @@ function registerSendBroadcastTool(
   server.registerTool(
     MCP_TOOL_NAMES.sendBroadcast,
     // The same requestId continues the same broadcast (idempotent); it writes to the forge (open world).
-    { title: tool.title, description: tool.description, inputSchema: createSendBroadcastInput(tool), annotations: ANSWER_HINTS },
+    { title: tool.title, description: tool.description, inputSchema: createSendBroadcastInput(tool), annotations: BROADCAST_HINTS },
     (input) =>
       runLoggedTool(
         MCP_TOOL_NAMES.sendBroadcast,
@@ -367,7 +369,7 @@ function registerRetryBroadcastSendTool(
             return retried;
           }
           // The project's send as get_broadcast shows it, read after the retry through the detail page's loader.
-          const answer = findSendAnswer(await reader.readBroadcast(request.value.broadcastId), request.value.repositoryKey, messages.broadcast.failures);
+          const answer = findSendAnswer(await reader.readBroadcast(request.value.broadcastId), request.value.repositoryKey, messages.broadcast);
           return answer.ok ? { ok: true as const, value: wrapAnswer(answer.value) } : answer;
         },
         {

@@ -8,9 +8,9 @@ import {
   claimAnswer,
   findAnswers,
   markAnswerSent,
-  reclaimLaterAnswer,
+  reclaimKeptAnswer,
   releaseAnswer,
-  restoreLaterAnswer,
+  restoreKeptAnswer,
   takeOverStaleClaim,
   type NewAnswer,
   type StoredAnswer,
@@ -25,7 +25,7 @@ import type { OwnerQueueEntry } from "../state/state-schema.ts";
 import { getStoredEntries } from "../state/stored-entries.ts";
 import { wakeAfterIssue, type WakeDependencies } from "../routines/wake-issue.ts";
 import { toLineFeeds } from "../form-text.ts";
-import { isKeptAfterLater } from "../state/routine-sources.ts";
+import { isKeptAfter } from "../state/kept-entries.ts";
 import { MAX_NOTE_LENGTH, STALE_CLAIM_MS } from "./answer-limits.ts";
 export { MAX_NOTE_LENGTH };
 
@@ -58,7 +58,7 @@ export interface AnswerEntryInput {
   readonly answer: Answer;
   readonly note: string | null;
   /** Fires the project's routines once the issue exists (CT-10); null or left out fires nothing. */
-  readonly wake?: WakeDependencies | null;
+  readonly wake: WakeDependencies | null;
 }
 
 export interface SentAnswer {
@@ -155,9 +155,9 @@ async function findLeftBehindIssue(
   return ok(issue === undefined ? null : { number: issue.number, url: issue.url, title: issue.title });
 }
 
-/** A settled "later" on an entry its project keeps as it is: the inbox offers it again, so a new answer takes its place. */
+/** A settled answer on an entry its project keeps as it is: the inbox offers it again, so a new answer takes its place. */
 function isPutOff(entry: OwnerQueueEntry, existing: StoredAnswer): boolean {
-  return existing.status === "sent" && existing.answer === "later" && existing.issueClosedAt !== null && isKeptAfterLater(entry.source);
+  return existing.status === "sent" && existing.issueClosedAt !== null && isKeptAfter(entry.source, existing.answer);
 }
 
 function toSent(existing: StoredAnswer): Result<SentAnswer, AnswerErrorCode> {
@@ -237,7 +237,7 @@ async function answerEntryOnce(input: AnswerEntryInput): Promise<Result<SentAnsw
   if (claim.value.kind === "claimed") {
     claimId = claim.value.id;
   } else if (isPutOff(entry, claim.value.existing)) {
-    const reclaimed = await reclaimLaterAnswer(db, claim.value.existing.id, newAnswer);
+    const reclaimed = await reclaimKeptAnswer(db, claim.value.existing, newAnswer);
     if (!reclaimed.ok) {
       return err("decisions.storage_failed");
     }
@@ -302,7 +302,7 @@ async function createIssueForClaim(options: {
   readonly client: ForgeClient;
   readonly target: Target;
   readonly claimId: number;
-  /** The settled "later" this claim replaces: put back when nothing was created; null for any other claim. */
+  /** The settled answer this claim replaces: put back when nothing was created; null for any other claim. */
   readonly putOff: StoredAnswer | null;
   readonly answer: Answer;
   readonly note: string | null;
@@ -312,7 +312,7 @@ async function createIssueForClaim(options: {
 }): Promise<Result<SentAnswer, AnswerErrorCode>> {
   const { db, client, target, claimId, answer } = options;
   const release = async (code: AnswerErrorCode): Promise<Result<SentAnswer, AnswerErrorCode>> => {
-    const released = options.putOff === null ? await releaseAnswer(db, claimId) : await restoreLaterAnswer(db, options.putOff);
+    const released = options.putOff === null ? await releaseAnswer(db, claimId) : await restoreKeptAnswer(db, options.putOff);
     return err(released.ok ? code : "decisions.storage_failed");
   };
 

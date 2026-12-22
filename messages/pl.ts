@@ -108,7 +108,7 @@ export const pl: AppMessages = {
       done: "Potwierdzasz, że to zrobione; projekt to sprawdzi i zamknie wpis.",
       no: "Projekt odrzuci wpis i zapisze, co z tego wynika.",
       later: "Projekt przeniesie pozycję na swoją roadmapę „later” jako nową pozycję, a wpis zniknie z tej listy.",
-      laterKept: "Projekt zostawi wpis bez zmian; trafi on do odłożonych i możesz na niego odpowiedzieć ponownie.",
+      kept: "Projekt zostawi wpis bez zmian; trafi on do odłożonych i możesz na niego odpowiedzieć ponownie.",
     },
     answerBecomesIssue: "Twoja odpowiedź staje się jednym zgłoszeniem z etykietą cockpit w {project}, na które projekt reaguje.",
     secretHint: "COCKPIT nigdy nie prosi o sekret ani go nie przechowuje: podaj go tam, gdzie wskazuje projekt.",
@@ -138,7 +138,7 @@ export const pl: AppMessages = {
     answeredHint: "Twoja odpowiedź jest w issue cockpit projektu. Wpis zniknie, gdy projekt go rozliczy; nie liczy się jako czekający.",
     deferredTitle: "Odłożone",
     deferredLabel: "Wpisy odłożone na później, od najstarszego",
-    deferredHint: "Odpowiedź brzmiała Później, a projekt trzyma je otwarte. Nie liczą się jako czekające; można odpowiedzieć ponownie w każdej chwili.",
+    deferredHint: "Odpowiedź brzmiała Później albo Nie dla wydania, a projekt trzyma je otwarte. Nie liczą się jako czekające; można odpowiedzieć ponownie w każdej chwili.",
     errors: {
       storage_failed: "COCKPIT nie zdołał zapisać odpowiedzi. Spróbuj ponownie.",
       forge_not_configured: "COCKPIT nie ma jeszcze tokenu dostępu do forge'a, więc nie może utworzyć zgłoszenia.",
@@ -791,7 +791,7 @@ export const pl: AppMessages = {
       project_not_watched: "Jeden z wybranych projektów nie jest już obserwowany. Odśwież stronę i spróbuj ponownie.",
       not_found: "To ogłoszenie nie istnieje.",
       send_not_found: "To ogłoszenie nie poszło do tego projektu.",
-      send_already_sent: "Ten projekt ma już swoje zgłoszenie, więc nie ma czego ponawiać.",
+      send_already_sent: "Ten projekt ma już swoje zgłoszenie albo uruchomienie workflow, więc nie ma czego ponawiać.",
       retry_not_allowed: "Wysyłkę może ponowić tylko osoba, która wysłała to ogłoszenie, albo administrator; uruchomienie workflow tylko administrator.",
       workflow_invalid: "Wybierz workflow z listy.",
       inputs_invalid: "Nie udało się odczytać parametrów: wpisz jedno klucz=wartość w wierszu.",
@@ -844,13 +844,13 @@ export const pl: AppMessages = {
       getInbox: {
         title: "Skrzynka",
         description:
-          "Każdy wpis czekający na właściciela ze wszystkich obserwowanych projektów, od najstarszego, z rodzajem, pozycją, wiekiem w dniach i stanem odpowiedzi, oraz odpowiedzi, których wpisy zniknęły (historia), tak jak pokazuje je ekran skrzynki.",
+          "Każdy wpis czekający na właściciela ze wszystkich obserwowanych projektów, od najstarszego, z rodzajem, pozycją, wiekiem w dniach, stanem odpowiedzi i tym, co projekt napisał dla właściciela (`title`, `why`, `what`, `steps` i `answerMeanings`: co uruchomi każda odpowiedź), oraz odpowiedzi, których wpisy zniknęły (historia), tak jak pokazuje je ekran skrzynki.",
         example: "Co czeka na moją decyzję?",
       },
       getProject: {
         title: "Szczegóły projektu",
         description:
-          "Szczegóły jednego obserwowanego projektu: jego wiersz przeglądu (stan, liczby, zdrowie z tytułami odpalonych alertów i błędy w logach z ostatnich 24 godzin) i jego wpisy ze skrzynki. `project` to repozytorium jako `owner/name`.",
+          "Szczegóły jednego obserwowanego projektu: jego wiersz przeglądu (stan, liczby, zdrowie z tytułami odpalonych alertów i błędy w logach z ostatnich 24 godzin) i jego wpisy ze skrzynki z krokami i tym, co uruchomi każda odpowiedź. `project` to repozytorium jako `owner/name`.",
         example: "Jak stoi example-org/billing?",
         projectInput: "Obserwowane repozytorium jako owner/name, na przykład example-org/billing.",
       },
@@ -908,20 +908,20 @@ export const pl: AppMessages = {
         titleInput: "Tytuł właściciela, najwyżej 200 znaków.",
         bodyInput: "Treść właściciela, najwyżej 10000 znaków, tak jak napisałby ją na czacie projektu.",
         projectsInput: "Obserwowane repozytoria jako owner/name, tak jak wymienia je get_overview; co najmniej jedno.",
-        requestIdInput: "Opcjonalnie: UUID, które nazywa to ogłoszenie. Podaj requestId z wcześniejszej odpowiedzi, aby ponowić to samo ogłoszenie; bez niego COCKPIT tworzy je sam i zwraca.",
+        requestIdInput: "Opcjonalnie: UUID, które nazywa to ogłoszenie. Podaj je ponownie, albo broadcastId z wcześniejszej odpowiedzi, aby ponowić to samo ogłoszenie; bez niego COCKPIT tworzy je sam i zwraca jako broadcastId.",
         sentSummary: "Wysłano do {sent} z {total} projektów; nieudane: {failed}, w toku: {inProgress}.",
       },
       listBroadcasts: {
         title: "Ogłoszenia",
         description:
-          "Każde ogłoszenie, od najnowszego: tytuł, skąd je zlecono (panel albo MCP i jego klient), kto je wysłał, kiedy i w ilu projektach jest w trakcie wysyłki, wysłane, zrobione (projekt zamknął zgłoszenie) albo nieudane, tak jak pokazuje je lista ogłoszeń. `total` liczy wszystkie ogłoszenia; `limit` zwraca mniej.",
+          "Każde ogłoszenie, od najnowszego: tytuł, skąd je zlecono (panel albo MCP i jego klient), kto je wysłał, kiedy i w ilu projektach jest w trakcie wysyłki, wysłane, zrobione (projekt zamknął zgłoszenie) albo nieudane, tak jak pokazuje je lista ogłoszeń. Uruchomienie workflow też jest ogłoszeniem: jego wysyłki kończą się jako dispatched, a `runCounts` mówi, ile uruchomień przeszło, trwa, nie powiodło się albo zostało anulowanych. `total` liczy wszystkie ogłoszenia; `limit` zwraca mniej.",
         example: "Czy wczorajsze ogłoszenie dotarło do wszystkich projektów?",
         limitInput: "Ile ogłoszeń zwrócić, od najnowszego: od 1 do 100, domyślnie 20.",
       },
       getBroadcast: {
         title: "Szczegóły ogłoszenia",
         description:
-          "Stan jednego ogłoszenia w każdym projekcie, tak jak pokazuje go jego strona: w trakcie wysyłki, wysłane z jego zgłoszeniem cockpit, zrobione, gdy projekt zamknął zgłoszenie, albo nieudane z powodem, oraz wywołania rutyn każdego zgłoszenia. Podaj id zwrócone przez list_broadcasts.",
+          "Stan jednego ogłoszenia w każdym projekcie, tak jak pokazuje go jego strona: w trakcie wysyłki, wysłane z jego zgłoszeniem cockpit, zrobione, gdy projekt zamknął zgłoszenie, albo nieudane z powodem, oraz wywołania rutyn każdego zgłoszenia. Wysyłka workflow jest dispatched, gdy forge ją przyjął; `dispatch.run` mówi, jak poszło to uruchomienie (looking, queued, running, passed, failed, cancelled albo missing), i podaje link. Podaj id zwrócone przez list_broadcasts.",
         example: "Które projekty nie dostały ostatniego ogłoszenia i dlaczego?",
         idInput: "Id ogłoszenia, tak jak zwraca je list_broadcasts.",
       },

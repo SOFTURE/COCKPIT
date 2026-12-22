@@ -1,6 +1,7 @@
 // Reads a roadmap file as `softure-roadmap` writes it (WORKFLOW §5): the frontmatter, the title, the run-wide orders,
 // the at-a-glance table (the contract `context_state.py` parses) and the item blocks (`### ID: title` with
 // `- **Field:** value` lines), plus the checkboxes of its owner sections. Tolerant: a part it does not find is empty.
+import { stripCodeSpan } from "../../modules/strip-code-span.ts";
 
 export interface RoadmapOrder {
   readonly label: string;
@@ -63,6 +64,8 @@ const ITEM_HEADING_RE = /^###\s+\*{0,2}([A-Z]+-\d+)\*{0,2}\s*[:.\-–]\s*(.+)$/;
 const FIELD_RE = /^- \*\*(.+?):\*\*\s*(.*)$/;
 const SUB_ITEM_RE = /^\s+[-*] (.+)$/;
 const CHECKBOX_RE = /^\s*- \[([ xX])\] (.+)$/;
+/** The start of a list item, which ends the wrapped lines before it (`LIST_ITEM_RE` of context_state.py). */
+const LIST_ITEM_RE = /^\s*(?:[-*+]|\d+[.)])\s/;
 const ORDER_LINE_RE = /^>\s*-\s*(.+)$/;
 const GOAL_LABEL_RE = /^\*\*Goal\b[^*]*\*\*\s*/;
 
@@ -125,7 +128,7 @@ export function parseStatus(raw: string): RoadmapStatus {
 }
 
 function emptyToNull(value: string | undefined): string | null {
-  const trimmed = stripComments(value ?? "").replace(/^`|`$/g, "").trim();
+  const trimmed = stripCodeSpan(stripComments(value ?? "").trim()).trim();
   return trimmed === "" || trimmed === "—" || trimmed === "-" ? null : trimmed;
 }
 
@@ -208,20 +211,29 @@ function parseItemBlocks(lines: readonly string[]): RoadmapItemBlock[] {
 }
 
 function parseChecks(lines: readonly string[]): RoadmapCheck[] {
-  const checks: RoadmapCheck[] = [];
+  const checks: { section: string; text: string; isDone: boolean }[] = [];
   let section: string | null = null;
+  // The checkbox whose wrapped lines may follow; its sub-list (`- title:` …) ends it.
+  let wrapped: { text: string } | null = null;
   for (const line of lines) {
     if (line.startsWith("## ")) {
       const heading = line.slice(3).trim();
       section = (CHECK_SECTIONS as readonly string[]).includes(heading) ? heading : null;
+      wrapped = null;
       continue;
     }
     const box = section === null ? null : CHECKBOX_RE.exec(line);
     if (section !== null && box !== null) {
-      checks.push({ section, text: stripComments(box[2] ?? ""), isDone: box[1] !== " " });
+      const check = { section, text: box[2] ?? "", isDone: box[1] !== " " };
+      checks.push(check);
+      wrapped = check;
+    } else if (wrapped !== null && /^\s+\S/.test(line) && !LIST_ITEM_RE.test(line)) {
+      wrapped.text = `${wrapped.text} ${line.trim()}`;
+    } else {
+      wrapped = null;
     }
   }
-  return checks;
+  return checks.map((check) => ({ ...check, text: stripComments(check.text) }));
 }
 
 /** The index of the first colon outside inline code (`…`), or -1. */
@@ -257,6 +269,23 @@ export function parseOrder(line: string): RoadmapOrder | null {
   return withNote === null || withNote.before === "" || withNote.note === ""
     ? { label: rawLabel, note: null, text }
     : { label: withNote.before, note: withNote.note, text };
+}
+
+/** The run-wide order lines, each with the quoted lines it wraps onto (`>   …`) up to the next list item. */
+function joinOrderLines(lines: readonly string[]): string[] {
+  const orders: string[][] = [];
+  let open: string[] | null = null;
+  for (const line of lines) {
+    if (ORDER_LINE_RE.test(line)) {
+      open = [line.trimEnd()];
+      orders.push(open);
+    } else if (open !== null && /^>\s+\S/.test(line) && !LIST_ITEM_RE.test(line.slice(1))) {
+      open.push(line.slice(1).trim());
+    } else {
+      open = null;
+    }
+  }
+  return orders.map((parts) => parts.join(" "));
 }
 
 /** The paragraph that starts at `start`: its lines up to a blank line, a heading or a list, and the index after it. */
@@ -307,7 +336,7 @@ export function parseRoadmap(markdown: string): ParsedRoadmap {
   const text = markdown.replace(/\r\n|[\r\u2028\u2029]/g, "\n");
   const lines = text.split("\n");
   const titleLine = lines.find((line) => line.startsWith("# "));
-  const orders = lines.flatMap((line) => {
+  const orders = joinOrderLines(lines).flatMap((line) => {
     const order = parseOrder(line);
     return order === null ? [] : [order];
   });

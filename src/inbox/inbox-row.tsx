@@ -19,7 +19,7 @@ import { AnswerFacts, DeferredFacts, stripDeferralMarker } from "./answer-facts.
 import { getEntrySummary } from "./entry-summary.ts";
 import { InboxEntryDialog } from "./inbox-entry-dialog.tsx";
 import { OutboundLink } from "../shell/outbound-link.tsx";
-import { isKeptAfterLater } from "../state/routine-sources.ts";
+import { isKeptAfter } from "../state/kept-entries.ts";
 
 /** What an answered row needs to show its issue's routine fires with a Retry (CT-10). */
 export interface RowWakeProps {
@@ -116,7 +116,7 @@ function getAnswerSide({ row, copy, answerAction, wake }: InboxRowProps): Answer
  * Each answer's name and what it starts, in the order of the answer buttons: the project's own sentence for this entry
  * (state schema 3 `answers`) when it writes one, else COCKPIT's general meaning of that answer.
  */
-function getAnswerMeanings(copy: InboxRowProps["copy"], entry: InboxRowData["entry"]): readonly (readonly [string, string])[] {
+export function getAnswerMeanings(copy: InboxRowProps["copy"], entry: InboxRowData["entry"]): readonly (readonly [string, string])[] {
   const { kind } = entry;
   const own = entry.answers ?? {};
   const pick = (value: string | undefined, fallback: string) => (value === undefined || value.trim() === "" ? fallback : value);
@@ -124,8 +124,8 @@ function getAnswerMeanings(copy: InboxRowProps["copy"], entry: InboxRowData["ent
   const yes = isDone ? pick(own.done ?? own.yes, copy.answerMeanings.done) : pick(own.yes ?? own.done, copy.answerMeanings.yes);
   return [
     [getAnswerLabel(copy, kind, "yes"), yes],
-    [getAnswerLabel(copy, kind, "no"), pick(own.no, copy.answerMeanings.no)],
-    [getAnswerLabel(copy, kind, "later"), pick(own.later, isKeptAfterLater(entry.source) ? copy.answerMeanings.laterKept : copy.answerMeanings.later)],
+    [getAnswerLabel(copy, kind, "no"), pick(own.no, isKeptAfter(entry.source, "no") ? copy.answerMeanings.kept : copy.answerMeanings.no)],
+    [getAnswerLabel(copy, kind, "later"), pick(own.later, isKeptAfter(entry.source, "later") ? copy.answerMeanings.kept : copy.answerMeanings.later)],
   ];
 }
 

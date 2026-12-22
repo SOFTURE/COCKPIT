@@ -16,7 +16,7 @@ export const DEFAULT_FORGE_API_URL = "https://api.github.com";
 /** The header naming the fine-grained permission a refused call needed, e.g. `contents=read`. */
 export const ACCEPTED_PERMISSIONS_HEADER = "x-accepted-github-permissions";
 
-const READ_HEADERS = [ACCEPTED_PERMISSIONS_HEADER, "x-ratelimit-remaining", "x-ratelimit-reset", "link"] as const;
+const READ_HEADERS = [ACCEPTED_PERMISSIONS_HEADER, "x-ratelimit-remaining", "x-ratelimit-reset", "retry-after", "link"] as const;
 
 /** The largest job log read (bytes); a `context-doctor` job's log is a few KB. */
 export const MAX_JOB_LOG_BYTES = 5 * 1024 * 1024;
@@ -120,7 +120,7 @@ export interface ForgeClient {
   getJobLog(owner: string, name: string, jobId: number): Promise<ForgeRead<string>>;
   /** Whether the repository has the label (`not_found` is a plain `false`). */
   hasLabel(owner: string, name: string, label: string): Promise<ForgeRead<boolean>>;
-  /** The client's only write: creates one issue. `unavailable` may still have created it (a lost answer). */
+  /** The first of the client's two writes: creates one issue. `unavailable` may still have created it (a lost answer). */
   createIssue(owner: string, name: string, issue: NewForgeIssue): Promise<ForgeRead<CreatedForgeIssue>>;
   /**
    * The second write (WD-1): dispatches a workflow the owner picked. A failure carries the HTTP status; one without a
@@ -263,6 +263,11 @@ export function createForgeClient({ token, baseUrl = DEFAULT_FORGE_API_URL, fetc
     }
     if (result.error === "core.http_refused") {
       const headers = "headers" in result ? result.headers : undefined;
+      // A 403 that names a wait is the secondary rate limit, whatever budget is left.
+      const wait = Number(headers?.["retry-after"] ?? Number.NaN);
+      if (result.status === 403 && Number.isFinite(wait)) {
+        return { ok: false, kind: "rate_limited", retryAfterSeconds: wait };
+      }
       // A 403 with no budget left is the primary rate limit, not a missing permission.
       if (result.status === 403 && budget.remaining === 0) {
         return { ok: false, kind: "rate_limited", retryAfterSeconds: null };

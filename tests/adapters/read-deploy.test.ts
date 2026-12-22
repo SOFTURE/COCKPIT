@@ -34,13 +34,13 @@ describe("the deploy adapter", () => {
   it("is absent for a project without a deploy workflow or platform deployments, reading only those two", async () => {
     const { forge, read } = readWith({ status: 404, json: { message: "Not Found" } });
     await expect(read()).resolves.toEqual({ status: "absent" });
-    expect(forge.calls.map((call) => call.url)).toEqual([RUNS_URL, `${BASE}/deployments?per_page=20`]);
+    expect(forge.calls.map((call) => call.url)).toEqual([RUNS_URL, `${BASE}/deployments?per_page=100`]);
   });
 
   it("is absent while the deploy workflow never ran and no platform deploys", async () => {
     const { forge, read } = readWith(runsAnswer());
     await expect(read()).resolves.toEqual({ status: "absent" });
-    expect(forge.calls.map((call) => call.url)).toEqual([RUNS_URL, `${BASE}/deployments?per_page=20`]);
+    expect(forge.calls.map((call) => call.url)).toEqual([RUNS_URL, `${BASE}/deployments?per_page=100`]);
   });
 
   it.each([
@@ -69,6 +69,18 @@ describe("the deploy adapter", () => {
         waiting: { release: "v2.0.0", merged: null, secrets: null },
       },
     });
+  });
+
+  it("ignores a newer deploy run of a fork's branch of the same name", async () => {
+    const own = deployRun({ id: 31, event: "release", headBranch: "v2.0.0", createdAt: "2026-11-20T08:00:00Z", htmlUrl: RUN_URL(31) });
+    const fork = {
+      ...deployRun({ id: 32, event: "workflow_dispatch", headBranch: "main", createdAt: "2026-11-21T08:00:00Z", htmlUrl: RUN_URL(32) }),
+      event: "pull_request",
+      conclusion: "failure",
+      head_repository: { full_name: "stranger/kappa-app" },
+    };
+    const { read } = readWith(runsAnswer(fork, own), releasesAnswer({ tag: "v2.0.0", body: "Notes only." }));
+    await expect(read()).resolves.toMatchObject({ status: "value", value: { last: { result: "passed", version: "v2.0.0", url: RUN_URL(31) } } });
   });
 
   it("names the release tag a passed run started on that tag deployed, as a cut release dispatches it", async () => {
@@ -153,7 +165,7 @@ describe("the deploy adapter", () => {
     const COMPOSE_URL = (ref: string) => `${BASE}/contents/docker/prod/docker-compose.yml?ref=${ref}`;
     const composeAnswer = (text: string): ScanAnswer => ({ json: { type: "file", encoding: "base64", content: Buffer.from(text, "utf8").toString("base64") } });
     const compareAnswer = (aheadBy: number, ...messages: string[]): ScanAnswer => ({
-      json: { ahead_by: aheadBy, commits: messages.map((message) => ({ commit: { message } })) },
+      json: { ahead_by: aheadBy, commits: messages.map((message, index) => ({ sha: `c${String(index)}`, commit: { message }, parents: [{ sha: `c${String(index - 1)}` }] })) },
     });
     const DEPLOYED_COMPOSE = "services:\n  app:\n    environment:\n      DATABASE_URL: ${DATABASE_URL:?}\n";
     const run = deployRun({ id: 90, event: "release", headBranch: "v1.0.0", createdAt: "2026-11-20T08:00:00Z", htmlUrl: RUN_URL(90) });

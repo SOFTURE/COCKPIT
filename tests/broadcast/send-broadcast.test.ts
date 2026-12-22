@@ -44,6 +44,7 @@ describe("sendBroadcast", () => {
     }
     input = {
       db: context.db,
+      wake: null,
       client: createForgeClient({ token: "test-token", baseUrl: TEST_FORGE_API, fetch: forges.fetch }),
       clock: context.clock,
       id: BROADCAST_ID,
@@ -200,7 +201,7 @@ describe("sendBroadcast", () => {
 
     context.clock.advance(60_000);
     const router = createTokenRouter([createRefusedClient(), input.client as ForgeClient], new Map(), labels);
-    expect(await retryBroadcastSend({ db: context.db, client: router, clock: context.clock, broadcastId: BROADCAST_ID, repositoryKey: BETA, actor: SENDER })).toEqual({
+    expect(await retryBroadcastSend({ db: context.db, client: router, clock: context.clock, wake: null, broadcastId: BROADCAST_ID, repositoryKey: BETA, actor: SENDER })).toEqual({
       ok: true,
       value: "sent",
     });
@@ -214,14 +215,14 @@ describe("sendBroadcast", () => {
     expect(forges.get(BETA).issues).toHaveLength(0);
     expect((await sendsByProject())[BETA]).toMatchObject({ status: "failed", failure: "forge_refused", issueNumber: null });
 
-    expect(await retryBroadcastSend({ db: context.db, client: input.client, clock: context.clock, broadcastId: BROADCAST_ID, repositoryKey: BETA, actor: SENDER })).toEqual({
+    expect(await retryBroadcastSend({ db: context.db, client: input.client, clock: context.clock, wake: null, broadcastId: BROADCAST_ID, repositoryKey: BETA, actor: SENDER })).toEqual({
       ok: true,
       value: "sent",
     });
     expect(markedIssues(BETA)).toHaveLength(1);
     expect((await sendsByProject())[BETA]).toMatchObject({ status: "sent", failure: null, issueNumber: 1 });
     // A second retry of a sent project is refused and creates nothing.
-    expect(await retryBroadcastSend({ db: context.db, client: input.client, clock: context.clock, broadcastId: BROADCAST_ID, repositoryKey: BETA, actor: SENDER })).toEqual({
+    expect(await retryBroadcastSend({ db: context.db, client: input.client, clock: context.clock, wake: null, broadcastId: BROADCAST_ID, repositoryKey: BETA, actor: SENDER })).toEqual({
       ok: false,
       error: "broadcast.send_already_sent",
     });
@@ -255,7 +256,7 @@ describe("sendBroadcast", () => {
     expect((await sendsByProject())[GAMMA]).toMatchObject({ status: "failed", failure: "forge_unavailable" });
 
     hideIssues = false;
-    await retryBroadcastSend({ db: context.db, client, clock: context.clock, broadcastId: BROADCAST_ID, repositoryKey: GAMMA, actor: SENDER });
+    await retryBroadcastSend({ db: context.db, client, clock: context.clock, wake: null, broadcastId: BROADCAST_ID, repositoryKey: GAMMA, actor: SENDER });
 
     expect(hidden.issues).toHaveLength(1);
     expect((await sendsByProject())[GAMMA]).toMatchObject({ status: "sent", issueNumber: 1 });
@@ -289,7 +290,7 @@ describe("sendBroadcast", () => {
   it("writes nothing toward the projects but issue creation", async () => {
     forges.get(BETA).createFailures.push({ status: 500 });
     await sendBroadcast(input);
-    await retryBroadcastSend({ db: context.db, client: input.client, clock: context.clock, broadcastId: BROADCAST_ID, repositoryKey: BETA, actor: SENDER });
+    await retryBroadcastSend({ db: context.db, client: input.client, clock: context.clock, wake: null, broadcastId: BROADCAST_ID, repositoryKey: BETA, actor: SENDER });
 
     const writes = forges.calls.filter((call) => call.method !== "GET");
     expect(writes.length).toBeGreaterThan(0);
@@ -318,7 +319,7 @@ describe("sendBroadcast", () => {
   it("refuses a teammate's retry of another member's send, creating nothing; the sender and an admin retry it", async () => {
     forges.get(BETA).createFailures.push({ status: 403 });
     await sendBroadcast(input);
-    const retry = { db: context.db, client: input.client, clock: context.clock, broadcastId: BROADCAST_ID, repositoryKey: BETA };
+    const retry = { db: context.db, client: input.client, clock: context.clock, wake: null, broadcastId: BROADCAST_ID, repositoryKey: BETA };
 
     expect(await retryBroadcastSend({ ...retry, actor: TEAMMATE })).toEqual({ ok: false, error: "broadcast.retry_not_allowed" });
     expect(forges.get(BETA).issues).toHaveLength(0);
@@ -336,7 +337,7 @@ describe("sendBroadcast", () => {
     forges.get(BETA).failingListings = 1;
     await sendBroadcast(input);
     expect((await sendsByProject())[BETA]).toMatchObject({ status: "failed" });
-    const retry = { db: context.db, client: input.client, clock: context.clock, broadcastId: BROADCAST_ID, repositoryKey: BETA, actor: SENDER };
+    const retry = { db: context.db, client: input.client, clock: context.clock, wake: null, broadcastId: BROADCAST_ID, repositoryKey: BETA, actor: SENDER };
 
     forges.get(BETA).failingListings = 1;
     expect(await retryBroadcastSend(retry)).toEqual({ ok: true, value: "failed" });
@@ -347,7 +348,7 @@ describe("sendBroadcast", () => {
   });
 
   it("refuses a retry of an unknown broadcast or project", async () => {
-    const retry = { db: context.db, client: input.client, clock: context.clock, broadcastId: BROADCAST_ID, repositoryKey: ALPHA, actor: SENDER };
+    const retry = { db: context.db, client: input.client, clock: context.clock, wake: null, broadcastId: BROADCAST_ID, repositoryKey: ALPHA, actor: SENDER };
     expect(await retryBroadcastSend(retry)).toEqual({ ok: false, error: "broadcast.not_found" });
     await sendBroadcast({ ...input, repositoryKeys: [BETA] });
     expect(await retryBroadcastSend(retry)).toEqual({ ok: false, error: "broadcast.send_not_found" });

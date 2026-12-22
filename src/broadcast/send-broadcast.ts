@@ -105,7 +105,7 @@ interface SendBroadcastFields {
   /** The MCP client's name; null for the panel and for a client COCKPIT cannot name. An empty name is stored as null. */
   readonly originClient: string | null;
   /** Fires each project's routines once its issue exists (CT-10); null or left out fires nothing. */
-  readonly wake?: WakeDependencies | null;
+  readonly wake: WakeDependencies | null;
   /**
    * Whether the sender holds the admin role. Only an admin runs a workflow (#318): it is the one write besides cockpit
    * issues that COCKPIT makes toward a project, release and deploy workflows included. Left out reads as not an admin.
@@ -123,7 +123,7 @@ export interface RetrySendInput {
   readonly repositoryKey: string;
   /** The member asking; only the broadcast's sender or an admin retries (#319). */
   readonly actor: BroadcastRetryActor;
-  readonly wake?: WakeDependencies | null;
+  readonly wake: WakeDependencies | null;
 }
 
 export interface Project {

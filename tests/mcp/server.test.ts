@@ -41,7 +41,7 @@ const createServer = createCockpitServerFactory({
     if (answerTarget === null) throw new Error("answer: no test target");
     const { ctx, forge } = answerTarget;
     const client = createForgeClient({ token: "test-token", baseUrl: TEST_FORGE_API, fetch: forge.fetch });
-    return answerAsAccount({ db: ctx.db, client, clock: ctx.clock, request });
+    return answerAsAccount({ db: ctx.db, client, clock: ctx.clock, request, wake: null });
   },
   send: () => Promise.reject(new Error("send: tested in broadcast-tool.test.ts")),
   retry: () => Promise.reject(new Error("retry: tested in broadcast-tool.test.ts")),
@@ -345,7 +345,9 @@ describe("the MCP server", () => {
 
     it("lists the answer tool to a write token, marked as a write", async () => {
       const result = await readResult(await endpoint(ctx, rpc(writeToken, "tools/list")));
-      const tools = result.tools as { name: string; annotations?: { readOnlyHint?: boolean } }[];
+      const tools = result.tools as { name: string; annotations?: { readOnlyHint?: boolean; idempotentHint?: boolean } }[];
+      // A repeated answer finds the first one; a broadcast repeated without its requestId is a second broadcast.
+      expect(["answer_entry", "send_broadcast"].map((name) => tools.find((tool) => tool.name === name)?.annotations?.idempotentHint)).toEqual([true, false]);
       expect(tools.map((tool) => tool.name).sort()).toEqual(["answer_entry", "get_broadcast", "get_inbox", "get_overview", "get_plan_board", "get_project", "get_roadmap", "list_broadcasts", "list_roadmaps", "promote_roadmap", "retry_broadcast_send", "send_broadcast"]);
       expect(tools.find((tool) => tool.name === "answer_entry")?.annotations?.readOnlyHint).toBe(false);
     });
