@@ -59,13 +59,21 @@ export interface ParsedRoadmap {
 const ROW_RE = /^\|\s*\*\*([A-Z]+-\d+)\*\*\s*\|/;
 const ID_RE = /\b[A-Z]+-\d+\b/g;
 const STATUS_RE = /^(proposed|ready_to_merge|ready|blocked|in_progress|done_code|done|dropped|carried)\b/;
-const ITEM_HEADING_RE = /^###\s+\*{0,2}([A-Z]+-\d+)\*{0,2}\s*[:.\-–]\s*(.+?)\s*$/;
+const ITEM_HEADING_RE = /^###\s+\*{0,2}([A-Z]+-\d+)\*{0,2}\s*[:.\-–]\s*(.+)$/;
 const FIELD_RE = /^- \*\*(.+?):\*\*\s*(.*)$/;
 const SUB_ITEM_RE = /^\s+[-*] (.+)$/;
 const CHECKBOX_RE = /^\s*- \[([ xX])\] (.+)$/;
 const ORDER_LINE_RE = /^>\s*-\s*(.+)$/;
-const LABEL_NOTE_RE = /^(.+?)\s*\((.+)\)$/;
 const GOAL_LABEL_RE = /^\*\*Goal\b[^*]*\*\*\s*/;
+
+/**
+ * The text split at its first `(` when it ends with `)`; null otherwise. Plain searches, not a pattern: a roadmap line
+ * has no length limit, and `(.+?)\s*\((.+)\)$` takes time quadratic in it.
+ */
+function splitTrailingNote(text: string): { readonly before: string; readonly note: string } | null {
+  const open = text.indexOf("(");
+  return open === -1 || !text.endsWith(")") ? null : { before: text.slice(0, open).trim(), note: text.slice(open + 1, -1).trim() };
+}
 
 /**
  * A roadmap's own text without its HTML comments (`<!-- language: pl -->` markers and notes for agents): they are
@@ -89,7 +97,7 @@ function parseFrontmatter(text: string): Record<string, string | null> {
     return fields;
   }
   for (const line of (match[1] ?? "").split("\n")) {
-    const pair = /^([A-Za-z_][\w-]*):\s*(.*?)\s*$/.exec(line);
+    const pair = /^([A-Za-z_][\w-]*):(.*)$/.exec(line);
     if (pair === null) {
       continue;
     }
@@ -112,7 +120,7 @@ function splitCells(line: string): string[] {
 export function parseStatus(raw: string): RoadmapStatus {
   const text = raw.replaceAll("**", "").trim();
   const keyword = STATUS_RE.exec(text)?.[1] ?? (text === "" ? "unknown" : (text.split(" ")[0] ?? "unknown"));
-  const detail = /\((.*)\)\s*$/.exec(text)?.[1]?.trim() ?? null;
+  const detail = splitTrailingNote(text)?.note ?? "";
   return { keyword, detail: detail === "" ? null : detail };
 }
 
@@ -190,7 +198,7 @@ function parseItemBlocks(lines: readonly string[]): RoadmapItemBlock[] {
     } else if (last.list.length > 0) {
       last.list[last.list.length - 1] = `${last.list.at(-1) ?? ""} ${line.trim()}`;
     } else {
-      last.text = `${last.text} ${line.trim()}`.trim();
+      last.text = last.text === "" ? line.trim() : `${last.text} ${line.trim()}`;
     }
   }
   return blocks.map((draft) => ({
@@ -245,43 +253,58 @@ export function parseOrder(line: string): RoadmapOrder | null {
     return null;
   }
   const rawLabel = body.slice(0, colon).trim();
-  const withNote = LABEL_NOTE_RE.exec(rawLabel);
-  return withNote === null
+  const withNote = splitTrailingNote(rawLabel);
+  return withNote === null || withNote.before === "" || withNote.note === ""
     ? { label: rawLabel, note: null, text }
-    : { label: (withNote[1] ?? rawLabel).trim(), note: (withNote[2] ?? "").trim(), text };
+    : { label: withNote.before, note: withNote.note, text };
 }
 
-/** The paragraph that starts at `start`: its lines up to a blank line, a heading or a list. */
-function readParagraph(lines: readonly string[], start: number): string {
+/** The paragraph that starts at `start`: its lines up to a blank line, a heading or a list, and the index after it. */
+function readParagraph(lines: readonly string[], start: number): { readonly text: string; readonly end: number } {
   const parts: string[] = [];
-  for (let index = start; index < lines.length; index += 1) {
+  let index = start;
+  for (; index < lines.length; index += 1) {
     const line = (lines[index] ?? "").trim();
     if (line === "" || (index > start && /^(#|- |\* |>|\|)/.test(line))) {
       break;
     }
     parts.push(line);
   }
-  return parts.join(" ");
+  return { text: parts.join(" "), end: index };
 }
 
+/** Each line is read once: a paragraph taken as a goal is not searched for another. */
 function parseGoal(lines: readonly string[]): string | null {
   const goals: string[] = [];
-  lines.forEach((line, index) => {
-    if (GOAL_LABEL_RE.test(line)) {
-      goals.push(readParagraph(lines, index).replace(GOAL_LABEL_RE, ""));
-    } else if (/^##\s+Goal\s*$/.test(line)) {
-      const first = lines.findIndex((candidate, at) => at > index && candidate.trim() !== "");
-      if (first !== -1 && !(lines[first] ?? "").startsWith("#")) {
-        goals.push(readParagraph(lines, first));
+  let index = 0;
+  while (index < lines.length) {
+    const line = lines[index] ?? "";
+    const isLabel = GOAL_LABEL_RE.test(line);
+    let start = index;
+    if (!isLabel) {
+      index += 1;
+      if (!/^##\s+Goal\s*$/.test(line)) {
+        continue;
       }
+      while (index < lines.length && (lines[index] ?? "").trim() === "") {
+        index += 1;
+      }
+      if (index === lines.length || (lines[index] ?? "").startsWith("#")) {
+        continue;
+      }
+      start = index;
     }
-  });
+    const paragraph = readParagraph(lines, start);
+    goals.push(isLabel ? paragraph.text.replace(GOAL_LABEL_RE, "") : paragraph.text);
+    index = Math.max(paragraph.end, start + 1);
+  }
   const text = goals.map(stripComments).filter((goal) => goal !== "");
   return text.length === 0 ? null : text.join("\n\n");
 }
 
 export function parseRoadmap(markdown: string): ParsedRoadmap {
-  const text = markdown.replaceAll("\r\n", "\n");
+  // Every line terminator `.` stops at is a line break here, so no pattern below retries across one inside a line.
+  const text = markdown.replace(/\r\n|[\r\u2028\u2029]/g, "\n");
   const lines = text.split("\n");
   const titleLine = lines.find((line) => line.startsWith("# "));
   const orders = lines.flatMap((line) => {

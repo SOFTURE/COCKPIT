@@ -335,6 +335,18 @@ export async function setScheduledTaskPaused(db: Queryable, change: PauseChange)
   }
 }
 
+/**
+ * Pauses every upcoming run a member planned, inside the caller's transaction; throws on a storage failure, so the
+ * caller's transaction rolls back. The lock waits for a claim in flight, whose next run would otherwise be missed.
+ */
+export async function pauseMemberScheduledTasks(tx: Queryable, userId: string, at: Date): Promise<void> {
+  await tx.execute(sql`lock table projects.scheduled_tasks in share row exclusive mode`);
+  await tx
+    .update(scheduledTasks)
+    .set({ paused: true, updatedAt: at })
+    .where(and(eq(scheduledTasks.createdBy, userId), eq(scheduledTasks.status, "scheduled"), eq(scheduledTasks.paused, false)));
+}
+
 export interface RunRecord {
   readonly id: string;
   /** The run's claim, so a run taken over since cannot be recorded by the worker it was taken from. */

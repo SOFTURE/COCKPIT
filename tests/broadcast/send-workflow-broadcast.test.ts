@@ -102,6 +102,20 @@ describe("sendBroadcast of a workflow", () => {
     expect(await sendsByProject()).toEqual({});
   });
 
+  it("refuses a stored run's id sent again by someone else, or as another kind: nothing new is claimed or dispatched", async () => {
+    expect(await sendBroadcast({ ...input, repositoryKeys: [ALPHA] })).toEqual({ ok: true, value: { id: BROADCAST_ID } });
+    const { client, clock, db } = input;
+    const message = { db, client, clock, id: BROADCAST_ID, title: "Hello", body: "A message.", repositoryKeys: [BETA], sentByName: "Bo Example", origin: "panel", originClient: null } as const;
+
+    expect(await sendBroadcast({ ...message, sentBy: "user-2" })).toEqual({ ok: false, error: "broadcast.id_taken" });
+    expect(await sendBroadcast({ ...message, sentBy: "user-1" })).toEqual({ ok: false, error: "broadcast.id_taken" });
+    expect(await sendBroadcast({ ...input, repositoryKeys: [BETA], sentBy: "user-3" })).toEqual({ ok: false, error: "broadcast.id_taken" });
+
+    expect(dispatchCount(ALPHA)).toBe(1);
+    expect(dispatchCount(BETA)).toBe(0);
+    expect(Object.keys(await sendsByProject())).toEqual([ALPHA]);
+  });
+
   it("still sends a message broadcast from a member who is not an admin (#318)", async () => {
     const message: SendBroadcastInput = {
       db: input.db,

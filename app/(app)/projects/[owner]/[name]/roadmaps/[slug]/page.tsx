@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { getMessages } from "../../../../../../../messages/index.ts";
 import config from "../../../../../../../softure.config.ts";
 import { PageLayout } from "../../../../../../../src/shell/page-layout.tsx";
-import { parseRepositoryName } from "../../../../../../../src/forge/repository-name.ts";
+import { decodeAddressPart, parseRepositoryAddress } from "../../../../../../../src/forge/repository-name.ts";
 import { ActionLink } from "../../../../../../../src/shell/action-link.tsx";
 import { loadWatchedRepositories } from "../../../../../../../src/projects/load-repositories.ts";
 import { splitRoadmapTitle } from "../../../../../../../src/roadmap/build-roadmap-view.ts";
@@ -24,7 +24,7 @@ import { promoteRoadmapAction } from "./actions.ts";
 export default async function RoadmapPage({ params }: { readonly params: Promise<{ owner: string; name: string; slug: string }> }) {
   await requireUser();
   const { owner, name, slug } = await params;
-  const parsed = parseRepositoryName(`${decodeURIComponent(owner)}/${decodeURIComponent(name)}`);
+  const parsed = parseRepositoryAddress({ owner, name });
   if (!parsed.ok) {
     notFound();
   }
@@ -32,7 +32,7 @@ export default async function RoadmapPage({ params }: { readonly params: Promise
   if (repository === undefined) {
     notFound();
   }
-  const loaded = await loadRoadmapView(repository, decodeURIComponent(slug));
+  const loaded = await loadRoadmapView(repository, decodeAddressPart(slug) ?? "");
   if (loaded === null) {
     notFound();
   }

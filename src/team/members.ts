@@ -6,6 +6,7 @@ import { err, errorLogLabel, ok, type Result } from "@softure-ai/core";
 import { createLogger } from "@softure-ai/observability";
 import type { Queryable } from "@softure-ai/db";
 import { and, asc, eq, sql } from "drizzle-orm";
+import { pauseMemberScheduledTasks } from "../../modules/projects/scheduled-tasks.ts";
 import { getAnswererName } from "./answerer-name.ts";
 
 const logger = createLogger("team");
@@ -47,7 +48,11 @@ export async function listMembers(db: Queryable): Promise<Result<Member[], "team
   }
 }
 
-/** Removes another account; the admin cannot remove themselves, so the team never loses its last way in by mistake. */
+/**
+ * Removes another account in one transaction, or nothing of it. Their planned scheduled tasks are paused, so nothing is
+ * sent in the name of someone who left until an admin resumes a task or deletes it. The admin cannot remove themselves, so the
+ * team never loses its last way in by mistake.
+ */
 export async function removeMember(context: AuthContext, input: RemoveMemberInput): Promise<Result<undefined, RemoveMemberErrorCode>> {
   if (input.memberId === input.actorId) {
     return err("team.cannot_remove_yourself");
@@ -60,7 +65,10 @@ export async function removeMember(context: AuthContext, input: RemoveMemberInpu
     return err("team.member_not_found");
   }
   try {
-    await deleteAuthUserData(context, input.memberId);
+    await context.db.transaction(async (tx) => {
+      await pauseMemberScheduledTasks(tx, input.memberId, context.clock.now());
+      await deleteAuthUserData({ ...context, db: tx }, input.memberId);
+    });
     logger.info("member removed", { user_id: input.actorId, member_id: input.memberId });
     return ok();
   } catch (error) {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildInbox, countWaitingRows, getInboxSection, type InboxAnswer, type InboxSource } from "../../src/inbox/build-inbox.ts";
+import { STALE_CLAIM_MS } from "../../src/decisions/answer-limits.ts";
 import { formatAnswerMarker } from "../../src/inbox/answer-marker.ts";
 import type { OwnerQueueEntry } from "../../src/state/state-schema.ts";
 import { createStateFixture } from "../support/state-fixture.ts";
@@ -153,12 +154,21 @@ describe("buildInbox with COCKPIT's answers", () => {
     const inbox = buildInbox([source(KEY, entries, [issue(9, "closed", "a1")])], NOW, ZONE, [
       answer(),
       answer({ entryId: "a2", entryText: "Entry a2", issueNumber: 10, issueUrl: "https://forge.example.test/issues/10" }),
-      answer({ entryId: "a3", entryText: "Entry a3", status: "creating", issueNumber: null, issueUrl: null }),
+      answer({ entryId: "a3", entryText: "Entry a3", status: "creating", issueNumber: null, issueUrl: null, answeredAt: NOW }),
     ]);
 
     expect(inbox.rows.map((row) => row.answer.kind)).toEqual(["done", "sent", "sending"]);
     expect(inbox.rows[1]?.answer).toEqual({ kind: "sent", answer: "no", issueNumber: 10, issueUrl: "https://forge.example.test/issues/10", answeredBy: "Ada Example" });
     expect(inbox.unansweredCount).toBe(0);
+  });
+
+  it("opens an entry again once the answer's request is gone without an issue, and shows the issue when the scan finds it", () => {
+    const at = (age: number) => [answer({ status: "creating", issueNumber: null, issueUrl: null, answeredAt: new Date(NOW.getTime() - age) })];
+    const build = (issues: unknown[], age: number) => buildInbox([source(KEY, [entry("a1", "2026-11-10")], issues)], NOW, ZONE, at(age));
+
+    expect(build([], STALE_CLAIM_MS).rows[0]?.answer.kind).toBe("sending");
+    expect(build([], STALE_CLAIM_MS + 1)).toMatchObject({ rows: [{ answer: { kind: "open" } }], unansweredCount: 1 });
+    expect(build([issue(9, "open", "a1")], STALE_CLAIM_MS + 1).rows[0]?.answer).toMatchObject({ kind: "sent", issueNumber: 9 });
   });
 
   it("opens a reworded entry again, shows the earlier answer as changed since, and does not match its issue by marker", () => {

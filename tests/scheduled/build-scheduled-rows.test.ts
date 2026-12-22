@@ -104,6 +104,10 @@ describe("the result of a run", () => {
     expect(getRunResult(fired("sent"), [send("creating", "a"), send("sent", "b")])).toEqual({ kind: "sending" });
   });
 
+  it("stays sent once its broadcast is deleted from the history", () => {
+    expect(getRunResult(fired("sent"), [])).toEqual({ kind: "sent", sent: 2, total: 2 });
+  });
+
   it("is not sent, with its reason, for a failed run that made no send", () => {
     expect(getRunResult(fired("failed", "no_projects"), [])).toEqual({ kind: "not_sent", failure: "no_projects" });
   });

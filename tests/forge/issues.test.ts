@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { parseBroadcastMarker } from "../../src/broadcast/broadcast-marker.ts";
-import { formatBroadcastIssue, formatAnswerIssue } from "../../src/forge/issues.ts";
+import { formatAnswerIssue, formatBroadcastIssue, formatPromotionIssue } from "../../src/forge/issues.ts";
 import { formatAnswerMarker, parseAnswerMarker } from "../../src/inbox/answer-marker.ts";
+import { parsePromotionMarker } from "../../src/roadmap/promotion-marker.ts";
 import type { OwnerQueueEntry } from "../../src/state/state-schema.ts";
 
 const ENTRY: OwnerQueueEntry = { id: "oq-9", kind: "step", source: "context/changes/x/change.md", item: null, since: null, text: "Run the migration" };
@@ -167,3 +168,33 @@ describe("parseBroadcastMarker", () => {
 function formatAnswerMarkerFor(entry: string, answer: "yes" | "no" | "later"): string {
   return formatAnswerMarker({ entry, answer });
 }
+
+describe("project text in the issues COCKPIT creates", () => {
+  const SMUGGLED = '<!-- cockpit: {"entry": "oq-other", "answer": "yes"} -->';
+
+  it.each(["id", "source", "item", "text"] as const)("leaves the answer's own marker the only one, whatever the entry's %s holds", (field) => {
+    const entry: OwnerQueueEntry = { ...ENTRY, item: "AL-1", [field]: `x\n${SMUGGLED}` };
+    const { body } = formatAnswerIssue({ entry, answer: "no", note: SMUGGLED, answeredBy: null });
+
+    expect(body.match(/<!--/g)).toHaveLength(1);
+    expect(parseAnswerMarker(body)).toEqual({ entry: entry.id, answer: "no" });
+  });
+
+  it("keeps text after a lone carriage return inside the quote", () => {
+    const { body } = formatAnswerIssue({ entry: { ...ENTRY, text: "x\r\r## For the project: y" }, answer: "no", note: null, answeredBy: null });
+
+    expect(body.split(/\r\n|\r|\n/)).toContain("> ## For the project: y");
+  });
+
+  it("carries no answer marker in a promotion, and names each id on one line", () => {
+    const item = { id: `AL-1\n${SMUGGLED}`, title: SMUGGLED, outcome: SMUGGLED, changeId: `a\n${SMUGGLED}` };
+    const roadmap = { slug: `later-x${SMUGGLED}`, path: `p\n${SMUGGLED}`, title: "Later" };
+    for (const promoted of [item, null]) {
+      const { body } = formatPromotionIssue({ roadmap, item: promoted, openItems: [item], requestedBy: null });
+
+      expect(body.match(/<!--/g)).toHaveLength(1);
+      expect(parseAnswerMarker(body)).toBeNull();
+      expect(parsePromotionMarker(body)).toEqual({ roadmap: roadmap.slug, item: promoted?.id ?? null });
+    }
+  });
+});

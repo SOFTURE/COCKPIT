@@ -20,6 +20,8 @@ function encodePath(path: string): string {
   return path
     .replace(/^\/+/, "")
     .split("/")
+    // The path is the project's own text: `..` in it would lead the link out of the repository.
+    .filter((part) => part !== "." && part !== "..")
     .map((part) => encodeURIComponent(part))
     .join("/");
 }

@@ -3,6 +3,8 @@
 // the compose file's health check runs `node worker.mjs --health`, which checks that file instead of starting a worker.
 // Telemetry (logs, traces, metrics) is exported when OTEL_EXPORTER_OTLP_ENDPOINT is set; the jobs module's own lines
 // (job started, succeeded, failed, scheduled runs) go through the same logger.
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createLogger } from "@softure-ai/observability";
 import { startObservability } from "@softure-ai/observability/node";
 import { runJobWorkerProcess } from "@softure-ai/jobs/worker";
@@ -16,6 +18,6 @@ const observability = isHealthCheck
   ? null
   : startObservability({ ...getServiceIdentity("worker"), instrumentations: { host: false } });
 
-await runJobWorkerProcess({ config, handlers, healthFile: "/tmp/softure-jobs-worker.alive", logger: createLogger("jobs") });
+await runJobWorkerProcess({ config, handlers, healthFile: join(tmpdir(), "softure-jobs-worker.alive"), logger: createLogger("jobs") });
 // The worker stopped (SIGTERM, or it could not start): send what is still buffered before the process ends.
 await observability?.shutdown();

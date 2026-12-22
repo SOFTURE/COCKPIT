@@ -53,12 +53,13 @@ export function DeferredFacts({ copy, issueNumber, issueUrl }: { readonly copy: 
   );
 }
 
-const DEFERRAL_MARKER = /\s*\(later: #\d+\)\s*$/;
+const DEFERRAL_MARKER = /\(later: #\d+\)\s*$/;
 
 /**
  * A put-off entry's text without the project's bare `(later: #N)` marker, which only names the issue the row already
  * shows. A marker with more words (`(later: #N, after the launch)`) says something of its own and stays.
  */
 export function stripDeferralMarker(text: string): string {
-  return text.replace(DEFERRAL_MARKER, "");
+  const marker = DEFERRAL_MARKER.exec(text);
+  return marker === null ? text : text.slice(0, marker.index).trimEnd();
 }

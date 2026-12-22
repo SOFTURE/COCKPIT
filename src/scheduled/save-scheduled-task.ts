@@ -118,7 +118,11 @@ export async function createScheduledTask(
     createdByName: input.createdByName === "" ? null : input.createdByName,
     at: context.clock.now(),
   });
-  return saved.ok ? ok(saved.value) : err("scheduled.storage_failed");
+  if (!saved.ok) {
+    return err("scheduled.storage_failed");
+  }
+  // A resubmitted form finds its own task; an id someone else's task holds saves nothing, and says so.
+  return saved.value.createdBy === input.createdBy ? ok(saved.value) : err("scheduled.not_allowed");
 }
 
 /** Changes a task that has not fired yet, by its creator only; a task being sent, sent or failed is refused. */

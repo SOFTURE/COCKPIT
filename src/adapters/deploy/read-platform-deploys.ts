@@ -94,7 +94,8 @@ export function getPlatformName(login: string | null | undefined): string | null
   if (bot === "") {
     return null;
   }
-  return PLATFORM_NAMES[bot.toLowerCase()] ?? bot;
+  const known = bot.toLowerCase();
+  return Object.hasOwn(PLATFORM_NAMES, known) ? (PLATFORM_NAMES[known] ?? bot) : bot;
 }
 
 function toVersion(deployment: Deployment): string {

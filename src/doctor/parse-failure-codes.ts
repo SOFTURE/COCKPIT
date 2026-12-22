@@ -5,7 +5,7 @@ export interface DoctorFailureCode {
   readonly count: number;
 }
 
-const PART_PATTERN = /^(.+?)\s*\((\d+)\)$/;
+const COUNT_PATTERN = /\((\d+)\)$/;
 
 /** Each listed code with its count; a part without a count counts once, empty parts are skipped. */
 export function parseFailureCodes(message: string): DoctorFailureCode[] {
@@ -15,9 +15,10 @@ export function parseFailureCodes(message: string): DoctorFailureCode[] {
     if (part === "") {
       continue;
     }
-    const match = PART_PATTERN.exec(part);
-    const count = match === null ? 1 : Number(match[2]);
-    codes.push({ code: match?.[1]?.trim() ?? part, count: count > 0 ? count : 1 });
+    const match = COUNT_PATTERN.exec(part);
+    const code = match === null ? "" : part.slice(0, match.index).trim();
+    const count = code === "" ? 1 : Number(match?.[1]);
+    codes.push({ code: code === "" ? part : code, count: count > 0 ? count : 1 });
   }
   return codes;
 }
@@ -28,7 +29,7 @@ export function countFailures(codes: readonly DoctorFailureCode[]): number {
 }
 
 /** The doctor's plain log line (`doctor.py` `report_to_ci`); the `::error title=...::` command does not match it. */
-const LOG_LINE_PATTERN = /context-doctor failure codes: (\S.*)$/;
+const LOG_LINE_MARKER = "context-doctor failure codes: ";
 
 /**
  * The failure codes from a `context-doctor` job log: its last `context-doctor failure codes: ...` line (a job may run
@@ -37,9 +38,10 @@ const LOG_LINE_PATTERN = /context-doctor failure codes: (\S.*)$/;
 export function findLogFailureCodes(log: string): DoctorFailureCode[] | null {
   let listed: string | null = null;
   for (const line of log.split("\n")) {
-    const match = LOG_LINE_PATTERN.exec(line.replace(/\r$/, ""));
-    if (match?.[1] !== undefined) {
-      listed = match[1];
+    const at = line.indexOf(LOG_LINE_MARKER);
+    const codes = at === -1 ? "" : line.slice(at + LOG_LINE_MARKER.length).trimEnd();
+    if (codes !== "") {
+      listed = codes;
     }
   }
   if (listed === null) {

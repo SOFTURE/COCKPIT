@@ -5,6 +5,7 @@ import { createLogger } from "@softure-ai/observability";
 import type { Queryable } from "@softure-ai/db";
 import { sql } from "drizzle-orm";
 import { forgeFacts } from "./schema.ts";
+import { toStorableJson } from "../storable-json.ts";
 
 export type FactStatus = "ok" | "not_readable" | "unavailable";
 
@@ -36,12 +37,12 @@ export interface RecordForgeFactsInput {
 export async function recordForgeFacts(db: Queryable, input: RecordForgeFactsInput): Promise<Result<undefined>> {
   const isReleaseRead = input.release.status === "ok";
   const areRunsRead = input.runs.status === "ok";
-  const releaseJson = input.release.status === "ok" ? JSON.stringify(input.release.value) : null;
+  const releaseJson = input.release.status === "ok" ? toStorableJson(input.release.value) : null;
   const runs = input.runs.status === "ok" ? input.runs.value : null;
-  const ciJson = runs === null ? null : JSON.stringify(runs.ci);
-  const qualityJson = runs === null ? null : JSON.stringify(runs.qualityReview);
+  const ciJson = runs === null ? null : toStorableJson(runs.ci);
+  const qualityJson = runs === null ? null : toStorableJson(runs.qualityReview);
   const isDoctorRead = input.doctor.status === "ok";
-  const doctorJson = input.doctor.status === "ok" ? JSON.stringify(input.doctor.value) : null;
+  const doctorJson = input.doctor.status === "ok" ? toStorableJson(input.doctor.value) : null;
   try {
     await db.execute(sql`
       insert into overview.forge_facts (repository_key, release, release_status, ci_run, quality_review_run, runs_status, doctor, doctor_status, read_at)

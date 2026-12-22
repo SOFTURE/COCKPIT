@@ -24,7 +24,9 @@ type StatusCopy = AppMessages["roadmapView"];
 
 /** A status keyword in words (`ready_to_merge` → "Ready to merge"); an unknown one with its underscores as spaces. */
 export function describeStatus(copy: StatusCopy, status: string): string {
-  return (copy.statuses as Readonly<Record<string, string>>)[status] ?? status.replaceAll("_", " ");
+  const words: Readonly<Record<string, string>> = copy.statuses;
+  // The keyword is the project's own text: `__proto__` must not reach the object's prototype.
+  return (Object.hasOwn(words, status) ? words[status] : undefined) ?? status.replaceAll("_", " ");
 }
 type FormatTime = (date: Date) => string;
 

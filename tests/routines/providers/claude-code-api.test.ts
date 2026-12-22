@@ -65,6 +65,8 @@ describe("createRoutinesApi", () => {
       ["not json", null],
       [JSON.stringify({ claude_code_session_id: "session_01Example", claude_code_session_url: "http://claude.example.test/code/x" }), "session_01Example"],
       [JSON.stringify({ claude_code_session_id: "session_01Example", claude_code_session_url: "javascript:alert(1)" }), "session_01Example"],
+      [JSON.stringify({ claude_code_session_id: "session_01Example", claude_code_session_url: "HTTPS://claude.example.test/code/x" }), "session_01Example"],
+      [JSON.stringify({ claude_code_session_id: "session_01Example", claude_code_session_url: " https://claude.example.test/code/x" }), "session_01Example"],
       [JSON.stringify({ claude_code_session_id: "bad id with spaces", claude_code_session_url: `https://claude.example.test/${"a".repeat(600)}` }), null],
       [JSON.stringify({ padding: "x".repeat(5000), claude_code_session_id: "session_01Example", claude_code_session_url: "https://claude.example.test/code/s" }), null],
     ] as const;

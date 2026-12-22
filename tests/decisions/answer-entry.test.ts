@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { claimAnswer, findAnswers } from "../../modules/projects/answers.ts";
 import { insertRepository } from "../../modules/projects/queries.ts";
 import { recordRead } from "../../modules/projects/reads.ts";
-import { answerEntry, STALE_CLAIM_MS, type AnswerEntryInput } from "../../src/decisions/answer-entry.ts";
+import { answerEntry, type AnswerEntryInput } from "../../src/decisions/answer-entry.ts";
+import { STALE_CLAIM_MS } from "../../src/decisions/answer-limits.ts";
 import { createForgeClient } from "../../src/forge/client.ts";
 import { parseAnswerMarker } from "../../src/inbox/answer-marker.ts";
 import type { OwnerQueueEntry } from "../../src/state/state-schema.ts";
@@ -225,6 +226,44 @@ describe("answerEntry", () => {
     // The recorded answer is the one the adopted issue carries, not the later request's.
     const stored = await findAnswers(context.db);
     expect(stored.ok && stored.value.map((row) => [row.answer, row.status, row.issueNumber])).toEqual([["no", "sent", 1]]);
+  });
+
+  it.each([
+    ["answers something else", { answer: "no", ageMs: 0 }],
+    ["was created long before the claim", { answer: "yes", ageMs: 61_000 }],
+  ])("adopts no issue that %s", async (_why, { answer, ageMs }) => {
+    const createdAt = new Date(context.clock.now().getTime() - ageMs).toISOString();
+    forge.issues.push({ number: 1, title: "COCKPIT command", body: `<!-- cockpit: {"entry":"oq-alpha-1","answer":"${answer}"} -->`, labels: ["cockpit"], state: "open", createdAt });
+    forge.createFailures.push({ status: 504 });
+
+    expect(await answerEntry(input)).toEqual({ ok: false, error: "decisions.forge_unavailable" });
+    expect(await findAnswers(context.db)).toEqual({ ok: true, value: [] });
+  });
+
+  it("adopts no issue that already belongs to the entry's earlier wording", async () => {
+    expect((await answerEntry(input)).ok).toBe(true);
+    const reworded = { ...ENTRY, text: "Pick the mail provider, again" };
+    await storeEntries(context, [reworded]);
+    forge.createFailures.push({ status: 504 });
+
+    expect(await answerEntry({ ...input, entryText: reworded.text })).toEqual({ ok: false, error: "decisions.forge_unavailable" });
+  });
+
+  it("keeps the claim when the forge lost the answer and cannot say whether the issue exists, then adopts it", async () => {
+    forge.createFailures.push({ status: 504, created: true });
+    forge.failingListings = 1;
+    // The forge stamps the issue to the second, so it reads as older than the claim that made it.
+    context.clock.advance(400);
+    forge.now = () => new Date(Math.floor(context.clock.now().getTime() / 1000) * 1000);
+    expect(await answerEntry(input)).toEqual({ ok: false, error: "decisions.forge_unavailable" });
+    expect(await answerEntry(input)).toEqual({ ok: false, error: "decisions.answer_in_progress" });
+
+    context.clock.advance(STALE_CLAIM_MS + 1);
+    forge.failingListings = 1;
+    expect(await answerEntry({ ...input, answer: "no" })).toEqual({ ok: false, error: "decisions.forge_unavailable" });
+
+    expect(await answerEntry({ ...input, answer: "no" })).toEqual({ ok: true, value: { answer: "yes", issueNumber: 1, issueUrl: forge.issueUrl(1), alreadyAnswered: true } });
+    expect(forge.issues).toHaveLength(1);
   });
 
   it("takes over a stale claim with no issue behind it and creates the issue", async () => {

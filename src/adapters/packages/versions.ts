@@ -39,6 +39,11 @@ export function compareVersions(left: string, right: string): number | null {
   return a.prerelease.localeCompare(b.prerelease, "en", { numeric: true });
 }
 
+/** Whether both versions are known and can be compared: only then does "not behind" mean current. */
+export function isComparable(locked: string | null, latest: string | null): boolean {
+  return locked !== null && latest !== null && compareVersions(locked, latest) !== null;
+}
+
 /** Whether the locked version is older than the newest published; false when either is unknown. */
 export function isBehind(locked: string | null, latest: string | null): boolean {
   if (locked === null || latest === null) {

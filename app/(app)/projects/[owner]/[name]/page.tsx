@@ -21,7 +21,7 @@ import { getGrafanaSource } from "../../../../../src/adapters/observability/obse
 import { MONITORING_WINDOW_PARAM, parseMonitoringWindow } from "../../../../../src/monitoring/log-series.ts";
 import { MonitoringTab } from "../../../../../src/monitoring/monitoring-tab.tsx";
 import { DriftNotice } from "../../../../../src/drift/drift-flags.tsx";
-import { parseRepositoryName } from "../../../../../src/forge/repository-name.ts";
+import { parseRepositoryAddress } from "../../../../../src/forge/repository-name.ts";
 import { countWaitingRows } from "../../../../../src/inbox/build-inbox.ts";
 import { loadInbox } from "../../../../../src/inbox/load-inbox.ts";
 import { loadOverview } from "../../../../../src/overview/load-overview.ts";
@@ -83,7 +83,7 @@ export default async function ProjectPage({ params, searchParams }: {
 }) {
   await requireUser();
   const [{ owner, name }, query] = await Promise.all([params, searchParams]);
-  const parsed = parseRepositoryName(`${decodeURIComponent(owner)}/${decodeURIComponent(name)}`);
+  const parsed = parseRepositoryAddress({ owner, name });
   if (!parsed.ok) {
     notFound();
   }

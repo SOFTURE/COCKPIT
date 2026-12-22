@@ -5,6 +5,7 @@ import { createLogger } from "@softure-ai/observability";
 import type { Queryable } from "@softure-ai/db";
 import { sql } from "drizzle-orm";
 import { adapterReads } from "./schema.ts";
+import { toStorableJson } from "../storable-json.ts";
 
 /** What an adapter stored: the value it read, no source for this project, or a failed source with its reason code. */
 export type StoredAdapterResult =
@@ -27,7 +28,7 @@ export interface RecordAdapterReadInput {
 
 export async function recordAdapterRead(db: Queryable, input: RecordAdapterReadInput): Promise<Result<undefined>> {
   const { result } = input;
-  const valueJson = result.status === "value" ? JSON.stringify(result.value) : null;
+  const valueJson = result.status === "value" ? toStorableJson(result.value) : null;
   const reason = result.status === "unknown" ? result.reason : null;
   try {
     await db.execute(sql`

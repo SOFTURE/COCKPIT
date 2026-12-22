@@ -29,4 +29,8 @@ describe("createRepositoryLinks", () => {
     const odd = createRepositoryLinks("https://github.com/", "example-org/alpha-app", "release/1 0");
     expect(odd.file("/docs/a b.md")).toBe("https://github.com/example-org/alpha-app/blob/release/1%200/docs/a%20b.md");
   });
+
+  it("keeps a path with parent segments inside the repository", () => {
+    expect(links.folder("context/../../../other/repo")).toBe("https://github.com/example-org/alpha-app/tree/main/context/other/repo");
+  });
 });

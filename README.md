@@ -32,7 +32,8 @@ COCKPIT is the third part of SOFTURE:
   ([SOFTURE/SKILLS#28](https://github.com/SOFTURE/SKILLS/issues/28)), and COCKPIT fires the project's routine so its
   agents pick it up at once (see [Waking a project](#waking-a-project)).
 
-COCKPIT is read-only toward the repositories it watches, apart from creating those issues.
+COCKPIT is read-only toward the repositories it watches, apart from creating those issues and starting a workflow an
+admin picked in a "Run workflow" broadcast.
 
 ## Status
 
@@ -41,7 +42,7 @@ forge data, answers written back as cockpit issues, the scan on a schedule, and 
 deploy workflow. Each watched project also has a page with its roadmap items and their stages, queued roadmaps,
 open changes and the entries waiting for the owner, and a history with recent merges, releases, CI and
 quality-review runs and the doctor's findings. Teammates the operator adds see and answer the same projects; every
-answer names who gave it. It has not been released or deployed yet. Later slices follow the roadmap in
+answer names who gave it. It runs in production; releases are date tags. Later slices follow the roadmap in
 [`context/foundation/roadmap.md`](context/foundation/roadmap.md); changes are listed in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Run it locally
@@ -189,8 +190,8 @@ before the first release.
 `EDGE_PROOF_SECRET`, which only its own router sets.
 
 **The forge token.** A fine-grained token limited to the watched repositories, with Metadata, Contents, Pull
-requests and Actions read, and Issues read and write. Nothing else: COCKPIT only reads, apart from creating
-cockpit issues. Every watched repository needs the `cockpit` label (the `@softure-ai/skills` installer, 0.39.0
+requests and Deployments read, and Issues and Actions read and write. Nothing else: COCKPIT only reads, apart from
+creating cockpit issues and dispatching a workflow an admin picked. Every watched repository needs the `cockpit` label (the `@softure-ai/skills` installer, 0.39.0
 or newer, creates it); without it COCKPIT creates no issue there and says why. COCKPIT never creates a label.
 
 **Waking projects.** `ROUTINE_TOKEN_SECRET` (a secret, at least 32 characters, `openssl rand -base64 32`) encrypts the

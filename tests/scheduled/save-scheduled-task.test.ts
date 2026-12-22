@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { claimScheduledTaskNow, findScheduledTask, markScheduledTaskSent } from "../../modules/projects/scheduled-tasks.ts";
+import { claimScheduledTaskNow, findScheduledTask, markScheduledTaskSent, updateScheduledTask } from "../../modules/projects/scheduled-tasks.ts";
 import { saveBroadcast, findBroadcast } from "../../modules/projects/broadcasts.ts";
 import { insertRepository } from "../../modules/projects/queries.ts";
 import { removeScheduledTask } from "../../src/scheduled/delete-scheduled-task.ts";
@@ -87,6 +87,13 @@ describe("saving a scheduled task", () => {
     });
   });
 
+  it("takes its creator's resubmitted form as saved, and refuses another member's task under the same id", async () => {
+    const saved = await createScheduledTask(scheduled, input);
+
+    expect(await createScheduledTask(scheduled, input)).toEqual(saved);
+    expect(await createScheduledTask(scheduled, { ...input, title: "Other", createdBy: "user-2" })).toEqual({ ok: false, error: "scheduled.not_allowed" });
+  });
+
   it.each([
     [{ title: "   " }, "scheduled.title_missing"],
     [{ title: "x".repeat(201) }, "scheduled.title_too_long"],
@@ -151,5 +158,23 @@ describe("saving a scheduled task", () => {
 
     expect(await removeScheduledTask(context.db, TASK_ID, CREATOR)).toEqual({ ok: false, error: "scheduled.not_deletable" });
     expect(await removeScheduledTask(context.db, "7d4e2e3b-9c5f-4d2b-8f80-1b2c3d4e5f60", CREATOR)).toEqual({ ok: true, value: false });
+  });
+
+  it("records a run's outcome only for the claim that made it", async () => {
+    await createScheduledTask(scheduled, input);
+    const claimedAt = context.clock.now();
+    await claimScheduledTaskNow(context.db, TASK_ID, claimedAt);
+    const record = { id: TASK_ID, skippedKeys: [], at: claimedAt };
+
+    expect(await markScheduledTaskSent(context.db, { ...record, claimedAt: new Date(claimedAt.getTime() - 1) })).toEqual({ ok: true, value: false });
+    expect(await markScheduledTaskSent(context.db, { ...record, claimedAt })).toEqual({ ok: true, value: true });
+  });
+
+  it("changes no task a worker claimed since the edit read it", async () => {
+    await createScheduledTask(scheduled, input);
+    const at = context.clock.now();
+    await claimScheduledTaskNow(context.db, TASK_ID, at);
+
+    expect(await updateScheduledTask(context.db, TASK_ID, { title: "Other", prompt: "Other", repositoryKeys: [ALPHA], runAt: at, repeat: "none", at })).toEqual({ ok: true, value: false });
   });
 });

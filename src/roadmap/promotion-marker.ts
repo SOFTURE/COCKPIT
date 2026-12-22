@@ -2,8 +2,9 @@
 // null item promotes the whole roadmap. COCKPIT finds the open issue of the same roadmap and item by it, so a second
 // click, a retry or a lost answer never creates another.
 import { z } from "zod";
+import { formatMarkerJson } from "../forge/marker-json.ts";
 
-const MARKER_PATTERN = /<!--\s*cockpit-promote:\s*(\{[^}]*\})\s*-->/;
+const MARKER_PATTERN = /<!--\s*cockpit-promote:\s*(\{[^{}]*\})\s*-->/;
 const markerSchema = z.object({ roadmap: z.string().min(1), item: z.string().min(1).nullable() });
 
 export interface PromotionMarker {
@@ -29,7 +30,7 @@ export function parsePromotionMarker(body: string): PromotionMarker | null {
 }
 
 export function formatPromotionMarker(marker: PromotionMarker): string {
-  return `<!-- cockpit-promote: ${JSON.stringify({ roadmap: marker.roadmap, item: marker.item })} -->`;
+  return `<!-- cockpit-promote: ${formatMarkerJson({ roadmap: marker.roadmap, item: marker.item })} -->`;
 }
 
 export function isSamePromotion(left: PromotionMarker, right: PromotionMarker): boolean {

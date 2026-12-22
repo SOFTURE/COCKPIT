@@ -11,7 +11,7 @@ import { ResultBadge, type Tone } from "@softure-ai/theme-notion";
 import { getPackageVersionTone } from "../../status/state-colors.ts";
 import type { HeldPackage, PackagesState, PackageUpdate, PackageVersion } from "./packages-state.ts";
 import type { PackagesView } from "./packages-view.ts";
-import { isBehind } from "./versions.ts";
+import { isBehind, isComparable } from "./versions.ts";
 import { OutboundLink } from "../../shell/outbound-link.tsx";
 
 type Copy = AppMessages["packages"];
@@ -122,7 +122,7 @@ function Versions({ packages, copy }: { readonly packages: readonly PackageVersi
     <List aria-label={copy.versionsListLabel} density="roomy" className="border-y border-border">
       {packages.map((version) => {
         const behind = isBehind(version.locked, version.latest);
-        const isCurrent = !behind && version.locked !== null && version.latest !== null;
+        const isCurrent = !behind && isComparable(version.locked, version.latest);
         return (
           <ListItem key={version.name}>
             <ListEntry

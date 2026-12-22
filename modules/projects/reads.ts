@@ -5,6 +5,7 @@ import type { Queryable } from "@softure-ai/db";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { reads, repositories } from "./schema.ts";
+import { toStorableJson } from "../storable-json.ts";
 
 export const READ_STATUSES = ["ok", "no_state", "state_too_old", "state_invalid", "not_readable", "unavailable"] as const;
 export type ReadStatus = (typeof READ_STATUSES)[number];
@@ -59,9 +60,9 @@ export interface RecordReadInput {
 /** Writes one project's read; the last good state and issues stay when this read did not get them. */
 export async function recordRead(db: Queryable, input: RecordReadInput): Promise<Result<undefined>> {
   const hasState = input.state !== undefined;
-  const stateJson = hasState ? JSON.stringify(input.state) : null;
-  const issuesJson = input.issues === undefined ? null : JSON.stringify(input.issues);
-  const detailJson = input.failureDetail === undefined || input.failureDetail === null ? null : JSON.stringify(input.failureDetail);
+  const stateJson = hasState ? toStorableJson(input.state) : null;
+  const issuesJson = input.issues === undefined ? null : toStorableJson(input.issues);
+  const detailJson = input.failureDetail === undefined || input.failureDetail === null ? null : toStorableJson(input.failureDetail);
   try {
     await db.transaction(async (tx) => {
       await tx.execute(sql`
@@ -106,7 +107,7 @@ export interface StoredIssueInput {
  * false when that number is already stored or the project has no read.
  */
 export async function addStoredIssue(db: Queryable, key: string, issue: StoredIssueInput): Promise<Result<boolean>> {
-  const issueJson = JSON.stringify([{ ...issue, state: "open", closedAt: null }]);
+  const issueJson = toStorableJson([{ ...issue, state: "open", closedAt: null }]);
   try {
     const result = await db.execute(sql`
       update projects.reads

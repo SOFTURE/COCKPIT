@@ -21,7 +21,7 @@ import {
   type StoredSend,
 } from "../../modules/projects/broadcasts.ts";
 import { findRepositories } from "../../modules/projects/queries.ts";
-import type { ForgeClient, ForgeReadFailure } from "../forge/client.ts";
+import type { ForgeClient, ForgeRead, ForgeReadFailure } from "../forge/client.ts";
 import { hasIssueLabel } from "../forge/issue-label.ts";
 import { formatBroadcastIssue } from "../forge/issues.ts";
 import { MAX_BODY_LENGTH, MAX_TITLE_LENGTH } from "./broadcast-limits.ts";
@@ -55,7 +55,8 @@ export type BroadcastErrorCode =
   | "broadcast.workflow_invalid"
   | "broadcast.inputs_invalid"
   | "broadcast.inputs_too_many"
-  | "broadcast.workflow_admin_only";
+  | "broadcast.workflow_admin_only"
+  | "broadcast.id_taken";
 
 /**
  * Why one project's send failed; the page names each and offers a retry. `workflow_rejected` is a dispatch the forge
@@ -167,15 +168,15 @@ function checkText(title: string, body: string): BroadcastErrorCode | null {
   return body.length > MAX_BODY_LENGTH ? "broadcast.body_too_long" : null;
 }
 
-/** The issue in the project that already carries this broadcast's marker, if any. */
-async function findMarkedIssue(client: ForgeClient, project: Project, broadcastId: string): Promise<{ number: number; url: string; title: string } | null> {
+/** The issue in the project that already carries this broadcast's marker (null: none), or why the forge did not say. */
+async function findMarkedIssue(client: ForgeClient, project: Project, broadcastId: string): Promise<ForgeRead<{ number: number; url: string; title: string } | null>> {
   const [owner = "", name = ""] = project.fullName.split("/");
   const issues = await client.listCockpitIssues(owner, name);
   if (!issues.ok) {
-    return null;
+    return issues;
   }
   const issue = issues.value.find((candidate) => parseBroadcastMarker(candidate.body)?.id === broadcastId);
-  return issue === undefined ? null : { number: issue.number, url: issue.url, title: issue.title };
+  return { ok: true, value: issue === undefined ? null : { number: issue.number, url: issue.url, title: issue.title } };
 }
 
 /** A held send: claimed new, or taken over from the state it was read in (`previous`). */
@@ -282,8 +283,12 @@ async function sendToProjectOnce(
   if (tookOver) {
     // A failed send may have been a lost answer, and a stale one may have died after the forge created the issue.
     const leftBehind = await findMarkedIssue(client, project, broadcast.id);
-    if (leftBehind !== null) {
-      return recordSent(leftBehind);
+    if (!leftBehind.ok) {
+      // Creating without knowing could leave the project two issues: the send stays failed, for a Retry to look again.
+      return recordFailed(toSendFailure(leftBehind), leftBehind);
+    }
+    if (leftBehind.value !== null) {
+      return recordSent(leftBehind.value);
     }
   }
 
@@ -304,8 +309,8 @@ async function sendToProjectOnce(
   if (created.kind === "unavailable" || created.kind === "invalid_answer") {
     // The forge may have created the issue and lost its answer: adopt it rather than invite a second one.
     const adopted = await findMarkedIssue(client, project, broadcast.id);
-    if (adopted !== null) {
-      return recordSent(adopted);
+    if (adopted.ok && adopted.value !== null) {
+      return recordSent(adopted.value);
     }
   }
   return recordFailed(toSendFailure(created), created);
@@ -391,6 +396,10 @@ export async function sendBroadcast(input: SendBroadcastInput): Promise<Result<{
   });
   if (!saved.ok) {
     return err("broadcast.storage_failed");
+  }
+  // The stored broadcast is what goes out, so only its own sender goes on with it, and only as the kind checked above.
+  if (saved.value.sentBy !== input.sentBy || saved.value.kind !== content.value.kind) {
+    return err("broadcast.id_taken");
   }
   // SEND_CONCURRENCY workers take the next project in the picked order until none is left.
   const pending = [...projects.value];

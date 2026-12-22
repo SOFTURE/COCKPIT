@@ -44,4 +44,9 @@ describe("adapter reads", () => {
     const recorded = await recordAdapterRead(context.db, { key: "example-org/unknown-app", adapter: "observability", result: { status: "absent" }, readAt: TEST_START });
     expect(recorded.ok).toBe(false);
   });
+
+  it("store a value with a character PostgreSQL refuses", async () => {
+    await recordAdapterRead(context.db, { key: KEY, adapter: "packages", result: { status: "value", value: { name: "a\u0000" } }, readAt: TEST_START });
+    expect(await findAdapterReads(context.db)).toMatchObject({ ok: true, value: [{ status: "value", value: { name: "a\ufffd" } }] });
+  });
 });

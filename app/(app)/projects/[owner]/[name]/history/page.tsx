@@ -7,7 +7,7 @@ import { notFound } from "next/navigation";
 import { getMessages } from "../../../../../../messages/index.ts";
 import config from "../../../../../../softure.config.ts";
 import { PageLayout } from "../../../../../../src/shell/page-layout.tsx";
-import { parseRepositoryName } from "../../../../../../src/forge/repository-name.ts";
+import { parseRepositoryAddress } from "../../../../../../src/forge/repository-name.ts";
 import { CiSection, DoctorSection, MergesSection, QualityReviewSection, ReleasesSection } from "../../../../../../src/project-page/history/history-sections.tsx";
 import { buildHistoryTabs, type HistoryTabKey } from "../../../../../../src/project-page/history/history-tabs.ts";
 import { PageTabs, TabPanel } from "../../../../../../src/shell/page-tabs.tsx";
@@ -23,7 +23,7 @@ export default async function ProjectHistoryPage({ params, searchParams }: {
 }) {
   await requireUser();
   const [{ owner, name }, query] = await Promise.all([params, searchParams]);
-  const parsed = parseRepositoryName(`${decodeURIComponent(owner)}/${decodeURIComponent(name)}`);
+  const parsed = parseRepositoryAddress({ owner, name });
   if (!parsed.ok) {
     notFound();
   }

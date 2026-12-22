@@ -1,5 +1,6 @@
 // The job worker inside the app's own server process, for stacks on a PGlite directory (`next dev`, the e2e): PGlite
-// allows one instance per directory, so a second worker process cannot open it. Production runs `npm run worker`.
+// allows one instance per directory, so a second worker process cannot open it. Production runs the worker as its own
+// container; `npm run worker` does the same on a Postgres database outside the image.
 import { runJobWorker } from "@softure-ai/jobs/worker";
 import { createLogger } from "@softure-ai/observability";
 import config from "../../softure.config.ts";

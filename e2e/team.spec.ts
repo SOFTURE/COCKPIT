@@ -131,7 +131,7 @@ test("the owner removes the teammate, whose next request lands on the login page
   // Cancel closes the confirmation dialog and keeps the teammate.
   await member.getByRole("button", { name: `Remove ${TEAMMATE_EMAIL}` }).click();
   const confirm = page.getByRole("alertdialog", { name: `Remove ${TEAMMATE_EMAIL} from the team?` });
-  await expect(confirm).toContainText("Their account and sessions end at once; their answers keep their name.");
+  await expect(confirm).toContainText("Their account and sessions end at once and their scheduled tasks are paused; their answers keep their name.");
   await confirm.getByRole("button", { name: "Cancel" }).click();
   await expect(confirm).toHaveCount(0);
   await expect(member).toHaveCount(1);

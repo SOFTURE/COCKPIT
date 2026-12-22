@@ -100,6 +100,7 @@ jobs:
   # Outside readers look for this check run by name on the main branch's head (@softure-ai/skills README).
   context-doctor:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - run: npx --yes --package @softure-ai/skills@0.49.0 softure-skills doctor

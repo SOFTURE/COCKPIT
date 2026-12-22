@@ -143,7 +143,7 @@ services:
       # changed). Optional: without it no routine can be stored or fired. The app stores and tests routines and fires
       # after an answer or a broadcast; the worker drains the queued fires.
       ROUTINE_TOKEN_SECRET: ${ROUTINE_TOKEN_SECRET:-}
-      # Health from observability (FR-16): the scan reads each project's own alert rules from Grafana at GRAFANA_URL
+      # Health from observability (FR-17): the scan reads each project's own alert rules from Grafana at GRAFANA_URL
       # with GRAFANA_TOKEN (a service account token that may read alert rules). The app reads them too, for the
       # Monitoring tab. Both optional: without either, no project shows health.
       GRAFANA_URL: ${GRAFANA_URL:-}

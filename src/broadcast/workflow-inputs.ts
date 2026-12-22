@@ -93,7 +93,8 @@ export function checkWorkflowInputs(fields: readonly WorkflowInputField[], value
   }
   const checked: Record<string, string> = {};
   for (const field of fields) {
-    const value = values[field.key] ?? "";
+    // An input may be named like a member every object has (`constructor`): only a submitted value counts.
+    const value = Object.hasOwn(values, field.key) ? (values[field.key] ?? "") : "";
     if (value.trim() === "") {
       if (field.required) {
         return { ok: false, error: { kind: "required", key: field.key } };

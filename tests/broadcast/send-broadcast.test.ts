@@ -127,11 +127,19 @@ describe("sendBroadcast", () => {
     }
     let inFlight = 0;
     let mostInFlight = 0;
+    // The first requests wait for each other, so the overlap never depends on how fast the machine is.
+    let openGate: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      openGate = resolve;
+    });
     const slowFetch: typeof fetch = async (request, init) => {
       inFlight += 1;
       mostInFlight = Math.max(mostInFlight, inFlight);
       try {
-        await new Promise((resolve) => setTimeout(resolve, 5));
+        if (inFlight >= SEND_CONCURRENCY) {
+          openGate();
+        }
+        await gate;
         return await manyForges.fetch(request, init);
       } finally {
         inFlight -= 1;
@@ -319,6 +327,22 @@ describe("sendBroadcast", () => {
     forges.get(BETA).createFailures.push({ status: 403 });
     expect(await retryBroadcastSend({ ...retry, actor: SENDER })).toEqual({ ok: true, value: "failed" });
     expect(await retryBroadcastSend({ ...retry, actor: ADMIN })).toEqual({ ok: true, value: "sent" });
+    expect(markedIssues(BETA)).toHaveLength(1);
+  });
+
+  it("creates nothing on a retry while the forge does not say whether the first issue exists", async () => {
+    // The issue was created, its answer was lost, and the lookup right after it failed too.
+    forges.get(BETA).createFailures.push({ status: 504, created: true });
+    forges.get(BETA).failingListings = 1;
+    await sendBroadcast(input);
+    expect((await sendsByProject())[BETA]).toMatchObject({ status: "failed" });
+    const retry = { db: context.db, client: input.client, clock: context.clock, broadcastId: BROADCAST_ID, repositoryKey: BETA, actor: SENDER };
+
+    forges.get(BETA).failingListings = 1;
+    expect(await retryBroadcastSend(retry)).toEqual({ ok: true, value: "failed" });
+    expect(markedIssues(BETA)).toHaveLength(1);
+
+    expect(await retryBroadcastSend(retry)).toEqual({ ok: true, value: "sent" });
     expect(markedIssues(BETA)).toHaveLength(1);
   });
 

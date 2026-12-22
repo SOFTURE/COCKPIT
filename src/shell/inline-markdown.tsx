@@ -3,7 +3,8 @@
 import { Fragment, type ReactNode } from "react";
 import { OutboundLink } from "./outbound-link.tsx";
 
-const TOKEN_RE = /`([^`]+)`|\*\*([^*]+)\*\*|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
+// A link's text holds no `[` and its address is bounded, so a long run of either is read in linear time.
+const TOKEN_RE = /`([^`]+)`|\*\*([^*]+)\*\*|\[([^[\]]+)\]\((https?:\/\/[^\s)]{1,2000})\)/g;
 
 export function renderInlineMarkdown(text: string): ReactNode[] {
   const nodes: ReactNode[] = [];

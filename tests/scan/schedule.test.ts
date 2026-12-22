@@ -52,4 +52,11 @@ describe("the scan schedule", () => {
     const report = await runDueJobs(context, { handlers: { [SCAN_QUEUE]: createScanHandler(() => null) } });
     expect(report).toMatchObject({ succeeded: 0, failed: 1 });
   });
+
+  it("comes back later, and does not count as done, when the forge asks it to slow down", async () => {
+    const forge = fakeFetch([{ method: "GET", url: /./, status: 429, headers: { "retry-after": "60" }, json: {}, repeat: true }]);
+    const client = createForgeClient({ token: "t", baseUrl: TEST_FORGE_API, fetch: forge.fetch });
+
+    expect(await runDueJobs(context, { handlers: { [SCAN_QUEUE]: createScanHandler(() => client) } })).toMatchObject({ succeeded: 0, failed: 0 });
+  });
 });

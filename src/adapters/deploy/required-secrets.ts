@@ -4,16 +4,25 @@
 /** The compose file `softure-deploy init` writes and `env render` reads by default. */
 export const COMPOSE_FILE = "docker/prod/docker-compose.yml";
 
-const REQUIRED_NAME = /(\$*)\$\{([A-Za-z_][A-Za-z0-9_]*):?\?/g;
+const REQUIRED_NAME = /\$\{([A-Za-z_][A-Za-z0-9_]*):?\?/g;
+
+/** How many dollars stand right before `index`: counted here, since a pattern would retry a long run from each of them. */
+function countDollarsBefore(text: string, index: number): number {
+  let start = index;
+  while (text[start - 1] === "$") {
+    start -= 1;
+  }
+  return index - start;
+}
 
 /** The distinct names the compose file requires, sorted. */
 export function getRequiredNames(compose: string): string[] {
   const names = new Set<string>();
   for (const match of compose.matchAll(REQUIRED_NAME)) {
     // `$$` is a literal dollar, so an odd number of extra dollars before `${` (`$${`, `$$$${`) escapes it.
-    const isEscaped = (match[1] ?? "").length % 2 === 1;
-    if (!isEscaped && match[2] !== undefined) {
-      names.add(match[2]);
+    const isEscaped = countDollarsBefore(compose, match.index) % 2 === 1;
+    if (!isEscaped && match[1] !== undefined) {
+      names.add(match[1]);
     }
   }
   return [...names].sort();
