@@ -96,6 +96,30 @@ function toForgeDetail(failure: Exclude<ForgeRead<unknown>, { ok: true }>): Read
   }
 }
 
+type LostAccess = { readonly kind: "lost"; readonly status: ReadStatus; readonly detail: ReadFailureDetail };
+
+/**
+ * Whether a state read failed because the whole repository is out of reach. The forge answers 404 for a private
+ * repository a token no longer sees, exactly as for a missing file, and with several tokens another owner's 404 can stand
+ * before the expired token's 401: only the repository itself tells the two apart.
+ */
+async function findLostAccess(client: ForgeClient, owner: string, name: string, file: ForgeRead<unknown>): Promise<LostAccess | { readonly kind: "rate_limited"; readonly seconds: number } | null> {
+  if (file.ok || (file.kind !== "not_found" && file.kind !== "refused" && file.kind !== "unauthorized")) {
+    return null;
+  }
+  const repository = await client.getRepository(owner, name);
+  if (repository.ok) {
+    return null;
+  }
+  if (repository.kind === "rate_limited") {
+    return { kind: "rate_limited", seconds: repository.retryAfterSeconds ?? DEFAULT_RETRY_SECONDS };
+  }
+  if (repository.kind === "unavailable" || repository.kind === "invalid_answer") {
+    return { kind: "lost", status: "unavailable", detail: { kind: "forge", status: null, code: "unavailable" } };
+  }
+  return { kind: "lost", status: "not_readable", detail: toForgeDetail(file) ?? toForgeDetail(repository) ?? { kind: "forge", status: 404, code: "refused" } };
+}
+
 function toIssuesStatus(answer: ForgeRead<ForgeIssue[]>): IssuesStatus {
   if (answer.ok) {
     return "ok";
@@ -155,6 +179,20 @@ async function scanProject(
   const file = await options.client.getJsonFile(owner, name, STATE_FILE_PATH, repository.defaultBranch);
   if (!file.ok && file.kind === "rate_limited") {
     return ok({ kind: "rate_limited", seconds: file.retryAfterSeconds ?? DEFAULT_RETRY_SECONDS });
+  }
+  const lost = await findLostAccess(options.client, owner, name, file);
+  if (lost?.kind === "rate_limited") {
+    return ok(lost);
+  }
+  if (lost !== null) {
+    // Nothing else is read: every answer would be a 404 too, and pass for "no release" or "no deploy".
+    const issuesStatus = lost.status === "not_readable" ? "not_readable" : "unavailable";
+    const recorded = await recordRead(options.db, { key: repository.key, status: lost.status, issuesStatus, state: undefined, issues: undefined, readAt: options.clock.now(), failureDetail: lost.detail });
+    if (!recorded.ok) {
+      return recorded;
+    }
+    logProjectRead(options.logger ?? defaultLogger, { repository: repository.fullName, status: lost.status, issues: issuesStatus, adapters: {} });
+    return ok({ kind: "recorded", isRead: false });
   }
   const issues = await options.client.listCockpitIssues(owner, name);
   if (!issues.ok && issues.kind === "rate_limited") {
