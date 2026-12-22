@@ -37,8 +37,8 @@ Done when: CI is green on the pull request and on master, the release is deploye
 - [x] 2.1 Unit tests for the group answer
 ### Phase 3: Screens and end to end
 #### Automated
-- [ ] 3.1 typecheck, lint, unit tests, build and e2e
-- [ ] 3.2 Screens looked at, desktop and phone
+- [x] 3.1 typecheck, lint, unit tests (2017), build and e2e (223 passed, 1 skipped) green locally; the pull request's CI runs them all again
+- [x] 3.2 Screens looked at at 1280 and 390 px: inbox, dialog, project list, project page; the look found the folded badge
 ### Phase 4: Merge, release, deploy
-#### Automated
-- [ ] 4.1 CI green on the pull request
+Runs after this folder is archived: the merge needs green CI (branch protection); the release and the deploy are recorded on
+issue #370.
