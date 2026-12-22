@@ -5,6 +5,7 @@ notes. This file lists what each version of the app brings.
 
 ## Unreleased
 
+- **Projects on `@softure-ai/skills` 0.50.0 stay readable:** `context/state.json` schema version 5 is read as well.
 - **The inbox lists only what you can act on (#370):** work merged and waiting for a release is a line on the project
   ("17 changes wait for a release for 3 days"), never an entry to answer. Steps with the same content in one project are
   one entry with its items, and one answer (one issue) settles them all. A step for after a release shows once the
