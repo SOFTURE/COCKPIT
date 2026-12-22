@@ -4,29 +4,16 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-22T17:21:58Z",
+  "updated_at": "2026-12-22T18:19:54Z",
   "active_roadmap": {
     "slug": "release-freshness",
     "title": "Roadmap release-freshness: the overview and MCP show which app has unreleased changes, and for how long",
     "status": "ready",
     "version": "1",
     "path": "context/foundation/roadmap.md",
-    "done": 2,
+    "done": 3,
     "total": 4,
     "items": [
-      {
-        "id": "RF-3",
-        "change_id": "overview-shows-what-to-release",
-        "outcome": "the overview, MCP and the CLI show what waits for a release and since when, with a \"To release\" view",
-        "status": "ready",
-        "stage": null,
-        "since": null,
-        "detail": null,
-        "prerequisites": [
-          "RF-2"
-        ],
-        "mode": "autonomous"
-      },
       {
         "id": "RF-4",
         "change_id": "release-freshness-holds-end-to-end",
@@ -45,14 +32,6 @@
   "queued": [],
   "open_changes": [
     {
-      "change_id": "overview-shows-what-to-release",
-      "title": "What to release, on the overview, over MCP and in the terminal",
-      "status": "new",
-      "roadmap_item": "RF-3",
-      "updated": "2026-12-22",
-      "stage": "ready"
-    },
-    {
       "change_id": "release-freshness-holds-end-to-end",
       "title": "Proven from scan to screen, ready to release",
       "status": "new",
@@ -66,7 +45,8 @@
   "release_pending": {
     "items": [
       "RF-1",
-      "RF-2"
+      "RF-2",
+      "RF-3"
     ],
     "since": "2026-12-22",
     "sources": [
