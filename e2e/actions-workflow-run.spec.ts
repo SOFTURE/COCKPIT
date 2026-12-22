@@ -140,14 +140,19 @@ test("a workflow run offers the runnable workflows with their typed inputs and s
   await captureEvidence(page, { name: "01-compose", target: (current) => shown(current.locator("main")) });
 
   // A refused run keeps the picks, the workflow and its inputs, so running again reaches only the picked projects.
+  const projects = page.getByRole("group", { name: "Projects", exact: true });
+  const cleared = projects.getByRole("checkbox", { name: "example-org/relay-docs", exact: true });
+  await cleared.click();
   await shown(page.getByLabel("Title")).fill("   ");
   await send.click();
   await expect(shown(page.locator("form")).getByRole("alert")).toBeVisible();
   await expect(send).toBeEnabled();
-  await expect(page.getByRole("group", { name: "Projects", exact: true }).getByRole("checkbox", { checked: true })).toHaveCount(OWN_PROJECTS.length);
+  await expect(cleared).not.toBeChecked();
+  await expect(projects.getByText(/^2 of \d+ picked$/)).toBeVisible();
   await expect(shown(page.locator("[data-broadcast-workflow-select]"))).toContainText("Quality review");
   await expect(level.getByRole("combobox")).toHaveText("thorough");
   await expect(dryRun.getByRole("checkbox")).toBeChecked();
+  await cleared.click();
   await shown(page.getByLabel("Title")).fill(TITLE);
   await send.click();
   await expect(page).toHaveURL(/\/actions\/[0-9a-f-]{36}$/);

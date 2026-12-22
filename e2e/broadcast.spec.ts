@@ -129,12 +129,17 @@ test("a broadcast becomes one cockpit issue per labelled project, and a project 
 
   // A refused send keeps the picks and the message, so sending again reaches only the picked projects (checked below).
   const send = page.getByRole("button", { name: "Send broadcast" });
+  const projects = page.getByRole("group", { name: "Projects", exact: true });
+  const cleared = projects.getByRole("checkbox", { name: "example-org/herald-docs", exact: true });
+  await cleared.click();
   await shown(page.getByLabel("Title")).fill("   ");
   await send.click();
   await expect(shown(page.locator("form")).getByRole("alert")).toBeVisible();
   await expect(send).toBeEnabled();
-  await expect(page.getByRole("group", { name: "Projects", exact: true }).getByRole("checkbox", { checked: true })).toHaveCount(OWN_PROJECTS.length);
+  await expect(cleared).not.toBeChecked();
+  await expect(projects.getByText(/^2 of \d+ picked$/)).toBeVisible();
   await expect(shown(page.getByLabel("Message"))).toHaveValue("Bump `@softure-ai/skills` and run the doctor with `--fix`.");
+  await cleared.click();
   await shown(page.getByLabel("Title")).fill(TITLE);
   await send.click();
 
