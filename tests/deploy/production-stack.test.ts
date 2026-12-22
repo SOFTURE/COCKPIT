@@ -24,6 +24,7 @@ const DEPLOY_TAG_COMMITS: Readonly<Record<string, string>> = {
   "0.7.16": "e5e804c17da1fcabaf2b9af8b0796771ead39379",
   "0.7.17": "b7cb96553007a2b5a825c50811b0cca9516f5beb",
   "0.7.18": "677b5d598c446c8911ca12041ca1afd0bb9a75f3",
+  "0.7.24": "c8b7f30ef7d162bdd316f3cf72404ea4e757dd98",
 };
 
 /** Names the repository variables give (`app-vars: toJSON(vars)`); `softure-host app add` sets APP_HOST. */
