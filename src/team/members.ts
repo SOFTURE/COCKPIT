@@ -1,4 +1,4 @@
-// The team (FR-16): every account sees and answers the same projects; an admin (the owner) invites people and removes
+// The team (FR-16): every account sees and answers the same projects; an admin (the owner) adds people and removes
 // them. Removing deletes the account with its sessions, so the person's next request finds no session.
 import { ADMIN_ROLE, userRoles, users } from "@softure-ai/auth";
 import { deleteAuthUserData, findUserRoles, type AuthContext } from "@softure-ai/auth/server";

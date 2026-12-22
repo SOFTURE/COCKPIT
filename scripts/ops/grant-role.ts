@@ -1,4 +1,4 @@
-// The operator makes the owner an admin once, after create-account, so the owner can invite and remove teammates
+// The operator makes the owner an admin once, after create-account, so the owner can add and remove teammates
 // (FR-16): `npm run grant-role -- --email=<owner> --role=admin --commit` locally, or on the server
 // `softure-deploy run --host=<ssh alias> grant-role --email=<owner> --role=admin --commit`. Without --commit it shows
 // the account's roles before and after and rolls back. The Dockerfile bundles this file into ops/grant-role.mjs.

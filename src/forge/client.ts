@@ -120,7 +120,7 @@ export interface ForgeClient {
   getJobLog(owner: string, name: string, jobId: number): Promise<ForgeRead<string>>;
   /** Whether the repository has the label (`not_found` is a plain `false`). */
   hasLabel(owner: string, name: string, label: string): Promise<ForgeRead<boolean>>;
-  /** The client's only write: creates one issue. `unavailable` may still have created it (a lost answer). */
+  /** The first of the client's two writes: creates one issue. `unavailable` may still have created it (a lost answer). */
   createIssue(owner: string, name: string, issue: NewForgeIssue): Promise<ForgeRead<CreatedForgeIssue>>;
   /**
    * The second write (WD-1): dispatches a workflow the owner picked. A failure carries the HTTP status; one without a
