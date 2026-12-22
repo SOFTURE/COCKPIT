@@ -171,6 +171,7 @@ pull request, so a release fails only on what needs the server.
 | `EDGE_PROOF_SECRET` | secret: `openssl rand -hex 32` | the operator |
 | `FORGE_TOKEN` | secret: the fine-grained token (below) | the operator |
 | `FORGE_EXTRA_TOKENS` | optional secret: more fine-grained tokens, one per further resource owner, comma-separated | the operator |
+| `ROUTINE_TOKEN_SECRET` | secret, needed to wake projects: `openssl rand -base64 32` (see Waking projects) | the operator |
 | `EDGE_NETWORK` | optional variable: the external Docker network of the server's shared Traefik (default `softure-edge`) | the operator |
 | `CLIENT_IP_SOURCE`, `SCAN_INTERVAL_MINUTES`, `APP_TIMEZONE`, `FORGE_API_URL` | optional variables | the operator |
 | `APP_LOCALE` | optional variable: `en` (default) or `pl`; stored as a secret it still reaches the app | the operator |
