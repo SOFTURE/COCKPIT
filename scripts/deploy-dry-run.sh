@@ -3,7 +3,7 @@
 # Dockerfile, renders .env.prod from fictional values with `softure-deploy env render` (so every name the compose file
 # requires is accounted for), brings the production compose file up on a local edge network named by EDGE_NETWORK (`up --wait`: postgres
 # with its roles, migrate, app and worker healthy), then asks the health and build info routes, checks the MCP
-# switches reached the app and that its MCP endpoint and OAuth discovery answer through the security module, checks the observability settings reached the worker and not the app,
+# switches reached the app and that its MCP endpoint and OAuth discovery answer through the security module, checks the observability settings reached the worker and the app,
 # dry-runs the create-account ops script inside the app container, checks the grant-role ops script ships in
 # it, and checks every container runs with least privilege (read-only root, no capabilities, no new privileges).
 # Everything it starts is removed at the end.
