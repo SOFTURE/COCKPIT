@@ -10,7 +10,7 @@ import type { AdapterProject, AdapterRead } from "../contract.ts";
 import type { DeployResult, DeployState } from "./deploy-state.ts";
 
 /** Deployments read per project and scan: one page, newest first. */
-export const PLATFORM_DEPLOYMENTS_PAGE = 20;
+export const PLATFORM_DEPLOYMENTS_PAGE = 100;
 
 /** Status reads per project and scan: the newest production deployments, stopping at the first success. */
 export const PLATFORM_STATUS_READS = 5;
@@ -141,7 +141,12 @@ function toState(newest: ReadDeployment, live: ReadDeployment | null): DeploySta
 
 export async function readPlatformDeploys(client: ForgeClient, project: AdapterProject): Promise<AdapterRead<DeployState>> {
   const base = `/repos/${encodeURIComponent(project.owner)}/${encodeURIComponent(project.name)}`;
-  const deployments = await client.getJson(`${base}/deployments?per_page=${String(PLATFORM_DEPLOYMENTS_PAGE)}`, deploymentsSchema);
+  const page = `${base}/deployments?per_page=${String(PLATFORM_DEPLOYMENTS_PAGE)}`;
+  let deployments = await client.getJson(page, deploymentsSchema);
+  if (deployments.ok && deployments.value.length === PLATFORM_DEPLOYMENTS_PAGE && !deployments.value.some(isProduction)) {
+    // A platform writes a preview per push: a whole page of them hides the production deployment behind it.
+    deployments = await client.getJson(`${page}&environment=Production`, deploymentsSchema);
+  }
   if (!deployments.ok) {
     return toUnreadable(deployments);
   }
