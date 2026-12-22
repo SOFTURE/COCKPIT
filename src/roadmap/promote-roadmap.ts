@@ -57,6 +57,11 @@ export function isPromotableItem(item: RoadmapViewItem): boolean {
   return isOpenItemStatus(item.status);
 }
 
+/** Whether anything of the roadmap can be promoted: a queued one with an open item. */
+export function hasPromotableItems(view: RoadmapView): boolean {
+  return view.kind === "queued" && view.items.some(isPromotableItem);
+}
+
 function toPromotedItem(item: RoadmapViewItem): PromotedItem {
   return { id: item.id, title: item.title, outcome: item.outcome, changeId: item.changeId };
 }
@@ -96,7 +101,7 @@ export async function promoteRoadmap(input: PromoteRoadmapInput): Promise<Result
   }
   const openItems = view.items.filter(isPromotableItem);
   const item = input.itemId === null ? null : openItems.find((candidate) => candidate.id === input.itemId);
-  if (item === undefined) {
+  if (item === undefined || !hasPromotableItems(view)) {
     return err("promote.item_not_open");
   }
   const [owner = "", name = ""] = input.fullName.split("/");

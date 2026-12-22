@@ -12,11 +12,13 @@ import { TEST_FORGE_API } from "../support/fake-forge-routes.ts";
 import { createStateFixture } from "../support/state-fixture.ts";
 import { createTestContext, TEST_START, type TestContext } from "../support/test-context.ts";
 
-type Access = "live" | "expired" | "deselected" | "down";
+type Access = "live" | "expired" | "deselected" | "down" | "no_state" | "limited";
 const DEPLOY = deployRun({ id: 7, event: "release", headBranch: "v1.2.3", createdAt: "2026-11-01T10:05:00Z", htmlUrl: "https://forge.example.test/run/7" });
 const KEY = "example-org/alpha-app";
 /** A token of another owner: the forge answers it 404 for every private repository of this one. */
 const STRANGER = "stranger-token";
+/** A token of another owner whose organisation refuses it everywhere. */
+const REFUSED = "refused-token";
 
 describe("a scan of a project the tokens lost", () => {
   let context: TestContext;
@@ -36,8 +38,18 @@ describe("a scan of a project the tokens lost", () => {
 
   function answer(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     const { pathname } = new URL(input instanceof Request ? input.url : String(input));
-    if (new Headers(init?.headers).get("authorization") === `Bearer ${STRANGER}` || access === "deselected") {
+    const authorization = new Headers(init?.headers).get("authorization");
+    if (authorization === `Bearer ${REFUSED}`) {
+      return Promise.resolve(json(403, { message: "Resource not accessible by personal access token" }));
+    }
+    if (authorization === `Bearer ${STRANGER}` || access === "deselected") {
       return Promise.resolve(json(404, { message: "Not Found" }));
+    }
+    if (access === "limited" && !pathname.includes("/contents/")) {
+      return Promise.resolve(new Response("{}", { status: 429, headers: { "retry-after": "30" } }));
+    }
+    if (access === "no_state" || access === "limited") {
+      return Promise.resolve(pathname.endsWith("state.json") ? json(404, { message: "Not Found" }) : pathname === `/repos/${KEY}` ? json(200, { full_name: KEY, default_branch: "main" }) : json(404, { message: "Not Found" }));
     }
     if (access !== "live") {
       return Promise.resolve(access === "expired" ? json(401, { message: "Bad credentials" }) : json(pathname.endsWith("state.json") ? 404 : 502, {}));
@@ -83,6 +95,18 @@ describe("a scan of a project the tokens lost", () => {
 
     expect(before).toMatchObject({ status: "ok", release: { version: "v1.2.3" }, deploy: "value" });
     expect(after).toEqual({ ...before, status: "not_readable", detail: { kind: "forge", status: 404, code: "refused" } });
+  });
+
+  it("says there is no state yet when only another owner's token is refused", async () => {
+    const { after } = await scanTwiceAfter([REFUSED, "own-token"], "no_state");
+
+    expect(after).toMatchObject({ status: "no_state", detail: null });
+  });
+
+  it("waits when the forge limits the question whether the repository is there", async () => {
+    const { before, after } = await scanTwiceAfter(["own-token"], "limited");
+
+    expect(after).toEqual(before);
   });
 
   it("does not call the state missing while the forge cannot say whether the repository is there", async () => {

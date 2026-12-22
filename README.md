@@ -305,7 +305,7 @@ npm run cockpit -- inbox --json
 npm run cockpit -- project example-org/billing
 ```
 
-From a checkout it runs on Node 22 without a build (`node cli/bin.ts`). Times print in the terminal's time zone
+From a checkout it runs on Node 22.18 or newer without a build (`node cli/bin.ts`). Times print in the terminal's time zone
 (`TZ`). It speaks the language in `COCKPIT_LOCALE` (`en` or `pl`), else the terminal's (`LC_ALL`, then `LANG`). A missing token or address exits with 2, a refused token or an unreachable COCKPIT with 1; both name the cause.
 
 Once published, the same command installs without a checkout: `npx @softure-ai/cockpit overview`, or

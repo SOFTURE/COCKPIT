@@ -176,13 +176,17 @@ async function scanProject(
   healthFolder: HealthFolderSetting | undefined,
 ): Promise<Result<ProjectOutcome>> {
   const [owner = "", name = ""] = repository.fullName.split("/");
-  const file = await options.client.getJsonFile(owner, name, STATE_FILE_PATH, repository.defaultBranch);
-  if (!file.ok && file.kind === "rate_limited") {
-    return ok({ kind: "rate_limited", seconds: file.retryAfterSeconds ?? DEFAULT_RETRY_SECONDS });
-  }
+  let file = await options.client.getJsonFile(owner, name, STATE_FILE_PATH, repository.defaultBranch);
   const lost = await findLostAccess(options.client, owner, name, file);
   if (lost?.kind === "rate_limited") {
     return ok(lost);
+  }
+  if (lost === null && !file.ok && (file.kind === "refused" || file.kind === "unauthorized")) {
+    // The repository reads, so the refusal may be another token's: the one that reads it is known now and asked first.
+    file = await options.client.getJsonFile(owner, name, STATE_FILE_PATH, repository.defaultBranch);
+  }
+  if (!file.ok && file.kind === "rate_limited") {
+    return ok({ kind: "rate_limited", seconds: file.retryAfterSeconds ?? DEFAULT_RETRY_SECONDS });
   }
   if (lost !== null) {
     // Nothing else is read: every answer would be a 404 too, and pass for "no release" or "no deploy".

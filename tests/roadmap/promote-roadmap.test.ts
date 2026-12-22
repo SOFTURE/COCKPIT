@@ -70,6 +70,12 @@ describe("promoteRoadmap", () => {
     expect(parsePromotionMarker(issue?.body ?? "")).toEqual({ roadmap: "later", item: "LT-1" });
   });
 
+  it("creates nothing for a roadmap with no open item", async () => {
+    const view = laterView({ items: [item("LT-3", "done", "done", "Old work")] });
+    expect(await promoteRoadmap({ ...input, itemId: null, view })).toEqual({ ok: false, error: "promote.item_not_open" });
+    expect(forge.issues).toHaveLength(0);
+  });
+
   it("finds the open issue on a second promotion instead of creating another, also when both run at once", async () => {
     const [first, second] = await Promise.all([promoteRoadmap(input), promoteRoadmap(input)]);
     const third = await promoteRoadmap(input);

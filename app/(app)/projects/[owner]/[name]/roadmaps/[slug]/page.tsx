@@ -11,7 +11,7 @@ import { ActionLink } from "../../../../../../../src/shell/action-link.tsx";
 import { loadWatchedRepositories } from "../../../../../../../src/projects/load-repositories.ts";
 import { splitRoadmapTitle } from "../../../../../../../src/roadmap/build-roadmap-view.ts";
 import { loadRoadmapView } from "../../../../../../../src/roadmap/load-roadmap-view.ts";
-import { findPromotion, isPromotableItem } from "../../../../../../../src/roadmap/promote-roadmap.ts";
+import { findPromotion, hasPromotableItems, isPromotableItem } from "../../../../../../../src/roadmap/promote-roadmap.ts";
 import { PromoteForm } from "../../../../../../../src/roadmap/promote-form.tsx";
 import { ChecksSection, FallbackNotice, ItemsSection, OrdersSection, RoadmapOverview } from "../../../../../../../src/roadmap/roadmap-view.tsx";
 import { fillMessage } from "../../../../../../../messages/index.ts";
@@ -43,7 +43,7 @@ export default async function RoadmapPage({ params }: { readonly params: Promise
   const isQueued = view.kind === "queued";
   const wholePromotion = isQueued ? findPromotion(promotions, view.slug, null) : null;
   const wholeSent = wholePromotion === null ? null : { text: fillMessage(copy.promote.wholeSent, { number: wholePromotion.number }), url: wholePromotion.url, number: wholePromotion.number };
-  const hasOpenItems = isQueued && view.items.some(isPromotableItem);
+  const hasOpenItems = hasPromotableItems(view);
   // The whole roadmap's promotion shows its routine fires, with Retry, in the header: where its issue went once sent.
   // An item's row keeps its state and control on one line (CT-25); its fires show on the project's Routines tab.
   const wakes = await loadIssueWakes(repository.key, wholePromotion === null ? [] : [wholePromotion.number]);
@@ -59,7 +59,7 @@ export default async function RoadmapPage({ params }: { readonly params: Promise
   );
   const formProps = { copy: copy.promote, repositoryKey: repository.key, projectName: repository.fullName, slug: view.slug, roadmapName: view.slug, action: promoteRoadmapAction };
   const renderAction = (item: (typeof view.items)[number]) => {
-    if (!isQueued || !isPromotableItem(item)) {
+    if (!hasOpenItems || !isPromotableItem(item)) {
       return null;
     }
     const own = findPromotion(promotions, view.slug, item.id);

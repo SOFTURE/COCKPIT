@@ -58,6 +58,8 @@ export const DEFAULT_APP_ORIGIN = "http://localhost:3000";
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 // A repeat returns the first answer (idempotent); it writes to the forge (open world).
 const ANSWER_HINTS = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true } as const;
+/** Sent again without its optional `requestId`, a broadcast is a new one. */
+const BROADCAST_HINTS = { ...ANSWER_HINTS, idempotentHint: false } as const;
 
 // The markers are a protocol, the same in every language (the Polish dictionary keeps them byte for byte).
 export const untrustedText = createUntrustedWrapper({ open: en.mcp.untrustedOpen, close: en.mcp.untrustedClose });
@@ -321,7 +323,7 @@ function registerSendBroadcastTool(
   server.registerTool(
     MCP_TOOL_NAMES.sendBroadcast,
     // The same requestId continues the same broadcast (idempotent); it writes to the forge (open world).
-    { title: tool.title, description: tool.description, inputSchema: createSendBroadcastInput(tool), annotations: ANSWER_HINTS },
+    { title: tool.title, description: tool.description, inputSchema: createSendBroadcastInput(tool), annotations: BROADCAST_HINTS },
     (input) =>
       runLoggedTool(
         MCP_TOOL_NAMES.sendBroadcast,
