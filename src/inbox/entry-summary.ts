@@ -38,12 +38,14 @@ const MIN_CLAUSE_WORDS = 3;
 
 // "Owner step:", "Owner check:" … name the line's category, not what to do.
 const CATEGORY_LABEL_PATTERN = /^owner\s+(?:step|check|decision|word)s?\s*:\s*/i;
-// A trailing parenthesis that names a path or a markdown file.
-const REFERENCE_PATTERN = /\s*\(([^()]*(?:\/|\.md)[^()]*)\)\s*\.?$/;
+// The text comes from a watched repository, at any length: no pattern here starts with an unbounded run, which would
+// take time quadratic in the text.
+// A trailing parenthesis; it cites a document when it names a path or a markdown file.
+const TRAILING_NOTE_PATTERN = /\(([^()]*)\)\s*\.?$/;
 // Words that only join one step to the next.
 const STEP_JOINER_PATTERN = /^(?:and\s+then|and|then)\s+/i;
 
-const ORIGIN_PATTERN = /\s*\(carried over from ([^)]+)\)\s*$/;
+const ORIGIN_PATTERN = /\(carried over from ([^()]+)\)$/;
 // `**CT-10**:`, `**CMP-21** (optional):`, `CT-10:` at the start of the text.
 const ITEM_PREFIX_PATTERN = /^(?:\*\*([^*]+)\*\*|([A-Z][A-Z0-9]*-\d+))(\s*\([^)]*\))?\s*:\s*/;
 
@@ -159,8 +161,9 @@ function deriveEntrySummary(text: string, item: string | null): Omit<EntrySummar
   const unlabelled = prefixless.replace(CATEGORY_LABEL_PATTERN, "");
   // The item named again at the end (`… (RMA-5)`, also before a full stop) is on the row already.
   const withoutItem =
-    item === null ? unlabelled : unlabelled.replace(new RegExp(`\\s*\\(${item.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\)\\s*\\.?$`), "");
-  const referenceMatch = REFERENCE_PATTERN.exec(withoutItem);
+    item === null ? unlabelled : unlabelled.replace(new RegExp(`\\(${item.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\)\\s*\\.?$`), "").trimEnd();
+  const noteMatch = TRAILING_NOTE_PATTERN.exec(withoutItem);
+  const referenceMatch = noteMatch !== null && /\/|\.md/.test(noteMatch[1] ?? "") ? noteMatch : null;
   const body = referenceMatch === null ? withoutItem : withoutItem.slice(0, referenceMatch.index).trimEnd();
   const clause = getFirstClause(body)?.trim() ?? null;
   const isClauseTitle = clause !== null && countWords(clause) >= MIN_CLAUSE_WORDS;

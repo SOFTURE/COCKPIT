@@ -5,7 +5,7 @@ export interface DoctorFailureCode {
   readonly count: number;
 }
 
-const PART_PATTERN = /^(.+?)\s*\((\d+)\)$/;
+const COUNT_PATTERN = /\((\d+)\)$/;
 
 /** Each listed code with its count; a part without a count counts once, empty parts are skipped. */
 export function parseFailureCodes(message: string): DoctorFailureCode[] {
@@ -15,9 +15,10 @@ export function parseFailureCodes(message: string): DoctorFailureCode[] {
     if (part === "") {
       continue;
     }
-    const match = PART_PATTERN.exec(part);
-    const count = match === null ? 1 : Number(match[2]);
-    codes.push({ code: match?.[1]?.trim() ?? part, count: count > 0 ? count : 1 });
+    const match = COUNT_PATTERN.exec(part);
+    const code = match === null ? "" : part.slice(0, match.index).trim();
+    const count = code === "" ? 1 : Number(match?.[1]);
+    codes.push({ code: code === "" ? part : code, count: count > 0 ? count : 1 });
   }
   return codes;
 }
