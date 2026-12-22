@@ -4,6 +4,10 @@ import { insertRepository } from "../../modules/projects/queries.ts";
 import { recordRead } from "../../modules/projects/reads.ts";
 import { answerEntry, type AnswerEntryInput } from "../../src/decisions/answer-entry.ts";
 import { STALE_CLAIM_MS } from "../../src/decisions/answer-limits.ts";
+import { formatIssueFireText } from "../../src/routines/fire-text.ts";
+import { addProjectRoutine } from "../../src/routines/manage-routines.ts";
+import { createTokenBox } from "../../src/routines/token-box.ts";
+import { createFakeProviders, createFakeRoutinesApi, type FakeRoutinesApi } from "../routines/fake-routines-api.ts";
 import { createForgeClient } from "../../src/forge/client.ts";
 import { parseAnswerMarker } from "../../src/inbox/answer-marker.ts";
 import type { OwnerQueueEntry } from "../../src/state/state-schema.ts";
@@ -146,13 +150,17 @@ describe("answerEntry", () => {
     expect(answers.ok && answers.value).toMatchObject([{ entryId: "oq-alpha-r1", entryKind: "secret", answer: "yes", status: "sent" }]);
   });
 
-  it("answers a routine owner step again after a settled Later: one new issue, even from two answers at once", async () => {
-    const step: OwnerQueueEntry = { ...ENTRY, id: "oq-alpha-r1", kind: "step", source: "context/workflow.json#routines.packageUpdates.ownerSteps" };
+  it.each([
+    ["a routine's owner step", "later", "context/workflow.json#routines.packageUpdates.ownerSteps"],
+    ["a release word", "later", "context/foundation/roadmap.md#At a glance"],
+    ["a release word", "no", "context/foundation/roadmap.md#At a glance"],
+  ] as const)("answers %s again after a settled %s: one new issue, even from two answers at once", async (_entry, first, entrySource) => {
+    const step: OwnerQueueEntry = { ...ENTRY, id: "oq-alpha-r1", kind: "step", source: entrySource };
     await storeEntries(context, [step]);
     const answer = { ...input, entryId: step.id, entryText: step.text, note: null };
-    expect((await answerEntry({ ...answer, answer: "later" })).ok).toBe(true);
-    // Until its issue is closed, the "later" is the entry's answer.
-    expect(await answerEntry(answer)).toMatchObject({ ok: true, value: { answer: "later", alreadyAnswered: true } });
+    expect((await answerEntry({ ...answer, answer: first })).ok).toBe(true);
+    // Until its issue is closed, it is the entry's answer.
+    expect(await answerEntry(answer)).toMatchObject({ ok: true, value: { answer: first, alreadyAnswered: true } });
     const [sent] = await storedAnswers();
     await recordAnswerIssueClosed(context.db, sent?.id ?? 0, context.clock.now());
     context.clock.advance(10 * 60_000);
@@ -192,6 +200,38 @@ describe("answerEntry", () => {
 
     expect(await answerEntry(input)).toMatchObject({ ok: true, value: { answer: "later", alreadyAnswered: true } });
     expect(forge.issues).toHaveLength(1);
+  });
+
+  describe("with a routine", () => {
+    let api: FakeRoutinesApi;
+
+    beforeEach(async () => {
+      api = createFakeRoutinesApi();
+      const wake = { db: context.db, clock: context.clock, providers: createFakeProviders(api), box: createTokenBox("fictional-routine-token-secret-0005") };
+      const added = await addProjectRoutine(wake, { repositoryKey: FULL_NAME, name: "Cockpit issues", kind: "", provider: "claude-code", settings: { triggerId: "trig_alpha" }, token: "fictional-routine-token-m3n8", enabled: true });
+      expect(added.ok).toBe(true);
+      input = { ...input, wake };
+    });
+
+    const firedTexts = () => api.calls.map((call) => call.text);
+
+    it("fires it once for an answer, naming the issue, and never again for a repeat", async () => {
+      expect((await answerEntry(input)).ok).toBe(true);
+      await answerEntry(input);
+
+      expect(firedTexts()).toEqual([formatIssueFireText({ fullName: FULL_NAME, number: 1 })]);
+    });
+
+    it("fires it for the issue a request that died had left behind", async () => {
+      forge.createFailures.push({ status: 504, created: true });
+      forge.failingListings = 1;
+      await answerEntry(input);
+      expect(firedTexts()).toEqual([]);
+      context.clock.advance(STALE_CLAIM_MS + 1);
+
+      expect(await answerEntry(input)).toMatchObject({ ok: true, value: { issueNumber: 1, alreadyAnswered: true } });
+      expect(firedTexts()).toEqual([formatIssueFireText({ fullName: FULL_NAME, number: 1 })]);
+    });
   });
 
   it("creates exactly one issue when the same entry is answered twice at once", async () => {
@@ -285,11 +325,12 @@ describe("answerEntry", () => {
   });
 
   it.each([
-    ["answers something else", { answer: "no", ageMs: 0 }],
-    ["was created long before the claim", { answer: "yes", ageMs: 61_000 }],
-  ])("adopts no issue that %s", async (_why, { answer, ageMs }) => {
+    ["answers something else", { entry: "oq-alpha-1", answer: "no", ageMs: 0 }],
+    ["answers another entry", { entry: "oq-alpha-2", answer: "yes", ageMs: 0 }],
+    ["was created long before the claim", { entry: "oq-alpha-1", answer: "yes", ageMs: 61_000 }],
+  ])("adopts no issue that %s", async (_why, { entry, answer, ageMs }) => {
     const createdAt = new Date(context.clock.now().getTime() - ageMs).toISOString();
-    forge.issues.push({ number: 1, title: "COCKPIT command", body: `<!-- cockpit: {"entry":"oq-alpha-1","answer":"${answer}"} -->`, labels: ["cockpit"], state: "open", createdAt });
+    forge.issues.push({ number: 1, title: "COCKPIT command", body: `<!-- cockpit: {"entry":"${entry}","answer":"${answer}"} -->`, labels: ["cockpit"], state: "open", createdAt });
     forge.createFailures.push({ status: 504 });
 
     expect(await answerEntry(input)).toEqual({ ok: false, error: "decisions.forge_unavailable" });

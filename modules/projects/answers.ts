@@ -127,10 +127,10 @@ export async function takeOverStaleClaim(db: Queryable, id: number, staleBefore:
 }
 
 /**
- * Claims an entry again after a settled "later" (its issue is closed), for a new answer; the earlier issue stays in the
- * project. Returns whether this request took it: of two at once, one does.
+ * Claims an entry again after a settled answer its project keeps it for (its issue is closed), for a new answer; the
+ * earlier issue stays in the project. Returns whether this request took it: of two at once, one does.
  */
-export async function reclaimLaterAnswer(db: Queryable, id: number, answer: NewAnswer): Promise<Result<boolean>> {
+export async function reclaimKeptAnswer(db: Queryable, settled: StoredAnswer, answer: NewAnswer): Promise<Result<boolean>> {
   try {
     const updated = await db
       .update(answers)
@@ -145,7 +145,7 @@ export async function reclaimLaterAnswer(db: Queryable, id: number, answer: NewA
         issueUrl: null,
         issueClosedAt: null,
       })
-      .where(and(eq(answers.id, id), eq(answers.status, "sent"), eq(answers.answer, "later"), isNotNull(answers.issueClosedAt)))
+      .where(and(eq(answers.id, settled.id), eq(answers.status, "sent"), eq(answers.answer, settled.answer), eq(answers.issueNumber, settled.issueNumber ?? 0), isNotNull(answers.issueClosedAt)))
       .returning({ id: answers.id });
     return ok(updated.length === 1);
   } catch (error) {
@@ -153,8 +153,8 @@ export async function reclaimLaterAnswer(db: Queryable, id: number, answer: NewA
   }
 }
 
-/** Puts back the settled "later" a refused new answer had taken over (`reclaimLaterAnswer`), as it was. */
-export async function restoreLaterAnswer(db: Queryable, previous: StoredAnswer): Promise<Result<undefined>> {
+/** Puts back the settled answer a refused new one had taken over (`reclaimKeptAnswer`), as it was. */
+export async function restoreKeptAnswer(db: Queryable, previous: StoredAnswer): Promise<Result<undefined>> {
   try {
     await db
       .update(answers)

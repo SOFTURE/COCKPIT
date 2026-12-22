@@ -137,7 +137,7 @@ export const en = {
     answeredHint: "Your answer is in the project's cockpit issue. The entry leaves once the project settles it; it does not count as waiting.",
     deferredTitle: "Put off",
     deferredLabel: "Entries you put off, oldest first",
-    deferredHint: "You answered Later and the project keeps them open. They do not count as waiting; answer again when you are ready.",
+    deferredHint: "You answered Later, or No to a release, and the project keeps them open. They do not count as waiting; answer again when you are ready.",
     errors: {
       storage_failed: "COCKPIT could not save the answer. Try again.",
       forge_not_configured: "COCKPIT has no forge access token yet, so it cannot create the issue.",
@@ -791,7 +791,7 @@ export const en = {
       project_not_watched: "A picked project is no longer watched. Reload and try again.",
       not_found: "This broadcast does not exist.",
       send_not_found: "This broadcast did not go to that project.",
-      send_already_sent: "This project already has its issue, so there is nothing to retry.",
+      send_already_sent: "This project already has its issue or its workflow run, so there is nothing to retry.",
       retry_not_allowed: "Only the person who sent this broadcast or an admin can retry its sends; a workflow run only an admin.",
       workflow_invalid: "Pick a workflow from the list.",
       inputs_invalid: "The inputs could not be read: write one key=value per line.",
@@ -908,20 +908,20 @@ export const en = {
         titleInput: "The owner's title, at most 200 characters.",
         bodyInput: "The owner's message, at most 10000 characters, as they would write it in the project's chat.",
         projectsInput: "The watched repositories as owner/name, as get_overview lists them; at least one.",
-        requestIdInput: "Optional: a UUID that names this broadcast. Pass the requestId of an earlier answer to retry the same broadcast; left out, COCKPIT makes one and returns it.",
+        requestIdInput: "Optional: a UUID that names this broadcast. Pass it again, or the broadcastId of an earlier answer, to retry the same broadcast; left out, COCKPIT makes one and returns it as broadcastId.",
         sentSummary: "Sent to {sent} of {total} projects; {failed} failed, {inProgress} in progress.",
       },
       listBroadcasts: {
         title: "Broadcasts",
         description:
-          "Every broadcast, newest first: its title, how it was ordered (panel or MCP and its client), who sent it, when, and how many projects are sending, sent, done (the project closed the issue) or failed, as the broadcast list shows them. `total` counts every broadcast; `limit` returns fewer.",
+          "Every broadcast, newest first: its title, how it was ordered (panel or MCP and its client), who sent it, when, and how many projects are sending, sent, done (the project closed the issue) or failed, as the broadcast list shows them. A workflow run is a broadcast too: its sends end dispatched, and `runCounts` says how many runs passed, are running, failed or were cancelled. `total` counts every broadcast; `limit` returns fewer.",
         example: "Did yesterday's broadcast reach every project?",
         limitInput: "How many broadcasts to return, newest first: 1 to 100, 20 by default.",
       },
       getBroadcast: {
         title: "Broadcast detail",
         description:
-          "One broadcast's per-project state as its page shows it: sending, sent with its cockpit issue, done once the project closed the issue, or failed with the reason, plus each issue's routine fires. Pass the id list_broadcasts returned.",
+          "One broadcast's per-project state as its page shows it: sending, sent with its cockpit issue, done once the project closed the issue, or failed with the reason, plus each issue's routine fires. A workflow's send is dispatched once the forge took it; `dispatch.run` says how that run went (looking, queued, running, passed, failed, cancelled or missing) and links it. Pass the id list_broadcasts returned.",
         example: "Which projects failed in the last broadcast, and why?",
         idInput: "The broadcast's id, as list_broadcasts returns it.",
       },

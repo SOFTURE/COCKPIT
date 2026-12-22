@@ -19,7 +19,7 @@ import { AnswerFacts, DeferredFacts, stripDeferralMarker } from "./answer-facts.
 import { getEntrySummary } from "./entry-summary.ts";
 import { InboxEntryDialog } from "./inbox-entry-dialog.tsx";
 import { OutboundLink } from "../shell/outbound-link.tsx";
-import { isKeptAfterLater } from "../state/routine-sources.ts";
+import { isKeptAfter } from "../state/kept-entries.ts";
 
 /** What an answered row needs to show its issue's routine fires with a Retry (CT-10). */
 export interface RowWakeProps {
@@ -125,7 +125,7 @@ function getAnswerMeanings(copy: InboxRowProps["copy"], entry: InboxRowData["ent
   return [
     [getAnswerLabel(copy, kind, "yes"), yes],
     [getAnswerLabel(copy, kind, "no"), pick(own.no, copy.answerMeanings.no)],
-    [getAnswerLabel(copy, kind, "later"), pick(own.later, isKeptAfterLater(entry.source) ? copy.answerMeanings.laterKept : copy.answerMeanings.later)],
+    [getAnswerLabel(copy, kind, "later"), pick(own.later, isKeptAfter(entry.source, "later") ? copy.answerMeanings.laterKept : copy.answerMeanings.later)],
   ];
 }
 

@@ -198,3 +198,16 @@ describe("project text in the issues COCKPIT creates", () => {
     }
   });
 });
+
+describe("formatAnswerIssue for an entry the state derives from roadmap rows", () => {
+  const word: OwnerQueueEntry = { ...ENTRY, kind: "word", source: "context/foundation/roadmap.md#At a glance", text: "release: SA-7 merged and waiting for a release" };
+
+  it("asks for the release order, and never to tick or carry what has no checkbox", () => {
+    const { body } = formatAnswerIssue({ entry: word, answer: "later", note: null, answeredBy: null });
+
+    expect(body).toContain("`Release:` order");
+    expect(body).toContain("no or later: leave the rows as they are");
+    expect(body).not.toContain("carried");
+    expect(body).not.toContain("tick it");
+  });
+});

@@ -10,7 +10,7 @@ import type { BrokenReason } from "../status/project-status.ts";
 import { formatPromotionMarker } from "../roadmap/promotion-marker.ts";
 import { getPublicAnswererName } from "../team/answerer-name.ts";
 import { formatAnswerMarker, type Answer } from "../inbox/answer-marker.ts";
-import { ROUTINE_HOLD_SOURCE, ROUTINE_OWNER_STEPS_SOURCE } from "../state/routine-sources.ts";
+import { isDerivedFromRows, ROUTINE_HOLD_SOURCE, ROUTINE_OWNER_STEPS_SOURCE } from "../state/kept-entries.ts";
 import type { OwnerQueueEntry } from "../state/state-schema.ts";
 import type { NewForgeIssue } from "./client.ts";
 import { ISSUE_LABEL } from "./issue-label.ts";
@@ -111,6 +111,16 @@ function getSettleSteps(entry: OwnerQueueEntry): string[] {
       "- later: leave the hold as it is.",
       "",
       "Then comment what was done and close this issue. COCKPIT drops the entry from the owner's list once the project's state no longer lists it.",
+    ];
+  }
+  if (isDerivedFromRows(entry.source)) {
+    return [
+      `For the project: entry ${toCode(entry.id)} comes from the rows of ${toCode(entry.source)} that wait for the owner. No checkbox stands behind it: it leaves the queue once those rows no longer wait.`,
+      "",
+      "- yes: for a release, record the word as the roadmap header's `Release:` order, citing this issue, and release as the project's rules say; for an owner step, take it as done and update its row;",
+      "- no or later: leave the rows as they are, and act on the note when there is one; COCKPIT offers the entry again once this issue is closed.",
+      "",
+      "Then regenerate `context/state.json` in the same commit, comment what was done and close this issue.",
     ];
   }
   return [
