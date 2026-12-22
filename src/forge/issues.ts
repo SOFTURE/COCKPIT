@@ -67,8 +67,8 @@ function toPlainId(id: string): string {
 }
 
 /**
- * The issue's body with its one marker last. Whatever the lines quote, a `<!--` in them is defused here, so the only
- * marker the project's coordinator and COCKPIT can read is the one COCKPIT wrote.
+ * The issue's body with its own markers last. Whatever the lines quote, a `<!--` in them is defused here, so the only
+ * markers the project's coordinator and COCKPIT can read are the ones COCKPIT wrote.
  */
 function buildBody(lines: readonly string[], marker: string): string {
   return `${lines.join("\n").replaceAll("<!--", "&lt;!--")}\n${marker}`;
@@ -76,6 +76,8 @@ function buildBody(lines: readonly string[], marker: string): string {
 
 export interface AnswerIssueInput {
   readonly entry: OwnerQueueEntry;
+  /** The project's other entries with the same step, settled by this one answer; absent or empty when there are none. */
+  readonly sameSteps?: readonly OwnerQueueEntry[];
   readonly answer: Answer;
   readonly note: string | null;
   /** The answerer's stored name (display name or email); null when it is not known. */
@@ -150,7 +152,16 @@ function getSettleSteps(entry: OwnerQueueEntry): string[] {
   ];
 }
 
-export function formatAnswerIssue({ entry, answer, note, answeredBy }: AnswerIssueInput): NewForgeIssue {
+/** The other entries one answer settles, each with its item and source, so the project ticks every one of them. */
+function getSameStepLines(sameSteps: readonly OwnerQueueEntry[]): string[] {
+  if (sameSteps.length === 0) {
+    return [];
+  }
+  const entries = sameSteps.map((same) => `- ${toCode(same.id)}${same.item === null ? "" : ` (${toPlainId(same.item)})`} in ${toCode(same.source)}`);
+  return ["", "The same step stands in more entries. This answer is for them too; settle each one the same way:", "", ...entries];
+}
+
+export function formatAnswerIssue({ entry, sameSteps = [], answer, note, answeredBy }: AnswerIssueInput): NewForgeIssue {
   const word = getAnswerWord(entry, answer);
   const name = answeredBy === null ? "" : toPlainName(getPublicAnswererName(answeredBy));
   const who = name === "" ? "The owner" : `**${name}**`;
@@ -173,8 +184,9 @@ export function formatAnswerIssue({ entry, answer, note, answeredBy }: AnswerIss
   if (note !== null) {
     lines.push("", name === "" ? "Note from the owner:" : `Note from ${name}:`, "", quote(note));
   }
-  lines.push("", ...getSettleSteps(entry), "", SENT_FROM, "");
-  const marker = formatAnswerMarker({ entry: entry.id, answer });
+  lines.push("", ...getSettleSteps(entry), ...getSameStepLines(sameSteps), "", SENT_FROM, "");
+  // One marker line per entry (WORKFLOW §8.6 names one entry per marker).
+  const marker = [entry, ...sameSteps].map(({ id }) => formatAnswerMarker({ entry: id, answer })).join("\n");
   return {
     title: `${ISSUE_TITLE_PREFIX}${word}, ${shorten(entry.text, TITLE_TEXT_LIMIT)}`,
     body: buildBody(lines, marker),

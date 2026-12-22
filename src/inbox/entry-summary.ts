@@ -161,12 +161,30 @@ function stripTrailingItem(text: string, item: string): string {
   return sentence.endsWith(suffix) ? sentence.slice(0, -suffix.length).trimEnd() : trimmed;
 }
 
+const TRAILING_IDS_PATTERN = /\(([^()]*)\)\s?\.?$/;
+const LISTED_ID_PATTERN = /^\*{0,2}([A-Z][A-Z0-9]*-\d+)\*{0,2}$/;
+
+/** The items a text lists in parentheses at its end (`… (AL-1, AL-2)`), two or more, and the text without the list. */
+export function splitTrailingItems(text: string): { readonly text: string; readonly items: readonly string[] } {
+  const match = TRAILING_IDS_PATTERN.exec(text.trimEnd());
+  const items = (match?.[1] ?? "").split(",").map((part) => LISTED_ID_PATTERN.exec(part.trim())?.[1]);
+  const ids = items.filter((id): id is string => id !== undefined);
+  return match === null || ids.length < 2 || ids.length !== items.length ? { text, items: [] } : { text: text.slice(0, match.index).trimEnd(), items: ids };
+}
+
+/** The action an entry's text names: without its item prefix, its category label and the items listed at its end. */
+export function getActionText(text: string, item: string | null): string {
+  const unlabelled = stripItemPrefix(text.trim(), item).text.replace(CATEGORY_LABEL_PATTERN, "");
+  const unlisted = splitTrailingItems(unlabelled).text;
+  return item === null ? unlisted : stripTrailingItem(unlisted, item);
+}
+
 function deriveEntrySummary(text: string, item: string | null): Omit<EntrySummary, "why" | "refs"> {
   const trimmed = text.trim();
   const originMatch = ORIGIN_PATTERN.exec(trimmed);
   const withoutOrigin = originMatch === null ? trimmed : trimmed.slice(0, originMatch.index).trimEnd();
   const { text: prefixless, qualifier } = stripItemPrefix(withoutOrigin, item);
-  const unlabelled = prefixless.replace(CATEGORY_LABEL_PATTERN, "");
+  const unlabelled = splitTrailingItems(prefixless.replace(CATEGORY_LABEL_PATTERN, "")).text;
   // The item named again at the end (`… (RMA-5)`, also before a full stop) is on the row already.
   const withoutItem = item === null ? unlabelled : stripTrailingItem(unlabelled, item);
   const noteMatch = TRAILING_NOTE_PATTERN.exec(withoutItem);

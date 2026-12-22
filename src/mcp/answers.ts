@@ -2,6 +2,7 @@
 import { parseRepositoryName } from "../forge/repository-name.ts";
 import type { LogErrorsView } from "../adapters/log-errors/log-errors-view.ts";
 import type { HistoryRow, Inbox, InboxRow } from "../inbox/build-inbox.ts";
+import { getEntryItems } from "../inbox/same-steps.ts";
 import type { Overview, OverviewRow } from "../overview/build-overview.ts";
 import { err, ok, type Result } from "@softure-ai/core";
 
@@ -58,6 +59,9 @@ export function toEntryAnswer(row: InboxRow) {
     text: row.entry.text,
     ...toOwnerFields(row),
     item: row.entry.item,
+    // Every item of the entry, those of the other entries with the same step included; one answer settles them all.
+    items: getEntryItems([row.entry, ...(row.sameSteps ?? [])]),
+    sameSteps: (row.sameSteps ?? []).map((same) => same.id),
     source: row.entry.source,
     since: row.entry.since,
     ageDays: row.ageDays,

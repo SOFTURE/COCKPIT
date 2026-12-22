@@ -14,7 +14,9 @@ import type { DoctorResult } from "../doctor/read-doctor.ts";
 import { findContextDrift, type ContextDrift } from "../drift/find-context-drift.ts";
 import type { RunResult } from "../forge/runs.ts";
 import { getProjectStatus, PROJECT_STATUSES, type BrokenReason, type ProjectStatus } from "../status/project-status.ts";
-import { isWaitingRow, type InboxRow } from "../inbox/build-inbox.ts";
+import { getActionableEntries } from "../state/owner-entries.ts";
+import { getAwaitingRelease, getDeployedAt, isStateReleased, type AwaitingRelease } from "../state/release-status.ts";
+import { getAgeDays, isWaitingRow, toLocalDate, type InboxRow } from "../inbox/build-inbox.ts";
 import { countDropped } from "../roadmap/summarize-roadmap.ts";
 
 export interface OverviewRelease {
@@ -68,6 +70,13 @@ export interface OverviewRow {
   readonly wake: ProjectWake;
   /** The context's drift against the forge (CT-3); empty when the context is settled. */
   readonly drift: readonly ContextDrift[];
+  /** When the release in production was published (`getDeployedAt`); null when not known. */
+  readonly deployedAt: string | null;
+}
+
+export interface OverviewAwaitingRelease extends AwaitingRelease {
+  /** Whole days since the first of the items started to wait; null when the state does not say. */
+  readonly ageDays: number | null;
 }
 
 export interface OverviewNumbers {
@@ -75,9 +84,11 @@ export interface OverviewNumbers {
   readonly activeRoadmap: { readonly slug: string | null; readonly title: string | null; readonly done: number; readonly total: number } | null;
   readonly queued: number;
   readonly openChanges: number;
-  /** Every owner-queue entry, as portfolio counts it. */
+  /** The entries the inbox lists for the project, answered ones included. */
   readonly waiting: number;
   readonly unanswered: number;
+  /** Work merged and not in a deployed release yet: status, never an entry to answer; null when there is none. */
+  readonly awaitingRelease: OverviewAwaitingRelease | null;
 }
 
 export interface OverviewGroup {
@@ -110,7 +121,11 @@ export interface BuildOverviewInput {
   readonly routines?: readonly StoredRoutine[];
   /** Unanswered owner-queue entries per project key, as the inbox counts them. */
   readonly unansweredByKey: ReadonlyMap<string, number>;
+  /** The entries the inbox lists per project key; left out, they are counted from each state. */
+  readonly listedByKey?: ReadonlyMap<string, number>;
   readonly now: Date;
+  /** The zone whose days `awaitingRelease` counts; UTC when left out. */
+  readonly timeZone?: string;
 }
 
 // The stored state was valid when written; it is read defensively all the same.
@@ -177,14 +192,13 @@ function toDoctor(facts: StoredForgeFacts | undefined): OverviewDoctor {
   return facts.doctorStatus === "not_readable" ? { kind: "not_readable" } : { kind: "not_read" };
 }
 
-function toNumbers(state: StoredState, unanswered: number): OverviewNumbers {
+function toNumbers(state: StoredState, counts: Pick<OverviewNumbers, "waiting" | "unanswered" | "awaitingRelease">): OverviewNumbers {
   const roadmap = state.active_roadmap;
   return {
     activeRoadmap: roadmap === null ? null : { slug: roadmap.slug, title: roadmap.title, done: roadmap.done, total: roadmap.total },
     queued: state.queued.length,
     openChanges: state.open_changes.length,
-    waiting: state.owner_queue.length,
-    unanswered,
+    ...counts,
   };
 }
 
@@ -201,7 +215,16 @@ function toDate(value: string): Date | null {
 function buildRow(input: BuildOverviewInput, project: OverviewProject, read: ProjectRead | undefined, facts: StoredForgeFacts | undefined): OverviewRow {
   const parsed = storedStateSchema.safeParse(read?.state);
   const state = parsed.success ? parsed.data : null;
-  const numbers = state === null ? null : toNumbers(state, input.unansweredByKey.get(project.key) ?? 0);
+  const deployedAt = getDeployedAt(facts?.release, input.adapterReads ?? [], project.key);
+  const awaiting = isStateReleased(read?.state, deployedAt) ? null : getAwaitingRelease(read?.state);
+  const numbers =
+    state === null
+      ? null
+      : toNumbers(state, {
+          waiting: input.listedByKey === undefined ? getActionableEntries(read?.state, deployedAt).length : (input.listedByKey.get(project.key) ?? 0),
+          unanswered: input.unansweredByKey.get(project.key) ?? 0,
+          awaitingRelease: awaiting === null ? null : { ...awaiting, ageDays: getAgeDays(awaiting.since, toLocalDate(input.now, input.timeZone ?? "UTC")) },
+        });
   const ci = toRun(facts, facts?.ciRun);
   const doctor = toDoctor(facts);
   const health = getHealthView(input.adapterReads ?? [], project.key);
@@ -235,6 +258,7 @@ function buildRow(input: BuildOverviewInput, project: OverviewProject, read: Pro
     logErrors: getLogErrorsView(input.adapterReads ?? [], project.key),
     wake: getProjectWake(input.routines ?? [], project.key),
     drift: findContextDrift({ state: read?.state, release: facts?.release }),
+    deployedAt,
   };
 }
 
@@ -250,6 +274,15 @@ export function buildOverview(input: BuildOverviewInput): Overview {
     (group) => group.rows.length > 0,
   );
   return { rows, groups, statusByKey: new Map(rows.map((row) => [row.key, row.status])) };
+}
+
+/** The rows the inbox lists per project key, whatever their answer. */
+export function countListedByProject(rows: readonly Pick<InboxRow, "projectKey">[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const { projectKey } of rows) {
+    counts.set(projectKey, (counts.get(projectKey) ?? 0) + 1);
+  }
+  return counts;
 }
 
 /** Unanswered entries per project key, from the inbox's rows. */

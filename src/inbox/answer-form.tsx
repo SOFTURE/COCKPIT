@@ -16,6 +16,8 @@ export interface AnswerFormProps {
   readonly projectName: string;
   readonly entryId: string;
   readonly entryText: string;
+  /** The ids of the other entries with the same step, answered together with this one. */
+  readonly sameStepIds: readonly string[];
   /** A step or a secret offers Done for yes. */
   readonly entryKind: EntryKind;
   readonly action: (previous: AnswerFormState, formData: FormData) => Promise<AnswerFormState>;
@@ -24,7 +26,7 @@ export interface AnswerFormProps {
 // 44 px on a phone, the theme's 28 px control from md up (as on Settings).
 const CONTROL_SIZE = "md:h-7 md:px-2.5";
 
-export function AnswerForm({ copy, projectKey, projectName, entryId, entryText, entryKind, action }: AnswerFormProps) {
+export function AnswerForm({ copy, projectKey, projectName, entryId, entryText, sameStepIds, entryKind, action }: AnswerFormProps) {
   const [state, formAction, isPending] = useActionState(action, INITIAL_ANSWER_FORM_STATE);
   const [chosen, setChosen] = useState<Answer | null>(null);
   const [note, setNote] = useState("");
@@ -44,6 +46,9 @@ export function AnswerForm({ copy, projectKey, projectName, entryId, entryText, 
       <input type="hidden" name="repositoryKey" value={projectKey} />
       <input type="hidden" name="entryId" value={entryId} />
       <input type="hidden" name="entryText" value={entryText} />
+      {sameStepIds.map((id) => (
+        <input key={id} type="hidden" name="sameStepId" value={id} />
+      ))}
       {chosen === null ? (
         <div role="group" aria-label={copy.answerGroup} className="flex flex-wrap gap-1.5">
           {ANSWERS.map((answer) => (

@@ -1,6 +1,6 @@
 import { fakeFetch } from "@softure-ai/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { claimAnswer, findAnswers, markAnswerSent, type NewAnswer } from "../../modules/projects/answers.ts";
+import { claimAnswer, findAnswers, markAnswersSent, type NewAnswer } from "../../modules/projects/answers.ts";
 import { claimSend, findSends, markSendDispatched, saveBroadcast } from "../../modules/projects/broadcasts.ts";
 import { deleteRepository, insertRepository } from "../../modules/projects/queries.ts";
 import { findAdapterReads } from "../../modules/adapters/reads.ts";
@@ -144,7 +144,7 @@ describe("scanProjects", () => {
       if (!claimed.ok || claimed.value.kind !== "claimed") {
         throw new Error("the answer must be claimed");
       }
-      await markAnswerSent(context.db, claimed.value.id, { number: issueNumber, url: `https://forge.example.test/example-org/alpha-app/issues/${String(issueNumber)}` });
+      await markAnswersSent(context.db, [claimed.value.id], { number: issueNumber, url: `https://forge.example.test/example-org/alpha-app/issues/${String(issueNumber)}` });
     }
     const base = `${TEST_FORGE_API}/repos/example-org/alpha-app/issues`;
     const forge = fakeFetch([

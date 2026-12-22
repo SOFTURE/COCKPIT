@@ -828,6 +828,27 @@ function driftRepository(name: string, rows: readonly ReturnType<typeof driftIte
   };
 }
 
+const RELEASE_STEP_SOURCE = "context/foundation/roadmap.md#Owner decisions and checks";
+
+function ownerStep(item: string, text: string) {
+  return { id: `oq-release-${item.toLowerCase()}`, kind: "step", source: RELEASE_STEP_SOURCE, item, since: "2026-11-18", text: `**${item}**: owner step: ${text}` } as const;
+}
+
+/** #370: merged work waits for a release, one step waits for that release, and three items share one step due now. */
+const RELEASE_STATUS_REPOSITORY: FakeRepository = {
+  fullName: "example-org/release-status-app",
+  hasState: true,
+  refused: {},
+  state: createStateFixture({
+    project: "release-status-app",
+    owner_queue: [
+      { id: "oq-release-word", kind: "word", source: "context/foundation/roadmap.md#At a glance", item: null, since: "2026-11-18", text: "release: RS-1, RS-2 merged and waiting for a release" },
+      ownerStep("RS-1", "Refresh the connector after the release"),
+      ...["RS-3", "RS-4", "RS-5"].map((item) => ownerStep(item, "Confirm the connector's address")),
+    ],
+  }),
+};
+
 const DRIFT_REPOSITORIES: readonly FakeRepository[] = [
   driftRepository("drift-released-app", [driftItem("DR-1", "done"), driftItem("DR-2", "done_code", "2026-11-18; waiting: release", "2026-11-18"), driftItem("DR-3", "ready")]),
   driftRepository("drift-finished-app", [driftItem("DF-1", "done"), driftItem("DF-2", "done")]),
@@ -1500,6 +1521,43 @@ const FAKE_REPOSITORIES: readonly FakeRepository[] = [
       ],
     }),
   },
+  // A project on skills 0.50.0 writes state schema version 5: merged work that waits for a release is `release_pending`,
+  // and a step for after that release sits in `owner_queue_pending` (inbox.spec.ts).
+  {
+    fullName: "example-org/schema-five-app",
+    hasState: true,
+    refused: {},
+    state: createStateFixture({
+      schema_version: 5,
+      chat_language: "en",
+      project: "schema-five-app",
+      owner_queue: [
+        {
+          id: "oq-schema-five-1",
+          kind: "decision",
+          source: "context/foundation/roadmap.md#Owner decisions and checks",
+          item: "SV-1",
+          since: "2026-12-21",
+          text: "**SV-1**: approve the schema-five-app storage plan",
+          title: "Approve the schema-five-app storage plan",
+        },
+      ],
+      owner_queue_pending: [
+        {
+          id: "oq-schema-five-2",
+          kind: "step",
+          source: "context/foundation/roadmap.md#Owner decisions and checks",
+          item: "SV-2",
+          since: "2026-12-21",
+          text: "owner step (after release): refresh the schema-five-app connector (**SV-2**, **SV-3**)",
+          title: "refresh the schema-five-app connector",
+          after_release: true,
+          after: ["SV-2", "SV-3"],
+        },
+      ],
+      release_pending: { items: ["SV-2", "SV-3"], since: "2026-12-21", sources: ["context/foundation/roadmap.md"] },
+    }),
+  },
   {
     fullName: "example-org/theta-app",
     hasState: true,
@@ -1617,6 +1675,7 @@ const FAKE_REPOSITORIES: readonly FakeRepository[] = [
   ...MONITORING_REPOSITORIES,
   ...DEPLOY_REPOSITORIES,
   ...HARBOR_REPOSITORIES,
+  RELEASE_STATUS_REPOSITORY,
   ...DRIFT_REPOSITORIES,
   ...DEFAULT_TAB_REPOSITORIES,
   ...ERROR_TAB_REPOSITORIES,
