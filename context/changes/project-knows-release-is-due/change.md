@@ -1,7 +1,7 @@
 ---
 change_id: project-knows-release-is-due
 title: "The worth releasing rule"
-status: new
+status: implementing
 roadmap_item: RF-2
 created: 2026-12-22
 updated: 2026-12-22
@@ -64,3 +64,4 @@ Findings from recording the roadmap (master 83ce40a, 2026-12-22; #370 was not me
 - No release or deploy from this change.
 
 ## Notes
+- `frame` skipped: the roadmap item was shaped and its problem confirmed the same day (#371).

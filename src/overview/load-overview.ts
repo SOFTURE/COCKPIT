@@ -9,7 +9,7 @@ import { findForgeFacts } from "../../modules/overview/facts.ts";
 import { findRepositories } from "../../modules/projects/queries.ts";
 import { findReads } from "../../modules/projects/reads.ts";
 import { findRoutines } from "../../modules/projects/routines.ts";
-import config from "../../softure.config.ts";
+import config, { RELEASE_DUE_DAYS } from "../../softure.config.ts";
 import { getDatabase } from "../database.ts";
 import type { Inbox } from "../inbox/build-inbox.ts";
 import { buildOverview, countListedByProject, countUnansweredByProject, type Overview } from "./build-overview.ts";
@@ -38,6 +38,7 @@ async function readOverview(inbox: Inbox): Promise<Overview> {
     unansweredByKey: countUnansweredByProject(inbox.rows),
     now: systemClock.now(),
     timeZone: config.timezone,
+    releaseDueDays: RELEASE_DUE_DAYS,
   });
 }
 
