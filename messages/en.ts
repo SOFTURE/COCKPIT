@@ -107,6 +107,7 @@ export const en = {
       done: "You confirm it is done; the project checks it and closes the entry.",
       no: "The project declines the entry and records what follows from it.",
       later: "The project moves the item to its later roadmap as a new item, and the entry leaves this list.",
+      laterKept: "The project keeps the entry as it is; it moves to Put off, where you can answer it again.",
     },
     answerBecomesIssue: "Your answer becomes one issue labelled cockpit in {project}, which the project acts on.",
     secretHint: "COCKPIT never asks for or stores a secret: provide it where the project says.",
@@ -880,7 +881,7 @@ export const en = {
       answerEntry: {
         title: "Answer an entry",
         description:
-          "Answers one inbox entry Yes, No or Later, with an optional note, exactly as the inbox does: COCKPIT creates one cockpit issue in that project, and answering the same entry again returns the first answer. Only answer what the owner decided in this conversation. Pass the entry's project, id and text as get_inbox returned them.",
+          "Answers one inbox entry Yes, No or Later, with an optional note, exactly as the inbox does: COCKPIT creates one cockpit issue in that project, and answering the same entry again returns the first answer (an entry the inbox shows as deferred takes a new one). Only answer what the owner decided in this conversation. Pass the entry's project, id and text as get_inbox returned them.",
         example: "Answer the storage plan entry of example-org/billing with yes, note: take the cheaper plan.",
         projectInput: "The watched repository as owner/name, as get_inbox lists it.",
         entryInput: "The entry's id, as get_inbox lists it (for example oq-1a2b3c).",
@@ -1152,7 +1153,7 @@ export const en = {
     noticeHint: "Usual right after a release or the last merge, until the project's own session settles its context.",
     settleLabel: "Settles it:",
     releaseNotSettled: "Release {version} not settled",
-    releaseNotSettledDetail: "{version} was published {date}, after {items} merged, yet the context still shows them waiting for a release.",
+    releaseNotSettledDetail: "{version} was published {date}, after work waiting for a release had merged, yet the context still shows {items} waiting for one.",
     releaseNotSettledFix: "wt-roadmap.py released {version}",
     finishedRoadmapLive: "Finished roadmap still live",
     finishedRoadmapLiveDetail: "Every item of {slug} ({total}) is done, yet it is still the active roadmap.",

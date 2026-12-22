@@ -1,7 +1,7 @@
 // What a workflow file declares for a dispatch (WD-2): whether its `on:` takes `workflow_dispatch`, and the typed inputs
 // it declares. Pure: the text comes from a watched repository, so anything this cannot read for sure makes the
 // definition `invalid` rather than guessed. Names, descriptions, defaults and options stay plain text.
-import { parse } from "yaml";
+import { Lexer, parse, Parser } from "yaml";
 
 export const WORKFLOW_INPUT_TYPES = ["string", "number", "boolean", "choice", "environment"] as const;
 
@@ -96,8 +96,28 @@ function findDispatchTrigger(on: unknown): { readonly found: boolean; readonly v
  */
 export const MAX_WORKFLOW_LENGTH = 64_000;
 
+/** The deepest nesting read: real workflows stay under ten levels. */
+const MAX_NESTING = 64;
+
+/**
+ * Whether the text nests deeper than any workflow does. `parse` recurses once per level, and a text of a few kilobytes
+ * can exhaust the stack in a way that ends the whole process, past any `catch`. This reads the same syntax without
+ * recursion.
+ */
+function isTooDeep(text: string): boolean {
+  const parser = new Parser();
+  for (const lexeme of new Lexer().lex(text)) {
+    // Only the parser's depth matters here; its tokens are read again by `parse`.
+    Array.from(parser.next(lexeme));
+    if (parser.stack.length > MAX_NESTING) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function parseWorkflowDefinition(text: string): WorkflowDefinition {
-  if (text.length > MAX_WORKFLOW_LENGTH) {
+  if (text.length > MAX_WORKFLOW_LENGTH || isTooDeep(text)) {
     return INVALID;
   }
   let document: unknown;

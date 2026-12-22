@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { addRoutine as storeRoutine, findFires, findRecentFires, findRoutines, type FireIssue } from "../../modules/projects/routines.ts";
+import { addRoutine as storeRoutine, findFires, findRecentFires, findRoutines, markFire, takeOverFire, type FireIssue } from "../../modules/projects/routines.ts";
 import { addProjectRoutine, type ManageContext } from "../../src/routines/manage-routines.ts";
 import { createTokenBox } from "../../src/routines/token-box.ts";
 import {
   DEFAULT_RETRY_AFTER_SECONDS,
   drainQueuedFires,
+  FIRE_LIMITS,
   MAX_RATE_LIMITED_ATTEMPTS,
   retryIssueWakeByNumber,
   STALE_FIRE_MS,
@@ -241,5 +242,28 @@ describe("waking a project", () => {
     const stored = await findRoutines(context.db, ALPHA);
     expect(JSON.stringify(stored)).not.toContain(TOKEN);
     expect(stored.ok && stored.value.map((routine) => routine.tokenLast4)).toEqual(["9q8w", "9q8w"]);
+  });
+
+  it("lets one of two requests that saw the same fire take it over, and records an outcome only while it is sending", async () => {
+    await addRoutine(ALPHA, "trig_a1");
+    api.script("trig_a1", { ok: false, status: 503, reason: "server_error", retryAfterSeconds: null });
+    await wakeIssue(deps, issue(ALPHA));
+    const [failed] = await firesOf(ALPHA);
+    if (failed === undefined) {
+      throw new Error("the fire was not stored");
+    }
+    const at = new Date(context.clock.now().getTime() + 1000);
+
+    expect(await takeOverFire(context.db, failed, at)).toEqual({ ok: true, value: true });
+    expect(await takeOverFire(context.db, failed, at)).toEqual({ ok: true, value: false });
+
+    const outcome = { status: "sent", httpStatus: 200, reason: null, nextAttemptAt: null, sessionUrl: null, at } as const;
+    await markFire(context.db, failed.id, outcome);
+    await markFire(context.db, failed.id, { ...outcome, status: "failed", httpStatus: 500 });
+    expect((await firesOf(ALPHA))[0]).toMatchObject({ status: "sent", httpStatus: 200 });
+  });
+
+  it("keeps the owner's hourly limits", () => {
+    expect(FIRE_LIMITS).toEqual({ perRoutine: 30, total: 100, windowMs: 3_600_000 });
   });
 });

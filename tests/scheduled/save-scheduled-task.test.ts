@@ -113,6 +113,12 @@ describe("saving a scheduled task", () => {
     expect(saved.ok).toBe(true);
   });
 
+  it("counts a form's line break as one character", async () => {
+    const prompt = `${"x".repeat(4_999)}\r\n${"y".repeat(5_000)}`;
+    const saved = await createScheduledTask(scheduled, { ...input, prompt });
+    expect(saved.ok && saved.value.prompt).toBe(prompt.replace("\r\n", "\n"));
+  });
+
   it("edits a scheduled task with the same rules", async () => {
     await createScheduledTask(scheduled, input);
     const fields = { title: "Renamed", prompt: "Another prompt", runAt: "2026-11-10T09:30", repositoryKeys: [BETA] };

@@ -195,6 +195,11 @@ export function applyRoadmapDrop(layout: PlanBoardLayout, drop: PlanRoadmapDrop)
   };
 }
 
+/** The stored cards and groups in the shown order; a layout with the same signature holds the same keys. */
+export function withColumns(stored: PlanBoardLayout, columns: readonly PlanLayoutColumn[]): PlanBoardLayout {
+  return { ...stored, columns };
+}
+
 /** One text per layout, so the board resets its shown order when the stored order changes. */
 export function getLayoutSignature(layout: PlanBoardLayout): string {
   return layout.columns

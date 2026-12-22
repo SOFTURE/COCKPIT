@@ -8,7 +8,9 @@ import {
   claimAnswer,
   findAnswers,
   markAnswerSent,
+  reclaimLaterAnswer,
   releaseAnswer,
+  restoreLaterAnswer,
   takeOverStaleClaim,
   type NewAnswer,
   type StoredAnswer,
@@ -22,6 +24,8 @@ import { parseAnswerMarker, type Answer } from "../inbox/answer-marker.ts";
 import type { OwnerQueueEntry } from "../state/state-schema.ts";
 import { getStoredEntries } from "../state/stored-entries.ts";
 import { wakeAfterIssue, type WakeDependencies } from "../routines/wake-issue.ts";
+import { toLineFeeds } from "../form-text.ts";
+import { isKeptAfterLater } from "../state/routine-sources.ts";
 import { MAX_NOTE_LENGTH, STALE_CLAIM_MS } from "./answer-limits.ts";
 export { MAX_NOTE_LENGTH };
 
@@ -74,7 +78,7 @@ interface Target {
 }
 
 function normalizeNote(note: string | null): string | null {
-  const trimmed = note?.trim() ?? "";
+  const trimmed = toLineFeeds(note ?? "").trim();
   return trimmed === "" ? null : trimmed;
 }
 
@@ -109,7 +113,7 @@ async function findTarget(db: Queryable, repositoryKey: string, entryId: string,
   if (entry === undefined) {
     return err("decisions.entry_gone");
   }
-  if (entry.text !== entryText) {
+  if (toLineFeeds(entry.text) !== toLineFeeds(entryText)) {
     return err("decisions.entry_changed");
   }
   const [owner = "", name = ""] = repository.fullName.split("/");
@@ -149,6 +153,11 @@ async function findLeftBehindIssue(
     );
   });
   return ok(issue === undefined ? null : { number: issue.number, url: issue.url, title: issue.title });
+}
+
+/** A settled "later" on an entry its project keeps as it is: the inbox offers it again, so a new answer takes its place. */
+function isPutOff(entry: OwnerQueueEntry, existing: StoredAnswer): boolean {
+  return existing.status === "sent" && existing.answer === "later" && existing.issueClosedAt !== null && isKeptAfterLater(entry.source);
 }
 
 function toSent(existing: StoredAnswer): Result<SentAnswer, AnswerErrorCode> {
@@ -224,7 +233,20 @@ async function answerEntryOnce(input: AnswerEntryInput): Promise<Result<SentAnsw
     return err("decisions.storage_failed");
   }
   let claimId: number;
-  if (claim.value.kind === "taken") {
+  let putOff: StoredAnswer | null = null;
+  if (claim.value.kind === "claimed") {
+    claimId = claim.value.id;
+  } else if (isPutOff(entry, claim.value.existing)) {
+    const reclaimed = await reclaimLaterAnswer(db, claim.value.existing.id, newAnswer);
+    if (!reclaimed.ok) {
+      return err("decisions.storage_failed");
+    }
+    if (!reclaimed.value) {
+      return err("decisions.answer_in_progress");
+    }
+    putOff = claim.value.existing;
+    claimId = putOff.id;
+  } else {
     const existing = claim.value.existing;
     if (existing.status === "sent" || now.getTime() - existing.answeredAt.getTime() < STALE_CLAIM_MS) {
       return toSent(existing);
@@ -259,8 +281,6 @@ async function answerEntryOnce(input: AnswerEntryInput): Promise<Result<SentAnsw
       return ok({ answer: existing.answer, issueNumber: leftBehind.number, issueUrl: leftBehind.url, alreadyAnswered: true });
     }
     claimId = existing.id;
-  } else {
-    claimId = claim.value.id;
   }
 
   return createIssueForClaim({
@@ -268,6 +288,7 @@ async function answerEntryOnce(input: AnswerEntryInput): Promise<Result<SentAnsw
     client,
     target: target.value,
     claimId,
+    putOff,
     answer: input.answer,
     note,
     answeredBy: input.answeredByName,
@@ -281,6 +302,8 @@ async function createIssueForClaim(options: {
   readonly client: ForgeClient;
   readonly target: Target;
   readonly claimId: number;
+  /** The settled "later" this claim replaces: put back when nothing was created; null for any other claim. */
+  readonly putOff: StoredAnswer | null;
   readonly answer: Answer;
   readonly note: string | null;
   readonly answeredBy: string;
@@ -289,7 +312,7 @@ async function createIssueForClaim(options: {
 }): Promise<Result<SentAnswer, AnswerErrorCode>> {
   const { db, client, target, claimId, answer } = options;
   const release = async (code: AnswerErrorCode): Promise<Result<SentAnswer, AnswerErrorCode>> => {
-    const released = await releaseAnswer(db, claimId);
+    const released = options.putOff === null ? await releaseAnswer(db, claimId) : await restoreLaterAnswer(db, options.putOff);
     return err(released.ok ? code : "decisions.storage_failed");
   };
 

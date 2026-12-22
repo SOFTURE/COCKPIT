@@ -58,4 +58,11 @@ describe("findLogFailureCodes", () => {
     expect(findLogFailureCodes("2026-12-02T07:00:01Z ::error title=context-doctor failure codes::roadmap-left (1)")).toBeNull();
     expect(findLogFailureCodes("context-doctor failure codes: ")).toBeNull();
   });
+
+  it("keeps a bounded number of bounded codes from a log that lists far more", () => {
+    const codes = findLogFailureCodes(`context-doctor failure codes: ${"x".repeat(1000)},${"a (2),".repeat(1000)}`);
+    expect(codes).toHaveLength(100);
+    expect(codes?.[0]).toEqual({ code: "x".repeat(200), count: 1 });
+    expect(codes?.[1]).toEqual({ code: "a", count: 2 });
+  });
 });

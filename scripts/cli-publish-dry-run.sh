@@ -15,6 +15,9 @@ node scripts/pack-cli.ts "${package_dir}"
 echo "--- npm publish --dry-run"
 (cd "${package_dir}" && npm publish --dry-run --access public)
 
+# The checks below read English output, whatever the terminal speaks.
+export COCKPIT_LOCALE=en
+
 echo "--- install the packed tarball and run it"
 tarball="$(cd "${package_dir}" && npm pack --silent --pack-destination "${scratch}")"
 npm install --global --prefix "${scratch}/prefix" --no-audit --no-fund "${scratch}/${tarball}" >/dev/null

@@ -87,4 +87,14 @@ describe("parseWorkflowDefinition", () => {
     expect(parseWorkflowDefinition(text.padEnd(MAX_WORKFLOW_LENGTH, "x"))).toEqual({ kind: "dispatchable", inputs: [] });
     expect(parseWorkflowDefinition(text.padEnd(MAX_WORKFLOW_LENGTH + 1, "x"))).toEqual({ kind: "invalid" });
   });
+
+  it("refuses a file nested deeper than any workflow, before the recursive parser reads it", () => {
+    const nest = (open: string, close: string, depth: number) => `on: workflow_dispatch\nx: ${open.repeat(depth)}${close.repeat(depth)}\n`;
+    expect(parseWorkflowDefinition(nest("[", "]", 20))).toEqual({ kind: "dispatchable", inputs: [] });
+    expect(parseWorkflowDefinition(nest("[", "]", 200))).toEqual({ kind: "invalid" });
+    expect(parseWorkflowDefinition(`on: workflow_dispatch\nx:\n  ${"- ".repeat(200)}y\n`)).toEqual({ kind: "invalid" });
+    for (const open of ["[", "{", "- ", "? ", "a: {"]) {
+      expect(parseWorkflowDefinition(open.repeat(4_000))).toEqual({ kind: "invalid" });
+    }
+  });
 });

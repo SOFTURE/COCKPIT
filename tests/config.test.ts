@@ -75,6 +75,8 @@ describe("the app configuration", () => {
     ["false", false],
     ["OFF", false],
     ["no", false],
+    ["disabled", false],
+    ["true", true],
   ])("allows MCP writes for MCP_ALLOW_WRITES=%j: %s", (value, allowed) => {
     expect(isMcpWritingAllowed(value)).toBe(allowed);
   });

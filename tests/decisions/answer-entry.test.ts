@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { claimAnswer, findAnswers } from "../../modules/projects/answers.ts";
+import { claimAnswer, findAnswers, recordAnswerIssueClosed } from "../../modules/projects/answers.ts";
 import { insertRepository } from "../../modules/projects/queries.ts";
 import { recordRead } from "../../modules/projects/reads.ts";
 import { answerEntry, type AnswerEntryInput } from "../../src/decisions/answer-entry.ts";
@@ -39,6 +39,14 @@ describe("answerEntry", () => {
   let context: TestContext;
   let forge: MemoryForge;
   let input: AnswerEntryInput;
+
+  async function storedAnswers() {
+    const answers = await findAnswers(context.db);
+    if (!answers.ok) {
+      throw new Error("storedAnswers: reading failed");
+    }
+    return answers.value;
+  }
 
   beforeEach(async () => {
     context = await createTestContext();
@@ -136,6 +144,54 @@ describe("answerEntry", () => {
     expect(parseAnswerMarker(issue?.body ?? "")).toEqual({ entry: "oq-alpha-r1", answer: "yes" });
     const answers = await findAnswers(context.db);
     expect(answers.ok && answers.value).toMatchObject([{ entryId: "oq-alpha-r1", entryKind: "secret", answer: "yes", status: "sent" }]);
+  });
+
+  it("answers a routine owner step again after a settled Later: one new issue, even from two answers at once", async () => {
+    const step: OwnerQueueEntry = { ...ENTRY, id: "oq-alpha-r1", kind: "step", source: "context/workflow.json#routines.packageUpdates.ownerSteps" };
+    await storeEntries(context, [step]);
+    const answer = { ...input, entryId: step.id, entryText: step.text, note: null };
+    expect((await answerEntry({ ...answer, answer: "later" })).ok).toBe(true);
+    // Until its issue is closed, the "later" is the entry's answer.
+    expect(await answerEntry(answer)).toMatchObject({ ok: true, value: { answer: "later", alreadyAnswered: true } });
+    const [sent] = await storedAnswers();
+    await recordAnswerIssueClosed(context.db, sent?.id ?? 0, context.clock.now());
+    context.clock.advance(10 * 60_000);
+
+    const results = await Promise.all([answerEntry(answer), answerEntry(answer)]);
+
+    expect(results.filter((result) => result.ok && !result.value.alreadyAnswered)).toHaveLength(1);
+    expect(forge.issues).toHaveLength(2);
+    expect(await storedAnswers()).toMatchObject([{ answer: "yes", status: "sent", issueNumber: 2, issueClosedAt: null }]);
+  });
+
+  it("keeps the settled Later when the forge refuses the new answer", async () => {
+    const step: OwnerQueueEntry = { ...ENTRY, id: "oq-alpha-r1", kind: "step", source: "context/workflow.json#routines.packageUpdates.hold" };
+    await storeEntries(context, [step]);
+    const answer = { ...input, entryId: step.id, entryText: step.text };
+    expect((await answerEntry({ ...answer, answer: "later" })).ok).toBe(true);
+    await recordAnswerIssueClosed(context.db, (await storedAnswers())[0]?.id ?? 0, context.clock.now());
+    const settled = await storedAnswers();
+    forge.createFailures.push({ status: 403 });
+
+    expect(await answerEntry(answer)).toEqual({ ok: false, error: "decisions.forge_refused" });
+    expect(await storedAnswers()).toEqual(settled);
+  });
+
+  it("answers an entry with a line break from a form, which sends it as CRLF", async () => {
+    const entry = { ...ENTRY, text: "Pick the provider\nand its plan" };
+    await storeEntries(context, [entry]);
+
+    expect((await answerEntry({ ...input, entryText: "Pick the provider\r\nand its plan", note: "a\r\nb" })).ok).toBe(true);
+    expect(await storedAnswers()).toMatchObject([{ entryText: entry.text, note: "a\nb" }]);
+  });
+
+  it("keeps a settled Later on any other entry: the project moves that one out of its queue itself", async () => {
+    expect((await answerEntry({ ...input, answer: "later" })).ok).toBe(true);
+    const [sent] = await storedAnswers();
+    await recordAnswerIssueClosed(context.db, sent?.id ?? 0, context.clock.now());
+
+    expect(await answerEntry(input)).toMatchObject({ ok: true, value: { answer: "later", alreadyAnswered: true } });
+    expect(forge.issues).toHaveLength(1);
   });
 
   it("creates exactly one issue when the same entry is answered twice at once", async () => {

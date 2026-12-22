@@ -153,6 +153,14 @@ export function getEntrySummary(text: string, item: string | null, fields: Entry
   };
 }
 
+/** The text without `(<item>)` at its end, also before a full stop. Compared as text: an item id has no length limit, a pattern does. */
+function stripTrailingItem(text: string, item: string): string {
+  const trimmed = text.trimEnd();
+  const sentence = trimmed.endsWith(".") ? trimmed.slice(0, -1).trimEnd() : trimmed;
+  const suffix = `(${item})`;
+  return sentence.endsWith(suffix) ? sentence.slice(0, -suffix.length).trimEnd() : trimmed;
+}
+
 function deriveEntrySummary(text: string, item: string | null): Omit<EntrySummary, "why" | "refs"> {
   const trimmed = text.trim();
   const originMatch = ORIGIN_PATTERN.exec(trimmed);
@@ -160,8 +168,7 @@ function deriveEntrySummary(text: string, item: string | null): Omit<EntrySummar
   const { text: prefixless, qualifier } = stripItemPrefix(withoutOrigin, item);
   const unlabelled = prefixless.replace(CATEGORY_LABEL_PATTERN, "");
   // The item named again at the end (`… (RMA-5)`, also before a full stop) is on the row already.
-  const withoutItem =
-    item === null ? unlabelled : unlabelled.replace(new RegExp(`\\(${item.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\)\\s*\\.?$`), "").trimEnd();
+  const withoutItem = item === null ? unlabelled : stripTrailingItem(unlabelled, item);
   const noteMatch = TRAILING_NOTE_PATTERN.exec(withoutItem);
   const referenceMatch = noteMatch !== null && /\/|\.md/.test(noteMatch[1] ?? "") ? noteMatch : null;
   const body = referenceMatch === null ? withoutItem : withoutItem.slice(0, referenceMatch.index).trimEnd();

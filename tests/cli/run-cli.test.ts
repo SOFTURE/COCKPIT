@@ -8,6 +8,7 @@ import { fillMessage } from "../../messages/index.ts";
 import { pl } from "../../messages/pl.ts";
 import config from "../../softure.config.ts";
 import { createCockpitServerFactory } from "../../src/mcp/cockpit-server.ts";
+import type { AnswerState } from "../../src/inbox/build-inbox.ts";
 import type { CockpitReader } from "../../src/mcp/cockpit-reader.ts";
 import { HOSTILE_TEXT, FIXTURE_READER } from "../mcp/cockpit-fixture.ts";
 import { createTestContext, type TestContext } from "../support/test-context.ts";
@@ -115,6 +116,37 @@ describe("the cockpit CLI", () => {
 
     expect(result).toMatchObject({ code: 0, stderr: "" });
     expect(result.stdout).toContain(`example-org/beta-app: ${en.overview.brokenReasons.unhealthy}`);
+  });
+
+  it("names the cause when the connection breaks while the answer is read", async () => {
+    const broken = () => Promise.resolve(new Response(new ReadableStream({ start: (controller) => { controller.error(new TypeError("terminated")); } }), { headers: { "content-type": "application/json" } }));
+    const result = await run(["inbox"], { fetch: broken });
+
+    expect(result).toMatchObject({ code: 1, stdout: "" });
+    expect(result.stderr).toContain("terminated");
+  });
+
+  it("prints an entry in every answer state the inbox has", async () => {
+    // Typed by the inbox's states: a new one without a case here, or without a branch in the CLI, fails.
+    const states: Record<AnswerState["kind"], AnswerState> = {
+      open: { kind: "open" },
+      deferred: { kind: "deferred", issueNumber: 4, issueUrl: null },
+      sending: { kind: "sending", answer: "yes" },
+      sent: { kind: "sent", answer: "yes", issueNumber: 5, issueUrl: "https://forge.example.test/issues/5", answeredBy: null },
+      done: { kind: "done", answer: "no", issueNumber: 6, issueUrl: "https://forge.example.test/issues/6", answeredBy: null },
+    };
+    const readInbox: CockpitReader["readInbox"] = async () => {
+      const inbox = await FIXTURE_READER.readInbox();
+      return { ...inbox, rows: inbox.rows.slice(0, 1).flatMap((row) => Object.values(states).map((answer) => ({ ...row, answer }))) };
+    };
+    const result = await run(["inbox"], {
+      fetch: routeTo(createMcpEndpoint({ createServer: createCockpitServerFactory({ reader: { ...FIXTURE_READER, readInbox }, answer: refuseAnswer, send: refuseAnswer, retry: refuseAnswer, promote: refuseAnswer }) }), ctx),
+    });
+
+    expect(result).toMatchObject({ code: 0, stderr: "" });
+    expect(result.stdout).toContain("Put off · Issue #4");
+    expect(result.stdout).toContain("issue #5");
+    expect(result.stdout).toContain("issue #6");
   });
 
   it("prints the inbox entries oldest first with kind, item, age and answer state", async () => {

@@ -235,16 +235,16 @@ interface PickedEntry {
 /** Next's groups: the picks in the owner's order, one group per consecutive run of the same roadmap. */
 function groupPicked(entries: readonly PickedEntry[]): PlanRoadmapGroup[] {
   const sorted = [...entries].sort((left, right) => left.order - right.order);
-  const groups: PlanRoadmapGroup[] = [];
+  const runs: { readonly first: PickedEntry; readonly cards: PlanCard[] }[] = [];
   for (const entry of sorted) {
-    const last = groups.at(-1);
-    if (last !== undefined && last.projectKey === entry.project.key && last.slug === entry.roadmap.slug) {
-      groups[groups.length - 1] = { ...last, cards: [...last.cards, entry.card] };
+    const last = runs.at(-1);
+    if (last !== undefined && last.first.project.key === entry.project.key && last.first.roadmap.slug === entry.roadmap.slug) {
+      last.cards.push(entry.card);
     } else {
-      groups.push(toGroup(entry.project, entry.roadmap, [entry.card]));
+      runs.push({ first: entry, cards: [entry.card] });
     }
   }
-  return groups;
+  return runs.map(({ first, cards }) => toGroup(first.project, first.roadmap, cards));
 }
 
 export function buildPlanBoard({ projects, reads, filter, picks = [] }: BuildPlanBoardInput): PlanBoard {
@@ -269,7 +269,12 @@ export function buildPlanBoard({ projects, reads, filter, picks = [] }: BuildPla
         if (column === "next") {
           picked.push({ order: pickOrder.get(planPickKey(project.key, roadmap.slug, item.id)) ?? 0, project, roadmap, card });
         } else if (column !== null) {
-          byColumn.set(column, [...(byColumn.get(column) ?? []), card]);
+          const cards = byColumn.get(column);
+          if (cards === undefined) {
+            byColumn.set(column, [card]);
+          } else {
+            cards.push(card);
+          }
         }
       }
       for (const [column, cards] of byColumn) {

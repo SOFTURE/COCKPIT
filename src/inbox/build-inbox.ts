@@ -2,6 +2,7 @@
 // state from COCKPIT's own answers and from cockpit issues; answers whose entry has left form the history.
 import { z } from "zod";
 import { STALE_CLAIM_MS } from "../decisions/answer-limits.ts";
+import { isKeptAfterLater } from "../state/routine-sources.ts";
 import type { OwnerQueueEntry } from "../state/state-schema.ts";
 import { getStoredEntries } from "../state/stored-entries.ts";
 import type { IssueWake } from "../routines/wake-view.ts";
@@ -10,7 +11,8 @@ import { parseAnswerMarker, type Answer } from "./answer-marker.ts";
 export type AnswerState =
   | { readonly kind: "open" }
   /**
-   * The project recorded a "later" answer the older way: the entry stays in its queue carrying `(later: #N)`. It is
+   * Put off: the project recorded a "later" answer the older way, so the entry stays in its queue carrying
+   * `(later: #N)`, or it keeps the entry as it is after a "later" (the package-update routine's owner work). It is
    * shown apart and not counted as waiting; it can still be answered. The URL is null when the scan did not store #N.
    */
   | { readonly kind: "deferred"; readonly issueNumber: number; readonly issueUrl: string | null }
@@ -209,12 +211,23 @@ function getIssues(issues: unknown): StoredIssue[] {
   });
 }
 
-/** Answers from cockpit issues no recorded answer claims: those created outside COCKPIT count too (FR-6). */
-function getMarkerAnswers(issues: readonly StoredIssue[], claimed: ReadonlySet<number>): Map<string, AnswerState> {
+/**
+ * Answers from cockpit issues no recorded answer claims: those created outside COCKPIT count too (FR-6). An issue older
+ * than the one COCKPIT recorded for the entry is an earlier answer (a "later" answered again), never the current one.
+ */
+function getMarkerAnswers(issues: readonly StoredIssue[], ownAnswers: readonly InboxAnswer[]): Map<string, AnswerState> {
+  const newestOwn = new Map<string, number>();
+  const claimed = new Set<number>();
+  for (const { entryId, issueNumber } of ownAnswers) {
+    if (issueNumber !== null) {
+      claimed.add(issueNumber);
+      newestOwn.set(entryId, Math.max(newestOwn.get(entryId) ?? 0, issueNumber));
+    }
+  }
   const answers = new Map<string, AnswerState>();
   for (const issue of issues) {
     const marker = claimed.has(issue.number) ? null : parseAnswerMarker(issue.body);
-    if (marker === null) {
+    if (marker === null || issue.number < (newestOwn.get(marker.entry) ?? 0)) {
       continue;
     }
     const state: AnswerState = {
@@ -272,6 +285,13 @@ function toAnswerState(answer: InboxAnswer, closed: ReadonlySet<number>): Answer
   };
 }
 
+/** A done "later" on an entry its project keeps as it is: put off, so it can be answered again. */
+function deferKeptEntry(entry: OwnerQueueEntry, state: AnswerState): AnswerState {
+  return state.kind === "done" && state.answer === "later" && isKeptAfterLater(entry.source)
+    ? { kind: "deferred", issueNumber: state.issueNumber, issueUrl: state.issueUrl }
+    : state;
+}
+
 /** Whether `text` cites issue `#number` (not a longer number that starts with the same digits). */
 function citesIssue(text: string, issueNumber: number): boolean {
   return new RegExp(`#${String(issueNumber)}(?!\\d)`).test(text);
@@ -308,15 +328,15 @@ export function buildInbox(sources: readonly InboxSource[], now: Date, timeZone:
     const issues = getIssues(source.issues);
     const closed = new Set(issues.filter((issue) => issue.state === "closed").map((issue) => issue.number));
     const ownAnswers = answers.filter((answer) => answer.repositoryKey === source.key && !isLeftBehind(answer, now));
-    const claimed = new Set(ownAnswers.flatMap((answer) => (answer.issueNumber === null ? [] : [answer.issueNumber])));
-    const markerAnswers = getMarkerAnswers(issues, claimed);
+    const markerAnswers = getMarkerAnswers(issues, ownAnswers);
     const entries = getStoredEntries(source.state);
     const issueUrls = new Map(issues.map((issue) => [issue.number, issue.url]));
     const roadmapTitles = getRoadmapTitles(source.state);
     for (const entry of entries) {
       const sourceTitle = roadmapTitles.get(getSourceFile(entry.source)) ?? null;
       const deferredIssue = getDeferredIssueNumber(entry.text);
-      if (deferredIssue !== null) {
+      const ownAnswer = ownAnswers.find((answer) => answer.entryId === entry.id && answer.entryText === entry.text);
+      if (deferredIssue !== null && ownAnswer === undefined) {
         rows.push({
           projectKey: source.key,
           projectName: source.fullName,
@@ -328,15 +348,13 @@ export function buildInbox(sources: readonly InboxSource[], now: Date, timeZone:
         });
         continue;
       }
-      const current =
-        ownAnswers.find((answer) => answer.entryId === entry.id && answer.entryText === entry.text) ??
-        getSettlingAnswer(ownAnswers, entry);
+      const current = ownAnswer ?? getSettlingAnswer(ownAnswers, entry);
       rows.push({
         projectKey: source.key,
         projectName: source.fullName,
         entry,
         ageDays: getAgeDays(entry.since, today),
-        answer: current === undefined ? (markerAnswers.get(entry.id) ?? { kind: "open" }) : toAnswerState(current, closed),
+        answer: deferKeptEntry(entry, current === undefined ? (markerAnswers.get(entry.id) ?? { kind: "open" }) : toAnswerState(current, closed)),
         previousAnswer: current === undefined ? getPreviousAnswer(ownAnswers, entry) : null,
         sourceTitle,
       });

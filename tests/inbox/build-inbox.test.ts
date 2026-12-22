@@ -171,6 +171,32 @@ describe("buildInbox with COCKPIT's answers", () => {
     expect(build([issue(9, "open", "a1")], STALE_CLAIM_MS + 1).rows[0]?.answer).toMatchObject({ kind: "sent", issueNumber: 9 });
   });
 
+  it("puts off a routine's owner work after a settled Later, so it can be answered again, and no other entry", () => {
+    const step = { ...entry("a1", "2026-11-10", "step"), source: "context/workflow.json#routines.packageUpdates.ownerSteps" };
+    const later = answer({ answer: "later", issueClosedAt: NOW });
+    const build = (listed: OwnerQueueEntry, given: InboxAnswer) => buildInbox([source(KEY, [listed])], NOW, ZONE, [given]);
+
+    expect(build(step, later)).toMatchObject({ rows: [{ answer: { kind: "deferred", issueNumber: 9 } }], unansweredCount: 0, deferredCount: 1 });
+    expect(build(step, { ...later, issueClosedAt: null }).rows[0]?.answer.kind).toBe("sent");
+    expect(build(step, { ...later, answer: "yes" }).rows[0]?.answer.kind).toBe("done");
+    expect(build(entry("a1", "2026-11-10"), later).rows[0]?.answer.kind).toBe("done");
+  });
+
+  it("opens a reworded routine step whose Later was answered again, whatever its earlier issue said", () => {
+    const step = { ...entry("a1", "2026-11-10", "step"), text: "Entry a1, for 0.4.0", source: "context/workflow.json#routines.packageUpdates.ownerSteps" };
+    const later = { ...issue(5, "closed", "a1"), body: formatAnswerMarker({ entry: "a1", answer: "later" }) };
+    const inbox = buildInbox([source(KEY, [step], [issue(9, "closed", "a1"), later])], NOW, ZONE, [answer({ issueClosedAt: NOW })]);
+
+    expect(inbox).toMatchObject({ rows: [{ answer: { kind: "open" }, previousAnswer: { issueNumber: 9 } }], unansweredCount: 1 });
+  });
+
+  it("shows the answer given to an entry its project had put off the older way", () => {
+    const putOff = { ...entry("a1", "2026-11-01"), text: "Entry a1 (later: #4)" };
+    const inbox = buildInbox([source(KEY, [putOff], [issue(4, "closed", "a1")])], NOW, ZONE, [answer({ entryText: putOff.text })]);
+
+    expect(inbox.rows[0]?.answer).toMatchObject({ kind: "sent", issueNumber: 9 });
+  });
+
   it("opens a reworded entry again, shows the earlier answer as changed since, and does not match its issue by marker", () => {
     const reworded = { ...entry("a1", "2026-11-10"), text: "Entry a1, reworded" };
     const inbox = buildInbox([source(KEY, [reworded], [issue(9, "open", "a1")])], NOW, ZONE, [answer()]);

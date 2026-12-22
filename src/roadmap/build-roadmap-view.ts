@@ -179,7 +179,9 @@ function expandFields(outcomeParts: LabelledParts["parts"], block: RoadmapItemBl
   for (const field of block?.fields ?? []) {
     const split = splitLabelledParts(field.text);
     expanded.push({ label: field.label, text: split.lead, list: field.list });
-    expanded.push(...split.parts.map((part) => ({ label: part.label, text: part.text, list: [] })));
+    for (const part of split.parts) {
+      expanded.push({ label: part.label, text: part.text, list: [] });
+    }
   }
   // One entry per label, in order of first appearance: a label written twice reads once.
   const byLabel = new Map<string, RoadmapField[]>();

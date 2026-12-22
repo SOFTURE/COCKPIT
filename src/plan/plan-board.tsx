@@ -24,6 +24,7 @@ import {
   buildBoardLayout,
   getDropWrite,
   getLayoutSignature,
+  withColumns,
   getRoadmapDropWrite,
   MOVABLE_COLUMNS,
   type PlanBoardEntry,
@@ -199,24 +200,24 @@ export function PlanBoardView({ board, current, copy, actions }: PlanBoardViewPr
   const stored = useMemo(() => buildBoardLayout(board), [board]);
   const signature = getLayoutSignature(stored);
   // The order shown: the stored one, or a drop not saved yet. A new stored order (the re-render after a write) wins.
-  const [shown, setShown] = useState({ signature, layout: stored });
+  // Only the order is kept: what the cards say always comes from the board just read.
+  const [shown, setShown] = useState({ signature, columns: stored.columns });
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
-  let layout = shown.layout;
   if (shown.signature !== signature) {
-    setShown({ signature, layout: stored });
-    layout = stored;
+    setShown({ signature, columns: stored.columns });
   }
+  const layout = shown.signature === signature ? withColumns(stored, shown.columns) : stored;
 
   // Shows a drop at once and saves it; a failed save (or a lost answer) puts the stored order back.
   const showAndSave = (shownAfter: ShownAfter, save: SaveDrop) => {
-    setShown((state) => ({ ...state, layout: shownAfter(state.layout) }));
+    setShown((state) => ({ ...state, columns: shownAfter(withColumns(stored, state.columns)).columns }));
     startTransition(async () => {
       // A lost answer (the network, a server error) reads as not saved.
       const result = await save().catch((): PlanMoveState => ({ status: "failed", message: plan.move.failed }));
       if (result.status === "failed") {
         // Back to the stored order, unless a newer one came in meanwhile.
-        setShown((state) => (state.signature === signature ? { signature, layout: stored } : state));
+        setShown((state) => (state.signature === signature ? { signature, columns: stored.columns } : state));
         setError(result.message);
       } else {
         setError(null);
