@@ -22,8 +22,8 @@ teach the state reader version 5.
 ### Phase 1: Bump and read version 5
 
 #### Automated
-- [ ] 1.1 Lockfile resolves skills 0.50.0; installer re-run; both workflow pins moved
-- [ ] 1.2 `softure-skills state` and `doctor --fix --write` run; the doctor exits 0
-- [ ] 1.3 The reader accepts version 5 with its new fields; its tests fail without the change
-- [ ] 1.4 Gates green: typecheck, lint, test
-- [ ] 1.5 Build and the inbox e2e with a version 5 project green
+- [x] 1.1 Lockfile resolves skills 0.50.0; installer re-run; both workflow pins moved — 08cc9d2
+- [x] 1.2 `softure-skills state` and `doctor --fix --write` run; the doctor exits 0: 0 edits, 0 failures — 08cc9d2
+- [x] 1.3 The reader accepts version 5 with its new fields; its tests fail without the change: 4 failed before, 26 pass after — 08cc9d2
+- [x] 1.4 Gates green: typecheck, lint, test: 238 files, 1976 tests — 08cc9d2
+- [x] 1.5 Build and the inbox e2e with a version 5 project green: 8 inbox and scan specs; the full suite runs in CI — 08cc9d2

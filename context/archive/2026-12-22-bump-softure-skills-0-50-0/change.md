@@ -1,11 +1,12 @@
 ---
 change_id: bump-softure-skills-0-50-0
 title: "The project runs on @softure-ai/skills 0.50.0 and COCKPIT reads state schema version 5"
-status: planned
+status: archived
 roadmap_item: null
 branch: claude/nice-hypatia-x8wz8d
 created: 2026-12-22
 updated: 2026-12-22
+archived_at: 2026-12-22
 ---
 
 ## Intent
@@ -31,3 +32,8 @@ cockpit issue #374, and COCKPIT keeps reading every project that moves to it.
   COCKPIT would otherwise read as `state.invalid`.
 - The reader keeps `release_pending` and `after_release` but nothing shows them yet: #370 (open pull request) and the
   release-freshness roadmap own those screens.
+
+## Done
+`@softure-ai/skills` 0.50.0 installed, installer re-run, CI and roadmap-sync pins moved, `context/state.json` on schema
+version 5, and the reader accepts versions 2 to 5. `doctor --fix --write` made 0 edits and no owner step needed the
+`after release` form. No owner step.
