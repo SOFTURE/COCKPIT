@@ -226,7 +226,8 @@ test("the read status sits on the row of History and Open the repository, on the
   await expectNoSidewaysScroll(page);
 });
 
-test("when the last read failed the page keeps the last good data and names the failure with its time", async ({ page }) => {
+test("when the last read failed the page keeps the last good data and names the failure with its time", async ({ page, request }) => {
+  expect((await request.post(`${FORGE}/__refuse-state/example-org/pi-app`)).ok()).toBe(true);
   await signIn(page, "/scan-status");
   await scanUntilSettled(page, { "example-org/pi-app": "Not readable" });
 
