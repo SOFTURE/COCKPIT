@@ -218,6 +218,14 @@ test("a routine row shows its field hints and its layout once added", async ({ p
   await dialog.getByRole("button", { name: "Help: Token" }).click();
   await expect(page.getByRole("tooltip")).toContainText("only its last four characters show");
   await page.keyboard.press("Escape");
+  // A refused form keeps what was typed.
+  await dialog.getByLabel("Name", { exact: true }).fill("Coordinator");
+  await dialog.getByLabel("Trigger id or fire URL", { exact: true }).fill("not a trigger");
+  await dialog.getByLabel("Token", { exact: true }).fill("a-token");
+  await dialog.getByRole("button", { name: "Add routine" }).click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(dialog.getByLabel("Name", { exact: true })).toHaveValue("Coordinator");
+  await expect(dialog.getByLabel("Trigger id or fire URL", { exact: true })).toHaveValue("not a trigger");
 
   await addRoutine(page, TOOLS, "trig_e2e_signal_tools");
   const routine = shown(page.locator("[data-routines]")).getByRole("listitem");

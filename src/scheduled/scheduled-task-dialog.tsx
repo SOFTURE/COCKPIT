@@ -27,12 +27,13 @@ import {
   Spinner,
   Textarea,
 } from "@softure-ai/theme-notion";
-import { startTransition, useActionState, useId, useState, type FormEvent } from "react";
+import { useActionState, useId, useState } from "react";
 import type { ScheduledTaskRepeat } from "../../modules/projects/scheduled-tasks.ts";
 import type { AppMessages } from "../../messages/index.ts";
 import { MAX_BODY_LENGTH, MAX_TITLE_LENGTH } from "../broadcast/broadcast-limits.ts";
 import type { ProjectGroupSection } from "../projects/group-projects.ts";
 import { ProjectPicker, type PickerProject } from "../shell/project-picker.tsx";
+import { submitKeptForm } from "../shell/submit-kept-form.ts";
 import { INITIAL_SCHEDULED_TASK_ACTION_STATE, type ScheduledTaskFormAction } from "./scheduled-task-action-state.ts";
 import {
   getCounter,
@@ -135,17 +136,9 @@ function TaskForm({ context, task, action, close }: TaskFormProps) {
   const titleCounter = getCounter(title.length, MAX_TITLE_LENGTH, TITLE_COUNTER_FROM);
   const isNew = task === null;
 
-  // Submitted by hand, not through `<form action>`: React resets a form after its action, and the theme's checkboxes
-  // follow that reset back to their first state, which would drop the picked projects of a refused save.
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    startTransition(() => formAction(formData));
-  }
-
   return (
     // The server's messages are the ones shown, so the browser's own checks stay off.
-    <form onSubmit={submit} noValidate className="grid gap-4" data-scheduled-task-form={isNew ? "new" : "edit"}>
+    <form onSubmit={submitKeptForm(formAction)} noValidate className="grid gap-4" data-scheduled-task-form={isNew ? "new" : "edit"}>
       <input type="hidden" name="taskId" value={start.id} />
       <input type="hidden" name="runAt" value={joinRunAt(runAt)} />
       <input type="hidden" name="repeat" value={repeat} />

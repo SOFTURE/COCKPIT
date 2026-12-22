@@ -30,6 +30,7 @@ import type { ProjectGroupSection } from "../projects/group-projects.ts";
 import { PendingField } from "../shell/pending-field.tsx";
 import { ProjectPicker, type PickerProject } from "../shell/project-picker.tsx";
 import { countPicked } from "../shell/project-picks.ts";
+import { submitKeptForm } from "../shell/submit-kept-form.ts";
 import { useClientRead } from "../shell/use-client-read.ts";
 
 export interface WorkflowRunFormProps {
@@ -78,7 +79,7 @@ export function WorkflowRunForm({ copy, actionsCopy, runId, sections, action }: 
   };
 
   return (
-    <form action={formAction} className="grid grid-cols-1 gap-4" aria-describedby={resultId}>
+    <form action={formAction} onSubmit={submitKeptForm(formAction)} className="grid grid-cols-1 gap-4" aria-describedby={resultId}>
       <input type="hidden" name="broadcastId" value={runId} />
       <Field>
         <FieldLabel htmlFor={titleId}>{copy.titleLabel}</FieldLabel>
