@@ -1,11 +1,12 @@
 ---
 change_id: review-round-1
 title: "Security and quality review, round 1: the important findings"
-status: implementing
+status: archived
 roadmap_item: null
 branch: claude/nice-hypatia-peng4b
 created: 2026-12-22
 updated: 2026-12-22
+archived_at: 2026-12-22
 ---
 
 ## Intent
@@ -34,3 +35,7 @@ Four independent reviewers read master `fe7cdfc` (request surface; write paths; 
   readable.
 - The Packages tab says "unknown" when any version could not be read, unless something already needs attention.
 - `npm run worker` runs under Node's `react-server` condition, where `server-only` is an empty module.
+
+## Done
+The nine important findings of round 1 and the cheap minor ones have their fixes and tests (pull request #367, issue
+#366). No owner step.

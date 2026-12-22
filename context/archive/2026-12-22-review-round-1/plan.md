@@ -15,7 +15,7 @@ Pull request green on every CI job, merged; master CI green.
 #### Automated
 - [x] 1.1 Findings 1 to 9 and the minor ones fixed, one commit per finding
 - [x] 1.2 New tests red on master's code (29 cases failed there), green here
-- [ ] 1.3 typecheck, lint, unit tests, build, full e2e green
+- [x] 1.3 typecheck, lint, unit tests (1874), build and e2e green: CI run https://github.com/SOFTURE/COCKPIT/actions/runs/50991741490 on `05e2384d`; 221 e2e passed locally before the first push
 ### Phase 2: Merge
 #### Automated
-- [ ] 2.1 Pull request CI green on every job
+- [x] 2.1 Pull request #367 CI green on every job at `05e2384d` (https://github.com/SOFTURE/COCKPIT/actions/runs/50991741490)
