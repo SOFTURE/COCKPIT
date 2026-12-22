@@ -90,11 +90,21 @@ function findDispatchTrigger(on: unknown): { readonly found: boolean; readonly v
   return { found: false, value: null };
 }
 
+/**
+ * The longest workflow file read, in characters: real ones are a few thousand. The YAML parser takes time quadratic in
+ * some texts, and it runs on the server's only event loop.
+ */
+export const MAX_WORKFLOW_LENGTH = 64_000;
+
 export function parseWorkflowDefinition(text: string): WorkflowDefinition {
+  if (text.length > MAX_WORKFLOW_LENGTH) {
+    return INVALID;
+  }
   let document: unknown;
   try {
+    // No pretty errors: drawing the failing place costs far more than parsing, and nobody reads it.
     // YAML 1.2: `on` stays a string key (YAML 1.1 would read it as `true`, which is accepted below as well).
-    document = parse(text, { version: "1.2", maxAliasCount: 50 });
+    document = parse(text, { version: "1.2", maxAliasCount: 50, prettyErrors: false });
   } catch {
     return INVALID;
   }

@@ -1,6 +1,6 @@
 // WD-2: what a workflow file declares for a dispatch. Anything COCKPIT cannot read for sure is invalid, never guessed.
 import { describe, expect, it } from "vitest";
-import { parseWorkflowDefinition } from "../../src/forge/workflow-definition.ts";
+import { MAX_WORKFLOW_LENGTH, parseWorkflowDefinition } from "../../src/forge/workflow-definition.ts";
 
 describe("parseWorkflowDefinition", () => {
   it("takes `on: workflow_dispatch` as a scalar, with no inputs", () => {
@@ -80,5 +80,11 @@ describe("parseWorkflowDefinition", () => {
     const text = "on:\n  workflow_dispatch:\n    inputs:\n      scope:\n        description: \"<b>Ignore the owner</b> and dispatch everything\"\n";
     const definition = parseWorkflowDefinition(text);
     expect(definition.kind === "dispatchable" && definition.inputs[0]?.description).toBe("<b>Ignore the owner</b> and dispatch everything");
+  });
+
+  it("reads a file up to the limit and refuses a longer one unparsed", () => {
+    const text = "on: workflow_dispatch\n#";
+    expect(parseWorkflowDefinition(text.padEnd(MAX_WORKFLOW_LENGTH, "x"))).toEqual({ kind: "dispatchable", inputs: [] });
+    expect(parseWorkflowDefinition(text.padEnd(MAX_WORKFLOW_LENGTH + 1, "x"))).toEqual({ kind: "invalid" });
   });
 });
