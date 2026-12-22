@@ -171,6 +171,17 @@ describe("buildInbox with COCKPIT's answers", () => {
     expect(build([issue(9, "open", "a1")], STALE_CLAIM_MS + 1).rows[0]?.answer).toMatchObject({ kind: "sent", issueNumber: 9 });
   });
 
+  it("puts off a routine's owner work after a settled Later, so it can be answered again, and no other entry", () => {
+    const step = { ...entry("a1", "2026-11-10", "step"), source: "context/workflow.json#routines.packageUpdates.ownerSteps" };
+    const later = answer({ answer: "later", issueClosedAt: NOW });
+    const build = (listed: OwnerQueueEntry, given: InboxAnswer) => buildInbox([source(KEY, [listed])], NOW, ZONE, [given]);
+
+    expect(build(step, later)).toMatchObject({ rows: [{ answer: { kind: "deferred", issueNumber: 9 } }], unansweredCount: 0, deferredCount: 1 });
+    expect(build(step, { ...later, issueClosedAt: null }).rows[0]?.answer.kind).toBe("sent");
+    expect(build(step, { ...later, answer: "yes" }).rows[0]?.answer.kind).toBe("done");
+    expect(build(entry("a1", "2026-11-10"), later).rows[0]?.answer.kind).toBe("done");
+  });
+
   it("opens a reworded entry again, shows the earlier answer as changed since, and does not match its issue by marker", () => {
     const reworded = { ...entry("a1", "2026-11-10"), text: "Entry a1, reworded" };
     const inbox = buildInbox([source(KEY, [reworded], [issue(9, "open", "a1")])], NOW, ZONE, [answer()]);

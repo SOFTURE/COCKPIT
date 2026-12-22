@@ -3,7 +3,7 @@
 import { errorLogLabel, ok, safeError, type CoreErrorCode, type Err, type Result } from "@softure-ai/core";
 import { createLogger } from "@softure-ai/observability";
 import type { Queryable } from "@softure-ai/db";
-import { and, asc, eq, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { answers } from "./schema.ts";
 
 export type AnswerValue = "yes" | "no" | "later";
@@ -123,6 +123,33 @@ export async function takeOverStaleClaim(db: Queryable, id: number, staleBefore:
     return ok(updated.length === 1);
   } catch (error) {
     return fail("taking over a stale answer", error);
+  }
+}
+
+/**
+ * Claims an entry again after a settled "later" (its issue is closed), for a new answer; the earlier issue stays in the
+ * project. Returns whether this request took it: of two at once, one does.
+ */
+export async function reclaimLaterAnswer(db: Queryable, id: number, answer: NewAnswer): Promise<Result<boolean>> {
+  try {
+    const updated = await db
+      .update(answers)
+      .set({
+        answer: answer.answer,
+        note: answer.note,
+        answeredBy: answer.answeredBy,
+        answeredByName: answer.answeredByName,
+        answeredAt: answer.answeredAt,
+        status: "creating",
+        issueNumber: null,
+        issueUrl: null,
+        issueClosedAt: null,
+      })
+      .where(and(eq(answers.id, id), eq(answers.status, "sent"), eq(answers.answer, "later"), isNotNull(answers.issueClosedAt)))
+      .returning({ id: answers.id });
+    return ok(updated.length === 1);
+  } catch (error) {
+    return fail("answering a put-off entry again", error);
   }
 }
 

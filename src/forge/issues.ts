@@ -10,6 +10,7 @@ import type { BrokenReason } from "../status/project-status.ts";
 import { formatPromotionMarker } from "../roadmap/promotion-marker.ts";
 import { getPublicAnswererName } from "../team/answerer-name.ts";
 import { formatAnswerMarker, type Answer } from "../inbox/answer-marker.ts";
+import { ROUTINE_HOLD_SOURCE, ROUTINE_OWNER_STEPS_SOURCE } from "../state/routine-sources.ts";
 import type { OwnerQueueEntry } from "../state/state-schema.ts";
 import type { NewForgeIssue } from "./client.ts";
 import { ISSUE_LABEL } from "./issue-label.ts";
@@ -20,10 +21,6 @@ const ANSWER_WORDS: Readonly<Record<Answer, string>> = { yes: "Yes", no: "No", l
 function getAnswerWord(entry: OwnerQueueEntry, answer: Answer): string {
   return answer === "yes" && (entry.kind === "step" || entry.kind === "secret") ? "Done" : ANSWER_WORDS[answer];
 }
-
-/** Where the package-update routine records its owner work (routines/package-updates.md, SOFTURE/SKILLS#86). */
-const ROUTINE_OWNER_STEPS_SOURCE = "context/workflow.json#routines.packageUpdates.ownerSteps";
-const ROUTINE_HOLD_SOURCE = "context/workflow.json#routines.packageUpdates.hold";
 
 /** Issue titles stay readable in a list; the full entry text is in the body. */
 const TITLE_TEXT_LIMIT = 72;

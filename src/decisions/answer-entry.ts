@@ -8,6 +8,7 @@ import {
   claimAnswer,
   findAnswers,
   markAnswerSent,
+  reclaimLaterAnswer,
   releaseAnswer,
   takeOverStaleClaim,
   type NewAnswer,
@@ -22,6 +23,7 @@ import { parseAnswerMarker, type Answer } from "../inbox/answer-marker.ts";
 import type { OwnerQueueEntry } from "../state/state-schema.ts";
 import { getStoredEntries } from "../state/stored-entries.ts";
 import { wakeAfterIssue, type WakeDependencies } from "../routines/wake-issue.ts";
+import { isKeptAfterLater } from "../state/routine-sources.ts";
 import { MAX_NOTE_LENGTH, STALE_CLAIM_MS } from "./answer-limits.ts";
 export { MAX_NOTE_LENGTH };
 
@@ -151,6 +153,11 @@ async function findLeftBehindIssue(
   return ok(issue === undefined ? null : { number: issue.number, url: issue.url, title: issue.title });
 }
 
+/** A settled "later" on an entry its project keeps as it is: the inbox offers it again, so a new answer takes its place. */
+function isPutOff(entry: OwnerQueueEntry, existing: StoredAnswer): boolean {
+  return existing.status === "sent" && existing.answer === "later" && existing.issueClosedAt !== null && isKeptAfterLater(entry.source);
+}
+
 function toSent(existing: StoredAnswer): Result<SentAnswer, AnswerErrorCode> {
   if (existing.status !== "sent" || existing.issueNumber === null || existing.issueUrl === null) {
     return err("decisions.answer_in_progress");
@@ -224,7 +231,18 @@ async function answerEntryOnce(input: AnswerEntryInput): Promise<Result<SentAnsw
     return err("decisions.storage_failed");
   }
   let claimId: number;
-  if (claim.value.kind === "taken") {
+  if (claim.value.kind === "claimed") {
+    claimId = claim.value.id;
+  } else if (isPutOff(entry, claim.value.existing)) {
+    const reclaimed = await reclaimLaterAnswer(db, claim.value.existing.id, newAnswer);
+    if (!reclaimed.ok) {
+      return err("decisions.storage_failed");
+    }
+    if (!reclaimed.value) {
+      return err("decisions.answer_in_progress");
+    }
+    claimId = claim.value.existing.id;
+  } else {
     const existing = claim.value.existing;
     if (existing.status === "sent" || now.getTime() - existing.answeredAt.getTime() < STALE_CLAIM_MS) {
       return toSent(existing);
@@ -259,8 +277,6 @@ async function answerEntryOnce(input: AnswerEntryInput): Promise<Result<SentAnsw
       return ok({ answer: existing.answer, issueNumber: leftBehind.number, issueUrl: leftBehind.url, alreadyAnswered: true });
     }
     claimId = existing.id;
-  } else {
-    claimId = claim.value.id;
   }
 
   return createIssueForClaim({

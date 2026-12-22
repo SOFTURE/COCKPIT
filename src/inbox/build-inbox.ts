@@ -2,6 +2,7 @@
 // state from COCKPIT's own answers and from cockpit issues; answers whose entry has left form the history.
 import { z } from "zod";
 import { STALE_CLAIM_MS } from "../decisions/answer-limits.ts";
+import { isKeptAfterLater } from "../state/routine-sources.ts";
 import type { OwnerQueueEntry } from "../state/state-schema.ts";
 import { getStoredEntries } from "../state/stored-entries.ts";
 import type { IssueWake } from "../routines/wake-view.ts";
@@ -10,7 +11,8 @@ import { parseAnswerMarker, type Answer } from "./answer-marker.ts";
 export type AnswerState =
   | { readonly kind: "open" }
   /**
-   * The project recorded a "later" answer the older way: the entry stays in its queue carrying `(later: #N)`. It is
+   * Put off: the project recorded a "later" answer the older way, so the entry stays in its queue carrying
+   * `(later: #N)`, or it keeps the entry as it is after a "later" (the package-update routine's owner work). It is
    * shown apart and not counted as waiting; it can still be answered. The URL is null when the scan did not store #N.
    */
   | { readonly kind: "deferred"; readonly issueNumber: number; readonly issueUrl: string | null }
@@ -272,6 +274,13 @@ function toAnswerState(answer: InboxAnswer, closed: ReadonlySet<number>): Answer
   };
 }
 
+/** A done "later" on an entry its project keeps as it is: put off, so it can be answered again. */
+function deferKeptEntry(entry: OwnerQueueEntry, state: AnswerState): AnswerState {
+  return state.kind === "done" && state.answer === "later" && isKeptAfterLater(entry.source)
+    ? { kind: "deferred", issueNumber: state.issueNumber, issueUrl: state.issueUrl }
+    : state;
+}
+
 /** Whether `text` cites issue `#number` (not a longer number that starts with the same digits). */
 function citesIssue(text: string, issueNumber: number): boolean {
   return new RegExp(`#${String(issueNumber)}(?!\\d)`).test(text);
@@ -336,7 +345,7 @@ export function buildInbox(sources: readonly InboxSource[], now: Date, timeZone:
         projectName: source.fullName,
         entry,
         ageDays: getAgeDays(entry.since, today),
-        answer: current === undefined ? (markerAnswers.get(entry.id) ?? { kind: "open" }) : toAnswerState(current, closed),
+        answer: deferKeptEntry(entry, current === undefined ? (markerAnswers.get(entry.id) ?? { kind: "open" }) : toAnswerState(current, closed)),
         previousAnswer: current === undefined ? getPreviousAnswer(ownAnswers, entry) : null,
         sourceTitle,
       });
