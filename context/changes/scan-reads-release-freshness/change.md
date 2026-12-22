@@ -1,7 +1,7 @@
 ---
 change_id: scan-reads-release-freshness
 title: "Release freshness facts per project"
-status: new
+status: implementing
 roadmap_item: RF-1
 created: 2026-12-22
 updated: 2026-12-22
@@ -87,3 +87,4 @@ Findings from recording the roadmap (master 83ce40a, 2026-12-22; #370 was not me
 - No release or deploy from this change.
 
 ## Notes
+- `frame` skipped: the roadmap item was shaped and its problem confirmed the same day (#371).
