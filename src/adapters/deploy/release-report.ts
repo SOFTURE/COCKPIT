@@ -60,7 +60,7 @@ function parseRow(line: string): DeploymentRow | null {
   }
   const [when = "", result = "", environment = "", , , verify = "", run = ""] = cells;
   const time = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})$/.exec(when);
-  const url = /\]\((https:\/\/[^)\s]+)\)/.exec(run)?.[1];
+  const url = /\]\((https:\/\/[^)\s]{1,2000})\)/.exec(run)?.[1];
   const at = `${time?.[1] ?? ""}T${time?.[2] ?? ""}:00Z`;
   if (time === null || url === undefined || Number.isNaN(Date.parse(at))) {
     return null;

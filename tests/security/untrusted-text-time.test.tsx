@@ -2,15 +2,23 @@
 // event loop: every parser reads a long hostile line in linear time. Each input took seconds with a quadratic pattern;
 // the budget is far above what a linear one needs, so a slow machine does not fail it.
 import { describe, expect, it } from "vitest";
+import { parseDeploymentRows } from "../../src/adapters/deploy/release-report.ts";
+import { getRequiredNames } from "../../src/adapters/deploy/required-secrets.ts";
 import { findLogFailureCodes, parseFailureCodes } from "../../src/doctor/parse-failure-codes.ts";
 import { stripDeferralMarker } from "../../src/inbox/answer-facts.tsx";
 import { getEntrySummary } from "../../src/inbox/entry-summary.ts";
+import { buildRoadmapView } from "../../src/roadmap/build-roadmap-view.ts";
 import { parseRoadmap, parseStatus } from "../../src/roadmap/parse-roadmap.ts";
 import { renderInlineMarkdown } from "../../src/shell/inline-markdown.tsx";
 
 const LENGTH = 200_000;
 const BUDGET_MS = 1_000;
 const GAP = `a${" ".repeat(LENGTH)}b`;
+
+const viewRoadmap = (value: string) =>
+  buildRoadmapView({ target: { kind: "active", slug: "a", path: "context/x.md", title: null, status: null, startCondition: null, done: 0, total: 0, stateItems: [] }, file: { ok: true, value } });
+const createDeploymentRow = (run: string) =>
+  `<!-- softure-deploy:deployments -->\n| 2026-11-10 09:12 | ✅ deployed | production | — | — | ✅ success | ${run} |\n<!-- /softure-deploy:deployments -->`;
 
 const CASES: ReadonlyArray<readonly [string, () => unknown]> = [
   ["an entry with a run of spaces", () => getEntrySummary(GAP, "AL-1")],
@@ -23,6 +31,16 @@ const CASES: ReadonlyArray<readonly [string, () => unknown]> = [
   ["a roadmap order label", () => parseRoadmap(`> - ${"(".repeat(LENGTH)}: text`)],
   ["a roadmap frontmatter field", () => parseRoadmap(`---\nkey: ${GAP}\n---\n`)],
   ["a roadmap status", () => parseStatus(`ready ${"(".repeat(LENGTH)}`)],
+  ["a roadmap item heading with a line separator", () => parseRoadmap(`### AB-1: ${" ".repeat(LENGTH)}x\ry`)],
+  ["a roadmap field with a line separator", () => parseRoadmap(`### AB-1: t\n- **a:** ${" ".repeat(LENGTH)}x\u2028y`)],
+  ["a roadmap order with a line separator", () => parseRoadmap(`> - ${" ".repeat(LENGTH)}x\ry: z`)],
+  ["a roadmap of goal lines", () => parseRoadmap("**Goal** x\n".repeat(LENGTH / 11))],
+  ["a roadmap of goal headings", () => parseRoadmap("## Goal\n".repeat(LENGTH / 8))],
+  ["a roadmap field with many continuation lines", () => parseRoadmap(`### AB-1: t\n- **a:** b\n${"  x\n".repeat(LENGTH / 4)}`)],
+  ["a roadmap field written many times", () => viewRoadmap(`### AB-1: t\n${Array.from({ length: LENGTH / 20 }, (_, index) => `- **a:**\n  - v${String(index)}`).join("\n")}`)],
+  ["a compose file with a run of dollars", () => getRequiredNames("$".repeat(LENGTH))],
+  ["a deployment row with many unfinished links", () => parseDeploymentRows(createDeploymentRow("](https://x".repeat(LENGTH / 10)))],
+  ["a doctor log line that repeats the marker", () => findLogFailureCodes(`${"context-doctor failure codes: x".repeat(LENGTH / 31)}\ry`)],
   ["the doctor's codes", () => parseFailureCodes(GAP)],
   ["a doctor log line", () => findLogFailureCodes(`context-doctor failure codes: ${GAP}`)],
 ];

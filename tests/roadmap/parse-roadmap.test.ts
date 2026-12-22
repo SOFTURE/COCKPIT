@@ -188,3 +188,10 @@ describe("the roadmap's goal", () => {
     expect(parseRoadmap("# Roadmap notes-v4: a subtitle\n\n## At a glance\n").goal).toBeNull();
   });
 });
+
+describe("the goal of a roadmap", () => {
+  it("reads each goal once, two adjacent goal lines and a goal under its heading", () => {
+    expect(parseRoadmap("**Goal (a).** First\n**Goal (b).** second\n\ntext\n\n## Goal\n\nThird\nline\n\n## Items\n").goal).toBe("First **Goal (b).** second\n\nThird line");
+    expect(parseRoadmap("## Goal\n\n## Items\n").goal).toBeNull();
+  });
+});

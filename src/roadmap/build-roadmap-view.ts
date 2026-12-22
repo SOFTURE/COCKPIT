@@ -182,15 +182,21 @@ function expandFields(outcomeParts: LabelledParts["parts"], block: RoadmapItemBl
     expanded.push(...split.parts.map((part) => ({ label: part.label, text: part.text, list: [] })));
   }
   // One entry per label, in order of first appearance: a label written twice reads once.
-  const merged = new Map<string, RoadmapField>();
+  const byLabel = new Map<string, RoadmapField[]>();
   for (const field of expanded) {
-    const seen = merged.get(field.label);
-    merged.set(
-      field.label,
-      seen === undefined ? field : { label: field.label, text: [...new Set([seen.text, field.text])].filter((text) => text !== "").join("; "), list: [...new Set([...seen.list, ...field.list])] },
-    );
+    const same = byLabel.get(field.label);
+    if (same === undefined) {
+      byLabel.set(field.label, [field]);
+    } else {
+      same.push(field);
+    }
   }
-  return [...merged.values()];
+  return [...byLabel].map(([label, fields]) => {
+    const [only] = fields;
+    return fields.length === 1 && only !== undefined
+      ? only
+      : { label, text: [...new Set(fields.map((field) => field.text))].filter((text) => text !== "").join("; "), list: [...new Set(fields.flatMap((field) => field.list))] };
+  });
 }
 
 function isEmptyText(text: string): boolean {
