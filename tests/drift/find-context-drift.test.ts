@@ -1,99 +1,81 @@
+// The states here are shaped as `context_state.py` (@softure-ai/skills) writes them: the active roadmap lists only its
+// open rows, `done` / `total` count them all, and the rows waiting for a release are one `word` entry of the queue.
 import { describe, expect, it } from "vitest";
 import { findContextDrift } from "../../src/drift/find-context-drift.ts";
 import type { ProjectState } from "../../src/state/state-schema.ts";
 import { createStateFixture } from "../support/state-fixture.ts";
 
 type Item = NonNullable<ProjectState["active_roadmap"]>["items"][number];
+type Entry = ProjectState["owner_queue"][number];
 
-function item(id: string, status: string, detail: string | null = null, since: string | null = null): Item {
-  return { id, change_id: null, outcome: null, status, stage: null, since, detail, prerequisites: [], mode: "autonomous" };
+const PATH = "context/foundation/roadmap.md";
+
+function item(id: string, status: string): Item {
+  return { id, change_id: null, outcome: null, status, stage: null, since: null, detail: null, prerequisites: [], mode: "autonomous" };
 }
 
-function stateWith(items: readonly Item[], ownerQueue: ProjectState["owner_queue"] = []): ProjectState {
+function stateWith(rows: { readonly done: number; readonly open?: readonly Item[] }, ownerQueue: Entry[] = []): ProjectState {
   const base = createStateFixture({ owner_queue: ownerQueue });
   if (base.active_roadmap === null) {
     throw new Error("the fixture has an active roadmap");
   }
-  return { ...base, active_roadmap: { ...base.active_roadmap, items: [...items], total: items.length } };
+  const items = [...(rows.open ?? [])];
+  return { ...base, active_roadmap: { ...base.active_roadmap, path: PATH, items, done: rows.done, total: rows.done + items.length } };
 }
 
-const RELEASE_WORD = { id: "oq-9f8e7d", kind: "word" as const, source: "context/foundation/roadmap.md#At a glance", item: null, since: "2026-11-18", text: "release: AL-2 merged and waiting for a release" };
+function releaseWord(items: string, since: string | null, source = `${PATH}#At a glance`): Entry {
+  return { id: "oq-9f8e7d", kind: "word", source, item: null, since, text: `release: ${items} merged and waiting for a release` };
+}
+
+const RELEASE = { version: "v1.4.0", date: "2026-11-15" };
 
 describe("findContextDrift", () => {
   it("finds nothing for a settled project", () => {
-    const state = stateWith([item("AL-1", "done"), item("AL-2", "in_progress", "implement, since 2026-11-01")]);
-    expect(findContextDrift({ state, release: { version: "v1.0.0", date: "2026-11-20" } })).toEqual([]);
+    expect(findContextDrift({ state: stateWith({ done: 1, open: [item("AL-2", "in_progress")] }), release: RELEASE })).toEqual([]);
   });
 
-  it("flags a release published after the rows still waiting for a release", () => {
-    const state = stateWith([
-      item("AL-1", "done_code", "2026-11-10; waiting: release", "2026-11-10"),
-      item("AL-2", "done_code", "2026-11-12; waiting: release", "2026-11-12"),
-      item("AL-3", "ready"),
-    ]);
-    expect(findContextDrift({ state, release: { version: "v1.4.0", date: "2026-11-15" } })).toEqual([
-      { kind: "release_not_settled", version: "v1.4.0", date: "2026-11-15", items: ["AL-1", "AL-2"] },
-    ]);
+  it("flags a release published after work that still waits for one, with its rows", () => {
+    const state = stateWith({ done: 2, open: [item("AL-3", "ready")] }, [releaseWord("AL-1, AL-2", "2026-11-10")]);
+    expect(findContextDrift({ state, release: RELEASE })).toEqual([{ kind: "release_not_settled", version: "v1.4.0", date: "2026-11-15", items: ["AL-1", "AL-2"] }]);
   });
 
-  it("names only the rows merged before the release", () => {
-    const state = stateWith([
-      item("AL-1", "done_code", "2026-11-10; waiting: release", "2026-11-10"),
-      item("AL-2", "done_code", "2026-11-16; waiting: release", "2026-11-16"),
-    ]);
-    expect(findContextDrift({ state, release: { version: "v1.4.0", date: "2026-11-15" } })).toEqual([
-      { kind: "release_not_settled", version: "v1.4.0", date: "2026-11-15", items: ["AL-1"] },
-    ]);
+  it("does not flag a release on or before the day the first row merged", () => {
+    for (const since of ["2026-11-15", "2026-11-16", null]) {
+      expect(findContextDrift({ state: stateWith({ done: 1 }, [releaseWord("AL-1", since)]), release: RELEASE })).toEqual([]);
+    }
   });
 
-  it("does not flag a release on the same day as the rows, which may predate the merge", () => {
-    const state = stateWith([item("AL-1", "done_code", "2026-11-15; waiting: release", "2026-11-15")]);
-    expect(findContextDrift({ state, release: { version: "v1.4.0", date: "2026-11-15" } })).toEqual([]);
+  it("reads only the active roadmap's own release word", () => {
+    const state = stateWith({ done: 1, open: [item("AL-2", "ready")] }, [releaseWord("PA-1", "2026-11-10", "context/foundation/roadmaps/roadmap-payments.md#At a glance")]);
+    expect(findContextDrift({ state, release: RELEASE })).toEqual([]);
   });
 
-  it("dates rows written without a date by the owner queue's release word", () => {
-    const state = stateWith([item("AL-1", "done"), item("AL-2", "done_code", "waiting: release")], [RELEASE_WORD]);
-    expect(findContextDrift({ state, release: { version: "v2.0.0", date: "2026-11-19" } })).toEqual([
-      { kind: "release_not_settled", version: "v2.0.0", date: "2026-11-19", items: ["AL-2"] },
-    ]);
+  it("does not flag waiting rows when the forge has no release, an undated one or an unreadable one", () => {
+    const state = stateWith({ done: 1 }, [releaseWord("AL-1", "2026-11-10")]);
+    for (const release of [null, { version: "v1.4.0", date: null }, { tag: 1 }]) {
+      expect(findContextDrift({ state, release })).toEqual([]);
+    }
   });
 
-  it("does not flag undated rows when nothing dates them", () => {
-    const state = stateWith([item("AL-1", "done"), item("AL-2", "done_code", "waiting: release")]);
-    expect(findContextDrift({ state, release: { version: "v2.0.0", date: "2026-11-19" } })).toEqual([]);
+  it("flags a roadmap whose every row is done or dropped but which is still live", () => {
+    expect(findContextDrift({ state: stateWith({ done: 2, open: [item("AL-2", "dropped")] }), release: null })).toEqual([{ kind: "finished_roadmap_live", slug: "alpha-v1", total: 3 }]);
   });
 
-  it("does not count rows waiting for the owner, not a release", () => {
-    const state = stateWith([item("AL-1", "done_code", "2026-11-10; waiting: owner check", "2026-11-10")]);
-    expect(findContextDrift({ state, release: { version: "v1.4.0", date: "2026-11-15" } })).toEqual([]);
+  it("does not call a roadmap finished while something of it waits for the owner", () => {
+    expect(findContextDrift({ state: stateWith({ done: 2 }, [releaseWord("AL-1", "2026-11-16")]), release: RELEASE })).toEqual([]);
+    const check: Entry = { id: "oq-1", kind: "step", source: `${PATH}#Owner decisions and checks`, item: null, since: null, text: "Set the domain" };
+    expect(findContextDrift({ state: stateWith({ done: 2 }, [check]), release: null })).toEqual([]);
   });
 
-  it("does not flag waiting rows when the forge has no release or an undated one", () => {
-    const state = stateWith([item("AL-1", "done_code", "2026-11-10; waiting: release", "2026-11-10")]);
-    expect(findContextDrift({ state, release: null })).toEqual([]);
-    expect(findContextDrift({ state, release: { version: "v1.4.0", date: null } })).toEqual([]);
+  it("does not call an empty, an only dropped or an unfinished roadmap finished", () => {
+    for (const rows of [{ done: 0 }, { done: 0, open: [item("AL-1", "dropped")] }, { done: 1, open: [item("AL-2", "blocked")] }]) {
+      expect(findContextDrift({ state: stateWith(rows), release: null })).toEqual([]);
+    }
   });
 
-  it("flags a roadmap whose every row is done but which is still live", () => {
-    const state = stateWith([item("AL-1", "done"), item("AL-2", "dropped"), item("AL-3", "done")]);
-    expect(findContextDrift({ state, release: null })).toEqual([{ kind: "finished_roadmap_live", slug: "alpha-v1", total: 3 }]);
-  });
-
-  it("does not call a roadmap finished while rows wait for a release", () => {
-    const state = stateWith([item("AL-1", "done"), item("AL-2", "done_code", "2026-11-16; waiting: release", "2026-11-16")]);
-    expect(findContextDrift({ state, release: { version: "v1.0.0", date: "2026-11-01" } })).toEqual([]);
-  });
-
-  it("does not call an empty or only dropped roadmap finished", () => {
-    expect(findContextDrift({ state: stateWith([]), release: null })).toEqual([]);
-    expect(findContextDrift({ state: stateWith([item("AL-1", "dropped")]), release: null })).toEqual([]);
-  });
-
-  it("finds nothing without a readable state or roadmap, and ignores an unreadable release", () => {
-    expect(findContextDrift({ state: null, release: { version: "v1.0.0", date: "2026-11-20" } })).toEqual([]);
+  it("finds nothing without a readable state or roadmap", () => {
+    expect(findContextDrift({ state: null, release: RELEASE })).toEqual([]);
     expect(findContextDrift({ state: { not: "a state" }, release: null })).toEqual([]);
     expect(findContextDrift({ state: createStateFixture({ active_roadmap: null }), release: null })).toEqual([]);
-    const state = stateWith([item("AL-1", "done_code", "2026-11-10; waiting: release", "2026-11-10")]);
-    expect(findContextDrift({ state, release: { tag: 1 } })).toEqual([]);
   });
 });

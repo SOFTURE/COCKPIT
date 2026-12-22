@@ -34,7 +34,7 @@ test("a release not settled and a finished roadmap still live are flagged, a set
 
   await page.goto("/projects/example-org/drift-released-app");
   const notice = page.getByRole("region", { name: "The context drifts from the forge" });
-  await expect(notice.locator('[data-drift="release_not_settled"]')).toContainText("v3.2.0 was published 2026-11-20, after DR-2 merged");
+  await expect(notice.locator('[data-drift="release_not_settled"]')).toContainText("v3.2.0 was published 2026-11-20, after work waiting for a release had merged, yet the context still shows DR-2 waiting for one");
   await expect(notice.locator('[data-drift="release_not_settled"]')).toContainText("wt-roadmap.py released v3.2.0");
 
   await page.goto("/projects/example-org/drift-finished-app?tab=roadmaps");

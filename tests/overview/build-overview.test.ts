@@ -366,13 +366,13 @@ describe("buildOverview context drift (CT-3)", () => {
   const roadmapOf = (items: Item[]) => ({ slug: "kappa-v1", title: null, status: null, version: null, path: "context/foundation/roadmap.md", done: 0, total: items.length, items });
 
   it("flags the released-but-not-settled and the finished-but-live projects and leaves the settled one clean", () => {
+    // As context_state.py writes it: done rows are only counted, those waiting for a release are one word of the queue.
+    const live = (done: number, open: Parameters<typeof roadmapOf>[0]) => ({ ...roadmapOf(open), path: "context/foundation/roadmap.md", done, total: done + open.length });
+    const word = { id: "oq-1", kind: "word" as const, source: "context/foundation/roadmap.md#At a glance", item: null, since: "2026-11-02", text: "release: KA-1 merged and waiting for a release" };
     const states = {
-      "example-org/kappa-settled": createStateFixture({ owner_queue: [], active_roadmap: roadmapOf([item("KA-1", "done"), item("KA-2", "ready")]) }),
-      "example-org/kappa-released": createStateFixture({
-        owner_queue: [],
-        active_roadmap: roadmapOf([item("KA-1", "done_code", "2026-11-02; waiting: release", "2026-11-02"), item("KA-2", "ready")]),
-      }),
-      "example-org/kappa-finished": createStateFixture({ owner_queue: [], active_roadmap: roadmapOf([item("KA-1", "done"), item("KA-2", "done")]) }),
+      "example-org/kappa-settled": createStateFixture({ owner_queue: [], active_roadmap: live(1, [item("KA-2", "ready")]) }),
+      "example-org/kappa-released": createStateFixture({ owner_queue: [word], active_roadmap: live(1, [item("KA-2", "ready")]) }),
+      "example-org/kappa-finished": createStateFixture({ owner_queue: [], active_roadmap: live(2, []) }),
     };
     const keys = Object.keys(states) as (keyof typeof states)[];
     const overview = buildOverview({

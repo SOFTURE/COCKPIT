@@ -809,17 +809,21 @@ function driftItem(id: string, status: string, detail: string | null = null, sin
   return { id, change_id: null, outcome: `the ${id} outcome`, status, stage: null, since, detail, prerequisites: [], mode: "autonomous" };
 }
 
-function driftRepository(name: string, items: readonly ReturnType<typeof driftItem>[]): FakeRepository {
-  const done = items.filter((item) => item.status === "done" || item.status === "done_code").length;
+/** As context_state.py writes it: done rows only count, and rows waiting for a release are one word of the queue. */
+function driftRepository(name: string, rows: readonly ReturnType<typeof driftItem>[]): FakeRepository {
+  const items = rows.filter((row) => row.status !== "done" && row.status !== "done_code");
+  const done = rows.length - items.length;
+  const waiting = rows.filter((row) => row.status === "done_code");
+  const releaseWord = { id: `oq-${name}`, kind: "word", source: "context/foundation/roadmap.md#At a glance", item: null, since: waiting[0]?.since ?? null, text: `release: ${waiting.map((row) => row.id).join(", ")} merged and waiting for a release` } as const;
   return {
     fullName: `example-org/${name}`,
     hasState: true,
     refused: {},
     state: createStateFixture({
       project: name,
-      owner_queue: [],
+      owner_queue: waiting.length === 0 ? [] : [releaseWord],
       open_changes: [],
-      active_roadmap: { slug: `${name}-v1`, title: null, status: "ready", version: "1", path: "context/foundation/roadmap.md", done, total: items.length, items: [...items] },
+      active_roadmap: { slug: `${name}-v1`, title: null, status: "ready", version: "1", path: "context/foundation/roadmap.md", done, total: rows.length, items },
     }),
     release: { tag_name: "v3.2.0", published_at: "2026-11-20T10:00:00Z" },
   };

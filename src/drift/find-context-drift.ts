@@ -1,7 +1,9 @@
-// Context drift against the forge (CT-3): a project whose forge published a release after the roadmap rows its
-// `context/state.json` still shows as `waiting: release` (nobody ran `wt-roadmap.py released <tag>`), or whose active
+// Context drift against the forge (CT-3): a project whose forge published a release after work its
+// `context/state.json` still shows as waiting for one (nobody ran `wt-roadmap.py released <tag>`), or whose active
 // roadmap has every row done and is still live instead of closed. Read from what the scan already stored: the state
 // and the forge's latest release, both narrowed here because stored JSON is read defensively.
+// The state lists no done rows (`@softure-ai/skills` context_state.py): `active_roadmap.items` holds the open ones,
+// `done` / `total` count them all, and the rows waiting for a release are one `word` entry of the owner queue.
 import { z } from "zod";
 
 export type ContextDrift =
@@ -10,7 +12,7 @@ export type ContextDrift =
       readonly version: string;
       /** `YYYY-MM-DD` the release was published. */
       readonly date: string;
-      /** The roadmap rows merged before that release and still waiting for one. */
+      /** The roadmap rows still waiting for a release, at least one of them merged before that one. */
       readonly items: readonly string[];
     }
   | { readonly kind: "finished_roadmap_live"; readonly slug: string | null; readonly total: number };
@@ -26,60 +28,50 @@ const driftStateSchema = z.object({
   active_roadmap: z
     .object({
       slug: z.string().nullable(),
-      items: z.array(z.object({ id: z.string(), status: z.string(), since: z.string().nullable(), detail: z.string().nullable() })),
+      path: z.string(),
+      done: z.number(),
+      total: z.number(),
+      items: z.array(z.object({ status: z.string() })),
     })
     .nullable(),
-  owner_queue: z.array(z.object({ kind: z.string(), since: z.string().nullable(), text: z.string() })),
+  owner_queue: z.array(z.object({ kind: z.string(), source: z.string(), since: z.string().nullable(), text: z.string() })),
 });
 type DriftState = z.infer<typeof driftStateSchema>;
-type DriftItem = NonNullable<DriftState["active_roadmap"]>["items"][number];
 
 const releaseSchema = z.object({ version: z.string(), date: z.string().nullable() });
 
-/** Statuses that close a row; a roadmap is finished when every row has one and at least one is `done`. */
-const CLOSED_STATUSES: ReadonlySet<string> = new Set(["done", "dropped", "carried"]);
-const RELEASE_WORD_PREFIX = "release:";
-const DATE_PREFIX = /^\d{4}-\d{2}-\d{2};\s*/;
-const WAITING_PREFIX = /^waiting:\s*/i;
+/** The release word's text (context_state.py): `release: AL-1, AL-2 merged and waiting for a release`. */
+const RELEASE_WORD_PATTERN = /^release: (.+) merged and waiting for a release$/;
 
-/** A `done_code` row whose waiting part names a release, as `@softure-ai/skills` (context_state.py) reads it. */
-function isWaitingForRelease(item: DriftItem): boolean {
-  if (item.status !== "done_code" || item.detail === null) {
-    return false;
+/** The rows the active roadmap waits to release, and the day the earliest of them merged. */
+function findReleaseWord(state: DriftState): { readonly items: readonly string[]; readonly since: string } | null {
+  for (const entry of state.owner_queue) {
+    const items = entry.kind === "word" && entry.source === `${state.active_roadmap?.path ?? ""}#At a glance` ? RELEASE_WORD_PATTERN.exec(entry.text)?.[1] : undefined;
+    if (items !== undefined && entry.since !== null) {
+      return { items: items.split(",").map((item) => item.trim()), since: entry.since };
+    }
   }
-  const waiting = item.detail.replace(DATE_PREFIX, "").replace(WAITING_PREFIX, "");
-  return waiting.toLowerCase().includes("release");
-}
-
-/** The date of the owner queue's `release:` word, which dates rows written without a date of their own. */
-function getReleaseWordSince(state: DriftState): string | null {
-  return state.owner_queue.find((entry) => entry.kind === "word" && entry.text.startsWith(RELEASE_WORD_PREFIX))?.since ?? null;
+  return null;
 }
 
 function findUnsettledRelease(state: DriftState, release: z.infer<typeof releaseSchema> | null): ContextDrift | null {
-  if (state.active_roadmap === null || release === null || release.date === null) {
+  const word = findReleaseWord(state);
+  if (word === null || release === null || release.date === null) {
     return null;
   }
-  const releaseDate = release.date;
-  const fallbackSince = getReleaseWordSince(state);
   // Both dates are day-precise: a release on the merge day may predate the merge, so only a later day counts.
-  const items = state.active_roadmap.items
-    .filter(isWaitingForRelease)
-    .filter((item) => {
-      const since = item.since ?? fallbackSince;
-      return since !== null && releaseDate.slice(0, 10) > since.slice(0, 10);
-    })
-    .map((item) => item.id);
-  return items.length === 0 ? null : { kind: "release_not_settled", version: release.version, date: releaseDate, items };
+  const isLater = release.date.slice(0, 10) > word.since.slice(0, 10);
+  return isLater ? { kind: "release_not_settled", version: release.version, date: release.date, items: word.items } : null;
 }
 
+/** Finished: every row is done or dropped, at least one is done, and nothing of the roadmap waits for the owner. */
 function findFinishedRoadmap(state: DriftState): ContextDrift | null {
   const roadmap = state.active_roadmap;
-  if (roadmap === null) {
+  if (roadmap === null || roadmap.done === 0 || state.owner_queue.some((entry) => entry.source.startsWith(`${roadmap.path}#`))) {
     return null;
   }
-  const isFinished = roadmap.items.every((item) => CLOSED_STATUSES.has(item.status)) && roadmap.items.some((item) => item.status === "done");
-  return isFinished ? { kind: "finished_roadmap_live", slug: roadmap.slug, total: roadmap.items.length } : null;
+  const isFinished = roadmap.items.every((item) => item.status === "dropped") && roadmap.done + roadmap.items.length >= roadmap.total;
+  return isFinished ? { kind: "finished_roadmap_live", slug: roadmap.slug, total: roadmap.total } : null;
 }
 
 /** Every drift of one project's context against its forge, release first; empty when the context is settled. */
