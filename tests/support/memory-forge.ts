@@ -34,6 +34,8 @@ export interface MemoryForge {
   labels: Set<string>;
   /** Consumed one per creation. */
   readonly createFailures: CreateFailure[];
+  /** The next issue listings that answer 503, counted down. */
+  failingListings: number;
   /** What `created_at` the next issue gets. */
   now: () => Date;
   /** The repository's workflows as the forge lists them. */
@@ -61,6 +63,7 @@ export function createMemoryForge(fullName: string, now: () => Date = () => new 
     issues: [],
     labels: new Set(["cockpit"]),
     createFailures: [],
+    failingListings: 0,
     now,
     workflows: [{ path: ".github/workflows/quality.yml", name: "Quality review", state: "active" }],
     files: {},
@@ -96,6 +99,10 @@ export function createMemoryForge(fullName: string, now: () => Date = () => new 
         return forge.labels.has(label) ? json(200, { name: label }) : json(404, { message: "Not Found" });
       }
       if (method === "GET" && url.startsWith(`${base}/issues?`)) {
+        if (forge.failingListings > 0) {
+          forge.failingListings -= 1;
+          return json(503, { message: "Scripted failure" });
+        }
         const label = new URL(url).searchParams.get("labels") ?? "";
         const listed = [...forge.issues]
           .filter((issue) => issue.labels.includes(label))

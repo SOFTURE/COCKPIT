@@ -109,6 +109,7 @@ export function getBroadcastErrorHints(errors: AppMessages["broadcast"]["errors"
     "broadcast.inputs_invalid": errors.inputs_invalid,
     "broadcast.inputs_too_many": errors.inputs_too_many,
     "broadcast.workflow_admin_only": errors.workflow_admin_only,
+    "broadcast.id_taken": errors.id_taken,
   };
 }
 
