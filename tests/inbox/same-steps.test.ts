@@ -41,6 +41,13 @@ describe("same steps in the inbox", () => {
     expect(getEntrySummary(merged.text, null)).toMatchObject({ title: "Refresh the connector's tools", steps: null });
   });
 
+  it("reads a schema 5 step for after the release, its items at the end, without its label", () => {
+    const entry = step("AL-1", "2026-11-10", { text: "owner step (after release): refresh the connector's tools (**AL-1**, **AL-2**)", after_release: true });
+    const [row] = build([entry]).rows;
+    expect(row === undefined ? [] : getEntryItems([row.entry])).toEqual(["AL-1", "AL-2"]);
+    expect(getEntrySummary(entry.text, entry.item).title).toBe("Refresh the connector's tools");
+  });
+
   it("keeps apart steps of two projects, steps that differ in any field, and equal decisions", () => {
     const other = { key: "example-org/beta-app", fullName: "example-org/beta-app", state: createStateFixture({ owner_queue: [step("AL-1", "2026-11-10")] }), issues: [] };
     expect(build([step("AL-1", "2026-11-10")], { more: [other] }).rows).toHaveLength(2);

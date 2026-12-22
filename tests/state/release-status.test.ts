@@ -55,6 +55,14 @@ describe("getAwaitingRelease", () => {
     expect(getAwaitingRelease({ ...state, owner_queue: [word("release: AL-3 merged and waiting for a release", null)] })?.items).toEqual(["AL-3", "AL-4"]);
   });
 
+  it("reads the status a schema 5 state writes, by roadmap when asked", () => {
+    const state = createStateFixture({ schema_version: 5, owner_queue: [], release_pending: { items: ["AL-7", "AL-8"], since: "2026-11-09", sources: [`${ROADMAP}#At a glance`] } });
+    expect(getAwaitingRelease(state)).toEqual({ items: ["AL-7", "AL-8"], since: "2026-11-09" });
+    expect(getAwaitingRelease(state, ROADMAP)?.items).toEqual(["AL-7", "AL-8"]);
+    expect(getAwaitingRelease(state, "context/foundation/roadmaps/roadmap-later.md")).toBeNull();
+    expect(getAwaitingRelease({ ...state, release_pending: null })).toBeNull();
+  });
+
   it("is null when nothing waits or there is no state", () => {
     expect(getAwaitingRelease(createStateFixture())).toBeNull();
     expect(getAwaitingRelease(null)).toBeNull();
