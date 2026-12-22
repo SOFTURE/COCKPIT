@@ -26,4 +26,5 @@ was merged. Both rounds therefore merge in one pull request: round 2 found a reg
 
 ## Decisions (auto)
 - An answer the forge neither confirmed nor denied keeps its claim for ten minutes, then the entry is open again.
-- Parsers of repository text are linear by construction rather than protected by a size limit, so no real file is cut.
+- Parsers of repository text are linear by construction rather than protected by a size limit, so no real file is cut. The one exception
+  is a workflow file over 64,000 characters, read as invalid: the YAML parser is a dependency's.

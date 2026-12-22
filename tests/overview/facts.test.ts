@@ -66,4 +66,16 @@ describe("forge facts", () => {
     });
     expect(recorded.ok).toBe(false);
   });
+
+  it("are stored when a release or a code holds a character PostgreSQL refuses", async () => {
+    const recorded = await recordForgeFacts(context.db, {
+      key: "example-org/alpha-app",
+      release: { status: "ok", value: null },
+      runs: { status: "ok", value: { ci: null, qualityReview: null } },
+      doctor: { status: "ok", value: { kind: "failing", url: null, codes: [{ code: "a\u0000", count: 1 }] } },
+      readAt: TEST_START,
+    });
+    expect(recorded.ok).toBe(true);
+    expect(await findForgeFacts(context.db)).toMatchObject({ ok: true, value: [{ doctor: { codes: [{ code: "a\ufffd", count: 1 }] } }] });
+  });
 });

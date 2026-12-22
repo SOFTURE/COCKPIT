@@ -228,6 +228,27 @@ describe("answerEntry", () => {
     expect(stored.ok && stored.value.map((row) => [row.answer, row.status, row.issueNumber])).toEqual([["no", "sent", 1]]);
   });
 
+  it.each([
+    ["answers something else", { answer: "no", ageMs: 0 }],
+    ["was created long before the claim", { answer: "yes", ageMs: 61_000 }],
+  ])("adopts no issue that %s", async (_why, { answer, ageMs }) => {
+    const createdAt = new Date(context.clock.now().getTime() - ageMs).toISOString();
+    forge.issues.push({ number: 1, title: "COCKPIT command", body: `<!-- cockpit: {"entry":"oq-alpha-1","answer":"${answer}"} -->`, labels: ["cockpit"], state: "open", createdAt });
+    forge.createFailures.push({ status: 504 });
+
+    expect(await answerEntry(input)).toEqual({ ok: false, error: "decisions.forge_unavailable" });
+    expect(await findAnswers(context.db)).toEqual({ ok: true, value: [] });
+  });
+
+  it("adopts no issue that already belongs to the entry's earlier wording", async () => {
+    expect((await answerEntry(input)).ok).toBe(true);
+    const reworded = { ...ENTRY, text: "Pick the mail provider, again" };
+    await storeEntries(context, [reworded]);
+    forge.createFailures.push({ status: 504 });
+
+    expect(await answerEntry({ ...input, entryText: reworded.text })).toEqual({ ok: false, error: "decisions.forge_unavailable" });
+  });
+
   it("keeps the claim when the forge lost the answer and cannot say whether the issue exists, then adopts it", async () => {
     forge.createFailures.push({ status: 504, created: true });
     forge.failingListings = 1;

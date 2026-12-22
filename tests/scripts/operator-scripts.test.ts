@@ -33,12 +33,22 @@ describe("create-account", () => {
 });
 
 describe("npm run worker", () => {
+  let directory: string;
+
+  beforeAll(async () => {
+    directory = await mkdtemp(join(tmpdir(), "cockpit-worker-"));
+  });
+
+  afterAll(async () => {
+    await rm(directory, { recursive: true, force: true });
+  });
+
   it("loads the job worker outside the production image", async () => {
     const { scripts } = JSON.parse(await readFile("package.json", "utf8")) as { scripts: { worker: string } };
     const [command, ...args] = scripts.worker.split(" ");
     expect(command).toBe("tsx");
     // The health check of a worker that is not running: it loads every handler, then exits 1 for the missing beat.
-    const outcome = await run(process.execPath, ["--import", "tsx", ...args, "--health"], { env: { ...process.env, TMPDIR: await mkdtemp(join(tmpdir(), "cockpit-worker-")) } }).catch((error: unknown) => error);
+    const outcome = await run(process.execPath, ["--import", "tsx", ...args, "--health"], { env: { ...process.env, TMPDIR: directory } }).catch((error: unknown) => error);
     expect(outcome).toMatchObject({ stderr: expect.stringContaining("health file is missing") as string });
   });
 });
