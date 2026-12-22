@@ -53,6 +53,7 @@ const projectSchema = z.object({
 
 const answerStateSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("open") }),
+  z.object({ kind: z.literal("deferred"), issueNumber: z.number(), issueUrl: z.string().nullable() }),
   z.object({ kind: z.literal("sending"), answer: z.enum(ANSWERS) }),
   z.object({ kind: z.enum(["sent", "done"]), answer: z.enum(ANSWERS), issueNumber: z.number(), issueUrl: z.string() }),
 ]);

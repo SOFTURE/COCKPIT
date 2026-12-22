@@ -77,6 +77,7 @@ function describeFetchError(error: unknown): string {
 /** Calls one tool and returns its answer, the data between the untrusted-data markers. */
 export async function callTool(options: CallToolOptions): Promise<Outcome<unknown, CliFailure>> {
   let response: Response;
+  let body: string;
   try {
     response = await options.fetch(new URL(MCP_PATH, options.url), {
       method: "POST",
@@ -89,6 +90,8 @@ export async function callTool(options: CallToolOptions): Promise<Outcome<unknow
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: options.name, arguments: options.args ?? {} } }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
+    // The connection can still break, or the time run out, while the answer is read.
+    body = await response.text();
   } catch (error) {
     return fail({ kind: "unreachable", reason: describeFetchError(error) });
   }
@@ -98,7 +101,7 @@ export async function callTool(options: CallToolOptions): Promise<Outcome<unknow
   if (!response.ok) {
     return fail({ kind: "http_status", status: response.status });
   }
-  const message = rpcAnswerSchema.safeParse(readMessage(await response.text()));
+  const message = rpcAnswerSchema.safeParse(readMessage(body));
   if (!message.success) {
     return fail({ kind: "bad_answer" });
   }

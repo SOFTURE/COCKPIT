@@ -81,6 +81,9 @@ function describeAnswer(entry: EntryAnswer, messages: AppMessages): string {
   if (answer.kind === "sending") {
     return messages.cli.sending;
   }
+  if (answer.kind === "deferred") {
+    return `${inboxCopy.deferred} · ${fillMessage(inboxCopy.deferredIssue, { number: answer.issueNumber })}`;
+  }
   const issue = fillMessage(inboxCopy.answerIssue, { answer: inboxCopy.answers[answer.answer], number: answer.issueNumber });
   return `${answer.kind === "done" ? inboxCopy.done : inboxCopy.sent} · ${issue}`;
 }
