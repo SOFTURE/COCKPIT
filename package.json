@@ -62,7 +62,7 @@
     "@playwright/test": "^1.66.1",
     "@softure-ai/config": "^0.3.0",
     "@softure-ai/deploy": "^0.7.24",
-    "@softure-ai/skills": "^0.50.0",
+    "@softure-ai/skills": "^0.50.1",
     "@softure-ai/testing": "^0.8.4",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^22.20.8",
