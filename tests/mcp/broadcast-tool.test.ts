@@ -46,11 +46,11 @@ const createServer = createCockpitServerFactory({
   promote: () => Promise.reject(new Error("promote: not used here")),
   send: (request) => {
     const { ctx, client } = getTarget();
-    return sendBroadcastAsAccount({ db: ctx.db, client, clock: ctx.clock, request });
+    return sendBroadcastAsAccount({ db: ctx.db, client, clock: ctx.clock, request, wake: null });
   },
   retry: (request) => {
     const { ctx, client } = getTarget();
-    return retryAsAccount({ context: { db: ctx.db, clock: ctx.clock, config }, client, request });
+    return retryAsAccount({ context: { db: ctx.db, clock: ctx.clock, config }, client, request, wake: null });
   },
   appOrigin: APP_ORIGIN,
   buildInfo: () => ({ release: "v0.0.0-test", commit: null, builtAt: null, startedAt: TEST_START.toISOString() }),

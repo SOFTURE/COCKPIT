@@ -105,7 +105,7 @@ describe("sendBroadcast of a workflow", () => {
   it("refuses a stored run's id sent again by someone else, or as another kind: nothing new is claimed or dispatched", async () => {
     expect(await sendBroadcast({ ...input, repositoryKeys: [ALPHA] })).toEqual({ ok: true, value: { id: BROADCAST_ID } });
     const { client, clock, db } = input;
-    const message = { db, client, clock, id: BROADCAST_ID, title: "Hello", body: "A message.", repositoryKeys: [BETA], sentByName: "Bo Example", origin: "panel", originClient: null } as const;
+    const message = { db, client, clock, wake: null, id: BROADCAST_ID, title: "Hello", body: "A message.", repositoryKeys: [BETA], sentByName: "Bo Example", origin: "panel", originClient: null } as const;
 
     expect(await sendBroadcast({ ...message, sentBy: "user-2" })).toEqual({ ok: false, error: "broadcast.id_taken" });
     expect(await sendBroadcast({ ...message, sentBy: "user-1" })).toEqual({ ok: false, error: "broadcast.id_taken" });
@@ -121,6 +121,7 @@ describe("sendBroadcast of a workflow", () => {
       db: input.db,
       client: input.client,
       clock: input.clock,
+      wake: null,
       id: BROADCAST_ID,
       title: "Please review the queue",
       kind: "issue",
@@ -181,7 +182,7 @@ describe("sendBroadcast of a workflow", () => {
     expect((await sendsByProject())[ALPHA]).toMatchObject({ status: "failed", failure: "workflow_rejected", failureStatus: 422 });
     expect(dispatchCount(ALPHA)).toBe(0);
 
-    expect(await retryBroadcastSend({ db: context.db, client: input.client, clock: context.clock, broadcastId: BROADCAST_ID, repositoryKey: ALPHA, actor: ADMIN })).toEqual({
+    expect(await retryBroadcastSend({ db: context.db, client: input.client, clock: context.clock, wake: null, broadcastId: BROADCAST_ID, repositoryKey: ALPHA, actor: ADMIN })).toEqual({
       ok: true,
       value: "dispatched",
     });
@@ -193,7 +194,7 @@ describe("sendBroadcast of a workflow", () => {
     forges.get(ALPHA).dispatchFailures.push({ status: 422 });
     await sendBroadcast(input);
 
-    expect(await retryBroadcastSend({ db: context.db, client: input.client, clock: context.clock, broadcastId: BROADCAST_ID, repositoryKey: ALPHA, actor: SENDER })).toEqual({
+    expect(await retryBroadcastSend({ db: context.db, client: input.client, clock: context.clock, wake: null, broadcastId: BROADCAST_ID, repositoryKey: ALPHA, actor: SENDER })).toEqual({
       ok: false,
       error: "broadcast.retry_not_allowed",
     });
@@ -219,7 +220,7 @@ describe("sendBroadcast of a workflow", () => {
     await sendBroadcast(input);
     expect(dispatchCount(ALPHA)).toBe(1);
 
-    await retryBroadcastSend({ db: context.db, client: input.client, clock: context.clock, broadcastId: BROADCAST_ID, repositoryKey: ALPHA, actor: ADMIN });
+    await retryBroadcastSend({ db: context.db, client: input.client, clock: context.clock, wake: null, broadcastId: BROADCAST_ID, repositoryKey: ALPHA, actor: ADMIN });
     expect(dispatchCount(ALPHA)).toBe(2);
   });
 
@@ -240,7 +241,7 @@ describe("sendBroadcast of a workflow", () => {
   it("refuses a retry of a dispatched send", async () => {
     await sendBroadcast(input);
 
-    expect(await retryBroadcastSend({ db: context.db, client: input.client, clock: context.clock, broadcastId: BROADCAST_ID, repositoryKey: ALPHA, actor: ADMIN })).toEqual({
+    expect(await retryBroadcastSend({ db: context.db, client: input.client, clock: context.clock, wake: null, broadcastId: BROADCAST_ID, repositoryKey: ALPHA, actor: ADMIN })).toEqual({
       ok: false,
       error: "broadcast.send_already_sent",
     });

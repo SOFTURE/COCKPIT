@@ -13,7 +13,7 @@ export interface AnswerAsAccountOptions {
   readonly clock: Clock;
   readonly request: EntryAnswerRequest;
   /** Fires the project's routines once the issue exists (CT-10). */
-  readonly wake?: WakeDependencies | null;
+  readonly wake: WakeDependencies | null;
 }
 
 /** Looks up who the token's account is, then answers; an account that cannot be read sends nothing. */

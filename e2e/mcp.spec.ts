@@ -2,6 +2,7 @@ import type { APIRequestContext, Page } from "@playwright/test";
 import { authMessages } from "@softure-ai/auth";
 import { submitLogin } from "@softure-ai/testing/playwright";
 import { expect, shown, test } from "./test.ts";
+import { addRoutine } from "./add-routine.ts";
 import { FAKE_FORGE_PORT, MCP_BROADCAST, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { inboxEntryRows } from "./entry-rows.ts";
 import { boardColumnByKey, expectCardIds, openSection, roadmapSection } from "./plan-board.ts";
@@ -15,6 +16,7 @@ test.describe.configure({ mode: "serial" });
 const PROJECT = "example-org/sigma-app";
 const ANSWERED_PROJECT = "example-org/tau-app";
 const ROADMAP_PROJECT = "example-org/ledger-app";
+const ANSWER_TRIGGER = "trig_e2e_tau_answer";
 const OPEN_MARKER = "<<<cockpit:untrusted-data>>>";
 const CLOSE_MARKER = "<<<cockpit:end-untrusted-data>>>";
 
@@ -227,6 +229,7 @@ test("an assistant with a write token answers an entry as the inbox does: one is
   expect(entry?.id).toBe("oq-tau-1");
   const args = { project: ANSWERED_PROJECT, entry: entry?.id, text: entry?.text, answer: "yes", note: "Take the hosted one." };
 
+  await addRoutine(page, ANSWERED_PROJECT, ANSWER_TRIGGER);
   const refused = await callRaw(request, readToken, "answer_entry", args);
   expect(refused.error?.message ?? refused.result?.content[0]?.text).toContain("answer_entry");
 
@@ -241,6 +244,9 @@ test("an assistant with a write token answers an entry as the inbox does: one is
   expect(issues).toHaveLength(1);
   expect(issues[0]?.labels).toEqual(["cockpit"]);
   expect(issues[0]?.body).toContain("> Take the hosted one.");
+  // The answer wakes the project: its routine fires once for the issue.
+  const fires = await request.get(`http://127.0.0.1:${String(FAKE_FORGE_PORT)}/__fires/${ANSWER_TRIGGER}`);
+  expect(((await fires.json()) as { status: number }[]).map((fire) => fire.status)).toEqual([200]);
 
   await page.goto("/inbox");
   const row = inboxEntryRows(page).filter({ hasText: "Pick the tau-app search engine" });

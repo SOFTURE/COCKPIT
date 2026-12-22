@@ -58,7 +58,7 @@ export interface AnswerEntryInput {
   readonly answer: Answer;
   readonly note: string | null;
   /** Fires the project's routines once the issue exists (CT-10); null or left out fires nothing. */
-  readonly wake?: WakeDependencies | null;
+  readonly wake: WakeDependencies | null;
 }
 
 export interface SentAnswer {

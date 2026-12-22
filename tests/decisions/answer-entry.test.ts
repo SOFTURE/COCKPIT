@@ -66,6 +66,7 @@ describe("answerEntry", () => {
     await storeEntries(context, [ENTRY]);
     input = {
       db: context.db,
+      wake: null,
       client: createForgeClient({ token: "test-token", baseUrl: TEST_FORGE_API, fetch: forge.fetch }),
       clock: context.clock,
       userId: "user-1",
@@ -439,6 +440,7 @@ describe("answerEntry with the same entry in two projects (F-8)", () => {
   function answerIn(repositoryKey: string, forge: MemoryForge, answer: AnswerEntryInput["answer"]) {
     return answerEntry({
       db: context.db,
+      wake: null,
       client: createForgeClient({ token: "test-token", baseUrl: TEST_FORGE_API, fetch: forge.fetch }),
       clock: context.clock,
       userId: "user-1",

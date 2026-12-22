@@ -41,7 +41,7 @@ const createServer = createCockpitServerFactory({
     if (answerTarget === null) throw new Error("answer: no test target");
     const { ctx, forge } = answerTarget;
     const client = createForgeClient({ token: "test-token", baseUrl: TEST_FORGE_API, fetch: forge.fetch });
-    return answerAsAccount({ db: ctx.db, client, clock: ctx.clock, request });
+    return answerAsAccount({ db: ctx.db, client, clock: ctx.clock, request, wake: null });
   },
   send: () => Promise.reject(new Error("send: tested in broadcast-tool.test.ts")),
   retry: () => Promise.reject(new Error("retry: tested in broadcast-tool.test.ts")),
