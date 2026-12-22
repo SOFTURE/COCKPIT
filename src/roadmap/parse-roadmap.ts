@@ -1,6 +1,7 @@
 // Reads a roadmap file as `softure-roadmap` writes it (WORKFLOW §5): the frontmatter, the title, the run-wide orders,
 // the at-a-glance table (the contract `context_state.py` parses) and the item blocks (`### ID: title` with
 // `- **Field:** value` lines), plus the checkboxes of its owner sections. Tolerant: a part it does not find is empty.
+import { stripCodeSpan } from "../../modules/strip-code-span.ts";
 
 export interface RoadmapOrder {
   readonly label: string;
@@ -63,6 +64,8 @@ const ITEM_HEADING_RE = /^###\s+\*{0,2}([A-Z]+-\d+)\*{0,2}\s*[:.\-–]\s*(.+)$/;
 const FIELD_RE = /^- \*\*(.+?):\*\*\s*(.*)$/;
 const SUB_ITEM_RE = /^\s+[-*] (.+)$/;
 const CHECKBOX_RE = /^\s*- \[([ xX])\] (.+)$/;
+/** The start of a list item, which ends the wrapped lines before it (`LIST_ITEM_RE` of context_state.py). */
+const LIST_ITEM_RE = /^\s*(?:[-*+]|\d+[.)])\s/;
 const ORDER_LINE_RE = /^>\s*-\s*(.+)$/;
 const GOAL_LABEL_RE = /^\*\*Goal\b[^*]*\*\*\s*/;
 
@@ -125,7 +128,7 @@ export function parseStatus(raw: string): RoadmapStatus {
 }
 
 function emptyToNull(value: string | undefined): string | null {
-  const trimmed = stripComments(value ?? "").replace(/^`|`$/g, "").trim();
+  const trimmed = stripCodeSpan(stripComments(value ?? "").trim()).trim();
   return trimmed === "" || trimmed === "—" || trimmed === "-" ? null : trimmed;
 }
 
@@ -224,7 +227,7 @@ function parseChecks(lines: readonly string[]): RoadmapCheck[] {
       const check = { section, text: box[2] ?? "", isDone: box[1] !== " " };
       checks.push(check);
       wrapped = check;
-    } else if (wrapped !== null && /^\s+[^\s*-]/.test(line)) {
+    } else if (wrapped !== null && /^\s+\S/.test(line) && !LIST_ITEM_RE.test(line)) {
       wrapped.text = `${wrapped.text} ${line.trim()}`;
     } else {
       wrapped = null;

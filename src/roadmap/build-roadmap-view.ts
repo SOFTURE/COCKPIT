@@ -2,6 +2,7 @@
 // their status, outcome, prerequisites, size and the rest of their fields; the run-wide orders; the owner's open
 // steps), merged with what the project's state says about it. When the file cannot be read or holds no item, the
 // view falls back to the items of the state and says why.
+import { stripCodeSpan } from "../../modules/strip-code-span.ts";
 import type { ForgeRead, ForgeReadFailure } from "../forge/client.ts";
 import type { ProjectState } from "../state/state-schema.ts";
 import { parseRoadmap, parseStatus, type RoadmapCheck, type RoadmapField, type RoadmapItemBlock, type RoadmapOrder, type RoadmapRow } from "./parse-roadmap.ts";
@@ -150,7 +151,7 @@ function fieldText(block: RoadmapItemBlock | undefined, label: string): string |
   if (field === undefined) {
     return null;
   }
-  const text = field.text.replace(/^`|`$/g, "").trim();
+  const text = stripCodeSpan(field.text.trim()).trim();
   return text === "" || text === "—" || text === "-" ? null : text;
 }
 
