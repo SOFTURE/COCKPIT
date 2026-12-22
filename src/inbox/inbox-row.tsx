@@ -16,6 +16,7 @@ import type { InboxRow as InboxRowData } from "./build-inbox.ts";
 import { describeAge } from "./describe-age.ts";
 import { IssueFireBadges, RetryWakeForm } from "../routines/wake-chip.tsx";
 import { AnswerFacts, DeferredFacts, stripDeferralMarker } from "./answer-facts.tsx";
+import { getEntryItems } from "./same-steps.ts";
 import { getEntrySummary } from "./entry-summary.ts";
 import { InboxEntryDialog } from "./inbox-entry-dialog.tsx";
 import { OutboundLink } from "../shell/outbound-link.tsx";
@@ -67,6 +68,7 @@ function getAnswerSide({ row, copy, answerAction, wake }: InboxRowProps): Answer
       projectName={row.projectName}
       entryId={entry.id}
       entryText={entry.text}
+      sameStepIds={(row.sameSteps ?? []).map((same) => same.id)}
       entryKind={entry.kind}
       action={answerAction}
     />
@@ -143,7 +145,9 @@ export function InboxRow(props: InboxRowProps) {
   const added = entry.since === null ? age : fillMessage(copy.entryAge, { date: formatDay(entry.since.slice(0, 10)), age });
   const sourceFile = getSourceLabel(entry.source);
   const [, sourceSection] = entry.source.split("#");
-  const itemLabel = entry.item ?? copy.kinds[entry.kind];
+  const items = getEntryItems([entry, ...(row.sameSteps ?? [])]);
+  const itemList = items.length === 0 ? null : items.join(", ");
+  const itemLabel = itemList ?? copy.kinds[entry.kind];
   const kindBadge = (
     <Badge variant="tag" color={KIND_COLORS[entry.kind]}>
       {copy.kinds[entry.kind]}
@@ -192,7 +196,7 @@ export function InboxRow(props: InboxRowProps) {
       openLabel={fillMessage(copy.entryOpen, { item: `${itemLabel}: ${summary.title}` })}
       title={
         <span className="line-clamp-2 break-words">
-          {entry.item === null ? null : <span className="font-semibold">{`${entry.item} · `}</span>}
+          {itemList === null ? null : <span className="font-semibold">{`${itemList} · `}</span>}
           <InlineMarkdown text={summary.title} />
         </span>
       }
@@ -209,7 +213,7 @@ export function InboxRow(props: InboxRowProps) {
       closeLabel={copy.closeDialog}
       dialogFacts={
         <>
-          {entry.item === null ? null : <span className="font-semibold text-foreground">{entry.item}</span>}
+          {itemList === null ? null : <span className="font-semibold text-foreground">{itemList}</span>}
           {kindBadge}
           {showProject ? <span className="min-w-0 truncate">{row.projectName}</span> : null}
         </>
@@ -316,6 +320,7 @@ export function InboxRow(props: InboxRowProps) {
           <div className="grid gap-2">
             {changed}
             {side.form}
+            {row.sameSteps === undefined ? null : <p className="text-small text-muted-foreground">{fillMessage(copy.answerCoversSame, { count: row.sameSteps.length + 1 })}</p>}
             <p className="text-small text-muted-foreground">{fillMessage(copy.answerBecomesIssue, { project: row.projectName })}</p>
           </div>
         )

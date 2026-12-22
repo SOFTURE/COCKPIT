@@ -23,11 +23,12 @@ function toProjectCells(project: ProjectAnswer, context: RenderContext): string[
   const overviewCopy = context.messages.overview;
   const { numbers } = project;
   const counts = numbers === null ? ["", "", ""] : [String(numbers.queued), String(numbers.openChanges), String(numbers.waiting)];
+  const awaiting = numbers?.awaitingRelease ?? null;
   return [
     project.project,
     numbers === null ? overviewCopy.noState : describeRoadmap(overviewCopy, numbers.activeRoadmap),
     ...counts,
-    describeRelease(overviewCopy, project.release),
+    [describeRelease(overviewCopy, project.release), ...(awaiting === null ? [] : [fillMessage(overviewCopy.awaitingRelease, { count: awaiting.items.length })])].join(" · "),
     describeDoctor(overviewCopy, project.doctor).text,
     describeRunWithSource(overviewCopy, overviewCopy.ci, project.ci, context.formatTime),
     describeRunWithSource(overviewCopy, overviewCopy.qualityReview, project.qualityReview, context.formatTime),
@@ -90,7 +91,7 @@ function describeAnswer(entry: EntryAnswer, messages: AppMessages): string {
 
 function toEntryCells(entry: EntryAnswer, messages: AppMessages): string[] {
   const inboxCopy = messages.inbox;
-  return [entry.text, inboxCopy.kinds[entry.kind], entry.item ?? "", entry.source, describeAge(inboxCopy, entry.ageDays), describeAnswer(entry, messages)];
+  return [entry.text, inboxCopy.kinds[entry.kind], entry.items?.join(", ") ?? entry.item ?? "", entry.source, describeAge(inboxCopy, entry.ageDays), describeAnswer(entry, messages)];
 }
 
 function getEntryColumns(messages: AppMessages): string[] {

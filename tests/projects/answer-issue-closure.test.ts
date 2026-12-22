@@ -4,7 +4,7 @@ import {
   claimAnswer,
   findAnswers,
   findAnswersAwaitingClosure,
-  markAnswerSent,
+  markAnswersSent,
   recordAnswerIssueClosed,
   type NewAnswer,
 } from "../../modules/projects/answers.ts";
@@ -50,10 +50,10 @@ describe("an answer's issue closure (#166)", () => {
 
   it("lists only the project's sent answers not yet closed, and keeps the first closure", async () => {
     const sent = await claim(context, answerTo("e1"));
-    await markAnswerSent(context.db, sent, { number: 4, url: "https://forge.example.test/issues/4" });
+    await markAnswersSent(context.db, [sent], { number: 4, url: "https://forge.example.test/issues/4" });
     const creating = await claim(context, answerTo("e2"));
     const other = await claim(context, answerTo("e3", "example-org/beta-app"));
-    await markAnswerSent(context.db, other, { number: 5, url: "https://forge.example.test/issues/5" });
+    await markAnswersSent(context.db, [other], { number: 5, url: "https://forge.example.test/issues/5" });
 
     expect(await findAnswersAwaitingClosure(context.db, KEY)).toEqual({ ok: true, value: [{ id: sent, issueNumber: 4 }] });
 
