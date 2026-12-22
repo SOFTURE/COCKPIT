@@ -1,10 +1,11 @@
 ---
 change_id: release-freshness-holds-end-to-end
 title: "Proven from scan to screen, ready to release"
-status: planned
+status: archived
 roadmap_item: RF-4
 created: 2026-12-22
 updated: 2026-12-22
+archived_at: 2026-12-22
 ---
 
 ## Intent
@@ -54,3 +55,10 @@ Findings from recording the roadmap (master 83ce40a, 2026-12-22; #370 was not me
 - No release or deploy from this change.
 
 ## Notes
+
+Archived 2026-12-22: the release rule is proven from the forge to every surface, on an upgraded database and on the
+production stack; no defect found.
+
+## Roadmap handoff
+- **Status:** done_code (waiting: release)
+- **Done:** one matrix proves the release rule from the forge through the scan to the row, MCP and the CLI; an e2e opens a database the previous version filled; the deploy dry run runs the server's report role and helper image

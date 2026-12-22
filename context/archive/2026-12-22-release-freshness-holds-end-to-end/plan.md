@@ -47,12 +47,12 @@ Discipline: test-after.
 ## Progress
 ### Phase 1: The matrix
 #### Automated
-- [ ] 1.1 The matrix is green and fails on each of the three broken rules
+- [x] 1.1 The matrix is green and fails on each of the three broken rules — 6a61eab
 ### Phase 2: The upgrade and the threshold in the built app
 #### Automated
-- [ ] 2.1 The new spec is green on five runs in a row
-- [ ] 2.2 The full e2e is green
+- [x] 2.1 The new spec is green on five runs in a row — 1e235b8
+- [x] 2.2 The full e2e is green — 1e235b8
 ### Phase 3: The deploy files run before the server runs them
 #### Automated
-- [ ] 3.1 The dry run passes with the report and the helper image
-- [ ] 3.2 Gates green (typecheck, lint, test)
+- [x] 3.1 The dry run passes with the report and the helper image — 2f3dd00
+- [x] 3.2 Gates green (typecheck, lint, test) — 2f3dd00
