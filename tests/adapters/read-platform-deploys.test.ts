@@ -26,7 +26,7 @@ function readWith(deployments: ScanAnswer, statuses: Readonly<Record<number, Sca
   ];
   const forge = fakeFetch(routes);
   const client = createForgeClient({ token: "t", baseUrl: TEST_FORGE_API, fetch: forge.fetch });
-  return { forge, read: () => createDeployAdapter().read({ client, project: PROJECT }) };
+  return { forge, read: () => createDeployAdapter().read({ client, project: PROJECT, latestRelease: { status: "ok", value: null } }) };
 }
 
 const statusAnswer = (...statuses: ReturnType<typeof platformStatus>[]): ScanAnswer => ({ json: statuses });
@@ -51,6 +51,7 @@ describe("the deploy adapter for a site a hosting platform deploys", () => {
         last: { result: "passed", version: "b2b2b2b", verify: null, failedStep: null, url: LOG_URL(32), at: "2026-11-30T10:01:00Z" },
         waiting: null,
         platform: { name: "Vercel", siteUrl: SITE_URL(32) },
+        freshness: { autoDeploy: true, lastDeploy: { result: "passed", at: "2026-11-30T10:01:00Z" }, release: { kind: "none" } },
       },
     });
     // It stops at the live deployment: the older one's status is never read.
@@ -67,7 +68,7 @@ describe("the deploy adapter for a site a hosting platform deploys", () => {
     ]);
     const client = createForgeClient({ token: "t", baseUrl: TEST_FORGE_API, fetch: forge.fetch });
 
-    await expect(createDeployAdapter().read({ client, project: PROJECT })).resolves.toMatchObject({ status: "value", value: { production: { version: "b2b2b2b" } } });
+    await expect(createDeployAdapter().read({ client, project: PROJECT, latestRelease: { status: "ok", value: null } })).resolves.toMatchObject({ status: "value", value: { production: { version: "b2b2b2b" } } });
   });
 
   it("keeps the earlier deployment live when the newest production deployment failed", async () => {
@@ -90,6 +91,7 @@ describe("the deploy adapter for a site a hosting platform deploys", () => {
         last: { result: "failed", version: "d4d4d4d", verify: null, failedStep: null, url: LOG_URL(42), at: "2026-11-30T10:02:00Z" },
         waiting: null,
         platform: { name: "Vercel", siteUrl: SITE_URL(41) },
+        freshness: { autoDeploy: true, lastDeploy: { result: "failed", at: "2026-11-30T10:02:00Z" }, release: { kind: "none" } },
       },
     });
   });
@@ -106,6 +108,7 @@ describe("the deploy adapter for a site a hosting platform deploys", () => {
         last: { result: "running", version: "f6f6f6f", verify: null, failedStep: null, url: LOG_URL(51), at: "2026-11-30T10:00:30Z" },
         waiting: null,
         platform: { name: "Netlify", siteUrl: null },
+        freshness: { autoDeploy: true, lastDeploy: { result: "running", at: "2026-11-30T10:00:30Z" }, release: { kind: "none" } },
       },
     });
   });
@@ -130,9 +133,12 @@ describe("the deploy adapter for a site a hosting platform deploys", () => {
     ["has only previews", { json: [platformDeployment({ id: 70, sha: "abcdefabcdef", environment: "Preview", createdAt: "2026-11-30T10:00:00Z" })] }],
     ["has none", { json: [] }],
     ["refuses a token without Deployments read", { status: 403, json: { message: "Resource not accessible by personal access token" } }],
-  ] as const)("is absent when the forge %s", async (_label, answer) => {
+  ] as const)("shows no deploy when the forge %s", async (_label, answer) => {
     const { read } = readWith(answer);
-    await expect(read()).resolves.toEqual({ status: "absent" });
+    await expect(read()).resolves.toEqual({
+      status: "value",
+      value: { production: null, last: null, waiting: null, freshness: { autoDeploy: false, lastDeploy: null, release: { kind: "none" } } },
+    });
   });
 
   it.each([

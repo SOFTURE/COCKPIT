@@ -70,8 +70,8 @@ export function createReleaseBody(deployments: readonly FixtureDeployment[]): st
 
 export interface FixtureDeployRun {
   readonly id: number;
-  readonly event: "release" | "workflow_dispatch";
-  /** The tag for a release run, the branch for a dispatch run. */
+  readonly event: "release" | "workflow_dispatch" | "push";
+  /** The tag for a release run, the branch for a push or a dispatch run. */
   readonly headBranch: string;
   readonly status?: "completed" | "in_progress";
   readonly conclusion?: "success" | "failure" | "cancelled" | null;

@@ -6,7 +6,7 @@ import type { RecordForgeFactsInput, FactUpdate } from "../../modules/overview/f
 import { readDoctor } from "../doctor/read-doctor.ts";
 import type { ForgeClient, ForgeRead } from "../forge/client.ts";
 import { getLatestMerges } from "../forge/merges.ts";
-import { getLatestRelease } from "../forge/releases.ts";
+import { getLatestRelease, type ForgeRelease } from "../forge/releases.ts";
 import {
   findLastQualityReview,
   findMainBranchCiRuns,
@@ -21,7 +21,7 @@ import {
 } from "../forge/runs.ts";
 
 export type ForgeFactsRead =
-  | { readonly kind: "read"; readonly facts: Omit<RecordForgeFactsInput, "key" | "readAt"> }
+  | { readonly kind: "read"; readonly facts: Omit<RecordForgeFactsInput, "key" | "readAt" | "release"> & { readonly release: FactUpdate<ForgeRelease> } }
   | { readonly kind: "rate_limited"; readonly retryAfterSeconds: number | null };
 
 export interface ReadForgeFactsOptions {
