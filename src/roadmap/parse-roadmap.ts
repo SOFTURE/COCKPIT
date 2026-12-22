@@ -208,20 +208,29 @@ function parseItemBlocks(lines: readonly string[]): RoadmapItemBlock[] {
 }
 
 function parseChecks(lines: readonly string[]): RoadmapCheck[] {
-  const checks: RoadmapCheck[] = [];
+  const checks: { section: string; text: string; isDone: boolean }[] = [];
   let section: string | null = null;
+  // The checkbox whose wrapped lines may follow; its sub-list (`- title:` …) ends it.
+  let wrapped: { text: string } | null = null;
   for (const line of lines) {
     if (line.startsWith("## ")) {
       const heading = line.slice(3).trim();
       section = (CHECK_SECTIONS as readonly string[]).includes(heading) ? heading : null;
+      wrapped = null;
       continue;
     }
     const box = section === null ? null : CHECKBOX_RE.exec(line);
     if (section !== null && box !== null) {
-      checks.push({ section, text: stripComments(box[2] ?? ""), isDone: box[1] !== " " });
+      const check = { section, text: box[2] ?? "", isDone: box[1] !== " " };
+      checks.push(check);
+      wrapped = check;
+    } else if (wrapped !== null && /^\s+[^\s*-]/.test(line)) {
+      wrapped.text = `${wrapped.text} ${line.trim()}`;
+    } else {
+      wrapped = null;
     }
   }
-  return checks;
+  return checks.map((check) => ({ ...check, text: stripComments(check.text) }));
 }
 
 /** The index of the first colon outside inline code (`…`), or -1. */

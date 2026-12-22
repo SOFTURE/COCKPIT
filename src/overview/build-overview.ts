@@ -15,6 +15,7 @@ import { findContextDrift, type ContextDrift } from "../drift/find-context-drift
 import type { RunResult } from "../forge/runs.ts";
 import { getProjectStatus, PROJECT_STATUSES, type BrokenReason, type ProjectStatus } from "../status/project-status.ts";
 import { isWaitingRow, type InboxRow } from "../inbox/build-inbox.ts";
+import { countDropped } from "../roadmap/summarize-roadmap.ts";
 
 export interface OverviewRelease {
   readonly version: string;
@@ -115,7 +116,7 @@ export interface BuildOverviewInput {
 // The stored state was valid when written; it is read defensively all the same.
 const storedStateSchema = z.object({
   updated_at: z.string(),
-  active_roadmap: z.object({ slug: z.string().nullable(), title: z.string().nullable(), done: z.number(), total: z.number() }).nullable(),
+  active_roadmap: z.object({ slug: z.string().nullable(), title: z.string().nullable(), done: z.number(), total: z.number(), items: z.array(z.object({ status: z.string() })).default([]) }).nullable(),
   queued: z.array(z.unknown()),
   open_changes: z.array(z.unknown()),
   owner_queue: z.array(z.unknown()),
@@ -177,8 +178,9 @@ function toDoctor(facts: StoredForgeFacts | undefined): OverviewDoctor {
 }
 
 function toNumbers(state: StoredState, unanswered: number): OverviewNumbers {
+  const roadmap = state.active_roadmap;
   return {
-    activeRoadmap: state.active_roadmap,
+    activeRoadmap: roadmap === null ? null : { slug: roadmap.slug, title: roadmap.title, done: roadmap.done, total: roadmap.total },
     queued: state.queued.length,
     openChanges: state.open_changes.length,
     waiting: state.owner_queue.length,
@@ -186,9 +188,9 @@ function toNumbers(state: StoredState, unanswered: number): OverviewNumbers {
   };
 }
 
-function hasOpenWork(numbers: OverviewNumbers): boolean {
-  const roadmap = numbers.activeRoadmap;
-  return (roadmap !== null && roadmap.done < roadmap.total) || numbers.openChanges > 0;
+function hasOpenWork(state: StoredState): boolean {
+  const roadmap = state.active_roadmap;
+  return (roadmap !== null && roadmap.done + countDropped(roadmap.items) < roadmap.total) || state.open_changes.length > 0;
 }
 
 function toDate(value: string): Date | null {
@@ -211,7 +213,7 @@ function buildRow(input: BuildOverviewInput, project: OverviewProject, read: Pro
       hasDoctorFailed: doctor.kind === "failing",
       isUnhealthy: health.kind === "unhealthy",
       unansweredCount: numbers?.unanswered ?? 0,
-      hasOpenWork: numbers !== null && hasOpenWork(numbers),
+      hasOpenWork: state !== null && hasOpenWork(state),
       stateUpdatedAt: state === null ? null : toDate(state.updated_at),
     },
     input.now,

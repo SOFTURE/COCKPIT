@@ -62,7 +62,7 @@ describe("summarizeRoadmaps", () => {
       path: "context/foundation/roadmap.md",
       done: 2,
       total: 9,
-      openItems: 7,
+      openItems: 6,
       inProgress: 2,
       blocked: 1,
       waitingForOwner: 2,
@@ -122,5 +122,10 @@ describe("summarizeRoadmaps", () => {
     if (active === null) throw new Error("fixture has an active roadmap");
     const [card] = summarizeRoadmaps({ ...state, active_roadmap: { ...active, slug: null } }, { includeDone: false });
     expect(card?.slug).toBe("active");
+  });
+
+  it("counts a dropped item as no open work, and a queued roadmap with nothing else as done", () => {
+    const state = createStateFixture({ active_roadmap: null, queued: [queued("finished", 1, 2, ["done", "dropped"]), queued("open", 1, 3, ["done", "dropped", "ready"])], owner_queue: [] });
+    expect(summarizeRoadmaps(state, { includeDone: false }).map((card) => [card.slug, card.openItems])).toEqual([["open", 1]]);
   });
 });

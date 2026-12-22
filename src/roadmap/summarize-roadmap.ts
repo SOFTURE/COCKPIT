@@ -57,6 +57,11 @@ interface SummaryInput {
   readonly items: readonly SummaryItem[];
 }
 
+/** The state counts a dropped item in `total` and never in `done`: it is no open work. */
+export function countDropped(items: readonly { readonly status: string }[]): number {
+  return items.filter((item) => item.status === "dropped").length;
+}
+
 function countWaiting(queue: readonly OwnerQueueEntry[], path: string): number {
   return queue.filter((entry) => entry.source.split("#")[0] === path).length;
 }
@@ -65,7 +70,7 @@ function summarize(input: SummaryInput, queue: readonly OwnerQueueEntry[]): Road
   const { items, ...rest } = input;
   return {
     ...rest,
-    openItems: Math.max(input.total - input.done, 0),
+    openItems: Math.max(input.total - input.done - countDropped(items), 0),
     inProgress: items.filter((item) => groupStatus(item.status) === "active").length,
     blocked: items.filter((item) => groupStatus(item.status) === "blocked").length,
     waitingForOwner: countWaiting(queue, input.path),
@@ -74,7 +79,7 @@ function summarize(input: SummaryInput, queue: readonly OwnerQueueEntry[]): Road
 }
 
 function isFullyDone(summary: RoadmapSummary): boolean {
-  return summary.total > 0 && summary.done >= summary.total;
+  return summary.total > 0 && summary.done > 0 && summary.openItems === 0;
 }
 
 /** The active roadmap first, then the queued ones in the state's order; a fully done queued one only on request. */

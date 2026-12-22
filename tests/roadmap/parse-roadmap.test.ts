@@ -195,3 +195,10 @@ describe("the goal of a roadmap", () => {
     expect(parseRoadmap("## Goal\n\n## Items\n").goal).toBeNull();
   });
 });
+
+describe("the owner checks of a roadmap", () => {
+  it("joins a check's wrapped lines and leaves its fields out", () => {
+    const text = "## Owner decisions and checks\n- [ ] **AL-1**: set the secret in the production\n  environment\n  - title: Set it\n    here\n- [x] done\n\ntext\n";
+    expect(parseRoadmap(text).checks.map((check) => check.text)).toEqual(["**AL-1**: set the secret in the production environment", "done"]);
+  });
+});

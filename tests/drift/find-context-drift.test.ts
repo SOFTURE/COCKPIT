@@ -20,14 +20,15 @@ function stateWith(rows: { readonly done: number; readonly open?: readonly Item[
     throw new Error("the fixture has an active roadmap");
   }
   const items = [...(rows.open ?? [])];
-  return { ...base, active_roadmap: { ...base.active_roadmap, path: PATH, items, done: rows.done, total: rows.done + items.length } };
+  return { ...base, updated_at: BEFORE_RELEASE, active_roadmap: { ...base.active_roadmap, path: PATH, items, done: rows.done, total: rows.done + items.length } };
 }
 
 function releaseWord(items: string, since: string | null, source = `${PATH}#At a glance`): Entry {
   return { id: "oq-9f8e7d", kind: "word", source, item: null, since, text: `release: ${items} merged and waiting for a release` };
 }
 
-const RELEASE = { version: "v1.4.0", date: "2026-11-15" };
+const RELEASE = { version: "v1.4.0", date: "2026-11-15", publishedAt: "2026-11-15T10:00:00Z" };
+const BEFORE_RELEASE = "2026-11-15T09:59:59Z";
 
 describe("findContextDrift", () => {
   it("finds nothing for a settled project", () => {
@@ -39,10 +40,10 @@ describe("findContextDrift", () => {
     expect(findContextDrift({ state, release: RELEASE })).toEqual([{ kind: "release_not_settled", version: "v1.4.0", date: "2026-11-15", items: ["AL-1", "AL-2"] }]);
   });
 
-  it("does not flag a release on or before the day the first row merged", () => {
-    for (const since of ["2026-11-15", "2026-11-16", null]) {
-      expect(findContextDrift({ state: stateWith({ done: 1 }, [releaseWord("AL-1", since)]), release: RELEASE })).toEqual([]);
-    }
+  it("does not flag a state written after the release: its rows may have merged since, whatever the word's own date says", () => {
+    // context_state.py keeps `since` when it rewrites the word for other rows.
+    const state = { ...stateWith({ done: 2 }, [releaseWord("AL-2", "2026-11-01")]), updated_at: "2026-11-15T10:00:00Z" };
+    expect(findContextDrift({ state, release: RELEASE })).toEqual([]);
   });
 
   it("reads only the active roadmap's own release word", () => {
@@ -52,7 +53,7 @@ describe("findContextDrift", () => {
 
   it("does not flag waiting rows when the forge has no release, an undated one or an unreadable one", () => {
     const state = stateWith({ done: 1 }, [releaseWord("AL-1", "2026-11-10")]);
-    for (const release of [null, { version: "v1.4.0", date: null }, { tag: 1 }]) {
+    for (const release of [null, { version: "v1.4.0", date: null, publishedAt: null }, { version: "v1.4.0", date: "2026-11-15" }, { tag: 1 }]) {
       expect(findContextDrift({ state, release })).toEqual([]);
     }
   });
@@ -62,7 +63,7 @@ describe("findContextDrift", () => {
   });
 
   it("does not call a roadmap finished while something of it waits for the owner", () => {
-    expect(findContextDrift({ state: stateWith({ done: 2 }, [releaseWord("AL-1", "2026-11-16")]), release: RELEASE })).toEqual([]);
+    expect(findContextDrift({ state: stateWith({ done: 2 }, [releaseWord("AL-1", "2026-11-16")]), release: null })).toEqual([]);
     const check: Entry = { id: "oq-1", kind: "step", source: `${PATH}#Owner decisions and checks`, item: null, since: null, text: "Set the domain" };
     expect(findContextDrift({ state: stateWith({ done: 2 }, [check]), release: null })).toEqual([]);
   });
