@@ -19,6 +19,10 @@ const KEY = "example-org/alpha-app";
 const FORMAT_TIME = () => "1 Nov 2026, 13:10";
 const COPY = { copy: EN.overview, healthCopy: EN.health, wakeCopy: EN.wake, driftCopy: EN.drift, compactCopy: EN.compactBadges, deployCopy: EN.deploy, locale: "en" };
 
+function readTextNodes(markup: string): string[] {
+  return [...markup.matchAll(/>([^<]+)</g)].map((match) => match[1] ?? "");
+}
+
 function daysAgo(days: number): string {
   return new Date(NOW.getTime() - days * DAY_MS).toISOString();
 }
@@ -123,7 +127,7 @@ describe("the release details", () => {
   const getDetails = (row: OverviewRowData) =>
     buildOverviewDetails(row, COPY, FORMAT_TIME)
       .filter((detail) => RELEASE_KEYS.includes(detail.key))
-      .map(({ key, value, tone }) => [key, typeof value === "string" ? value : renderToStaticMarkup(value).replace(/<\/span>/g, "|").replace(/<[^>]*>/g, ""), tone]);
+      .map(({ key, value, tone }) => [key, typeof value === "string" ? value : readTextNodes(renderToStaticMarkup(value)).join("|"), tone]);
 
   it("stand right after the release", () => {
     const keys = buildOverviewDetails(buildRow(buildFreshness()), COPY, FORMAT_TIME).map((detail) => detail.key);
@@ -136,7 +140,7 @@ describe("the release details", () => {
     expect(getDetails(buildRow(freshness))).toEqual([
       ["last-deploy", "1 Nov 2026, 13:10 · Deploy failed", "danger"],
       ["unreleased", "Pull requests: at least 250, roadmap items: at least 4", undefined],
-      ["unreleased-packages", "@softure-ai/ui 0.4.0 → 0.5.0|@softure-ai/jobs 0.1.15 (new)|@softure-ai/mail 0.2.0 (removed)||", undefined],
+      ["unreleased-packages", "@softure-ai/ui 0.4.0 → 0.5.0|@softure-ai/jobs 0.1.15 (new)|@softure-ai/mail 0.2.0 (removed)", undefined],
       ["release-due", "Security fixes wait, SOFTURE packages were bumped", "warning"],
     ]);
   });
