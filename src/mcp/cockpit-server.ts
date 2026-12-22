@@ -187,7 +187,7 @@ function registerBroadcastReadTools(server: McpServer, options: { reader: Cockpi
         MCP_TOOL_NAMES.getBroadcast,
         userId,
         async () => {
-          const answer = findBroadcastAnswer(await reader.readBroadcast(id), messages.broadcast.failures);
+          const answer = findBroadcastAnswer(await reader.readBroadcast(id), messages.broadcast);
           return answer.ok ? { ok: true as const, value: wrapAnswer(answer.value) } : answer;
         },
         { label: MCP_TOOL_NAMES.getBroadcast, hints: { "mcp.broadcast_unknown": messages.mcp.errors.broadcastUnknown } },
@@ -367,7 +367,7 @@ function registerRetryBroadcastSendTool(
             return retried;
           }
           // The project's send as get_broadcast shows it, read after the retry through the detail page's loader.
-          const answer = findSendAnswer(await reader.readBroadcast(request.value.broadcastId), request.value.repositoryKey, messages.broadcast.failures);
+          const answer = findSendAnswer(await reader.readBroadcast(request.value.broadcastId), request.value.repositoryKey, messages.broadcast);
           return answer.ok ? { ok: true as const, value: wrapAnswer(answer.value) } : answer;
         },
         {

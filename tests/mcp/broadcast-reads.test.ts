@@ -4,7 +4,7 @@ import { buildBroadcastView } from "../../src/broadcast/build-broadcast-view.ts"
 import { findBroadcastAnswer, toBroadcastListAnswer } from "../../src/mcp/broadcast-reads.ts";
 import { buildFixtureBroadcasts, HOSTILE_TEXT, MCP_BROADCAST_ID, PANEL_BROADCAST_ID } from "./cockpit-fixture.ts";
 
-const FAILURES = en.broadcast.failures;
+const COPY = en.broadcast;
 
 describe("toBroadcastListAnswer", () => {
   it("lists the broadcasts newest first with origin, sender, sent-at and counts per state", () => {
@@ -53,7 +53,7 @@ describe("toBroadcastListAnswer", () => {
 describe("findBroadcastAnswer", () => {
   it("answers each project's send in every state, with the issue, the failure and the routine fires", () => {
     const view = buildFixtureBroadcasts().find((broadcast) => broadcast.id === MCP_BROADCAST_ID) ?? null;
-    const answer = findBroadcastAnswer(view, FAILURES);
+    const answer = findBroadcastAnswer(view, COPY);
     if (!answer.ok) throw new Error(answer.error);
     expect(answer.value).toMatchObject({ id: MCP_BROADCAST_ID, body: "Run the doctor after the bump.", origin: "mcp", originClient: "Desk assistant" });
     expect(answer.value.sends).toEqual([
@@ -85,7 +85,7 @@ describe("findBroadcastAnswer", () => {
         project: "example-org/gamma-app",
         state: "failed",
         issue: null,
-        failure: { code: "forge_refused", text: FAILURES.forge_refused, token: "Fine-grained token", httpStatus: null },
+        failure: { code: "forge_refused", text: COPY.failures.forge_refused, token: "Fine-grained token", httpStatus: null },
         failedAt: "2026-11-09T08:02:00.000Z",
         dispatch: null,
         routineFires: [],
@@ -107,7 +107,7 @@ describe("findBroadcastAnswer", () => {
       ],
       [],
     );
-    const answer = findBroadcastAnswer(view, FAILURES);
+    const answer = findBroadcastAnswer(view, COPY);
 
     expect(answer.ok && answer.value).toMatchObject({
       counts: { dispatched: 1, failed: 0 },
@@ -116,7 +116,24 @@ describe("findBroadcastAnswer", () => {
     });
   });
 
+  it("names the permission a refused dispatch needs, not the one of a refused issue", () => {
+    const at = new Date("2026-11-02T09:01:00Z");
+    const view = buildBroadcastView(
+      { id: "b-1", title: "Release", kind: "workflow", workflow: { path: ".github/workflows/release.yml", inputs: {} }, sentBy: "user-1", sentByName: "Ada Example", origin: "panel", originClient: null, createdAt: at },
+      [
+        {
+          id: 1, broadcastId: "b-1", repositoryKey: "example-org/alpha-app", fullName: "example-org/alpha-app", status: "failed", failure: "forge_refused", failureToken: null, issueNumber: null, issueUrl: null, updatedAt: at,
+          dispatchRef: "main", failureStatus: 403, runId: null, runUrl: null, dispatchedAt: null, runStatus: null, runConclusion: null,
+        },
+      ],
+      [],
+    );
+    const answer = findBroadcastAnswer(view, COPY);
+
+    expect(answer.ok && answer.value.sends[0]?.failure).toEqual({ code: "forge_refused", text: COPY.dispatchRefused, token: null, httpStatus: 403 });
+  });
+
   it("refuses a broadcast that does not exist", () => {
-    expect(findBroadcastAnswer(null, FAILURES)).toEqual({ ok: false, error: "mcp.broadcast_unknown" });
+    expect(findBroadcastAnswer(null, COPY)).toEqual({ ok: false, error: "mcp.broadcast_unknown" });
   });
 });

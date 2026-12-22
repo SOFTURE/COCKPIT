@@ -1,16 +1,14 @@
 // What the broadcast read tools answer (CT-42): the broadcast list and one broadcast's per-project state, from the
 // same views the broadcast pages render (no forge call; "done" follows the scan).
 import { err, ok, type Result } from "@softure-ai/core";
-import type { AppMessages } from "../../messages/index.ts";
 import type { BroadcastView, SendView } from "../broadcast/build-broadcast-view.ts";
+import { getFailureText, type FailureCopy } from "../broadcast/failure-text.ts";
 import type { IssueWake } from "../routines/wake-view.ts";
 
 export type BroadcastLookupError = "mcp.broadcast_unknown";
 
 export const BROADCAST_LIST_DEFAULT_LIMIT = 20;
 export const BROADCAST_LIST_MAX_LIMIT = 100;
-
-type FailureCopy = AppMessages["broadcast"]["failures"];
 
 /** One broadcast's identity: who ordered it, how, when, and how many of its sends (and of a workflow's runs) are in each state. */
 function toBroadcastSummary(view: BroadcastView) {
@@ -39,12 +37,12 @@ function toFiresAnswer(wake: IssueWake | null) {
   }));
 }
 
-function toSendAnswer(send: SendView, failures: FailureCopy) {
+function toSendAnswer(send: SendView, kind: BroadcastView["kind"], copy: FailureCopy) {
   return {
     project: send.fullName,
     state: send.state,
     issue: send.issueNumber === null ? null : { number: send.issueNumber, url: send.issueUrl },
-    failure: send.failure === null ? null : { code: send.failure, text: failures[send.failure], token: send.failureToken, httpStatus: send.failureStatus },
+    failure: send.failure === null ? null : { code: send.failure, text: getFailureText(copy, send, kind), token: send.failureToken, httpStatus: send.failureStatus },
     // What the dispatch started: a send that reached the project says nothing yet about how its run ended.
     dispatch: send.dispatch === null ? null : { ref: send.dispatch.ref, at: send.dispatch.at.toISOString(), run: send.dispatch.run },
     failedAt: send.failedAt?.toISOString() ?? null,
@@ -59,24 +57,24 @@ export function toBroadcastListAnswer(views: readonly BroadcastView[], limit: nu
 }
 
 /** One broadcast as its detail page shows it: its text and each project's send, with the routine fires. */
-export function toBroadcastAnswer(view: BroadcastView, failures: FailureCopy) {
-  return { ...toBroadcastSummary(view), body: view.body, sends: view.sends.map((send) => toSendAnswer(send, failures)) };
+export function toBroadcastAnswer(view: BroadcastView, copy: FailureCopy) {
+  return { ...toBroadcastSummary(view), body: view.body, sends: view.sends.map((send) => toSendAnswer(send, view.kind, copy)) };
 }
 
 /** One project's send as `get_broadcast` answers it, with its broadcast's id (CT-43); unknown when either is gone. */
 export function findSendAnswer(
   view: BroadcastView | null,
   repositoryKey: string,
-  failures: FailureCopy,
+  copy: FailureCopy,
 ): Result<{ broadcastId: string } & ReturnType<typeof toSendAnswer>, BroadcastLookupError> {
   const send = view?.sends.find((candidate) => candidate.key === repositoryKey);
-  return view === null || send === undefined ? err("mcp.broadcast_unknown") : ok({ broadcastId: view.id, ...toSendAnswer(send, failures) });
+  return view === null || send === undefined ? err("mcp.broadcast_unknown") : ok({ broadcastId: view.id, ...toSendAnswer(send, view.kind, copy) });
 }
 
 /** The broadcast's answer, or `mcp.broadcast_unknown` when no broadcast has that id. */
 export function findBroadcastAnswer(
   view: BroadcastView | null,
-  failures: FailureCopy,
+  copy: FailureCopy,
 ): Result<ReturnType<typeof toBroadcastAnswer>, BroadcastLookupError> {
-  return view === null ? err("mcp.broadcast_unknown") : ok(toBroadcastAnswer(view, failures));
+  return view === null ? err("mcp.broadcast_unknown") : ok(toBroadcastAnswer(view, copy));
 }
