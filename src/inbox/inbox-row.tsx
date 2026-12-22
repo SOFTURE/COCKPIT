@@ -116,7 +116,7 @@ function getAnswerSide({ row, copy, answerAction, wake }: InboxRowProps): Answer
  * Each answer's name and what it starts, in the order of the answer buttons: the project's own sentence for this entry
  * (state schema 3 `answers`) when it writes one, else COCKPIT's general meaning of that answer.
  */
-function getAnswerMeanings(copy: InboxRowProps["copy"], entry: InboxRowData["entry"]): readonly (readonly [string, string])[] {
+export function getAnswerMeanings(copy: InboxRowProps["copy"], entry: InboxRowData["entry"]): readonly (readonly [string, string])[] {
   const { kind } = entry;
   const own = entry.answers ?? {};
   const pick = (value: string | undefined, fallback: string) => (value === undefined || value.trim() === "" ? fallback : value);

@@ -8,7 +8,7 @@ import { stripDeferralMarker } from "../../src/inbox/answer-facts.tsx";
 import { INITIAL_ANSWER_FORM_STATE } from "../../src/inbox/answer-form-state.ts";
 import { AnsweredEarlierRow } from "../../src/inbox/answered-earlier-row.tsx";
 import type { AnswerState, HistoryRow, InboxRow as InboxRowData } from "../../src/inbox/build-inbox.ts";
-import { InboxRow } from "../../src/inbox/inbox-row.tsx";
+import { getAnswerMeanings, InboxRow } from "../../src/inbox/inbox-row.tsx";
 import type { IssueWake } from "../../src/routines/wake-view.ts";
 import { countText, getRowPart } from "../support/row-markup.ts";
 
@@ -48,10 +48,12 @@ function render(data: InboxRowData, withWake = false): string {
 
 const SENT: AnswerState = { kind: "sent", answer: "yes", issueNumber: 12, issueUrl: ISSUE_URL, answeredBy: "Alice Example" };
 
-describe("a put-off inbox row", () => {
-  it("still opens its details to answer again", () => {
-    const putOff = render(row({ kind: "deferred", issueNumber: 12, issueUrl: ISSUE_URL }));
-    expect(getRowPart(putOff, "side")).toContain(COPY.details);
+describe("what an answer does", () => {
+  it("says No and Later to a release word keep the entry, unlike an entry the project ticks", () => {
+    const word = { ...row({ kind: "open" }).entry, kind: "word" as const, source: "context/foundation/roadmap.md#At a glance" };
+    const { yes, no, later, kept } = COPY.answerMeanings;
+    expect(getAnswerMeanings(COPY, word).map(([, meaning]) => meaning)).toEqual([yes, kept, kept]);
+    expect(getAnswerMeanings(COPY, { ...word, source: "context/foundation/roadmap.md#Owner decisions and checks" }).map(([, meaning]) => meaning)).toEqual([yes, no, later]);
   });
 });
 
@@ -95,6 +97,11 @@ describe("an answered inbox row", () => {
 });
 
 describe("a put-off inbox row", () => {
+  it("still opens its details to answer again", () => {
+    const putOff = render(row({ kind: "deferred", issueNumber: 12, issueUrl: ISSUE_URL }));
+    expect(getRowPart(putOff, "side")).toContain(COPY.details);
+  });
+
   const deferred = row({ kind: "deferred", issueNumber: 7, issueUrl: "https://forge.example.test/example-org/alpha-app/issues/7" }, "Decide the import format (later: #7)");
 
   it("says it is put off once, as its badge, never again as Later", () => {

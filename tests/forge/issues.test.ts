@@ -80,6 +80,8 @@ describe("formatAnswerIssue", () => {
     expect(issue.body).toContain("later: move the item to `context/foundation/roadmaps/roadmap-later.md` as a new item");
     expect(issue.body).toContain("tick the entry `— later: #<this issue> → <new ID>`");
     expect(issue.body).toContain("Never re-word the entry in place");
+    expect(formatAnswerIssue({ entry: { ...ENTRY, item: "XY-2" }, answer: "yes", note: null, answeredBy: null }).body).toContain("When the row of `XY-2` waits for this entry, update the row in the same commit");
+    expect(formatAnswerIssue({ entry: { ...ENTRY, item: null }, answer: "yes", note: null, answeredBy: null }).body).not.toContain("When the row of");
     expect(issue.body).not.toContain("leave it open");
     expect(issue.body).toContain("regenerate `context/state.json` in the same commit");
     expect(issue.body.trimEnd().endsWith(formatAnswerMarkerFor("oq-9", "yes"))).toBe(true);
