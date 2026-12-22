@@ -5,6 +5,7 @@ notes. This file lists what each version of the app brings.
 
 ## Unreleased
 
+- **Projects on `@softure-ai/skills` 0.50.0 stay readable:** `context/state.json` schema version 5 is read as well.
 - **Security and correctness review (#366):** stricter checks when a broadcast is sent again, a removed teammate's
   scheduled tasks are paused, text from watched repositories is bounded and defused before it is parsed or quoted, one
   project's unusual data no longer stops the scan of the others, and Packages no longer says "all current" for

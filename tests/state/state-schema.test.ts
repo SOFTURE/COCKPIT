@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { MAX_MISMATCH_LENGTH, parseProjectState, toMismatches, type OwnerQueueEntry } from "../../src/state/state-schema.ts";
 import { createStateFixture } from "../support/state-fixture.ts";
@@ -48,7 +49,26 @@ describe("parseProjectState", () => {
     expect(result.ok && result.value.owner_queue_pending).toEqual([pending]);
   });
 
-  it.each([2, 3, 4] as const)("reads a version %i state without pending entries as an empty list", (version) => {
+  it("reads a version 5 state with the items that wait for a release and a step for after it", () => {
+    const releasePending = { items: ["AL-4", "AL-5"], since: "2026-12-20", sources: ["context/foundation/roadmap.md"] };
+    const pending = { ...V3_ENTRY, id: "oq-4d5e6f", after_release: true, after: ["AL-4"] };
+    const result = parseProjectState(createStateFixture({ schema_version: 5, owner_queue_pending: [pending], release_pending: releasePending }));
+    expect(result.ok && result.value.schema_version).toBe(5);
+    expect(result.ok && result.value.release_pending).toEqual(releasePending);
+    expect(result.ok && result.value.owner_queue_pending).toEqual([pending]);
+  });
+
+  it("reads a version 5 state with nothing waiting for a release", () => {
+    const result = parseProjectState(createStateFixture({ schema_version: 5, release_pending: null }));
+    expect(result.ok && result.value.release_pending).toBeNull();
+  });
+
+  it("reads this repository's own state", () => {
+    const own: unknown = JSON.parse(readFileSync(new URL("../../context/state.json", import.meta.url), "utf8"));
+    expect(parseProjectState(own).ok).toBe(true);
+  });
+
+  it.each([2, 3, 4, 5] as const)("reads a version %i state without pending entries as an empty list", (version) => {
     const result = parseProjectState({ ...createStateFixture({ schema_version: version }), owner_queue_pending: undefined });
     expect(result.ok && result.value.owner_queue_pending).toEqual([]);
   });
@@ -64,7 +84,8 @@ describe("parseProjectState", () => {
   it.each([
     ["a missing owner queue", { ...createStateFixture(), owner_queue: undefined }],
     ["an entry without id", createStateFixture({ owner_queue: [{ kind: "word", source: "x", item: null, since: null, text: "t" } as never] })],
-    ["an unknown version", { ...createStateFixture(), schema_version: 5 }],
+    ["an unknown version", { ...createStateFixture(), schema_version: 6 }],
+    ["a version 5 release status without its items", createStateFixture({ schema_version: 5, release_pending: { since: null, sources: [] } as never })],
     ["a pending entry without the items it waits for", createStateFixture({ schema_version: 4, owner_queue_pending: [{ ...V3_ENTRY, after: [] }] })],
     ["a version 3 owner field of the wrong type", createStateFixture({ schema_version: 3, owner_queue: [{ ...V3_ENTRY, steps: "one step" } as never] })],
     ["not an object", "state"],
