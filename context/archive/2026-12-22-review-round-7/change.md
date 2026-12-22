@@ -1,11 +1,12 @@
 ---
 change_id: review-round-7
 title: "Security and quality review, round 7: failed reads and what MCP leaves out"
-status: implementing
+status: archived
 roadmap_item: null
 branch: claude/nice-hypatia-peng4b
 created: 2026-12-22
 updated: 2026-12-22
+archived_at: 2026-12-22
 ---
 
 ## Intent
@@ -27,3 +28,7 @@ quality, tests and infrastructure) came back without an important finding.
 - When more runs are at the head than the scan searches for the doctor, the result is "not known" and the last good one
   stays. Raising the limit would spend the request budget instead.
 - `get_inbox` and `get_project` gain the owner fields. This adds to the answer and changes nothing in it.
+
+## Done
+The two important findings of round 7 and the cheap minor ones have their fixes and tests (pull request #369, issue
+#366). No owner step.

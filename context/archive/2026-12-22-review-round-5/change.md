@@ -1,11 +1,12 @@
 ---
 change_id: review-round-5
 title: "Security and quality review, round 5: behaviour on real data"
-status: implementing
+status: archived
 roadmap_item: null
 branch: claude/nice-hypatia-peng4b
 created: 2026-12-22
 updated: 2026-12-22
+archived_at: 2026-12-22
 ---
 
 ## Intent
@@ -30,3 +31,7 @@ real producers write: the skills' `context_state.py`, the forge, the hosting pla
   write a new entry elsewhere for what is left.
 - The release drift flag shows only when the state was last written before the release. It can miss a case; it no longer
   names a row that merged later.
+
+## Done
+The seven important findings of round 5 and the cheap minor ones have their fixes and tests (pull request #369, issue
+#366). No owner step.

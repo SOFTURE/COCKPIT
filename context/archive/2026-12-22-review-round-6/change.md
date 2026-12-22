@@ -1,11 +1,12 @@
 ---
 change_id: review-round-6
 title: "Security and quality review, round 6: refused forms, rare runs and wake-ups"
-status: implementing
+status: archived
 roadmap_item: null
 branch: claude/nice-hypatia-peng4b
 created: 2026-12-22
 updated: 2026-12-22
+archived_at: 2026-12-22
 ---
 
 ## Intent
@@ -28,3 +29,7 @@ Four agents who wrote none of the fixes reviewed the project at the end of round
   place, against WORKFLOW §8.6, is asked again, which is better than hiding a step only the owner can do.
 - When a full page of runs lacks the quality review or `ci`, two or three more reads find them. If one fails, the last
   stored facts stay.
+
+## Done
+The four important findings of round 6 and the cheap minor ones have their fixes and tests (pull request #369, issue
+#366). No owner step.
