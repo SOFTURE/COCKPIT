@@ -8,7 +8,7 @@ import { Badge, ICON_STROKE_WIDTH } from "@softure-ai/theme-notion";
 import { ChevronRight, CircleDashed, History, Rocket, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { fillMessage, type AppMessages } from "../../../messages/index.ts";
-import type { DeployPlatform, DeployResult, DeployState } from "./deploy-state.ts";
+import type { DeployPlatform, DeployResult, DeployState, LastDeploy } from "./deploy-state.ts";
 import { getDeployResultLook, getVerifyLook, type StepLook } from "./deploy-step-looks.ts";
 import type { DeployView } from "./deploy-view.ts";
 import { ResultBadge } from "@softure-ai/theme-notion";
@@ -110,7 +110,7 @@ function ProductionCard({ production, copy, formatTime, platform }: CardProps & 
   );
 }
 
-function LastDeployCard({ last, copy, formatTime, platform }: CardProps & { readonly last: DeployState["last"] }) {
+function LastDeployCard({ last, copy, formatTime, platform }: CardProps & { readonly last: LastDeploy }) {
   const result = last.result === "failed" && last.failedStep !== null ? fillMessage(copy.failedAt, { step: last.failedStep }) : copy.results[last.result];
   const runLink = (
     <OutboundLink href={last.url} className="shrink-0 text-small">

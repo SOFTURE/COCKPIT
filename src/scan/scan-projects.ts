@@ -15,6 +15,7 @@ import { recordForgeFacts } from "../../modules/overview/facts.ts";
 import { recordRead, type IssuesStatus, type ReadFailureDetail, type ReadStatus } from "../../modules/projects/reads.ts";
 import type { ProjectAdapter } from "../adapters/contract.ts";
 import type { ForgeClient, ForgeIssue, ForgeRead } from "../forge/client.ts";
+import { rememberFiles } from "../forge/remember-files.ts";
 import { readIssueState } from "../forge/issue-state.ts";
 import { STATE_FILE_PATH } from "../forge/permissions.ts";
 import { parseProjectState } from "../state/state-schema.ts";
@@ -214,8 +215,13 @@ async function scanProject(
     return ok({ kind: "rate_limited", seconds: closures.value.seconds });
   }
   const adapterResults: { readonly adapter: string; readonly result: StoredAdapterResult }[] = [];
+  const adapterClient = rememberFiles(options.client);
   for (const adapter of options.adapters ?? []) {
-    const read = await adapter.read({ client: options.client, project: { owner, name, branch: repository.defaultBranch, healthFolder } });
+    const read = await adapter.read({
+      client: adapterClient,
+      project: { owner, name, branch: repository.defaultBranch, healthFolder },
+      latestRelease: facts.facts.release,
+    });
     if (read.status === "rate_limited") {
       return ok({ kind: "rate_limited", seconds: read.retryAfterSeconds ?? DEFAULT_RETRY_SECONDS });
     }

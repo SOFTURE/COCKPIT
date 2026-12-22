@@ -2,6 +2,10 @@
 // deploy with its result and verification, or the hosting platform that deploys it; and the reason codes of a source
 // that failed.
 import { z } from "zod";
+import { deployResultSchema } from "./deploy-result.ts";
+import { releaseFreshnessSchema } from "./freshness-state.ts";
+
+export type { DeployResult } from "./deploy-result.ts";
 
 export const DEPLOY_ADAPTER_ID = "deploy";
 
@@ -9,9 +13,6 @@ export const DEPLOY_ADAPTER_ID = "deploy";
 export const DEPLOY_WORKFLOW_FILE = "deploy.yml";
 
 const isoTime = z.string().min(1);
-
-export const deployResultSchema = z.enum(["passed", "failed", "cancelled", "running"]);
-export type DeployResult = z.infer<typeof deployResultSchema>;
 
 export const verifyResultSchema = z.enum(["passed", "failed", "skipped", "cancelled"]);
 export type VerifyResult = z.infer<typeof verifyResultSchema>;
@@ -24,20 +25,25 @@ export const deployPlatformSchema = z.object({
 });
 export type DeployPlatform = z.infer<typeof deployPlatformSchema>;
 
+/** The last run of the deploy workflow, or the platform's last production deployment. */
+export const lastDeploySchema = z.object({
+  result: deployResultSchema,
+  /** The release tag the run deployed; null when neither the run nor a release report names it. */
+  version: z.string().min(1).nullable(),
+  /** The verification of the release; null when no release report names it. */
+  verify: verifyResultSchema.nullable(),
+  /** The server step a failed deploy stopped at (`migrate`), from the release report. */
+  failedStep: z.string().min(1).nullable(),
+  url: z.string().min(1),
+  at: isoTime,
+});
+export type LastDeploy = z.infer<typeof lastDeploySchema>;
+
 export const deployStateSchema = z.object({
   /** The newest version known to run in production; null when no successful production deploy is known. */
   production: z.object({ version: z.string().min(1), at: isoTime }).nullable(),
-  last: z.object({
-    result: deployResultSchema,
-    /** The release tag the run deployed; null when neither the run nor a release report names it. */
-    version: z.string().min(1).nullable(),
-    /** The verification of the release; null when no release report names it. */
-    verify: verifyResultSchema.nullable(),
-    /** The server step a failed deploy stopped at (`migrate`), from the release report. */
-    failedStep: z.string().min(1).nullable(),
-    url: z.string().min(1),
-    at: isoTime,
-  }),
+  /** Null for a project without a deploy source (a library): only its `freshness` is known. */
+  last: lastDeploySchema.nullable(),
   /**
    * What waits for the next deploy (CT-2). Optional: reads stored before it existed lack it, and they still show.
    * Null when nothing of it could be read.
@@ -62,9 +68,14 @@ export const deployStateSchema = z.object({
    * before it existed lack it.
    */
   platform: deployPlatformSchema.optional(),
+  /** How fresh the last release is (RF-1). Optional: reads stored before it existed lack it. */
+  freshness: releaseFreshnessSchema.optional(),
 });
 
 export type DeployState = z.infer<typeof deployStateSchema>;
+
+/** The state of a project with a deploy source, as the deploy screens show it. */
+export type ShownDeployState = DeployState & { readonly last: LastDeploy };
 
 export const DEPLOY_UNKNOWN_REASONS = [
   // The deploy workflow's runs could not be read from the forge.

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { getMessages } from "../../messages/index.ts";
 import type { StoredAdapterRead } from "../../modules/adapters/reads.ts";
 import { DeployDetails } from "../../src/adapters/deploy/deploy-details.tsx";
-import type { DeployState } from "../../src/adapters/deploy/deploy-state.ts";
+import type { ShownDeployState } from "../../src/adapters/deploy/deploy-state.ts";
 import { getDeployView } from "../../src/adapters/deploy/deploy-view.ts";
 import { DeploysList } from "../../src/adapters/deploy/deploys-list.tsx";
 import { getDeployRows } from "../../src/adapters/deploy/deploys-view.ts";
@@ -17,18 +17,18 @@ const LOG_URL = "https://platform.example.test/example-org/lambda-site/32";
 const SITE_URL = "https://lambda-site-32.platform.example.test";
 const TIME = "Nov 30, 2026, 11:01 AM";
 
-const LIVE: DeployState = {
+const LIVE: ShownDeployState = {
   production: { version: "b2b2b2b", at: "2026-11-30T10:01:00Z" },
   last: { result: "passed", version: "b2b2b2b", verify: null, failedStep: null, url: LOG_URL, at: "2026-11-30T10:01:00Z" },
   waiting: null,
   platform: { name: "Vercel", siteUrl: SITE_URL },
 };
 
-function stored(value: DeployState): StoredAdapterRead {
+function stored(value: ShownDeployState): StoredAdapterRead {
   return { key: KEY, adapter: "deploy", readAt: new Date("2026-11-30T10:05:00Z"), status: "value", value };
 }
 
-function renderList(value: DeployState, language: "en" | "pl" = "en"): string {
+function renderList(value: ShownDeployState, language: "en" | "pl" = "en"): string {
   const messages = getMessages(language);
   const rows = getDeployRows([{ key: KEY, fullName: KEY, groupId: null }], [stored(value)]);
   return renderToStaticMarkup(
@@ -42,7 +42,7 @@ function renderList(value: DeployState, language: "en" | "pl" = "en"): string {
   );
 }
 
-function renderDetails(value: DeployState, language: "en" | "pl" = "en"): string {
+function renderDetails(value: ShownDeployState, language: "en" | "pl" = "en"): string {
   const messages = getMessages(language);
   return renderToStaticMarkup(<DeployDetails deploy={getDeployView([stored(value)], KEY)} copy={messages.deploy} formatTime={() => TIME} />);
 }
@@ -90,7 +90,7 @@ describe("a platform-deployed site on its Production tab", () => {
   });
 
   it("says no production deployment succeeded yet while the first one fails", () => {
-    const failing: DeployState = { ...LIVE, production: null, last: { ...LIVE.last, result: "failed" }, platform: { name: "Vercel", siteUrl: null } };
+    const failing: ShownDeployState = { ...LIVE, production: null, last: { ...LIVE.last, result: "failed" }, platform: { name: "Vercel", siteUrl: null } };
     const html = renderDetails(failing, "pl");
     const copy = getMessages("pl").deploy;
     expect(html).toContain(copy.platformProductionUnknownHint);
