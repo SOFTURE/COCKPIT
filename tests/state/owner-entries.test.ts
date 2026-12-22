@@ -75,6 +75,13 @@ describe("getActionableEntries", () => {
     expect(ids([refresh], null, withRow("AL-2", "blocked"))).toEqual(["oq-after"]);
   });
 
+  it("shows a schema 5 step its project released from the queue, while other work still waits", () => {
+    const released: OwnerQueueEntry = { ...step("oq-v5", "owner step (after release): refresh the tools"), after_release: true };
+    const pending = { release_pending: { items: ["AL-9"], since: null, sources: [`${ROADMAP}#At a glance`] }, schema_version: 5 as const };
+    expect(ids([released], null, pending)).toEqual(["oq-v5"]);
+    expect(ids([{ ...released, after_release: undefined }], null, pending)).toEqual([]);
+  });
+
   it("holds a step that names no item while its own roadmap waits for a release", () => {
     const unnamed = step("oq-unnamed", "Refresh the tools after the release");
     expect(ids([WORD, unnamed])).toEqual([]);

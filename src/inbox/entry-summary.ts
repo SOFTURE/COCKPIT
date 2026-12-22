@@ -37,7 +37,7 @@ export const MAX_TITLE_LENGTH = 80;
 const MIN_CLAUSE_WORDS = 3;
 
 // "Owner step:", "Owner check:" … name the line's category, not what to do.
-const CATEGORY_LABEL_PATTERN = /^owner\s+(?:step|check|decision|word)s?\s*:\s*/i;
+const CATEGORY_LABEL_PATTERN = /^owner\s+(?:step|check|decision|word)s?\s*(?:\(after release\)\s*)?:\s*/i;
 // The text comes from a watched repository, at any length: no pattern here starts with an unbounded run, which would
 // take time quadratic in the text.
 // A trailing parenthesis; it cites a document when it names a path or a markdown file.
