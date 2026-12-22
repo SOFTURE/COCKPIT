@@ -88,7 +88,7 @@ interface FakeRepository {
   readonly state?: unknown;
   /** Paths (after `/repos/<owner>/<name>`) refused with 403, with the permission the forge names. */
   readonly refused: Readonly<Record<string, string>>;
-  /** The latest release (`releases/latest`); none answers 404. */
+  /** The latest release (`releases/latest`); the newest of `releases` that is no draft or prerelease unless set, else 404. */
   readonly release?: { readonly tag_name: string; readonly published_at: string };
   /** The main branch's workflow runs, newest first. */
   readonly runs?: readonly unknown[];
@@ -138,6 +138,12 @@ interface FakeRepository {
   readonly stateAfterIssues?: { readonly count: number; readonly state: unknown };
   /** Cockpit issues the repository has before the run (numbered from 101, so created ones never clash); none unless set. */
   readonly presetIssues?: readonly CreatedIssue[];
+}
+
+/** What the forge answers as the latest release: never a draft or a prerelease. */
+function findLatestRelease({ release, releases }: FakeRepository): unknown {
+  const listed = (releases ?? []) as readonly { readonly draft?: boolean; readonly prerelease?: boolean }[];
+  return release ?? listed.find((candidate) => candidate.draft !== true && candidate.prerelease !== true);
 }
 
 interface CreatedIssue {
@@ -2043,7 +2049,8 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     const text = repository.files?.[decodeURIComponent(rest.slice("/contents/".length))] ?? "";
     send(response, 200, { type: "file", encoding: "base64", content: Buffer.from(text, "utf8").toString("base64") });
   } else if (rest === "/releases/latest") {
-    send(response, repository.release === undefined ? 404 : 200, repository.release ?? { message: "Not Found" });
+    const latest = findLatestRelease(repository);
+    send(response, latest === undefined ? 404 : 200, latest ?? { message: "Not Found" });
   } else {
     send(response, 404, { message: "Not Found" });
   }
