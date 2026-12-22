@@ -1,11 +1,12 @@
 ---
 change_id: review-round-4
 title: "Security and quality review, round 4"
-status: implementing
+status: archived
 roadmap_item: null
 branch: claude/nice-hypatia-peng4b
 created: 2026-12-22
 updated: 2026-12-22
+archived_at: 2026-12-22
 ---
 
 ## Intent
@@ -28,3 +29,7 @@ infrastructure (which round 3 had not finished).
 - Context drift is read from what the skills' state really holds: `done` / `total` and the queue's release word. The state
   dates only the earliest waiting row, so the notice no longer says that every named row merged before the release.
 - A finished roadmap is flagged only when nothing of it waits for the owner.
+
+## Done
+The four important findings of round 4 and the cheap minor ones have their fixes and tests (pull request #368, issue
+#366). No owner step.

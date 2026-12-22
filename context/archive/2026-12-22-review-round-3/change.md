@@ -1,11 +1,12 @@
 ---
 change_id: review-round-3
 title: "Security and quality review, round 3"
-status: implementing
+status: archived
 roadmap_item: null
 branch: claude/nice-hypatia-peng4b
 created: 2026-12-22
 updated: 2026-12-22
+archived_at: 2026-12-22
 ---
 
 ## Intent
@@ -29,3 +30,7 @@ limit before it reported; round 4 covers that area.
   again, and only once that answer's issue is closed. PRD FR-4 stays as it is for every other entry.
 - The new answer replaces the "later" in COCKPIT's record; the earlier issue stays in the project.
 - `MCP_ALLOW_WRITES` turns writes off for any value it does not know as "on".
+
+## Done
+The three important findings of round 3 and the cheap minor ones have their fixes and tests (pull request #368, issue
+#366). No owner step.
