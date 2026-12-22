@@ -13,7 +13,8 @@ import { ProjectStatusBadge } from "../status/project-status-badge.tsx";
 import { getDoctorTone, getHealthTone } from "../status/state-colors.ts";
 import type { OverviewDoctor, OverviewRow as OverviewRowData, OverviewRun } from "./build-overview.ts";
 import { getReleaseBadge, getRoadmapBadge, getRunBadge, getRunBadgeTone, getWaitingBadge } from "./describe-overview-badges.ts";
-import { describeAwaitingRelease, describeDoctor, describeRelease, describeRoadmap, describeRun, describeRunSource } from "./describe-overview-row.ts";
+import { describeDoctor, describeRelease, describeRoadmap, describeRun, describeRunSource, describeUnreleasedChanges } from "./describe-overview-row.ts";
+import { buildUnreleasedDetails } from "./unreleased-details.tsx";
 import { OutboundLink } from "../shell/outbound-link.tsx";
 
 type Copy = AppMessages["overview"];
@@ -27,6 +28,9 @@ export interface OverviewRowCopy {
   readonly wakeCopy: AppMessages["wake"];
   readonly driftCopy: AppMessages["drift"];
   readonly compactCopy: AppMessages["compactBadges"];
+  readonly deployCopy: AppMessages["deploy"];
+  /** The locale whose plural forms the counts take. */
+  readonly locale: string;
 }
 
 function RunDetail({ copy, label, run, formatTime }: { readonly copy: Copy; readonly label: string; readonly run: OverviewRun; readonly formatTime: FormatTime }) {
@@ -70,11 +74,10 @@ function DoctorDetail({ copy, doctor }: { readonly copy: Copy; readonly doctor: 
 }
 
 /** The opened row's table: the full wording of every badge, with the run and doctor links, each state in its badge's tone. */
-export function buildOverviewDetails(row: OverviewRowData, { copy, healthCopy, wakeCopy }: OverviewRowCopy, formatTime: FormatTime): ToneDetailRow[] {
+export function buildOverviewDetails(row: OverviewRowData, { copy, healthCopy, wakeCopy, deployCopy }: OverviewRowCopy, formatTime: FormatTime): ToneDetailRow[] {
   const labels = copy.details;
   const { numbers } = row;
   const roadmap = numbers?.activeRoadmap ?? null;
-  const awaiting = numbers?.awaitingRelease ?? null;
   const health = row.health.kind === "none" ? null : describeHealth(healthCopy, row.health);
   return [
     {
@@ -91,8 +94,8 @@ export function buildOverviewDetails(row: OverviewRowData, { copy, healthCopy, w
       value: numbers === null ? null : fillMessage(labels.waitingValue, { waiting: numbers.waiting, unanswered: numbers.unanswered }),
       tone: numbers === null ? undefined : getWaitingBadge(copy, numbers).tone,
     },
-    { key: "release", label: labels.release, value: describeRelease(copy, row.release), tone: getReleaseBadge(copy, row.release).tone },
-    ...(awaiting === null ? [] : [{ key: "awaiting-release", label: labels.awaitingRelease, value: `${describeAwaitingRelease(copy, awaiting)} · ${awaiting.items.join(", ")}` }]),
+    { key: "release", label: labels.release, value: describeRelease(copy, row.release), tone: getReleaseBadge(copy, row).tone },
+    ...buildUnreleasedDetails(row, { copy, deployCopy }, formatTime),
     { key: "doctor", label: labels.doctor, value: <DoctorDetail copy={copy} doctor={row.doctor} />, tone: getDoctorTone(row.doctor) },
     {
       key: "health",
@@ -116,6 +119,7 @@ export function buildOverviewDetails(row: OverviewRowData, { copy, healthCopy, w
 export function getOverviewBadgeItems(row: OverviewRowData, { copy, healthCopy, wakeCopy }: OverviewRowCopy): CompactBadgeItem[] {
   const { numbers } = row;
   const doctor = describeDoctor(copy, row.doctor);
+  const { state: releaseState, ...release } = getReleaseBadge(copy, row);
   const ci = getRunBadge(copy, copy.ci, row.ci);
   const qualityReview = getRunBadge(copy, copy.qualityReview, row.qualityReview);
   const health = row.health.kind === "none" ? null : describeHealth(healthCopy, row.health);
@@ -128,7 +132,7 @@ export function getOverviewBadgeItems(row: OverviewRowData, { copy, healthCopy, 
         ];
   return [
     ...numberItems,
-    { key: "release", ...getReleaseBadge(copy, row.release), attributes: { "data-release": row.release === null ? "none" : "released" } },
+    { key: "release", ...release, attributes: { "data-release": releaseState } },
     {
       key: "doctor",
       tone: getDoctorTone(row.doctor),
@@ -156,13 +160,15 @@ export function OverviewRow({
   wakeCopy,
   driftCopy,
   compactCopy,
+  deployCopy,
+  locale,
   formatTime,
 }: OverviewRowCopy & {
   readonly row: OverviewRowData;
   readonly formatTime: FormatTime;
 }) {
-  const awaiting = row.numbers?.awaitingRelease ?? null;
-  const all = { copy, healthCopy, wakeCopy, driftCopy, compactCopy };
+  const unreleased = describeUnreleasedChanges(copy, locale, { autoDeploy: row.freshness?.autoDeploy, unreleased: row.unreleased });
+  const all = { copy, healthCopy, wakeCopy, driftCopy, compactCopy, deployCopy, locale };
   return (
     <FoldListRow
       name={row.fullName}
@@ -186,11 +192,11 @@ export function OverviewRow({
           </span>
         )),
         // Status, not a badge: the badges fold what is not a problem away, and the owner reads this to order a release.
-        ...(awaiting === null
+        ...(unreleased === null
           ? []
           : [
-              <span key="awaiting-release" className="block text-small text-muted-foreground" title={awaiting.items.join(", ")} data-awaiting-release="">
-                {describeAwaitingRelease(copy, awaiting)}
+              <span key="unreleased" className="block text-small text-muted-foreground" data-unreleased="">
+                {unreleased}
               </span>,
             ]),
       ]}

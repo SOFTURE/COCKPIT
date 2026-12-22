@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { inboxAnswerSchema } from "../../cli/answer-schemas.ts";
+import { inboxAnswerSchema, projectDetailAnswerSchema } from "../../cli/answer-schemas.ts";
 import { buildInbox } from "../../src/inbox/build-inbox.ts";
 import { toInboxAnswer, toOverviewAnswer, toProjectDetailAnswer } from "../../src/mcp/answers.ts";
 import { buildOverview } from "../../src/overview/build-overview.ts";
+import type { ReleaseFreshness } from "../../src/adapters/deploy/freshness-state.ts";
+import { buildFreshness, freshnessRead, UI_BUMP } from "../support/release-freshness.ts";
 import { buildFixtureInbox, buildFixtureOverview, FIXTURE_NOW, HOSTILE_TEXT } from "./cockpit-fixture.ts";
 
 describe("the MCP answers", () => {
@@ -20,12 +22,80 @@ describe("the MCP answers", () => {
       brokenReasons: [],
       read: { status: "ok", at: "2026-11-10T11:30:00.000Z" },
       numbers: { activeRoadmap: { slug: "alpha-v1", title: "Alpha v1", done: 1, total: 3 }, queued: 0, openChanges: 0, waiting: 2, unanswered: 2, awaitingRelease: null },
-      release: { version: "v0.4.1", date: "2026-11-03", source: "release" },
+      release: { version: "v0.4.1", date: "2026-11-03", source: "release", lastDeployAt: null },
+      unreleased: null,
+      autoDeploy: null,
+      releaseDue: false,
+      releaseDueReasons: [],
       ci: { kind: "run", result: "passed", url: "https://forge.example.test/run/1", at: "2026-11-10T10:00:00Z", pullRequest: null },
       qualityReview: { kind: "none" },
       doctor: { kind: "ok", url: null },
       health: { kind: "none" },
       logErrors: null,
+    });
+  });
+
+  describe("what waits for a release (RF-3)", () => {
+    const ALPHA = "example-org/alpha-app";
+    const getAlpha = (freshness?: ReleaseFreshness) =>
+      toOverviewAnswer(buildFixtureOverview(inbox, freshness === undefined ? [] : [freshnessRead(ALPHA, freshness)]))
+        .groups.flatMap((group) => group.projects)
+        .find((project) => project.project === ALPHA);
+    const before = getAlpha();
+    const RELEASE = { version: "v0.4.1", date: "2026-11-03", source: "release" };
+    const WAITING = { prs: 3, isLowerBound: false, items: 2, isItemsLowerBound: false, packages: [UI_BUMP], daysSinceRelease: 9 };
+
+    it.each<[string, ReleaseFreshness, object]>([
+      [
+        "due",
+        buildFreshness({ packages: [UI_BUMP] }),
+        { release: { ...RELEASE, lastDeployAt: "2026-11-01T12:10:00Z" }, unreleased: WAITING, autoDeploy: false, releaseDue: true, releaseDueReasons: ["softure_packages"] },
+      ],
+      [
+        "not due yet",
+        buildFreshness({ packages: [UI_BUMP], publishedAt: "2026-11-08T12:00:00Z", lastDeploy: null }),
+        { release: { ...RELEASE, lastDeployAt: null }, unreleased: { ...WAITING, daysSinceRelease: 2 }, autoDeploy: false, releaseDue: false, releaseDueReasons: [] },
+      ],
+      [
+        "deployed on merge",
+        buildFreshness({ packages: [UI_BUMP], autoDeploy: true }),
+        { release: { ...RELEASE, lastDeployAt: "2026-11-01T12:10:00Z" }, unreleased: WAITING, autoDeploy: true, releaseDue: false, releaseDueReasons: [] },
+      ],
+      [
+        "without a published release",
+        { autoDeploy: false, lastDeploy: null, release: { kind: "none" } },
+        { release: { ...RELEASE, lastDeployAt: null }, unreleased: null, autoDeploy: false, releaseDue: false, releaseDueReasons: [] },
+      ],
+      [
+        "with facts nobody could read",
+        buildFreshness({ pullRequests: null, items: null, packages: null }),
+        {
+          release: { ...RELEASE, lastDeployAt: "2026-11-01T12:10:00Z" },
+          unreleased: { prs: null, isLowerBound: false, items: null, isItemsLowerBound: false, packages: null, daysSinceRelease: 9 },
+          autoDeploy: false,
+          releaseDue: false,
+          releaseDueReasons: [],
+        },
+      ],
+    ])("answers a project %s, every earlier field unchanged", (_name, freshness, expected) => {
+      expect(getAlpha(freshness)).toEqual({ ...before, ...expected });
+    });
+
+    it("keeps the release null for a project that has none", () => {
+      const rows = buildFixtureOverview(inbox, [freshnessRead(ALPHA, { autoDeploy: false, lastDeploy: null, release: { kind: "none" } })]).groups;
+      const answer = toOverviewAnswer({ rows: [], statusByKey: new Map(), groups: rows.map((group) => ({ ...group, rows: group.rows.map((row) => ({ ...row, release: null })) })) });
+      expect(answer.groups.flatMap((group) => group.projects).map((project) => project.release)).toEqual([null, null]);
+    });
+
+    it("gives get_project the same values, and the CLI's schema keeps all of them", () => {
+      const overviewWithFacts = buildFixtureOverview(inbox, [freshnessRead(ALPHA, buildFreshness({ packages: [UI_BUMP] }))]);
+      const detail = toProjectDetailAnswer(overviewWithFacts, inbox, ALPHA);
+      if (!detail.ok) throw new Error(detail.error);
+      const expected = getAlpha(buildFreshness({ packages: [UI_BUMP] }));
+      expect(detail.value.project).toEqual(expected);
+      const { release, unreleased, autoDeploy, releaseDue, releaseDueReasons } = projectDetailAnswerSchema.parse(JSON.parse(JSON.stringify(detail.value))).project;
+      expect(expected).toMatchObject({ release, unreleased, autoDeploy, releaseDue, releaseDueReasons });
+      expect(unreleased?.packages).toEqual([UI_BUMP]);
     });
   });
 

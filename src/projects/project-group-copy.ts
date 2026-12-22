@@ -5,11 +5,11 @@ import type { ProjectGroupError } from "../../modules/projects/groups.ts";
 type Copy = AppMessages["projectGroups"];
 type PluralCopy = Copy["projectCount"];
 
-/** One of a plural message's forms for `count`, filled in. */
-export function formatCount(locale: string, forms: PluralCopy, count: number): string {
+/** One of a plural message's forms for `count`, filled in with it and any other `values` the message names. */
+export function formatCount(locale: string, forms: PluralCopy, count: number, values: Readonly<Record<string, string>> = {}): string {
   const category = new Intl.PluralRules(locale).select(count);
   const form = category === "one" || category === "few" || category === "many" ? forms[category] : forms.other;
-  return fillMessage(form, { count });
+  return fillMessage(form, { ...values, count });
 }
 
 export type ProjectGroupFailure = ProjectGroupError | "projects.group_invalid";

@@ -3,6 +3,7 @@ import type { StoredBroadcast, StoredSend } from "../../modules/projects/broadca
 import type { ProjectRead } from "../../modules/projects/reads.ts";
 import type { StoredFire } from "../../modules/projects/routines.ts";
 import { buildBroadcastView, type BroadcastView } from "../../src/broadcast/build-broadcast-view.ts";
+import type { StoredAdapterRead } from "../../modules/adapters/reads.ts";
 import type { StoredForgeFacts } from "../../modules/overview/facts.ts";
 import { buildInbox, type Inbox } from "../../src/inbox/build-inbox.ts";
 import { buildOverview, countUnansweredByProject, type Overview } from "../../src/overview/build-overview.ts";
@@ -132,11 +133,13 @@ function getFixtureGroupId(key: string): number | null {
   return key === "example-org/alpha-app" ? 1 : null;
 }
 
-export function buildFixtureOverview(inbox: Inbox): Overview {
+/** `adapterReads` adds what the adapters stored, such as the release facts of the deploy adapter. */
+export function buildFixtureOverview(inbox: Inbox, adapterReads: readonly StoredAdapterRead[] = []): Overview {
   return buildOverview({
     projects: KEYS.map((key) => ({ key, fullName: key, groupId: getFixtureGroupId(key) })),
     reads: KEYS.map((key) => read(key, FIXTURE_STATES[key])),
     facts: KEYS.map(facts),
+    adapterReads,
     unansweredByKey: countUnansweredByProject(inbox.rows),
     now: FIXTURE_NOW,
   });

@@ -391,7 +391,8 @@ describe("buildOverview for a release that is due (RF-2)", () => {
     const due = build("2026-11-03T12:00:00Z");
     const notDue = build("2026-11-09T12:00:00Z");
     expect(due?.releaseDue).toBe(true);
-    expect(due).toEqual({ ...notDue, releaseDue: true, releaseDueReasons: ["security_fixes"] });
+    // The facts themselves carry the release's age; everything beside them stays.
+    expect(due).toEqual({ ...notDue, freshness: due?.freshness, unreleased: due?.unreleased, releaseDue: true, releaseDueReasons: ["security_fixes"] });
     expect(due).toMatchObject({ status: "waiting", brokenReasons: [], numbers: { waiting: 1, unanswered: 1 } });
   });
 });

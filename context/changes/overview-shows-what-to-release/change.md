@@ -1,7 +1,7 @@
 ---
 change_id: overview-shows-what-to-release
 title: "What to release, on the overview, over MCP and in the terminal"
-status: new
+status: implementing
 roadmap_item: RF-3
 created: 2026-12-22
 updated: 2026-12-22
@@ -85,3 +85,4 @@ Findings from recording the roadmap (master 83ce40a, 2026-12-22; #370 was not me
 - No release or deploy from this change.
 
 ## Notes
+- `frame` skipped: the owner set the outcome and the layout in the roadmap item.

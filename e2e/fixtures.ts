@@ -111,6 +111,17 @@ export const GROUPED_PICKER_REPOSITORIES = {
   loose: ["example-org/picker-loose-app"],
 } as const;
 
+/**
+ * The To release e2e (RF-3): a project due for a release, a freshly released one, one deployed on merge and one never
+ * released. Only e2e/to-release.spec.ts watches them, on a server and database of its own.
+ */
+export const TO_RELEASE_REPOSITORIES = {
+  due: "example-org/tide-due-app",
+  fresh: "example-org/tide-fresh-app",
+  auto: "example-org/tide-auto-app",
+  never: "example-org/tide-new-app",
+} as const;
+
 /** The Scheduled tasks e2e (CT-37): two fictional projects only it watches, and its tasks, seeded by e2e/prepare.ts. */
 export const SCHEDULED_REPOSITORIES = ["example-org/almanac-app", "example-org/almanac-web"] as const;
 

@@ -1,6 +1,8 @@
 // The wording of an overview row's values, shared by the overview screen and the terminal (FR-7, FR-15).
 import { fillMessage, type AppMessages } from "../../messages/index.ts";
+import { countUnreleasedChanges, type UnreleasedView } from "../adapters/deploy/unreleased-view.ts";
 import { countFailures } from "../doctor/parse-failure-codes.ts";
+import { formatCount } from "../projects/project-group-copy.ts";
 import type { OverviewDoctor, OverviewNumbers, OverviewRelease, OverviewRun } from "./build-overview.ts";
 
 type Copy = AppMessages["overview"];
@@ -11,16 +13,27 @@ export function describeRoadmap(copy: Copy, roadmap: OverviewNumbers["activeRoad
   return roadmap === null ? copy.noRoadmap : fillMessage(copy.roadmapValue, { slug: roadmap.slug ?? "?", done: roadmap.done, total: roadmap.total });
 }
 
-/** Merged work waiting for a release as a sentence: how many changes, and for how many days when the state says since when. */
-export function describeAwaitingRelease(copy: Copy, awaiting: NonNullable<OverviewNumbers["awaitingRelease"]>): string {
-  const count = awaiting.items.length;
-  const changes = count === 1 ? copy.awaitingReleaseOne : fillMessage(copy.awaitingReleaseMany, { count });
-  const days = awaiting.ageDays;
+export interface UnreleasedChanges {
+  /** Null, or left out by an older server, when not known. */
+  readonly autoDeploy?: boolean | null | undefined;
+  readonly unreleased?: UnreleasedView | null | undefined;
+}
+
+/**
+ * How many changes wait for a release, and for how long, as one sentence; null when none waits, when nobody can say and
+ * for a project that deploys itself on merge.
+ */
+export function describeUnreleasedChanges(copy: Copy, locale: string, { autoDeploy, unreleased }: UnreleasedChanges): string | null {
+  const waiting = unreleased === null || unreleased === undefined || autoDeploy === true ? null : countUnreleasedChanges(unreleased);
+  if (waiting === null || waiting.count === 0) {
+    return null;
+  }
+  const changes = formatCount(locale, waiting.isLowerBound ? copy.unreleasedAtLeast : copy.unreleasedChanges, waiting.count);
+  const days = unreleased?.daysSinceRelease ?? null;
   if (days === null) {
     return changes;
   }
-  const since = days === 0 ? copy.awaitingSinceToday : days === 1 ? copy.awaitingSinceOneDay : copy.awaitingSinceDays;
-  return fillMessage(since, { changes, days });
+  return days === 0 ? fillMessage(copy.unreleasedForLessThanDay, { changes }) : formatCount(locale, copy.unreleasedForDays, days, { changes });
 }
 
 export function describeRelease(copy: Copy, release: OverviewRelease | null): string {

@@ -123,7 +123,7 @@ async function printView<T>(view: View<T>, invocation: Call, io: CliIo): Promise
     return EXIT_FAILURE;
   }
   const formatTime = io.formatTime ?? createTimeFormatter(invocation.locale, Intl.DateTimeFormat().resolvedOptions().timeZone);
-  io.stdout(invocation.json ? JSON.stringify(parsed.data, null, 2) : view.render(parsed.data, { messages: invocation.messages, formatTime }));
+  io.stdout(invocation.json ? JSON.stringify(parsed.data, null, 2) : view.render(parsed.data, { messages: invocation.messages, locale: invocation.locale, formatTime }));
   return EXIT_OK;
 }
 

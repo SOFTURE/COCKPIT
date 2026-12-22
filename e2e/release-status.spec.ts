@@ -32,11 +32,11 @@ test("merged work waiting for a release shows on the project, not in the inbox",
   await expect(inboxEntryRows(page)).toContainText("RS-3, RS-4, RS-5 · Confirm the connector's address");
 
   await page.goto("/projects");
-  const note = shown(page.locator(`[data-project="${PROJECT}"] [data-awaiting-release]`));
+  const note = shown(page.locator(`[data-project="${PROJECT}"] [data-unreleased]`));
   await expect(note).toBeVisible();
   await expect(note).toHaveText(/^2 changes wait for a release for \d+ days$/);
   await page.goto(`/projects/${PROJECT}`);
-  await expect(shown(page.locator("[data-awaiting-release]"))).toHaveText(/^2 changes wait for a release for \d+ days$/);
+  await expect(shown(page.locator("[data-unreleased]"))).toHaveText(/^2 changes wait for a release for \d+ days$/);
   await page.setViewportSize({ width: 390, height: 844 });
   await expectNoSidewaysScroll(page);
 });

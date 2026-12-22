@@ -54,6 +54,7 @@ import {
   SLOW_LIST_PATH,
   SLOW_WORKFLOWS_DELAY_MS,
   FAKE_FORGE_ORIGIN,
+  TO_RELEASE_REPOSITORIES,
 } from "./fixtures.ts";
 
 const QUALITY_WORKFLOW = { path: ".github/workflows/quality.yml", name: "Quality review" } as const;
@@ -128,8 +129,10 @@ interface FakeRepository {
   readonly headRuns?: Readonly<Record<string, readonly unknown[]>>;
   /** Text files at one ref (`?ref=`), by ref then path; served before `files`. */
   readonly filesAtRef?: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  /** JSON files served raw at one ref (`?ref=`), by ref then path; served before `rawFiles`. */
+  readonly rawFilesAtRef?: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
   /** Compare answers (`/compare/<base>...<head>`), by `<base>...<head>`; none answers 404. */
-  readonly compare?: Readonly<Record<string, { readonly ahead_by: number; readonly commits: readonly unknown[] }>>;
+  readonly compare?: Readonly<Record<string, { readonly ahead_by: number; readonly behind_by?: number; readonly commits: readonly unknown[]; readonly files?: readonly unknown[] }>>;
   /** The repository's active workflows (`/actions/workflows`); none answers 404. */
   readonly workflows?: readonly { readonly path: string; readonly name: string }[];
   /** Every dispatch is turned down with a 422, as for a workflow without `workflow_dispatch`. */
@@ -840,7 +843,7 @@ function ownerStep(item: string, text: string) {
   return { id: `oq-release-${item.toLowerCase()}`, kind: "step", source: RELEASE_STEP_SOURCE, item, since: "2026-11-18", text: `**${item}**: owner step: ${text}` } as const;
 }
 
-/** #370: merged work waits for a release, one step waits for that release, and three items share one step due now. */
+/** #370: two merged changes wait for a release, one step waits for that release, and three items share one step due now. */
 const RELEASE_STATUS_REPOSITORY: FakeRepository = {
   fullName: "example-org/release-status-app",
   hasState: true,
@@ -853,7 +856,61 @@ const RELEASE_STATUS_REPOSITORY: FakeRepository = {
       ...["RS-3", "RS-4", "RS-5"].map((item) => ownerStep(item, "Confirm the connector's address")),
     ],
   }),
+  releases: [{ tag_name: "v1.0.0", published_at: "2026-10-20T08:00:00Z" }],
+  compare: { "v1.0.0...main": { ahead_by: 2, commits: commitsOnMain(mergeMessage(11), mergeMessage(12)) } },
 };
+
+/** A time this many days before the fake forge started, so an age in whole days stays the same through a run. */
+const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+
+function toReleaseRepository(name: string, facts: Partial<FakeRepository>): FakeRepository {
+  return {
+    fullName: name,
+    hasState: true,
+    refused: {},
+    state: createStateFixture({ project: name.split("/")[1] ?? name, owner_queue: [], active_roadmap: null, open_changes: [] }),
+    ...facts,
+  };
+}
+
+/** One archived change of a roadmap item, as the compare API lists the file the workflow moved. */
+const archivedChange = (item: string) => ({
+  filename: `context/archive/2026-12-01-${item.toLowerCase()}/change.md`,
+  status: "added",
+  patch: `@@ -0,0 +1,3 @@\n+---\n+roadmap_item: ${item}\n+---`,
+});
+
+/**
+ * RF-3: a release worth ordering (three pull requests, one a security fix, two finished roadmap items and two bumped
+ * packages, twelve days after it), a fresh one, a site a platform deploys on merge, and a project never released.
+ */
+const TO_RELEASE_FACTS: readonly FakeRepository[] = [
+  toReleaseRepository(TO_RELEASE_REPOSITORIES.due, {
+    deployRuns: [deployRun({ id: 911, event: "release", headBranch: "v2.0.0", createdAt: daysAgo(12.4), htmlUrl: deployRunUrl("tide-due-app", 911) })],
+    releases: [{ tag_name: "v2.0.0", published_at: daysAgo(12.5) }],
+    compare: {
+      "v2.0.0...main": {
+        ahead_by: 5,
+        behind_by: 0,
+        commits: commitsOnMain("Add the tide chart (#51)", "Add the export (#52)", "fix(security): escape the note (#53)", "chore(deps): bump SOFTURE packages (2026-12-01) (#54)", "docs(roadmap): sync after merge"),
+        files: [archivedChange("TD-1"), archivedChange("TD-2"), { filename: "package-lock.json", status: "modified" }],
+      },
+    },
+    rawFilesAtRef: {
+      "v2.0.0": nodeFiles("tide-due-app", { "@softure-ai/auth": "0.2.22", "@softure-ai/observability-instrumentation": "0.3.0", "@softure-ai/ui": "0.4.0" }),
+      main: nodeFiles("tide-due-app", { "@softure-ai/auth": "0.2.23", "@softure-ai/observability-instrumentation": "0.4.0", "@softure-ai/ui": "0.4.0" }),
+    },
+  }),
+  toReleaseRepository(TO_RELEASE_REPOSITORIES.fresh, {
+    releases: [{ tag_name: "v1.1.0", published_at: daysAgo(1.5) }],
+    compare: { "v1.1.0...main": { ahead_by: 1, behind_by: 0, commits: commitsOnMain("Add the harbour map (#8)"), files: [] } },
+  }),
+  toReleaseRepository(TO_RELEASE_REPOSITORIES.auto, {
+    platformDeployments: [platformDeployment({ id: 9101, sha: "d4d4d4d4d4d4d4", createdAt: daysAgo(3) })],
+    platformStatuses: { "9101": [platformStatus({ state: "success", createdAt: daysAgo(3), logUrl: "https://platform.example.test/example-org/tide-auto-app/9101" })] },
+  }),
+  toReleaseRepository(TO_RELEASE_REPOSITORIES.never, {}),
+];
 
 const DRIFT_REPOSITORIES: readonly FakeRepository[] = [
   driftRepository("drift-released-app", [driftItem("DR-1", "done"), driftItem("DR-2", "done_code", "2026-11-18; waiting: release", "2026-11-18"), driftItem("DR-3", "ready")]),
@@ -1682,6 +1739,7 @@ const FAKE_REPOSITORIES: readonly FakeRepository[] = [
   ...DEPLOY_REPOSITORIES,
   ...HARBOR_REPOSITORIES,
   RELEASE_STATUS_REPOSITORY,
+  ...TO_RELEASE_FACTS,
   ...DRIFT_REPOSITORIES,
   ...DEFAULT_TAB_REPOSITORIES,
   ...ERROR_TAB_REPOSITORIES,
@@ -2075,6 +2133,8 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     send(response, 200, repository.platformStatuses[rest.split("/")[2] ?? ""] ?? []);
   } else if (rest === "/actions/workflows/deploy.yml/runs" && repository.deployRuns !== undefined) {
     send(response, 200, { total_count: repository.deployRuns.length, workflow_runs: repository.deployRuns });
+  } else if (rest.startsWith("/contents/") && repository.rawFilesAtRef?.[url.searchParams.get("ref") ?? ""]?.[decodeURIComponent(rest.slice("/contents/".length))] !== undefined) {
+    send(response, 200, repository.rawFilesAtRef?.[url.searchParams.get("ref") ?? ""]?.[decodeURIComponent(rest.slice("/contents/".length))]);
   } else if (rest.startsWith("/contents/") && repository.rawFiles?.[decodeURIComponent(rest.slice("/contents/".length))] !== undefined) {
     send(response, 200, repository.rawFiles?.[decodeURIComponent(rest.slice("/contents/".length))]);
   } else if (rest.startsWith("/contents/") && repository.filesAtRef?.[url.searchParams.get("ref") ?? ""]?.[decodeURIComponent(rest.slice("/contents/".length))] !== undefined) {

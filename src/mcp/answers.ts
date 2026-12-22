@@ -20,7 +20,7 @@ function toLogErrorsAnswer(logErrors: LogErrorsView) {
   }
 }
 
-/** One overview row, with the read time as ISO text, the health the panel shows (FR-17) and the log errors (GH-4). */
+/** One overview row, with the read time as ISO text, what waits for a release (RF-3), the health the panel shows (FR-17) and the log errors (GH-4). */
 export function toProjectAnswer(row: OverviewRow) {
   return {
     project: row.fullName,
@@ -28,7 +28,11 @@ export function toProjectAnswer(row: OverviewRow) {
     brokenReasons: row.brokenReasons,
     read: { status: row.readStatus, at: row.readAt?.toISOString() ?? null },
     numbers: row.numbers,
-    release: row.release,
+    release: row.release === null ? null : { ...row.release, lastDeployAt: row.freshness?.lastDeploy?.at ?? null },
+    unreleased: row.unreleased,
+    autoDeploy: row.freshness?.autoDeploy ?? null,
+    releaseDue: row.releaseDue,
+    releaseDueReasons: row.releaseDueReasons,
     ci: row.ci,
     qualityReview: row.qualityReview,
     doctor: row.doctor,
