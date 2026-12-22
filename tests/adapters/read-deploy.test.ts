@@ -165,7 +165,7 @@ describe("the deploy adapter", () => {
     const COMPOSE_URL = (ref: string) => `${BASE}/contents/docker/prod/docker-compose.yml?ref=${ref}`;
     const composeAnswer = (text: string): ScanAnswer => ({ json: { type: "file", encoding: "base64", content: Buffer.from(text, "utf8").toString("base64") } });
     const compareAnswer = (aheadBy: number, ...messages: string[]): ScanAnswer => ({
-      json: { ahead_by: aheadBy, commits: messages.map((message) => ({ commit: { message } })) },
+      json: { ahead_by: aheadBy, commits: messages.map((message, index) => ({ sha: `c${String(index)}`, commit: { message }, parents: [{ sha: `c${String(index - 1)}` }] })) },
     });
     const DEPLOYED_COMPOSE = "services:\n  app:\n    environment:\n      DATABASE_URL: ${DATABASE_URL:?}\n";
     const run = deployRun({ id: 90, event: "release", headBranch: "v1.0.0", createdAt: "2026-11-20T08:00:00Z", htmlUrl: RUN_URL(90) });

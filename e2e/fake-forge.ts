@@ -656,7 +656,9 @@ function harborRepository(name: string, waiting: Pick<FakeRepository, "compare" 
   };
 }
 
-const mergeCommit = (number: number) => ({ commit: { message: `Merge pull request #${String(number)} from example-org/change-${String(number)}\n\nChange ${String(number)}` } });
+/** Commits made on the main branch one after another, oldest first, as the compare API lists them. */
+const commitsOnMain = (...messages: readonly string[]) => messages.map((message, index) => ({ sha: `c${String(index)}`, commit: { message }, parents: [{ sha: `c${String(index - 1)}` }] }));
+const mergeMessage = (number: number) => `Merge pull request #${String(number)} from example-org/change-${String(number)}\n\nChange ${String(number)}`;
 
 /** Up to date; three merged pull requests (one direct push not counted); a compose file that gained a required secret. */
 const HARBOR_REPOSITORIES: readonly FakeRepository[] = [
@@ -665,11 +667,11 @@ const HARBOR_REPOSITORIES: readonly FakeRepository[] = [
     filesAtRef: { main: { "docker/prod/docker-compose.yml": HARBOR_COMPOSE }, "v3.0.0": { "docker/prod/docker-compose.yml": HARBOR_COMPOSE } },
   }),
   harborRepository("harbor-web", {
-    compare: { "v3.0.0...main": { ahead_by: 4, commits: [mergeCommit(41), { commit: { message: "Fix a typo" } }, mergeCommit(42), { commit: { message: "Add search (#43)" } }] } },
+    compare: { "v3.0.0...main": { ahead_by: 4, commits: commitsOnMain(mergeMessage(41), "Fix a typo", mergeMessage(42), "Add search (#43)") } },
     filesAtRef: { main: { "docker/prod/docker-compose.yml": HARBOR_COMPOSE }, "v3.0.0": { "docker/prod/docker-compose.yml": HARBOR_COMPOSE } },
   }),
   harborRepository("harbor-api", {
-    compare: { "v3.0.0...main": { ahead_by: 1, commits: [mergeCommit(7)] } },
+    compare: { "v3.0.0...main": { ahead_by: 1, commits: commitsOnMain(mergeMessage(7)) } },
     filesAtRef: {
       main: { "docker/prod/docker-compose.yml": `${HARBOR_COMPOSE}      MAIL_KEY_SECRET: \${MAIL_KEY_SECRET:?}\n` },
       "v3.0.0": { "docker/prod/docker-compose.yml": HARBOR_COMPOSE },
