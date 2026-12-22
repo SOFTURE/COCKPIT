@@ -4,11 +4,11 @@ import { createTestAccount } from "@softure-ai/auth/testing";
 import { createMcpEndpoint, issueAccessToken } from "@softure-ai/mcp-access/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { findBroadcast, findBroadcasts, findSends } from "../../modules/projects/broadcasts.ts";
-import { insertRepository } from "../../modules/projects/queries.ts";
+import { deleteRepository, findRepositories, insertRepository } from "../../modules/projects/queries.ts";
 import { findReads } from "../../modules/projects/reads.ts";
 import config from "../../softure.config.ts";
 import { parseBroadcastMarker } from "../../src/broadcast/broadcast-marker.ts";
-import { buildBroadcastView, type BroadcastView } from "../../src/broadcast/build-broadcast-view.ts";
+import { buildBroadcastView, toWatchedIssues, type BroadcastView } from "../../src/broadcast/build-broadcast-view.ts";
 import { createForgeClient } from "../../src/forge/client.ts";
 import { sendBroadcastAsAccount } from "../../src/mcp/broadcast-as-account.ts";
 import { retryAsAccount } from "../../src/mcp/retry-as-account.ts";
@@ -35,9 +35,9 @@ function getTarget(): { ctx: TestContext; forges: MemoryForges; client: ReturnTy
 /** The broadcast as the detail page's loader builds it, from the test database (no routine fires recorded here). */
 async function readStoredBroadcast(id: string): Promise<BroadcastView | null> {
   const { ctx } = getTarget();
-  const [broadcast, sends, reads] = await Promise.all([findBroadcast(ctx.db, id), findSends(ctx.db, id), findReads(ctx.db)]);
-  if (!broadcast.ok || !sends.ok || !reads.ok) throw new Error("readStoredBroadcast failed");
-  return broadcast.value === null ? null : buildBroadcastView(broadcast.value, sends.value, reads.value);
+  const [broadcast, sends, repositories, reads] = await Promise.all([findBroadcast(ctx.db, id), findSends(ctx.db, id), findRepositories(ctx.db), findReads(ctx.db)]);
+  if (!broadcast.ok || !sends.ok || !repositories.ok || !reads.ok) throw new Error("readStoredBroadcast failed");
+  return broadcast.value === null ? null : buildBroadcastView(broadcast.value, sends.value, toWatchedIssues(repositories.value, reads.value));
 }
 
 const createServer = createCockpitServerFactory({
@@ -297,6 +297,7 @@ describe("the retry_broadcast_send MCP tool", () => {
     expect(readWrapped(result)).toEqual({
       broadcastId: REQUEST_ID,
       project: BETA,
+      watched: true,
       state: "sent",
       issue: { number: 1, url: forges.get(BETA).issueUrl(1) },
       failure: null,
@@ -341,6 +342,19 @@ describe("the retry_broadcast_send MCP tool", () => {
     const result = await readResult(await retry(writeToken, { broadcastId: REQUEST_ID, project: BETA, ...change }));
     expect(result).toMatchObject({ isError: true, content: [{ text: message }] });
     expect(forges.calls.filter((entry) => entry.method !== "GET")).toHaveLength(before);
+    expect(await storedStates()).toEqual({ [ALPHA]: "sent", [BETA]: "failed" });
+  });
+
+  it("refuses a project no longer watched, says so, and reaches no forge", async () => {
+    await sendWithFailedBeta();
+    await deleteRepository(ctx.db, BETA);
+    const before = forges.calls.length;
+    const result = await readResult(await retry(writeToken, { broadcastId: REQUEST_ID, project: BETA }));
+    expect(result).toMatchObject({
+      isError: true,
+      content: [{ text: "COCKPIT no longer watches this project, so nothing can be retried there. Watch it again to retry." }],
+    });
+    expect(forges.calls).toHaveLength(before);
     expect(await storedStates()).toEqual({ [ALPHA]: "sent", [BETA]: "failed" });
   });
 

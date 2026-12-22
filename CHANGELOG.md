@@ -13,6 +13,8 @@ notes. This file lists what each version of the app brings.
   for the owner shows as a new entry.
 - **Screens:** the Board shows new card data after Refresh, the context drift flags show, a pull request from a fork no
   longer counts as the main branch's CI, and a site with many preview deployments keeps its place on Deploys.
+- **Retry only for watched projects:** a broadcast's failed send, or an issue's routine fire, in a project that left the
+  watched list is no longer retried, from the panel or over MCP; its row says why. Watching it again brings Retry back.
 - **Assistants and the terminal:** broadcasts say how a workflow's run ended; `cockpit inbox` reads put-off entries.
 - **`MCP_ALLOW_WRITES`:** any value other than empty, `1`, `true`, `on` or `yes` now turns writing off.
 

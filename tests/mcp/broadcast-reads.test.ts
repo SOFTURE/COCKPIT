@@ -59,6 +59,7 @@ describe("findBroadcastAnswer", () => {
     expect(answer.value.sends).toEqual([
       {
         project: "example-org/alpha-app",
+        watched: true,
         state: "sent",
         issue: { number: 7, url: "https://forge.example.test/example-org/alpha-app/issues/7" },
         failure: null,
@@ -72,6 +73,7 @@ describe("findBroadcastAnswer", () => {
       },
       {
         project: "example-org/beta-app",
+        watched: true,
         state: "done",
         issue: { number: 3, url: "https://forge.example.test/example-org/beta-app/issues/3" },
         failure: null,
@@ -80,9 +82,10 @@ describe("findBroadcastAnswer", () => {
         routineFires: [],
         canRetryFire: false,
       },
-      { project: "example-org/delta-app", state: "sending", issue: null, failure: null, failedAt: null, dispatch: null, routineFires: [], canRetryFire: false },
+      { project: "example-org/delta-app", watched: true, state: "sending", issue: null, failure: null, failedAt: null, dispatch: null, routineFires: [], canRetryFire: false },
       {
         project: "example-org/gamma-app",
+        watched: true,
         state: "failed",
         issue: null,
         failure: { code: "forge_refused", text: COPY.failures.forge_refused, token: "Fine-grained token", httpStatus: null },
@@ -92,6 +95,14 @@ describe("findBroadcastAnswer", () => {
         canRetryFire: false,
       },
     ]);
+  });
+
+  it("marks a project no longer watched and offers no retry of its fire", () => {
+    const fixture = buildFixtureBroadcasts().find((broadcast) => broadcast.id === MCP_BROADCAST_ID);
+    if (fixture === undefined) throw new Error("no fixture broadcast");
+    const answer = findBroadcastAnswer({ ...fixture, sends: fixture.sends.map((send) => ({ ...send, isWatched: false })) }, COPY);
+    if (!answer.ok) throw new Error(answer.error);
+    expect(answer.value.sends.map((send) => [send.watched, send.canRetryFire])).toEqual(fixture.sends.map(() => [false, false]));
   });
 
   it("says how a dispatched workflow's run ended, on the send and in the counts", () => {

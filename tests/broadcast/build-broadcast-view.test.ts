@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StoredBroadcast, StoredSend } from "../../modules/projects/broadcasts.ts";
 import type { StoredFire } from "../../modules/projects/routines.ts";
-import { buildBroadcastView } from "../../src/broadcast/build-broadcast-view.ts";
+import { buildBroadcastView, toWatchedIssues } from "../../src/broadcast/build-broadcast-view.ts";
 
 const BROADCAST: StoredBroadcast = {
   id: "b-1",
@@ -200,5 +200,17 @@ describe("buildBroadcastView", () => {
 
     expect(view.sends.map((row) => row.wake?.fires.map((one) => one.status) ?? null)).toEqual([["sent"], ["failed"], null]);
     expect(view.sends.map((row) => row.wake?.canRetry ?? null)).toEqual([false, true, null]);
+  });
+
+  it("tells a project that left the watched list from one watched but not scanned yet", () => {
+    const reads = [{ key: "example-org/alpha-app", issues: [{ number: 4, state: "closed" }] }];
+    const projects = toWatchedIssues([{ key: "example-org/alpha-app" }, { key: "example-org/beta-app" }], reads);
+    const view = buildBroadcastView(BROADCAST, [send("example-org/alpha-app", {}), send("example-org/beta-app", {}), send("example-org/old-app", {})], projects);
+
+    expect(view.sends.map((row) => [row.key, row.isWatched, row.state])).toEqual([
+      ["example-org/alpha-app", true, "done"],
+      ["example-org/beta-app", true, "sent"],
+      ["example-org/old-app", false, "sent"],
+    ]);
   });
 });
