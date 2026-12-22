@@ -71,6 +71,14 @@ describe("formatAnswerIssue", () => {
     expect(parseAnswerMarker(issue.body)).toEqual({ entry: "oq-9", answer: "later" });
   });
 
+  it("asks to remove a handoff line, which has no checkbox to tick", () => {
+    const entry = { ...ENTRY, source: "context/changes/x/change.md#Roadmap handoff" };
+    const { body } = formatAnswerIssue({ entry, answer: "yes", note: null, answeredBy: null });
+
+    expect(body).toContain("yes: carry it out and remove the line");
+    expect(body).not.toContain("tick it");
+  });
+
   it("tells the project how to settle the entry so it leaves the owner's list", () => {
     const issue = formatAnswerIssue({ entry: ENTRY, answer: "yes", note: null, answeredBy: null });
 
@@ -146,6 +154,16 @@ describe("formatBroadcastIssue", () => {
     expect(parseBroadcastMarker(issue.body)).toEqual({ id: "b-1" });
     // A broadcast never passes for an answer to an owner-queue entry.
     expect(parseAnswerMarker(issue.body)).toBeNull();
+  });
+
+  it("carries a title too long for the issue whole in the body, and never cuts a character in half", () => {
+    const title = "Upgrade the skills package and run the doctor in every project, but leave staging alone until Monday";
+    const issue = formatBroadcastIssue({ ...BROADCAST, title });
+
+    expect(issue.title).not.toContain("staging");
+    expect(issue.body).toContain(`> ${title}\n> \n> Run the doctor.`);
+    expect(formatBroadcastIssue(BROADCAST).body).not.toContain(`> ${BROADCAST.title}`);
+    expect(formatBroadcastIssue({ ...BROADCAST, title: `${"a".repeat(68)}\u{1F680}\u{1F680}\u{1F680}` }).title).toBe(`COCKPIT command: ${"a".repeat(68)}...`);
   });
 
   it("names the owner when the sender is not known and shortens a long title", () => {

@@ -31,7 +31,8 @@ const SENT_FROM = "Sent from COCKPIT as a cockpit command: act on it as AGENTS.m
 
 function shorten(text: string, limit: number): string {
   const line = text.replace(/\s+/g, " ").trim();
-  return line.length <= limit ? line : `${line.slice(0, limit - 3).trimEnd()}...`;
+  // A cut inside a surrogate pair would leave half a character.
+  return line.length <= limit ? line : `${line.slice(0, limit - 3).replace(/[\uD800-\uDBFF]$/, "").trimEnd()}...`;
 }
 
 /**
@@ -123,6 +124,17 @@ function getSettleSteps(entry: OwnerQueueEntry): string[] {
       "Then regenerate `context/state.json` in the same commit, comment what was done and close this issue.",
     ];
   }
+  if (entry.source.endsWith("#Roadmap handoff")) {
+    return [
+      `For the project: entry ${toCode(entry.id)} is a line of ${toCode(entry.source)}, which has no checkbox: it leaves the owner queue once that line is gone.`,
+      "",
+      "- yes: carry it out and remove the line, citing this issue under `## Notes`; what only the owner can still do stays as a new line;",
+      "- no: remove the line and record what follows under `## Notes`, citing this issue;",
+      "- later: remove the line and add the item to `context/foundation/roadmaps/roadmap-later.md` with the next number of that roadmap's own prefix, citing this issue.",
+      "",
+      "Then regenerate `context/state.json` in the same commit, comment what was done and close this issue.",
+    ];
+  }
   return [
     `For the project: settle entry ${toCode(entry.id)} in ${toCode(entry.source)}, citing this issue, so it leaves the owner queue:`,
     "",
@@ -182,10 +194,13 @@ export interface BroadcastIssueInput {
 export function formatBroadcastIssue({ id, title, body, sentBy }: BroadcastIssueInput): NewForgeIssue {
   const name = sentBy === null ? "" : toPlainName(getPublicAnswererName(sentBy));
   const who = name === "" ? "The owner" : `**${name}**`;
+  const shortTitle = shorten(title, TITLE_TEXT_LIMIT);
+  // The issue's title is cut; what it said belongs to the command, so the body carries it whole.
+  const isCut = shortTitle !== shorten(title, Number.POSITIVE_INFINITY);
   const lines = [
     `${who} sends this cockpit command to the project:`,
     "",
-    quote(body),
+    quote(isCut ? `${title.trim()}\n\n${body}` : body),
     "",
     `- Broadcast: \`${id}\``,
   ];
@@ -201,7 +216,7 @@ export function formatBroadcastIssue({ id, title, body, sentBy }: BroadcastIssue
   );
   const marker = formatBroadcastMarker({ id });
   return {
-    title: `${ISSUE_TITLE_PREFIX}${shorten(title, TITLE_TEXT_LIMIT)}`,
+    title: `${ISSUE_TITLE_PREFIX}${shortTitle}`,
     body: buildBody(lines, marker),
     labels: [ISSUE_LABEL],
   };
