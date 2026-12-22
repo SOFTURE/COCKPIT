@@ -52,9 +52,9 @@ Null is "could not be read", never zero.
 ## Progress
 ### Phase 1: The facts
 #### Automated
-- [ ] 1.1 Unit matrix of merged changes, items, packages, project kinds, failures and stored values
-- [ ] 1.2 typecheck and lint
+- [x] 1.1 Unit matrix of merged changes, items, packages, project kinds, failures and stored values (`merged-changes`, `archived-items`, `release-freshness`, `deploy-view`, `remember-files` tests; two real comparisons of this repository read as expected) — 6009c13
+- [x] 1.2 typecheck and lint green (commit hook) — 6009c13
 ### Phase 2: The budget and the whole suite
 #### Automated
-- [ ] 2.1 The request ceiling test, with before and after recorded
-- [ ] 2.2 Full unit suite, build and e2e
+- [x] 2.1 The request ceiling test, with before and after recorded in `change.md` — 6009c13
+- [x] 2.2 2025 unit tests, the build and the full e2e green — 4410386

@@ -1,10 +1,11 @@
 ---
 change_id: scan-reads-release-freshness
 title: "Release freshness facts per project"
-status: implementing
+status: archived
 roadmap_item: RF-1
 created: 2026-12-22
 updated: 2026-12-22
+archived_at: 2026-12-22
 ---
 
 ## Intent
@@ -88,3 +89,15 @@ Findings from recording the roadmap (master 83ce40a, 2026-12-22; #370 was not me
 
 ## Notes
 - `frame` skipped: the roadmap item was shaped and its problem confirmed the same day (#371).
+- Forge requests of one project's scan with every adapter, before → after (`tests/scan/scan-forge-requests.test.ts`, bumped
+  packages waiting for a release): deployed app 16 → 16, library 15 → 17. NFR-2 for 20 apps and 10 libraries: 980 an hour
+  of the 1000 allowed.
+- RF-2 and RF-3 read the facts with `getReleaseFreshness(reads, key)` (`src/adapters/deploy/deploy-view.ts`); null means no
+  scan has stored them or the read failed.
+
+Archived 2026-12-22: every scan stores each project's last release, last production deploy, unreleased pull requests,
+roadmap items and SOFTURE packages, and whether a merge deploys it.
+
+## Roadmap handoff
+- **Status:** done_code (waiting: release)
+- **Done:** every scan stores each project's last release, last production deploy, what is merged but not released, and whether a merge deploys it; at most two more forge requests per project
