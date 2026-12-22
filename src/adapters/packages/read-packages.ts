@@ -138,6 +138,9 @@ async function getHeadChecks(client: ForgeClient, project: AdapterProject, sha: 
   if (summaries.some((summary) => summary.result === "running")) {
     return { checks: "running", failingCheck: null };
   }
+  if (summaries.some((summary) => summary.result !== "passed")) {
+    return { checks: "unknown", failingCheck: null };
+  }
   return { checks: summaries.length === 0 ? "none" : "passed", failingCheck: null };
 }
 

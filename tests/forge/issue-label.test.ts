@@ -1,4 +1,5 @@
 // The label of the issues COCKPIT creates: `cockpit`, and nothing else.
+import { fakeFetch } from "@softure-ai/testing";
 import { describe, expect, it } from "vitest";
 import { createForgeClient } from "../../src/forge/client.ts";
 import { hasIssueLabel, ISSUE_LABEL } from "../../src/forge/issue-label.ts";
@@ -36,5 +37,17 @@ describe("listCockpitIssues", () => {
     forge.issues.push(issue(1, ["decision"]), issue(2, ["cockpit"]), issue(3, ["cockpit", "decision"]), issue(4, ["bug"]));
     const listed = await client.listCockpitIssues("example-org", "alpha-app");
     expect(listed.ok && listed.value.map((found) => found.number)).toEqual([3, 2]);
+  });
+
+  it("reads the pages after the first one", async () => {
+    const issue = (number: number) => ({ number, title: "Issue", state: "closed", body: null, html_url: `https://forge.example.test/issues/${String(number)}`, created_at: "2026-11-20T08:00:00Z", closed_at: null });
+    const list = `${TEST_FORGE_API}/repos/example-org/alpha-app/issues?labels=cockpit&state=all&per_page=100`;
+    const forge = fakeFetch([
+      { method: "GET", url: list, json: [issue(101)], headers: { link: `<${list}&page=2>; rel="next"` } },
+      { method: "GET", url: `${list}&page=2`, json: [issue(1)] },
+    ]);
+    const listed = await createForgeClient({ token: "t", baseUrl: TEST_FORGE_API, fetch: forge.fetch }).listCockpitIssues("example-org", "alpha-app");
+
+    expect(listed.ok && listed.value.map((found) => found.number)).toEqual([101, 1]);
   });
 });

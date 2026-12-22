@@ -273,7 +273,8 @@ function sortNewestFirst(runs: readonly WorkflowRun[]): WorkflowRun[] {
  */
 export function findMainBranchCiRuns(runs: readonly WorkflowRun[]): WorkflowRun[] {
   const completed = sortNewestFirst(runs.filter((run) => run.isCompleted && isMainBranchCiRun(run)));
-  const ci = completed.find(isCiRun);
+  // A cancelled run (a newer push replaced it) says nothing: the result before it still stands.
+  const ci = completed.find((run) => isCiRun(run) && toRunResult(run.isCompleted, run.conclusion) !== "cancelled") ?? completed.find(isCiRun);
   if (ci !== undefined) {
     return [ci];
   }

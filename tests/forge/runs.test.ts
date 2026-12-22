@@ -155,6 +155,14 @@ describe("main branch CI picking (#326)", () => {
     expect(findMainBranchCiRuns(runs).map((found) => found.url)).toEqual(["ci"]);
   });
 
+  it("keeps the last result behind a run a newer push cancelled", () => {
+    const failed = run({ conclusion: "failure", createdAt: "2026-11-05T10:00:00Z" });
+    const cancelled = run({ id: 2, conclusion: "cancelled", createdAt: "2026-11-06T10:00:00Z" });
+    const running = run({ id: 3, isCompleted: false, conclusion: null, createdAt: "2026-11-07T10:00:00Z" });
+    expect(findMainBranchCiRuns([running, cancelled, failed])).toEqual([failed]);
+    expect(findMainBranchCiRuns([running, cancelled])).toEqual([cancelled]);
+  });
+
   it("without ci.yml takes every completed push check of the newest commit, newest per workflow", () => {
     const runs = [
       push({ headSha: "new", name: "context-doctor", path: ".github/workflows/context-doctor.yml", createdAt: "2026-11-06T10:00:00Z", url: "doctor-new" }),

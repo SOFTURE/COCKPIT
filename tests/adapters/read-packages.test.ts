@@ -130,6 +130,7 @@ describe("the packages adapter", () => {
     ["passed", [run(900, "ci", "success")]],
     ["running", [run(900, "ci", null, "in_progress")]],
     ["none", []],
+    ["unknown", [run(900, "ci", "cancelled"), run(901, "context-doctor", "success")]],
   ] as const)("reads an open update whose checks are %s", async (checks, runs) => {
     const { read } = readWith({ manifest: manifest({}), pulls: { json: [pull({ number: 9, state: "open", mergedAt: null })] }, headRuns: { json: { workflow_runs: runs } } });
     await expect(read()).resolves.toMatchObject({ value: { update: { state: "open", checks, failingCheck: null } } });
