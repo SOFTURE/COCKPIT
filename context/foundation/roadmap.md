@@ -27,7 +27,7 @@ updated: 2026-12-22
 | **RF-1** | `scan-reads-release-freshness` | (foundation) the scan stores each project's last release, last production deploy and what is merged but not released | — | autonomous | done_code (2026-12-22; waiting: release) |
 | **RF-2** | `project-knows-release-is-due` | each project carries `releaseDue` and its reasons by one tested rule with a configurable threshold | RF-1 | autonomous | done_code (2026-12-22; waiting: release) |
 | **RF-3** | `overview-shows-what-to-release` | the overview, MCP and the CLI show what waits for a release and since when, with a "To release" view | RF-2 | autonomous | done_code (2026-12-22; waiting: release) |
-| **RF-4** | `release-freshness-holds-end-to-end` | one scan-to-screen test matrix proves the rule, and the batch is ready for its release | RF-3 | autonomous | ready |
+| **RF-4** | `release-freshness-holds-end-to-end` | one scan-to-screen test matrix proves the rule, and the batch is ready for its release | RF-3 | autonomous | done_code (2026-12-22; waiting: release) |
 
 ## Order
 
@@ -257,7 +257,7 @@ phases or several surfaces fed by one source. L: four phases with a migration an
 
 ### RF-4: Proven from scan to screen, ready to release
 - **Change ID:** `release-freshness-holds-end-to-end`
-- **Status:** ready
+- **Status:** done_code (2026-12-22; waiting: release)
 - **Outcome:** one matrix runs each case of the rule through a real scan, the overview, MCP and the CLI; the batch's test
   gaps are closed; COCKPIT is ready for the one release and deploy the owner ordered.
 - **Prerequisites:** RF-3
@@ -293,3 +293,4 @@ None yet.
 - **RF-1** `scan-reads-release-freshness`: every scan stores each project's last release, last production deploy, what is merged but not released, and whether a merge deploys it; at most two more forge requests per project; archived in `archive/2026-12-22-scan-reads-release-freshness/`
 - **RF-2** `project-knows-release-is-due`: every overview row carries `releaseDue` and `releaseDueReasons`: 7 days (`RELEASE_DUE_DAYS`) since the last release and unreleased changes, never for auto-deployed projects or unknown facts; archived in `archive/2026-12-22-project-knows-release-is-due/`
 - **RF-3** `overview-shows-what-to-release`: Projects says how many changes wait for a release and for how long, with a "To release" tab; `get_overview`, `get_project` and the CLI answer the same values (`release.lastDeployAt`, `unreleased`, `autoDeploy`, `releaseDue`, `releaseDueReasons`); archived in `archive/2026-12-22-overview-shows-what-to-release/`
+- **RF-4** `release-freshness-holds-end-to-end`: one matrix proves the release rule from the forge through the scan to the row, MCP and the CLI; an e2e opens a database the previous version filled; the deploy dry run runs the server's report role and helper image; archived in `archive/2026-12-22-release-freshness-holds-end-to-end/`
