@@ -3,7 +3,7 @@
 // nothing. A whole Backlog roadmap dropped into Next picks all its cards into the place.
 import { describe, expect, it } from "vitest";
 import type { PlanBoard, PlanCard, PlanRoadmapGroup } from "../../src/plan/build-plan-board.ts";
-import { applyDrop, applyRoadmapDrop, buildBoardLayout, getDropWrite, getLayoutSignature, getRoadmapDropWrite } from "../../src/plan/plan-board-layout.ts";
+import { applyDrop, applyRoadmapDrop, buildBoardLayout, getDropWrite, getLayoutSignature, getRoadmapDropWrite, withColumns } from "../../src/plan/plan-board-layout.ts";
 
 function card(id: string): PlanCard {
   return { id, outcome: null, status: "ready", stage: null, isBlocked: false, blockedReason: null, prerequisites: [], issue: null };
@@ -159,6 +159,20 @@ describe("applyRoadmapDrop", () => {
     const once = applyRoadmapDrop(LAYOUT, { sectionId: "alpha#alpha-v2", toIndex: 0 });
     expect(applyRoadmapDrop(once, { sectionId: "beta#beta-v2", toIndex: 0 }).columns[0]).toEqual({ id: "backlog", items: [] });
     expect(applyRoadmapDrop(LAYOUT, { sectionId: "alpha#alpha-v1", toIndex: 0 })).toBe(LAYOUT);
+  });
+});
+
+describe("withColumns", () => {
+  it("shows newly read cards and roadmap progress in the order already shown", () => {
+    const refreshed: PlanBoard = {
+      ...BOARD,
+      columns: BOARD.columns.map((column) => ({ ...column, groups: column.groups.map((roadmap) => ({ ...roadmap, done: 3, cards: roadmap.cards.map((entry) => ({ ...entry, stage: "implement 2/2" })) })) })),
+    };
+    const shown = withColumns(buildBoardLayout(refreshed), LAYOUT.columns);
+
+    expect(shown.columns).toBe(LAYOUT.columns);
+    expect(shown.entries.get("alpha|alpha-v1|AL-4")?.card.stage).toBe("implement 2/2");
+    expect(shown.groups.get("alpha#alpha-v1")?.done).toBe(3);
   });
 });
 
