@@ -1,7 +1,7 @@
 ---
 change_id: release-freshness-holds-end-to-end
 title: "Proven from scan to screen, ready to release"
-status: new
+status: planned
 roadmap_item: RF-4
 created: 2026-12-22
 updated: 2026-12-22
