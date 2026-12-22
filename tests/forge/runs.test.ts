@@ -128,6 +128,13 @@ describe("a pull request's CI", () => {
 });
 
 describe("main branch CI picking (#326)", () => {
+  it("never takes the roadmap sync after a merge for the branch's CI", () => {
+    const sync = run({ name: "roadmap-sync", path: ".github/workflows/roadmap-sync.yml", event: "push", createdAt: "2026-11-09T10:00:00Z" });
+    const tests = run({ name: "tests", path: ".github/workflows/tests.yml", event: "push", conclusion: "failure" });
+    expect(findMainBranchCiRuns([sync])).toEqual([]);
+    expect(findMainBranchCiRuns([sync, tests])).toEqual([tests]);
+  });
+
   const push = (overrides: Partial<WorkflowRun>): WorkflowRun => run({ event: "push", ...overrides });
 
   it("counts a ci.yml run, or a push run of any workflow but quality review and deploy", () => {
@@ -201,6 +208,50 @@ describe("getMainBranchRuns", () => {
     const runs = await getMainBranchRuns(createForgeClient({ token: "t", baseUrl: "https://forge.example.test", fetch: forge.fetch }), "example-org", "alpha-app", "main");
 
     expect(runs.ok && runs.value.map((one) => one.url)).toEqual(["https://forge.example.test/own", "https://forge.example.test/unnamed"]);
+  });
+
+  const busyPage = (overrides: Record<string, unknown> = {}) => ({
+    workflow_runs: Array.from({ length: 100 }, (_, index) => answer({ id: index, name: "usage", path: ".github/workflows/usage.yml", event: "schedule", html_url: `https://forge.example.test/usage/${String(index)}`, ...overrides })),
+  });
+  const workflow = (file: string) => ({ name: file, path: `.github/workflows/${file}`, state: "active" });
+  const readBusy = (routes: Parameters<typeof fakeFetch>[0]) => {
+    const forge = fakeFetch(routes);
+    return getMainBranchRuns(createForgeClient({ token: "t", baseUrl: "https://forge.example.test", fetch: forge.fetch }), "example-org", "alpha-app", "main");
+  };
+
+  it("reads the last quality review and ci run from their own workflows when a full page holds neither", async () => {
+    const runs = await readBusy([
+      { method: "GET", url: /\/actions\/runs\?branch=main/, json: busyPage() },
+      { method: "GET", url: /\/actions\/workflows\?per_page=100$/, json: { workflows: ["ci.yml", "quality-review.yml", "usage.yml"].map(workflow) } },
+      { method: "GET", url: /\/actions\/workflows\/ci\.yml\/runs\?branch=main&/, json: { workflow_runs: [answer({ conclusion: "failure", html_url: "https://forge.example.test/ci" })] } },
+      {
+        method: "GET",
+        url: /\/actions\/workflows\/quality-review\.yml\/runs\?branch=main&/,
+        json: { workflow_runs: [answer({ path: ".github/workflows/quality-review.yml", conclusion: "failure", html_url: "https://forge.example.test/review" })] },
+      },
+    ]);
+
+    const value = runs.ok ? runs.value : [];
+    expect(findLastQualityReview(value)).toMatchObject({ result: "failed", url: "https://forge.example.test/review" });
+    expect(findMainBranchCiRuns(value).map((one) => one.url)).toEqual(["https://forge.example.test/ci"]);
+  });
+
+  it("reads only the first page when it holds a ci run and a quality review", async () => {
+    const page = busyPage().workflow_runs;
+    const runs = await readBusy([
+      { method: "GET", url: /\/actions\/runs\?branch=main/, json: { workflow_runs: [...page.slice(2), answer({}), answer({ path: ".github/workflows/quality-review.yml", html_url: "https://forge.example.test/review" })] } },
+    ]);
+
+    expect(runs.ok && runs.value).toHaveLength(100);
+  });
+
+  it("fails the read when the older runs cannot be read, so a review never reads as none", async () => {
+    const runs = await readBusy([
+      { method: "GET", url: /\/actions\/runs\?branch=main/, json: busyPage() },
+      { method: "GET", url: /\/actions\/workflows\?per_page=100$/, status: 404, json: { message: "Not Found" } },
+    ]);
+
+    expect(runs).toMatchObject({ ok: false, kind: "not_found" });
   });
 
   it("reads a refusal that names a wait as the forge asking to slow down", async () => {

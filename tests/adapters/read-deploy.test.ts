@@ -71,6 +71,18 @@ describe("the deploy adapter", () => {
     });
   });
 
+  it("ignores a newer deploy run of a fork's branch of the same name", async () => {
+    const own = deployRun({ id: 31, event: "release", headBranch: "v2.0.0", createdAt: "2026-11-20T08:00:00Z", htmlUrl: RUN_URL(31) });
+    const fork = {
+      ...deployRun({ id: 32, event: "workflow_dispatch", headBranch: "main", createdAt: "2026-11-21T08:00:00Z", htmlUrl: RUN_URL(32) }),
+      event: "pull_request",
+      conclusion: "failure",
+      head_repository: { full_name: "stranger/kappa-app" },
+    };
+    const { read } = readWith(runsAnswer(fork, own), releasesAnswer({ tag: "v2.0.0", body: "Notes only." }));
+    await expect(read()).resolves.toMatchObject({ status: "value", value: { last: { result: "passed", version: "v2.0.0", url: RUN_URL(31) } } });
+  });
+
   it("names the release tag a passed run started on that tag deployed, as a cut release dispatches it", async () => {
     const run = deployRun({ id: 32, event: "workflow_dispatch", headBranch: "v2026.11.30-2", createdAt: "2026-11-30T19:51:00Z", htmlUrl: RUN_URL(32) });
     const { read } = readWith(runsAnswer(run), releasesAnswer({ tag: "v2026.11.30-2", body: "Notes only." }));
