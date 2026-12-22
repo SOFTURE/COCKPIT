@@ -37,6 +37,13 @@ describe("a project's Packages tab status", () => {
     expect(getPackagesTabStatus(view({ update: { ...MERGED, state: "open", checks: "running" } }))).toBe("attention");
   });
 
+  it("is unknown, never ok, when a version or the last update could not be read, unless something needs attention", () => {
+    expect(getPackagesTabStatus(view({ packages: [CURRENT, { ...CURRENT, latest: null }] }))).toBe("unknown");
+    expect(getPackagesTabStatus(view({ packages: [{ ...CURRENT, locked: null }] }))).toBe("unknown");
+    expect(getPackagesTabStatus(view({ update: { kind: "unknown" } }))).toBe("unknown");
+    expect(getPackagesTabStatus(view({ packages: [BEHIND, { ...CURRENT, latest: null }] }))).toBe("attention");
+  });
+
   it("is unknown when the read failed, and when there is nothing to read (not a Node project)", () => {
     expect(getPackagesTabStatus({ kind: "unknown", reason: "manifest_unreadable" })).toBe("unknown");
     expect(getPackagesTabStatus({ kind: "none" })).toBe("unknown");
