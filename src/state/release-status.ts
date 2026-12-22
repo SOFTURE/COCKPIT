@@ -1,7 +1,7 @@
 // What a project's state says about work merged and waiting for a release, and whether that release is deployed. Such
 // work is the project's status, never an entry to answer (cockpit #370): the owner orders a release when an app has
-// enough changes worth shipping. Read from the entry `context_state.py` derives (`release: <IDs> merged and waiting for
-// a release`) and from `done_code` rows a state lists, so a state that no longer writes the entry reads the same way.
+// enough changes worth shipping. Read from `release_pending` (state schema 5), from the entry an older `context_state.py`
+// derives (`release: <IDs> merged and waiting for a release`) and from `done_code` rows a state lists.
 import { z } from "zod";
 import type { StoredAdapterRead } from "../../modules/adapters/reads.ts";
 import type { StoredForgeFacts } from "../../modules/overview/facts.ts";
@@ -36,6 +36,7 @@ export function isReleaseStatus(entry: Pick<OwnerQueueEntry, "kind" | "text">): 
   return (RELEASE_LEAD_PATTERN.test(text) && waits) || RELEASE_ORDER_PATTERN.test(text) || RELEASE_ORDER_PATTERN_PL.test(text);
 }
 
+const pendingSchema = z.object({ release_pending: z.object({ items: z.array(z.string()), since: z.string().nullable(), sources: z.array(z.string()) }) });
 const rowsSchema = z.object({
   updated_at: z.string(),
   active_roadmap: z.object({ path: z.string(), items: z.array(z.unknown()).default([]) }).nullable(),
@@ -69,6 +70,11 @@ export function getAwaitingRelease(state: unknown, path?: string): AwaitingRelea
     if (isReleaseStatus(entry) && (path === undefined || entry.source.split("#")[0] === path)) {
       add(findItemIds(entry.text), entry.since);
     }
+  }
+  const pending = pendingSchema.safeParse(state);
+  // One list for every roadmap: `sources` names their files.
+  if (pending.success && (path === undefined || pending.data.release_pending.sources.some((source) => source.split("#")[0] === path))) {
+    add(pending.data.release_pending.items, pending.data.release_pending.since);
   }
   const parsed = rowsSchema.safeParse(state);
   const roadmap = parsed.success ? parsed.data.active_roadmap : null;

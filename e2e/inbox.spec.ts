@@ -95,6 +95,19 @@ test("a project on state schema 4 stays in the inbox with its owner entries, and
   await expect(rows.filter({ hasText: "Store the schema-four-app payment key" })).toHaveCount(0);
 });
 
+test("a project on state schema 5 stays in the inbox, and its steps for after a release stay out", async ({ page }) => {
+  await signIn(page, "/settings");
+  await submitRepository(page, "example-org/schema-five-app");
+  await expect(page.getByRole("status").first()).toContainText("example-org/schema-five-app is now watched.");
+  await scanUntilSettled(page, ["example-org/schema-five-app"]);
+
+  await page.goto("/inbox?project=example-org/schema-five-app");
+  const rows = page.getByRole("list", { name: "Entries waiting for you, oldest first" }).getByRole("listitem");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("Approve the schema-five-app storage plan");
+  await expect(rows.filter({ hasText: "refresh the schema-five-app connector" })).toHaveCount(0);
+});
+
 test("a project tab shows only that project's entries without repeating its name", async ({ page }) => {
   await signIn(page, "/inbox");
   const tabs = page.getByRole("navigation", { name: "Projects with entries" });
