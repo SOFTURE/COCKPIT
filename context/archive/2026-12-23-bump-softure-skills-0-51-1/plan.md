@@ -19,7 +19,7 @@ Install 0.51.1, re-run the installer, and move the skills and checkout pins in `
 ### Phase 1: Bump
 
 #### Automated
-- [ ] 1.1 Lockfile resolves skills 0.51.1; installer re-run; both workflow skills pins moved
-- [ ] 1.2 `roadmap-sync` and `context-doctor` check out with v7.0.1 by full SHA
-- [ ] 1.3 The doctor exits 0
-- [ ] 1.4 Gates green: typecheck, lint, test
+- [x] 1.1 Lockfile resolves skills 0.51.1; installer re-run; both workflow skills pins moved — 5dc5e97a
+- [x] 1.2 `roadmap-sync` and `context-doctor` check out with v7.0.1 by full SHA — 5dc5e97a
+- [x] 1.3 The doctor exits 0 — 5dc5e97a
+- [x] 1.4 Gates green: typecheck, lint, test (254 files, 2170 tests) — 5dc5e97a

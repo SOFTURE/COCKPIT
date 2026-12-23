@@ -1,11 +1,12 @@
 ---
 change_id: bump-softure-skills-0-51-1
 title: "The project runs on @softure-ai/skills 0.51.1"
-status: in_progress
+status: archived
 roadmap_item: null
 branch: claude/nice-hypatia-v39dct
 created: 2026-12-23
 updated: 2026-12-23
+archived_at: 2026-12-23
 ---
 
 ## Intent
@@ -22,3 +23,7 @@ The project, its installed skills and its CI pins run on `@softure-ai/skills` 0.
 
 ## Notes
 - Frame skipped: the outcome is fixed by the cockpit issue.
+
+## Done
+`@softure-ai/skills` 0.51.1 installed, installer re-run, CI and roadmap-sync pins moved; both places check out with
+`actions/checkout` v7.0.1. The doctor passes. No owner step.
