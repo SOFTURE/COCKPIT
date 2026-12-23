@@ -5,7 +5,7 @@
 # that commit, then starts `deploy.yml` on the tag: the owner can run it from the Actions tab, and an agent that cannot
 # push tags can start it as a workflow_dispatch. The tag's date is taken in `timezone` (Europe/Warsaw for a Polish
 # day).
-# SOFTURE/AI's workflows are pinned to commit c8b7f30ef7d162bdd316f3cf72404ea4e757dd98 (--workflows-ref); move every
+# SOFTURE/AI's workflows are pinned to commit ceec3b9274474c1c1daac072e5f232ad5f9fe82c (--workflows-ref); move every
 # caller's `uses:` together to the commit of the new release tag when the app upgrades @softure-ai/deploy.
 
 name: release
@@ -26,7 +26,7 @@ permissions:
 
 jobs:
   release:
-    uses: SOFTURE/AI/.github/workflows/deploy-cut-release.yml@c8b7f30ef7d162bdd316f3cf72404ea4e757dd98
+    uses: SOFTURE/AI/.github/workflows/deploy-cut-release.yml@ceec3b9274474c1c1daac072e5f232ad5f9fe82c
     with:
       description: ${{ inputs.description }}
       timezone: Europe/Warsaw
