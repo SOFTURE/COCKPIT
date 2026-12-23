@@ -18,7 +18,7 @@ action has one pinned commit across all workflows, so a partial bump like the on
 ### Phase 1: Bump
 
 #### Automated
-- [x] 1.1 One pinned commit per action across the workflows, guarded by a test that failed before the bump
-- [x] 1.2 checkout v7.0.1, setup-node v7.2.0 and upload-artifact v7.0.2 by full SHA in `ci` and `publish-cli`
-- [x] 1.3 Gates green: typecheck, lint, test
-- [ ] 1.4 The pull request's `ci` run has no Node.js 20 annotation
+- [x] 1.1 One pinned commit per action across the workflows, guarded by a test that failed before the bump — 6dbb5f23
+- [x] 1.2 checkout v7.0.1, setup-node v7.2.0 and upload-artifact v7.0.2 by full SHA in `ci` and `publish-cli` — 6dbb5f23
+- [x] 1.3 Gates green: typecheck, lint, test — 6dbb5f23
+- [x] 1.4 The pull request's `ci` run has no Node.js 20 annotation (run 51342070897) — 6dbb5f23

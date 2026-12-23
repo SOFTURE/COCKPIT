@@ -1,12 +1,12 @@
 ---
 change_id: remove-node-20-actions
 title: "No workflow action runs on Node.js 20"
-status: implementing
+status: archived
 roadmap_item: null
 branch: claude/project-thread-9nu5zm
 created: 2026-12-23
 updated: 2026-12-23
-archived_at: null
+archived_at: 2026-12-23
 ---
 
 ## Intent
@@ -23,3 +23,7 @@ and `context-doctor` only and left the other jobs out of its scope.
 
 ## Notes
 - Frame skipped: the outcome is a warning GitHub prints by name.
+
+## Done
+Every action in `ci` and `publish-cli` runs on Node.js 24: checkout v7.0.1, setup-node v7.2.0, upload-artifact v7.0.2.
+The pull request's `ci` run 51342070897 is green with no Node.js 20 annotation. A test keeps one pin per action. No owner step.
