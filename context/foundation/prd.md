@@ -37,7 +37,7 @@ source: shape-notes.md (session 1)
   in the watched projects are created from COCKPIT within four weeks of the first deployment.
 - G-3: The owner sees where each project stands at a glance. Check: each project shows one status (broken,
   waiting for you, stalled, moving, idle) and the numbers behind it, matching
-  `npx softure-skills portfolio --json` column for column.
+  `npx --no softure-skills portfolio --json` column for column.
 - G-4: Decisions are answered faster. Target: median time from an entry's `since` to its answer under 24 hours,
   measured over four weeks after the first deployment (baseline unknown, OQ-3).
 - G-5 (later slices): the owner reads and decides away from the inbox: through an assistant over MCP and from a
@@ -199,7 +199,7 @@ Acceptance:
   roadmap X/N and title, queued roadmaps, open changes, waiting count, last release with date, doctor status, last
   quality review result and date, last read time.
 - Given a project without an active roadmap, then that cell says so instead of 0/0.
-- Every value equals what `npx softure-skills portfolio --json` reports for the same projects at the same commit
+- Every value equals what `npx --no softure-skills portfolio --json` reports for the same projects at the same commit
   (last release from the forge first).
 - Rows are grouped by status (broken first, then waiting for you, stalled, moving, idle).
 Challenge: the doctor column needs the doctor run outside the project → it stands: the doctor is part of the

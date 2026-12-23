@@ -1,5 +1,5 @@
 // A project's doctor result (FR-7): the `context-doctor` check run on the head of its main branch, read as
-// `npx softure-skills portfolio --source api` reads it (`ok`, `failing` with its failure codes, `pending`,
+// `npx --no softure-skills portfolio --source api` reads it (`ok`, `failing` with its failure codes, `pending`,
 // `missing`). The checks API needs a permission a fine-grained token cannot hold, so when it is refused the result
 // comes from the jobs of the workflow runs at the branch's head (Actions: read). A failing doctor's codes come from its
 // codes annotation, else from the plain codes line of its job's log (Actions: read; a GitHub Actions check run's id
