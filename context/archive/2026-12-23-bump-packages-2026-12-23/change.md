@@ -1,11 +1,12 @@
 ---
 change_id: bump-packages-2026-12-23
 title: "The next release carries the newest packages"
-status: implementing
+status: archived
 roadmap_item: null
 branch: claude/project-thread-fxzv42
 created: 2026-12-23
 updated: 2026-12-23
+archived_at: 2026-12-23
 ---
 
 ## Intent
@@ -28,3 +29,8 @@ runtime is Node 22).
 ## Notes
 - Research skipped: the two changelogs and a diff of the deploy template between the versions are the whole investigation.
 - Frame skipped: the outcome is fixed by the owner's order.
+- Archived 2026-12-23: deploy 0.7.25 and testing 0.9.0, deploy files and pins moved with them.
+
+## Done
+Packages at the versions above; the server script, the workflow pins and the helper image at deploy 0.7.25; the app's own
+navigation wait is gone. No owner step.

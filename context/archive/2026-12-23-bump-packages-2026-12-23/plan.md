@@ -20,9 +20,9 @@ every deploy pin to the commit of `deploy@0.7.25`, and drop the wait `@softure-a
 ### Phase 1: Bump
 
 #### Automated
-- [ ] 1.1 `npm outdated` lists only the two held majors
-- [ ] 1.2 Deploy files at 0.7.25: only the version differs in the app's own lines
-- [ ] 1.3 Report role tests: red on the old script, green on the new
-- [ ] 1.4 Gates green: typecheck, lint, test, build
-- [ ] 1.5 `interactive-navigation.spec.ts` green on the package's own wait
-- [ ] 1.6 `npx softure-skills doctor` exit 0; no high or critical advisory
+- [x] 1.1 `npm outdated` lists only the two held majors — 3d7faa15
+- [x] 1.2 Deploy files at 0.7.25: only the version differs in the app's own lines — 3d7faa15
+- [x] 1.3 Report role tests: red on the old script, green on the new (2 of 6 red on the old script) — 3d7faa15
+- [x] 1.4 Gates green: typecheck, lint, test, build (254 files, 2170 tests) — 3d7faa15
+- [x] 1.5 `interactive-navigation.spec.ts` green on the package's own wait — 3d7faa15
+- [x] 1.6 `npx softure-skills doctor` exit 0; no high or critical advisory — 3d7faa15
