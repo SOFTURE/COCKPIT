@@ -19,6 +19,16 @@ function isPinned(reference: string): boolean {
   return reference.startsWith("./") || /@[0-9a-f]{40}$/.test(reference);
 }
 
+/** The actions pinned to more than one commit, each with its references: a bump that missed a workflow or a job. */
+function getActionsWithSeveralPins(references: string[]): string[][] {
+  const pinsByAction = new Map<string, Set<string>>();
+  for (const reference of references) {
+    const action = reference.split("@")[0] ?? "";
+    pinsByAction.set(action, (pinsByAction.get(action) ?? new Set<string>()).add(reference));
+  }
+  return [...pinsByAction.values()].filter((pins) => pins.size > 1).map((pins) => [...pins]);
+}
+
 describe("GitHub Actions references", () => {
   it("finds the workflows' actions", () => {
     expect(getActionReferences().length).toBeGreaterThan(0);
@@ -26,5 +36,9 @@ describe("GitHub Actions references", () => {
 
   it("pins every action to a full commit SHA", () => {
     expect(getActionReferences().filter(({ reference }) => !isPinned(reference))).toEqual([]);
+  });
+
+  it("pins each action to one commit in every workflow", () => {
+    expect(getActionsWithSeveralPins(getActionReferences().map(({ reference }) => reference))).toEqual([]);
   });
 });
