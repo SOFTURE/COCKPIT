@@ -37,7 +37,7 @@ const STATES = {
 } as const;
 
 /**
- * What `npx softure-skills portfolio --json --source api` (@softure-ai/skills 0.24.0) prints for the same fictional
+ * What `npx --no softure-skills portfolio --json --source api` (@softure-ai/skills 0.24.0) prints for the same fictional
  * projects: the state from each repository and the last release from the forge first, else the roadmap's.
  */
 const PORTFOLIO = [

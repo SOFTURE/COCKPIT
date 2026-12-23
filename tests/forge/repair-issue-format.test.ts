@@ -71,7 +71,7 @@ describe("formatRepairIssue", () => {
       [
         "- make `context/state.json` readable and valid against the contract again (regenerate it with the workflow's scripts, never by hand);",
         "- bring the CI on the main branch back to green;",
-        "- make `npx softure-skills doctor` pass again (the `context-doctor` job on the main branch);",
+        "- make `npx --no softure-skills doctor` pass again (the `context-doctor` job on the main branch);",
         "- resolve the firing alerts, or what causes them;",
       ].join("\n"),
     );

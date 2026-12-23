@@ -341,7 +341,7 @@ const REPAIR_WORDS: Readonly<Record<BrokenReason, string>> = {
 const REPAIR_STEPS: Readonly<Record<BrokenReason, string>> = {
   state_unreadable: "make `context/state.json` readable and valid against the contract again (regenerate it with the workflow's scripts, never by hand);",
   ci_failed: "bring the CI on the main branch back to green;",
-  doctor_failing: "make `npx softure-skills doctor` pass again (the `context-doctor` job on the main branch);",
+  doctor_failing: "make `npx --no softure-skills doctor` pass again (the `context-doctor` job on the main branch);",
   unhealthy: "resolve the firing alerts, or what causes them;",
 };
 

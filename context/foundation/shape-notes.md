@@ -39,7 +39,7 @@ repositories; it reads them and its one write is creating cockpit issues.
 ## Today
 - Open each repository on the forge and read the markdown under `context/` and the forge pages, project by
   project.
-- `npx softure-skills portfolio` (WORKFLOW §12.3) prints one row per project and `--owner` prints the owner queue
+- `npx --no softure-skills portfolio` (WORKFLOW §12.3) prints one row per project and `--owner` prints the owner queue
   in a terminal, but it is read-only, desktop-only and offers no way to answer.
 - To act on a decision: write a prompt in the project's chat, or open an `cockpit` issue by hand (§8.6).
 - Doing nothing: decisions wait and projects idle until the next manual review.
@@ -155,7 +155,7 @@ owner-queue entry), **stalled** (open roadmap items but no change of state for l
   (`@softure-ai/connections/github-app`) is the later path when teams share one installation.
 - Cockpit issue body: the entry quoted, its source and item, the answer and note, and a hidden marker with the
   entry fingerprint, matching SOFTURE/SKILLS#48 once it lands.
-- `npx softure-skills portfolio --json` is the reference reader of the same data; COCKPIT's reader must agree
+- `npx --no softure-skills portfolio --json` is the reference reader of the same data; COCKPIT's reader must agree
   with it on every column.
 
 ## Decisions (auto)

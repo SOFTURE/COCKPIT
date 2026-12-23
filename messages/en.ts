@@ -172,7 +172,7 @@ export const en = {
     brokenReasons: {
       state_unreadable: "Its state could not be read: see Scan status.",
       ci_failed: "The last CI run on its main branch failed.",
-      doctor_failing: "Its context doctor fails on the main branch: run npx softure-skills doctor in that repository.",
+      doctor_failing: "Its context doctor fails on the main branch: run npx --no softure-skills doctor in that repository.",
       unhealthy: "Its observability backend reports alerts firing.",
     },
     roadmapValue: "{slug} {done}/{total}",
@@ -1102,8 +1102,8 @@ export const en = {
     reasons: {
       ok: "",
       no_state: "No context/state.json on the main branch yet. Update @softure-ai/skills in that repository and archive a change.",
-      state_too_old: "Its context/state.json is version 1. Run npx softure-skills state in that repository and commit the result.",
-      state_invalid: "Its context/state.json does not match the state contract. Run npx softure-skills doctor in that repository.",
+      state_too_old: "Its context/state.json is version 1. Run npx --no softure-skills state in that repository and commit the result.",
+      state_invalid: "Its context/state.json does not match the state contract. Run npx --no softure-skills doctor in that repository.",
       not_readable: "The access token cannot read it any more. Check its permissions in Settings.",
       unavailable: "The forge did not answer. The next scan tries again.",
       never: "The first scan reads it.",

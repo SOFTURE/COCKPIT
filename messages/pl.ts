@@ -173,7 +173,7 @@ export const pl: AppMessages = {
     brokenReasons: {
       state_unreadable: "Nie udało się odczytać jego stanu: zobacz Stan skanowania.",
       ci_failed: "Ostatni przebieg CI na jego głównej gałęzi się nie powiódł.",
-      doctor_failing: "Jego context doctor nie przechodzi na głównej gałęzi: uruchom npx softure-skills doctor w tym repozytorium.",
+      doctor_failing: "Jego context doctor nie przechodzi na głównej gałęzi: uruchom npx --no softure-skills doctor w tym repozytorium.",
       unhealthy: "Jego system obserwowalności zgłasza aktywne alerty.",
     },
     roadmapValue: "{slug} {done}/{total}",
@@ -1102,8 +1102,8 @@ export const pl: AppMessages = {
     reasons: {
       ok: "",
       no_state: "Na głównej gałęzi nie ma jeszcze context/state.json. Zaktualizuj @softure-ai/skills w tym repozytorium i zarchiwizuj zmianę.",
-      state_too_old: "Jego context/state.json ma wersję 1. Uruchom npx softure-skills state w tym repozytorium i zatwierdź wynik.",
-      state_invalid: "Jego context/state.json nie zgadza się z kontraktem stanu. Uruchom npx softure-skills doctor w tym repozytorium.",
+      state_too_old: "Jego context/state.json ma wersję 1. Uruchom npx --no softure-skills state w tym repozytorium i zatwierdź wynik.",
+      state_invalid: "Jego context/state.json nie zgadza się z kontraktem stanu. Uruchom npx --no softure-skills doctor w tym repozytorium.",
       not_readable: "Token dostępu nie może go już odczytać. Sprawdź jego uprawnienia w Ustawieniach.",
       unavailable: "Forge nie odpowiedział. Następny skan spróbuje ponownie.",
       never: "Odczyta go pierwszy skan.",

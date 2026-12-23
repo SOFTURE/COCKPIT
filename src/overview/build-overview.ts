@@ -1,5 +1,5 @@
 // The overview (FR-7): one row per watched project with its status (FR-8) and the numbers behind it, as
-// `npx softure-skills portfolio --json` reports them (last release from the forge first, the doctor from its
+// `npx --no softure-skills portfolio --json` reports them (last release from the forge first, the doctor from its
 // `context-doctor` check run). The rows come in status order, then by name, each with its project group (CT-32); the
 // status groups stay for the MCP answers and the CLI.
 import { z } from "zod";
