@@ -60,4 +60,16 @@ describe("the role deploy.sh reports read as", () => {
     await pg.exec("CREATE ROLE writing_role LOGIN; GRANT INSERT ON adapters.reads TO writing_role");
     await expect(prepareRole("writing_role")).rejects.toThrow("the report role writing_role can change data; name a role that only reads");
   });
+
+  it("adopts the unmarked role an older deploy created, and keeps reporting through it", async () => {
+    await pg.exec(`CREATE ROLE ${REPORT_ROLE} NOLOGIN`);
+    await prepareRole(REPORT_ROLE);
+    const { rows } = await pg.query("SELECT shobj_description(oid, 'pg_authid') AS mark FROM pg_authid WHERE rolname = $1", [REPORT_ROLE]);
+    expect(rows).toEqual([{ mark: "softure-deploy report role" }]);
+  });
+
+  it("refuses a role with a password that deploy did not create", async () => {
+    await pg.exec("CREATE ROLE reader_with_password LOGIN PASSWORD 'fictional'");
+    await expect(prepareRole("reader_with_password")).rejects.toThrow("the report role reader_with_password has a password and was not created by deploy");
+  });
 });
