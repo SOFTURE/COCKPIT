@@ -1,11 +1,12 @@
 ---
 change_id: bump-softure-skills-0-51-0
 title: "The project runs on @softure-ai/skills 0.51.0"
-status: implementing
+status: archived
 roadmap_item: null
 branch: claude/nice-hypatia-pi4r29
 created: 2026-12-23
 updated: 2026-12-23
+archived_at: 2026-12-23
 ---
 
 ## Intent
@@ -21,3 +22,7 @@ bare `npx softure-skills` from its documents: inside a project the command is `n
 
 ## Notes
 - Frame skipped: the outcome is fixed by the cockpit issue.
+
+## Done
+`@softure-ai/skills` 0.51.0 installed, installer re-run, CI and roadmap-sync pins moved; the project's texts name
+`npx --no softure-skills`. The doctor passes. No owner step.

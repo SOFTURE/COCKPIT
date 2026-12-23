@@ -21,7 +21,7 @@ wherever the project tells someone to run it.
 ### Phase 1: Bump
 
 #### Automated
-- [ ] 1.1 Lockfile resolves skills 0.51.0; installer re-run; both workflow pins moved
-- [ ] 1.2 `softure-skills state` run; the doctor exits 0
-- [ ] 1.3 No bare command left outside history and sample logs; repair issue test red first, then green
-- [ ] 1.4 Gates green: typecheck, lint, test
+- [x] 1.1 Lockfile resolves skills 0.51.0; installer re-run; both workflow pins moved — 8c2caa3b
+- [x] 1.2 `softure-skills state` run; the doctor exits 0 — 8c2caa3b
+- [x] 1.3 No bare command left outside history and sample logs; repair issue test red first, then green (1 of 7 red on the old text) — 8c2caa3b
+- [x] 1.4 Gates green: typecheck, lint, test (254 files, 2170 tests) — 8c2caa3b
