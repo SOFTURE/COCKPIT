@@ -1,11 +1,12 @@
 ---
 change_id: bump-softure-skills-0-52-0
 title: "The project runs on @softure-ai/skills 0.52.0"
-status: implementing
+status: archived
 roadmap_item: null
 branch: claude/nice-hypatia-o0cu6e
 created: 2026-12-24
 updated: 2026-12-24
+archived_at: 2026-12-24
 ---
 
 ## Intent
@@ -21,3 +22,7 @@ uses) and prints its workflows with the `--ignore-scripts` flag instead of the `
 
 ## Notes
 - Frame skipped: the outcome is fixed by the cockpit issue.
+
+## Done
+`@softure-ai/skills` 0.52.0 installed, installer re-run, CI and roadmap-sync pins moved to the `--ignore-scripts` form
+without the `env:` variable. The doctor passes with no `archive-handoff-missing`. No owner step.
