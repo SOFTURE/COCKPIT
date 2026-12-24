@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { checkSharedHostCompose } from "@softure-ai/deploy/testing";
+import { checkSharedHostCompose, findUnpinnedNpx } from "@softure-ai/deploy/testing";
 import { describe, expect, it } from "vitest";
 import { PUBLIC_PATHS } from "../../src/security/public-paths.ts";
 
@@ -26,6 +26,7 @@ const DEPLOY_TAG_COMMITS: Readonly<Record<string, string>> = {
   "0.7.18": "677b5d598c446c8911ca12041ca1afd0bb9a75f3",
   "0.7.24": "c8b7f30ef7d162bdd316f3cf72404ea4e757dd98",
   "0.7.25": "ceec3b9274474c1c1daac072e5f232ad5f9fe82c",
+  "0.7.27": "baa3bc322e8b2939b4ea2ce091e8cec218173692",
 };
 
 /** Names the repository variables give (`app-vars: toJSON(vars)`); `softure-host app add` sets APP_HOST. */
@@ -241,6 +242,15 @@ describe("the production stack", () => {
     expect(SERVER_SCRIPT).toMatch(/"COPY --from=node:22\.\d+\.\d+-alpine@sha256:[0-9a-f]{64} \/usr\/local\/bin\/node \/usr\/local\/bin\/node"/);
     expect(SERVER_SCRIPT).not.toContain("apk add");
     expect(SERVER_SCRIPT).toContain('build_tools_image "nothing was restarted."');
+  });
+
+  it.each(["Dockerfile", "docker/server/deploy.sh", "scripts/deploy-dry-run.sh"])("runs every npx of %s pinned and without install scripts, or only what the app installed", (path) => {
+    expect(findUnpinnedNpx(readFileSync(path, "utf8"))).toEqual([]);
+  });
+
+  it("keeps only the live and the previous image once a release is live, whatever releases.keep says", () => {
+    expect(SERVER_SCRIPT).toContain('stays="$(printf \'%s\\n%s\' "$TAG" "$previous")"');
+    expect(SERVER_SCRIPT).toContain("\n  begin_step images-prune\n");
   });
 
   it("verifies a route the app renders, not only the health route, and only public ones", () => {

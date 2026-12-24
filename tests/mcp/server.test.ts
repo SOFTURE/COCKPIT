@@ -26,6 +26,7 @@ import {
   HOSTILE_TEXT,
   MCP_BROADCAST_ID,
   PANEL_BROADCAST_ID,
+  toDefusedText,
 } from "./cockpit-fixture.ts";
 
 const ALPHA = "example-org/alpha-app";
@@ -150,8 +151,7 @@ describe("the MCP server", () => {
     const [content] = result.content as { text: string }[];
     expect(content?.text.split(untrustedText.close)).toHaveLength(2);
     const inbox = readAnswer(result) as { entries: { text: string }[] };
-    expect(inbox.entries[0]?.text).not.toBe(HOSTILE_TEXT);
-    expect(inbox.entries[0]?.text.replace(/‍/g, "")).toBe(HOSTILE_TEXT);
+    expect(inbox.entries[0]?.text).toBe(toDefusedText(HOSTILE_TEXT));
   });
 
   it("answers an unknown project and an unknown field with a tool error, never a stack", async () => {
@@ -190,8 +190,7 @@ describe("the MCP server", () => {
       ["example-org/gamma-app", "failed"],
     ]);
     const reason = broadcast.sends[0]?.routineFires[1]?.reason ?? "";
-    expect(reason).not.toBe(HOSTILE_TEXT);
-    expect(reason.replace(/‍/g, "")).toBe(HOSTILE_TEXT);
+    expect(reason).toBe(toDefusedText(HOSTILE_TEXT));
   });
 
   it("answers an unknown broadcast id with a tool error that names list_broadcasts", async () => {
@@ -250,7 +249,7 @@ describe("the MCP server", () => {
       const [content] = result.content as { text: string }[];
       expect(content?.text.split(untrustedText.close)).toHaveLength(2);
       const board = readAnswer(result) as { columns: { roadmaps: { title: string }[] }[] };
-      expect(board.columns[0]?.roadmaps[0]?.title.replace(/\u200d/g, "")).toBe(HOSTILE_ROADMAP_TITLE);
+      expect(board.columns[0]?.roadmaps[0]?.title).toBe(toDefusedText(HOSTILE_ROADMAP_TITLE));
     });
   });
 
@@ -297,13 +296,13 @@ describe("the MCP server", () => {
       const [listContent] = listResult.content as { text: string }[];
       expect(listContent?.text.split(untrustedText.close)).toHaveLength(2);
       const list = readAnswer(listResult) as { projects: { roadmaps: { title: string }[] }[] };
-      expect(list.projects[0]?.roadmaps[1]?.title.replace(/\u200d/g, "")).toBe(HOSTILE_ROADMAP_TITLE);
+      expect(list.projects[0]?.roadmaps[1]?.title).toBe(toDefusedText(HOSTILE_ROADMAP_TITLE));
 
       const roadmapResult = await readResult(await call(MCP_TOOL_NAMES.getRoadmap, { project: "example-org/alpha-app", slug: "alpha-v1" }));
       const [roadmapContent] = roadmapResult.content as { text: string }[];
       expect(roadmapContent?.text.split(untrustedText.close)).toHaveLength(2);
       const roadmap = readAnswer(roadmapResult) as { items: { outcome: string }[] };
-      expect(roadmap.items[1]?.outcome.replace(/\u200d/g, "")).toBe(HOSTILE_OUTCOME);
+      expect(roadmap.items[1]?.outcome).toBe(toDefusedText(HOSTILE_OUTCOME));
     });
   });
 
@@ -390,7 +389,7 @@ describe("the MCP server", () => {
         entries: { id: string; text: string }[];
       };
       const hostile = inbox.entries.find((entry) => entry.id === "oq-1a2b3c");
-      expect(hostile?.text).not.toBe(HOSTILE_TEXT);
+      expect(hostile?.text).toBe(toDefusedText(HOSTILE_TEXT));
 
       const result = await readResult(await answer(writeToken, { project: ALPHA, entry: "oq-1a2b3c", text: hostile?.text, answer: "no" }));
       expect(result.isError ?? false).toBe(false);

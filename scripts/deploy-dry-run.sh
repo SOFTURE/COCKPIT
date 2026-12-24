@@ -73,7 +73,7 @@ APP_HOST="cockpit.example.test" \
   OTEL_EXPORTER_OTLP_ENDPOINT="http://127.0.0.1:4318" \
   OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic%20ZHJ5LXJ1bg==" \
   EDGE_NETWORK="$EDGE_NETWORK" \
-  npx softure-deploy env render --compose=docker/prod/docker-compose.yml --out="$WORK_DIR/.env.prod"
+  npx --no-install softure-deploy env render --compose=docker/prod/docker-compose.yml --out="$WORK_DIR/.env.prod"
 # deploy.sh writes the release tag into .env.prod on the server; the dry run does the same.
 printf 'TAG=%s\n' "$TAG" >> "$WORK_DIR/.env.prod"
 
@@ -220,7 +220,7 @@ echo "dry-run: a host without Node builds the helper image and reads deploy.json
 mkdir "$WORK_DIR/host-bin"
 for tool in /usr/bin/* /bin/*; do
   case "${tool##*/}" in
-    node | nodejs | npm | npx | corepack) ;;
+    node | nodejs | npm | corepack | npx) ;;
     *) ln -sf "$tool" "$WORK_DIR/host-bin/" ;;
   esac
 done
@@ -238,5 +238,9 @@ for line in "step|settings|ok" "step|plan|ok|dry run, keep 5" "result|ok"; do
     exit 1
   fi
 done
+if ! grep -q "^step|images-prune|ok|would keep " <<< "$cleanup_output"; then
+  echo "dry-run: the cleanup named no image tag it would keep" >&2
+  exit 1
+fi
 
 echo "dry-run: ok"
