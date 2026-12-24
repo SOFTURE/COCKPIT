@@ -5,7 +5,7 @@ import { toOverviewAnswer, toProjectDetailAnswer } from "../../src/mcp/answers.t
 import { untrustedText, wrapAnswer } from "../../src/mcp/cockpit-server.ts";
 import { buildOverview } from "../../src/overview/build-overview.ts";
 import { createStateFixture } from "../support/state-fixture.ts";
-import { FIXTURE_NOW } from "./cockpit-fixture.ts";
+import { FIXTURE_NOW, toDefusedText } from "./cockpit-fixture.ts";
 
 const READ_AT = new Date("2026-11-10T11:30:00Z");
 
@@ -77,7 +77,6 @@ describe("health in the MCP answers (FR-13, FR-17)", () => {
     const inner = JSON.parse(text.slice(untrustedText.open.length, text.lastIndexOf(untrustedText.close))) as {
       project: { health: { firing: string[] } };
     };
-    expect(inner.project.health.firing[1]).not.toBe(HOSTILE_TITLE);
-    expect(inner.project.health.firing[1]?.replace(/‍/g, "")).toBe(HOSTILE_TITLE);
+    expect(inner.project.health.firing[1]).toBe(toDefusedText(HOSTILE_TITLE));
   });
 });
