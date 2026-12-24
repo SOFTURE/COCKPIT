@@ -1,11 +1,12 @@
 ---
 change_id: bump-softure-packages-2026-12-24
 title: "The app runs on the newest SOFTURE packages, and a release leaves two images on the server"
-status: implementing
+status: archived
 roadmap_item: null
 branch: claude/bump-softure-2026-12-24
 created: 2026-12-24
 updated: 2026-12-24
+archived_at: 2026-12-24
 ---
 
 ## Intent
@@ -40,3 +41,7 @@ Eight packages move:
 - The compose file takes the new `postgres:16.16` digest, which 0.7.18's bump left for a later package update. Both images
   hold the same build (`16.16-1.pgdg13+1` on Debian trixie), so only base packages differ and no collation changes. The
   next release restarts the database container once.
+
+## Done
+Packages at the versions above; the generated deploy files, the workflow pins and the helper image at deploy 0.7.27. The
+next release restarts the database container once for the refreshed image. No owner step.

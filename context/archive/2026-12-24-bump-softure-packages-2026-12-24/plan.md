@@ -21,9 +21,9 @@ the files the app owns, and move every deploy pin to the commit of `deploy@0.7.2
 ### Phase 1: Bump
 
 #### Automated
-- [ ] 1.1 The lockfile resolves every `@softure-ai/*` package to the newest published version
-- [ ] 1.2 Deploy files at 0.7.27: the app's own lines of the server script are unchanged
-- [ ] 1.3 New deploy tests: red on the old files, green on the new
-- [ ] 1.4 MCP tests expect the round-bracket form exactly (red with the old expectation, green with the new)
-- [ ] 1.5 Gates green: typecheck, lint, test, build
-- [ ] 1.6 `npx softure-skills doctor` exit 0; no high or critical advisory
+- [x] 1.1 The lockfile resolves every `@softure-ai/*` package to the newest published version — f7ecc108
+- [x] 1.2 Deploy files at 0.7.27: the app's own lines of the server script are unchanged — f7ecc108
+- [x] 1.3 New deploy tests: red on the old files (4 of 4), green on the new — f7ecc108
+- [x] 1.4 MCP tests expect the round-bracket form exactly (red with the old expectation, green with the new) — f7ecc108
+- [x] 1.5 Gates green: typecheck, lint, test (254 files, 2175 tests), build — f7ecc108
+- [x] 1.6 `npx softure-skills doctor` exit 0; no high or critical advisory — f7ecc108
