@@ -1,11 +1,12 @@
 ---
 change_id: bump-softure-packages-2026-12-25
 title: "The app runs on the newest SOFTURE packages, and Back closes an open dialog before it leaves the page"
-status: impl_reviewed
+status: archived
 roadmap_item: null
 branch: claude/bump-softure-2026-12-25
 created: 2026-12-25
 updated: 2026-12-25
+archived_at: 2026-12-25
 ---
 
 ## Intent
