@@ -34,6 +34,8 @@ notes. This file lists what each version of the app brings.
   `releaseDueReasons`); Deploys counts the same changes.
 - **Assistants and the terminal:** broadcasts say how a workflow's run ended; `cockpit inbox` reads put-off entries.
 - **`MCP_ALLOW_WRITES`:** any value other than empty, `1`, `true`, `on` or `yes` now turns writing off.
+- **The phone menu closes on a choice (#399):** a page chosen in the menu shows at once instead of staying under the
+  open sheet, and one Back returns to the page before.
 
 ## 0.7.1
 
