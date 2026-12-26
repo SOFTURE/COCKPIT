@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseRoadmap, parseStatus, stripComments } from "../../src/roadmap/parse-roadmap.ts";
+import { parseRoadmap, parseStatus } from "../../src/roadmap/parse-roadmap.ts";
 
 const ROADMAP = `---
 project: "Notebook"
@@ -122,18 +122,6 @@ describe("parseRoadmap", () => {
   });
 });
 
-describe("stripComments", () => {
-  it("removes HTML comments and the spaces they leave", () => {
-    expect(stripComments('a message (<!-- language: pl -->"tak"<!-- /language -->) here')).toBe('a message ("tak") here');
-    expect(stripComments("one <!-- note --> two")).toBe("one two");
-    expect(stripComments("<!-- only -->")).toBe("");
-  });
-
-  it("removes an unclosed comment to the end", () => {
-    expect(stripComments("text <!-- open")).toBe("text");
-  });
-});
-
 describe("parseRoadmap with comments", () => {
   it("strips comments from rows, titles, fields, list entries and checks", () => {
     const parsed = parseRoadmap(`# T
@@ -157,6 +145,20 @@ describe("parseRoadmap with comments", () => {
       { label: "Unknowns", text: "", list: ["one question"] },
     ]);
     expect(parsed.checks[0]?.text).toBe("a step");
+  });
+
+  it("strips comments from the title, a row's status and an order, also before the order's label", () => {
+    const parsed = parseRoadmap(`# <!-- language: pl -->Alpha v2<!-- /language -->
+
+> - <!-- language: pl -->Release: after the last item<!-- /language -->
+
+| ID | Change | Outcome | Depends on | Mode | Status |
+| --- | --- | --- | --- | --- | --- |
+| **AB-1** | \`ab-1\` | an outcome | — | autonomous | blocked (<!-- language: pl -->the mail key<!-- /language -->) |
+`);
+    expect(parsed.title).toBe("Alpha v2");
+    expect(parsed.orders).toEqual([{ label: "Release", note: null, text: "after the last item" }]);
+    expect(parsed.rows[0]?.status).toEqual({ keyword: "blocked", detail: "the mail key" });
   });
 });
 

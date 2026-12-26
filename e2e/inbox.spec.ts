@@ -75,9 +75,10 @@ test("a project on state schema 3 stays in the inbox and its entry shows the pro
   await expect(dialog.locator("[data-entry-refs] li")).toHaveText(["More in Deployment runbook (docs/deployment.md)"]);
   await expect(dialog).toContainText("schema-three-v1");
   await expect(dialog.locator("[data-entry-answers] dd").first()).toHaveText("The project checks the domain and sends a test mail.");
-  // The project's own line stays behind the disclosure, as the project wrote it.
+  // The project's own line stays behind the disclosure, without its markers for agents.
   await dialog.locator("[data-entry-original] summary").click();
   await expect(dialog.locator("[data-entry-original] p").first()).toContainText("configure the outbound mail of schema-three-app");
+  await expect(dialog).not.toContainText("<!--");
   await closeEntry(dialog);
 });
 

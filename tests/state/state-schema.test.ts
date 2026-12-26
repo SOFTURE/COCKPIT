@@ -32,6 +32,33 @@ describe("parseProjectState", () => {
     expect(result.ok && result.value.owner_queue).toEqual([V3_ENTRY]);
   });
 
+  it("reads every text without the project's HTML comments", () => {
+    const mark = (text: string) => `<!-- language: pl -->${text}<!-- /language -->`;
+    const marked: OwnerQueueEntry = {
+      ...V3_ENTRY,
+      text: `AL-3: ${mark("set the mail sender domain")}`,
+      title: mark("Set the mail sender domain"),
+      why: mark("Without the domain no mail goes out."),
+      what: mark("The domain `mail.example.com` in the mail provider."),
+      steps: [mark("Add the domain"), mark("Set the DNS records")],
+      answers: { done: mark("The project checks the domain."), no: mark("The project stays without mail."), later: mark("It moves to the later roadmap.") },
+      refs: [{ label: mark("Deployment"), path: "docs/deployment.md" }, { label: "Runbook" }],
+      origin: mark("alpha-v0"),
+    };
+    const queued = { slug: "later", title: mark("Later"), status: "proposed", path: "context/foundation/roadmaps/roadmap-later.md", start_condition: mark("after the launch"), done: 0, total: 1 };
+    const item = { id: "LT-1", change_id: null, outcome: mark("a second screen"), status: `blocked (${mark("the mail key")})` };
+    const result = parseProjectState(createStateFixture({ schema_version: 3, owner_queue: [marked], queued: [{ ...queued, items: [item] }] }));
+    expect(result.ok && result.value.owner_queue).toEqual([V3_ENTRY]);
+    expect(result.ok && result.value.queued).toEqual([
+      { ...queued, title: "Later", start_condition: "after the launch", items: [{ ...item, outcome: "a second screen", status: "blocked (the mail key)" }] },
+    ]);
+  });
+
+  it("keeps a text that is nothing but a comment, so the entry is not blank", () => {
+    const result = parseProjectState(createStateFixture({ owner_queue: [{ ...V3_ENTRY, text: "<!-- set the domain" }] }));
+    expect(result.ok && result.value.owner_queue[0]?.text).toBe("<!-- set the domain");
+  });
+
   it("reads a version 3 state whose entries carry no owner fields", () => {
     const result = parseProjectState(createStateFixture({ schema_version: 3, chat_language: null }));
     expect(result.ok && result.value.owner_queue.map((entry) => [entry.id, entry.title])).toEqual([["oq-1a2b3c", undefined]]);

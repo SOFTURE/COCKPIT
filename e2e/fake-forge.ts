@@ -1538,9 +1538,10 @@ const FAKE_REPOSITORIES: readonly FakeRepository[] = [
           source: "context/foundation/roadmap.md#Owner decisions and checks",
           item: "ST-2",
           since: "2026-11-28",
-          text: "**ST-2**: owner step: configure the outbound mail of schema-three-app in the provider",
-          title: "Set up the schema-three-app mail sender",
-          why: "The sign-up mail waits for a sender domain.",
+          // The project marks its owner texts for its own language check; no screen shows the markers.
+          text: "**ST-2**: owner step: <!-- language: pl -->configure the outbound mail of schema-three-app in the provider<!-- /language -->",
+          title: "<!-- language: pl -->Set up the schema-three-app mail sender<!-- /language -->",
+          why: "<!-- language: pl -->The sign-up mail waits for a sender domain.<!-- /language -->",
           steps: ["Add the domain `mail.example.com` in the mail provider", "Copy its DNS records to the zone"],
           answers: { done: "The project checks the domain and sends a test mail." },
           refs: [{ label: "Deployment runbook", path: "docs/deployment.md" }],

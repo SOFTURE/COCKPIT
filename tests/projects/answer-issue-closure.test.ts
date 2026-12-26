@@ -48,6 +48,13 @@ describe("an answer's issue closure (#166)", () => {
     await context.database.close();
   });
 
+  it("reads an answer stored with the project's HTML comments as the scan reads its entry", async () => {
+    await claim(context, { ...answerTo("e1"), entryText: "<!-- language: pl -->Pick the provider<!-- /language -->" });
+
+    const answers = await findAnswers(context.db);
+    expect(answers.ok && answers.value.map((answer) => answer.entryText)).toEqual(["Pick the provider"]);
+  });
+
   it("lists only the project's sent answers not yet closed, and keeps the first closure", async () => {
     const sent = await claim(context, answerTo("e1"));
     await markAnswersSent(context.db, [sent], { number: 4, url: "https://forge.example.test/issues/4" });

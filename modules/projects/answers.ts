@@ -4,6 +4,7 @@ import { errorLogLabel, ok, safeError, type CoreErrorCode, type Err, type Result
 import { createLogger } from "@softure-ai/observability";
 import type { Queryable } from "@softure-ai/db";
 import { and, asc, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
+import { stripComments } from "../strip-comments.ts";
 import { answers } from "./schema.ts";
 
 export type AnswerValue = "yes" | "no" | "later";
@@ -48,7 +49,8 @@ function toStoredAnswer(row: typeof answers.$inferSelect): StoredAnswer {
     repositoryKey: row.repositoryKey,
     fullName: row.fullName,
     entryId: row.entryId,
-    entryText: row.entryText,
+    // As the scan reads the entry (`parseProjectState`): an answer stored before it left comments out still matches.
+    entryText: stripComments(row.entryText),
     // The table's checks hold these to their sets.
     entryKind: row.entryKind as EntryKind,
     entrySource: row.entrySource,
