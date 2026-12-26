@@ -1,11 +1,12 @@
 ---
 change_id: menu-tests-expect-closed-sheet
 title: "The menu's e2e tests expect the phone sheet to close on a choice"
-status: impl_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-kbb3m7
 created: 2026-12-26
 updated: 2026-12-26
+archived_at: 2026-12-26
 ---
 
 ## Intent

@@ -17,5 +17,5 @@ for the sheet to be gone, check the page, open the menu again and read the activ
 ### Phase 1: Specs
 
 #### Automated
-- [ ] 1.1 No spec reads the phone menu after a press without opening it again
-- [ ] 1.2 The menu's specs green in three runs in a row (19 tests each)
+- [x] 1.1 No spec reads the phone menu after a press without opening it again — 53f7eed6
+- [x] 1.2 The menu's specs green in three runs in a row (19 tests each) — 53f7eed6
