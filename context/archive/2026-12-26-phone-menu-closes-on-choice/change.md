@@ -1,11 +1,12 @@
 ---
 change_id: phone-menu-closes-on-choice
 title: "The phone menu closes when a page is chosen in it"
-status: impl_reviewed
+status: archived
 roadmap_item: null
 branch: claude/project-thread-kbb3m7
 created: 2026-12-26
 updated: 2026-12-26
+archived_at: 2026-12-26
 ---
 
 ## Intent

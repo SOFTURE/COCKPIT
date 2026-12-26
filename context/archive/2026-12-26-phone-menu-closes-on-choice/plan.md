@@ -18,6 +18,6 @@ One `SidebarLink` in `app-sidebar.tsx`, used by every link of the menu, calls th
 ### Phase 1: Close on choice
 
 #### Automated
-- [ ] 1.1 E2e test at 390 px, failing on the unfixed build (the sheet stays) and green after the fix
-- [ ] 1.2 Every link of the menu closes the phone's sheet
-- [ ] 1.3 Gates green: typecheck, lint, test, and the e2e specs that open the menu
+- [x] 1.1 E2e test at 390 px, failing on the unfixed build (the sheet stays) and green after the fix — ee561170
+- [x] 1.2 Every link of the menu closes the phone's sheet — ee561170
+- [x] 1.3 Gates green: typecheck, lint, test, and the e2e specs that open the menu — ee561170
