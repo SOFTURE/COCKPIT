@@ -9,6 +9,7 @@ import { expectResultBadge } from "./expect-result-badge.ts";
 import { expectSideHoldsStateAndControls } from "./expect-side-holds-state-and-controls.ts";
 import { expectTouchTarget } from "./expect-touch-target.ts";
 import { FAKE_FORGE_PORT, OWNER_EMAIL, OWNER_PASSWORD, SCHEDULED_REPOSITORIES, SCHEDULED_TASKS } from "./fixtures.ts";
+import { expectSheetClosed, MOBILE_BREAKPOINT_PX, openSheetOnPhone } from "./open-sheet-on-phone.ts";
 import { submitRepository } from "./submit-repository.ts";
 import { waitForHydration } from "./wait-for-hydration.ts";
 import { expectLayout } from "./expect-layout.ts";
@@ -28,8 +29,6 @@ const WIDTHS = [
   { width: 1280, height: 900 },
   { width: 390, height: 844 },
 ] as const;
-/** Below the theme's `md` breakpoint the sidebar is a sheet opened from the header. */
-const MOBILE_BREAKPOINT_PX = 768;
 
 async function signIn(page: Page, path: string) {
   await page.goto(path);
@@ -66,18 +65,6 @@ async function openMenu(page: Page, title: string, pause: "Pause" | "Resume" = "
   return menu;
 }
 
-async function openSheetOnPhone(page: Page) {
-  if ((page.viewportSize()?.width ?? MOBILE_BREAKPOINT_PX) >= MOBILE_BREAKPOINT_PX) {
-    return;
-  }
-  const toggle = page.getByRole("button", { name: "Toggle sidebar" });
-  await waitForHydration(toggle);
-  await toggle.click();
-  const sheet = shown(page.locator('[data-mobile="true"][data-sidebar="sidebar"]'));
-  await expect(sheet).toBeVisible();
-  await expect.poll(async () => Math.round((await sheet.boundingBox())?.x ?? -1)).toBe(0);
-}
-
 test("the sidebar item after Broadcast and Actions opens the page, marked as the current page, at 1280 and 390 px", async ({ page }) => {
   await signIn(page, "/inbox");
   for (const size of WIDTHS) {
@@ -96,12 +83,11 @@ test("the sidebar item after Broadcast and Actions opens the page, marked as the
     }
     await item.click();
     await expect(page).toHaveURL(/\/scheduled$/);
-    // On a phone the sheet stays open over the page until it is closed.
-    await expect(item).toHaveAttribute("aria-current", "page");
-    if (size.width < MOBILE_BREAKPOINT_PX) {
-      await page.keyboard.press("Escape");
-    }
+    await expectSheetClosed(page);
     await expect(page.getByRole("heading", { level: 1, name: "Scheduled tasks" })).toBeVisible();
+    // On a phone the choice closed the menu: it marks the page once it is open again.
+    await openSheetOnPhone(page);
+    await expect(item).toHaveAttribute("aria-current", "page");
   }
 });
 
