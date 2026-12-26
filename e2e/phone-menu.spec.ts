@@ -4,7 +4,7 @@ import { submitLogin } from "@softure-ai/testing/playwright";
 import { expect, test } from "./test.ts";
 import { OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { holdScanRefresh } from "./hold-scan-refresh.ts";
-import { waitForHydration } from "./wait-for-hydration.ts";
+import { openSheetOnPhone } from "./open-sheet-on-phone.ts";
 
 // On a phone the menu is a sheet over the page: a link pressed in it closes the sheet and shows the chosen page, and
 // one Back returns to the page before (#399).
@@ -24,9 +24,7 @@ async function openInbox(page: Page): Promise<void> {
 }
 
 async function openPhoneMenu(page: Page): Promise<Locator> {
-  const toggle = page.getByRole("button", { name: "Toggle sidebar", exact: true });
-  await waitForHydration(toggle);
-  await toggle.click();
+  await openSheetOnPhone(page);
   const menu = page.getByRole("dialog", { name: "Navigation", exact: true });
   await expect(menu).toBeVisible();
   return menu;
