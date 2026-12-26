@@ -7,7 +7,7 @@ import { expectTouchTarget } from "./expect-touch-target.ts";
 import { GROUPED_SIDEBAR_REPOSITORIES, OWNER_EMAIL, OWNER_PASSWORD } from "./fixtures.ts";
 import { scanUntilSettled } from "./scan-until-settled.ts";
 import { submitRepository } from "./submit-repository.ts";
-import { waitForHydration } from "./wait-for-hydration.ts";
+import { expectSheetClosed, openSheetOnPhone } from "./open-sheet-on-phone.ts";
 import { expectLayout, expectNoSidewaysScroll } from "./expect-layout.ts";
 import { submitGroup } from "./submit-group.ts";
 
@@ -23,8 +23,6 @@ const [MAPLE_APP, MAPLE_DOCS] = GROUPED_SIDEBAR_REPOSITORIES.maple;
 const [PINE_APP] = GROUPED_SIDEBAR_REPOSITORIES.pine;
 const [LOOSE_APP] = GROUPED_SIDEBAR_REPOSITORIES.loose;
 const ALL = [MAPLE_APP, MAPLE_DOCS, PINE_APP, LOOSE_APP];
-/** Below the theme's `md` breakpoint the sidebar is a sheet opened from the header. */
-const MOBILE_BREAKPOINT_PX = 768;
 
 async function signIn(page: Page, path: string) {
   await page.goto(path);
@@ -44,19 +42,6 @@ function readGroupLabels(page: Page): Promise<string[]> {
   return sidebar(page)
     .locator('[data-sidebar="group-label"]')
     .evaluateAll((labels) => labels.map((label) => label.textContent ?? ""));
-}
-
-async function openSheetOnPhone(page: Page) {
-  if ((page.viewportSize()?.width ?? MOBILE_BREAKPOINT_PX) >= MOBILE_BREAKPOINT_PX) {
-    return;
-  }
-  const toggle = page.getByRole("button", { name: "Toggle sidebar" });
-  await waitForHydration(toggle);
-  await toggle.click();
-  const sheet = shown(page.locator('[data-mobile="true"][data-sidebar="sidebar"]'));
-  await expect(sheet).toBeVisible();
-  // The sheet slides in from the left edge; it is in place once its left edge reaches the screen's.
-  await expect.poll(async () => Math.round((await sheet.boundingBox())?.x ?? -1)).toBe(0);
 }
 
 async function addGroup(page: Page, name: string, owner: string) {
@@ -132,8 +117,11 @@ test.describe("on a 390 px phone", () => {
     });
 
     await groupLinks(page, PINE).filter({ hasText: PINE_APP }).click();
-    // The sheet stays open over the project page it opened; its link is now the active one.
     await expect(page).toHaveURL(new RegExp(`/projects/${PINE_APP}$`));
+    await expectSheetClosed(page);
+    await expect(page.getByRole("heading", { name: PINE_APP, level: 1 })).toBeVisible();
+    // The choice closed the menu: opened again, it marks the project's link as the active one.
+    await openSheetOnPhone(page);
     await expect(groupLinks(page, PINE).filter({ hasText: PINE_APP })).toHaveAttribute("aria-current", "page");
     await expectNoSidewaysScroll(page);
   });
