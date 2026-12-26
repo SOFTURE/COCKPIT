@@ -17,7 +17,7 @@ import {
   useSidebar,
 } from "@softure-ai/theme-notion";
 import { CalendarClock, FolderKanban, Inbox, Megaphone, Package, Rocket, Settings, SquareKanban, Zap, type LucideIcon } from "lucide-react";
-import { AppLink } from "./app-link.tsx";
+import { AppLink, type AppLinkProps } from "./app-link.tsx";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import type { AppMessages } from "../../messages/index.ts";
@@ -76,10 +76,10 @@ export function AppSidebar({ copy, inboxCount, projectSections, footer }: AppSid
                 return (
                   <SidebarMenuItem key={item.key}>
                     <SidebarMenuButton asChild isActive={isActive} tooltip={copy[item.key]} className="min-h-touch-target md:min-h-row-height">
-                      <AppLink href={item.href} aria-current={isActive ? "page" : undefined}>
+                      <SidebarLink href={item.href} aria-current={isActive ? "page" : undefined}>
                         <Icon aria-hidden="true" strokeWidth={ICON_STROKE_WIDTH} />
                         <span>{copy[item.key]}</span>
-                      </AppLink>
+                      </SidebarLink>
                     </SidebarMenuButton>
                     {item.key === "inbox" && inboxCount > 0 ? <SidebarMenuBadge>{inboxCount}</SidebarMenuBadge> : null}
                   </SidebarMenuItem>
@@ -135,16 +135,25 @@ function SidebarFoldButton({ copy }: { readonly copy: AppMessages["shell"] }) {
   return <SidebarTrigger label={label} title={label} aria-expanded={open} aria-keyshortcuts="Control+B Meta+B" className="shrink-0" />;
 }
 
+/**
+ * Every link of the menu: choosing a page closes the phone's sheet, which would otherwise cover it (#399). Only a
+ * navigation in this tab closes it, not a link opened in a new one; on a desktop there is no sheet to close.
+ */
+function SidebarLink(props: Omit<AppLinkProps, "onNavigate">) {
+  const { setOpenMobile } = useSidebar();
+  return <AppLink {...props} onNavigate={() => setOpenMobile(false)} />;
+}
+
 function SidebarProjectLink({ project, pathname }: { readonly project: SidebarProject; readonly pathname: string }) {
   const href = `/projects/${project.slug}`;
   const isActive = isActivePath(pathname, href);
   return (
     <SidebarMenuItem>
       <SidebarMenuButton asChild isActive={isActive} className="min-h-touch-target md:min-h-row-height">
-        <AppLink href={href} aria-current={isActive ? "page" : undefined}>
+        <SidebarLink href={href} aria-current={isActive ? "page" : undefined}>
           {project.statusIcon}
           <span className="truncate">{project.name}</span>
-        </AppLink>
+        </SidebarLink>
       </SidebarMenuButton>
     </SidebarMenuItem>
   );
