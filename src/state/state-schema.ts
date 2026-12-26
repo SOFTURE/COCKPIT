@@ -8,6 +8,7 @@
 // key or a wrong type is an invalid state.
 import { err, ok, type Err, type Ok } from "@softure-ai/core";
 import { z } from "zod";
+import { stripComments } from "../../modules/strip-comments.ts";
 
 const nullableString = z.string().nullable();
 
@@ -140,13 +141,31 @@ export function toMismatches(issues: readonly z.core.$ZodIssue[]): string[] {
 }
 
 /**
+ * Every text of the state without the project's HTML comments: whatever screen, tool or issue shows one, a marker for
+ * agents is never in it. A text that holds nothing else stays as it is, so an entry is never blank.
+ */
+export function stripStateComments<T>(value: T): T {
+  if (typeof value === "string") {
+    // A string stays a string: the casts below only say that the shape is kept.
+    return (stripComments(value) || value) as T;
+  }
+  if (Array.isArray(value)) {
+    return value.map((one: unknown) => stripStateComments(one)) as T;
+  }
+  if (typeof value === "object" && value !== null) {
+    return Object.fromEntries(Object.entries(value).map(([key, one]) => [key, stripStateComments(one)])) as T;
+  }
+  return value;
+}
+
+/**
  * Narrows a parsed `context/state.json` to version 2 to 5; version 1 is too old (no entry ids), anything else invalid, with
- * its first contract mismatches. Callers that only need the code read `error`.
+ * its first contract mismatches. Its texts come without HTML comments (`stripStateComments`). Callers that only need the code read `error`.
  */
 export function parseProjectState(value: unknown): ProjectStateParse {
   if (typeof value === "object" && value !== null && "schema_version" in value && value.schema_version === 1) {
     return err("state.too_old");
   }
   const parsed = projectStateSchema.safeParse(value);
-  return parsed.success ? ok(parsed.data) : { ...err("state.invalid"), mismatches: toMismatches(parsed.error.issues) };
+  return parsed.success ? ok(stripStateComments(parsed.data)) : { ...err("state.invalid"), mismatches: toMismatches(parsed.error.issues) };
 }

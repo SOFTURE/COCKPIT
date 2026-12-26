@@ -2,6 +2,7 @@
 // the at-a-glance table (the contract `context_state.py` parses) and the item blocks (`### ID: title` with
 // `- **Field:** value` lines), plus the checkboxes of its owner sections. Tolerant: a part it does not find is empty.
 import { stripCodeSpan } from "../../modules/strip-code-span.ts";
+import { stripComments } from "../../modules/strip-comments.ts";
 
 export interface RoadmapOrder {
   readonly label: string;
@@ -78,14 +79,6 @@ function splitTrailingNote(text: string): { readonly before: string; readonly no
   return open === -1 || !text.endsWith(")") ? null : { before: text.slice(0, open).trim(), note: text.slice(open + 1, -1).trim() };
 }
 
-/**
- * A roadmap's own text without its HTML comments (`<!-- language: pl -->` markers and notes for agents): they are
- * never shown. An unclosed comment runs to the end of the text.
- */
-export function stripComments(text: string): string {
-  return text.replace(/<!--[\s\S]*?(?:-->|$)/g, "").replace(/\s{2,}/g, " ").replace(/\(\s+/g, "(").replace(/\s+\)/g, ")").trim();
-}
-
 /** The sections whose checkboxes are the owner's open steps and decisions. */
 export const CHECK_SECTIONS = ["Before the next release", "Owner decisions and checks"] as const;
 
@@ -151,7 +144,7 @@ function parseRows(lines: readonly string[]): RoadmapRow[] {
       outcome: cells.length > 3 ? emptyToNull(cells[2]) : null,
       prerequisites: cells.length > 4 ? (cells[3]?.match(ID_RE) ?? []) : [],
       mode: cells.length > 5 ? emptyToNull(cells[4]) : null,
-      status: parseStatus(cells.at(-1) ?? ""),
+      status: parseStatus(stripComments(cells.at(-1) ?? "")),
     });
   }
   return rows;
@@ -252,15 +245,17 @@ function findLabelColon(text: string): number {
 
 /** One `> - label: text` order line, split at the first colon outside code; null for any other line. */
 export function parseOrder(line: string): RoadmapOrder | null {
-  const body = ORDER_LINE_RE.exec(line)?.[1];
-  if (body === undefined) {
+  const raw = ORDER_LINE_RE.exec(line)?.[1];
+  if (raw === undefined) {
     return null;
   }
+  // First of all, because a `<!-- language: pl -->` before the label has a colon of its own.
+  const body = stripComments(raw);
   const colon = findLabelColon(body);
   if (colon <= 0) {
     return null;
   }
-  const text = stripComments(body.slice(colon + 1));
+  const text = body.slice(colon + 1).trim();
   if (text === "") {
     return null;
   }
@@ -342,7 +337,7 @@ export function parseRoadmap(markdown: string): ParsedRoadmap {
   });
   return {
     frontmatter: parseFrontmatter(text),
-    title: titleLine === undefined ? null : titleLine.slice(2).trim(),
+    title: titleLine === undefined ? null : stripComments(titleLine.slice(2)),
     goal: parseGoal(lines),
     orders,
     rows: parseRows(lines),

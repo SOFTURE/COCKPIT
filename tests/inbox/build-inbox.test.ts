@@ -111,6 +111,12 @@ describe("buildInbox", () => {
     expect(inbox.history.map((row) => [row.entryText, row.entryKind, row.answer])).toEqual([[answered.entryText, "secret", "yes"]]);
   });
 
+  it("shows an entry of a state stored with the project's HTML comments without them", () => {
+    const marked = { ...entry("a1", null), text: "<!-- language: pl -->Pick the provider<!-- /language -->", why: "<!-- language: pl -->No mail goes out.<!-- /language -->" };
+    const [row] = buildInbox([source("example-org/alpha-app", [marked])], NOW, ZONE).rows;
+    expect([row?.entry.text, row?.entry.why]).toEqual(["Pick the provider", "No mail goes out."]);
+  });
+
   it("is empty for projects without a stored state", () => {
     expect(buildInbox([{ key: "x/y", fullName: "x/y", state: null, issues: [] }], NOW, ZONE)).toEqual({ rows: [], unansweredCount: 0, answeredCount: 0, deferredCount: 0, history: [] });
   });
