@@ -5,6 +5,9 @@ notes. This file lists what each version of the app brings.
 
 ## Unreleased
 
+- **An orange app icon (#403):** the tab icon is a white gauge on orange and the home screen icon an orange gauge on a dark
+  ground, so it keeps its colour when iOS shows dark icons. A phone keeps the old icon until the app is removed from the
+  home screen and added again.
 - **Projects on `@softure-ai/skills` 0.50.0 stay readable:** `context/state.json` schema version 5 is read as well.
 - **The inbox lists only what you can act on (#370):** work merged and waiting for a release is a line on the project
   ("17 changes wait for a release for 3 days"), never an entry to answer. Steps with the same content in one project are
