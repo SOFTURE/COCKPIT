@@ -103,4 +103,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: npx --yes --ignore-scripts --package @softure-ai/skills@0.54.0 softure-skills doctor
+        with:
+          # The doctor compares a pull request's merge commit with its first parent, the tip of master.
+          fetch-depth: 2
+      - run: npx --yes --ignore-scripts --package @softure-ai/skills@0.55.0 softure-skills doctor
