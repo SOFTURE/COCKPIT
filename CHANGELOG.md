@@ -5,6 +5,7 @@ notes. This file lists what each version of the app brings.
 
 ## Unreleased
 
+- **Lighter pages (SOFTURE/AI#2123):** a page loads only the theme components it uses, not all of them.
 - **One Back after the phone menu (SOFTURE/AI#2075):** pressing the page already shown closes the menu, and one Back then
   leaves the page instead of two.
 - **Cheaper health checks:** the containers are checked every 2 s while they start and every 30 s afterwards. It needs
