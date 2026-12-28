@@ -18,7 +18,7 @@ Install 0.53.0, re-run the installer, move both workflow pins and regenerate the
 ### Phase 1: Bump
 
 #### Automated
-- [ ] 1.1 Lockfile resolves skills 0.53.0; both workflow pins moved
-- [ ] 1.2 Installer re-run; `AGENTS.md` carries the Performance block
-- [ ] 1.3 `context/state.json` regenerated and the doctor exits 0
-- [ ] 1.4 Gates green: typecheck, lint, test
+- [x] 1.1 Lockfile resolves skills 0.53.0; both workflow pins moved — c8e87aa3
+- [x] 1.2 Installer re-run; `AGENTS.md` carries the Performance block — c8e87aa3
+- [x] 1.3 `context/state.json` regenerated and the doctor exits 0 — c8e87aa3
+- [x] 1.4 Gates green: typecheck, lint, test — c8e87aa3

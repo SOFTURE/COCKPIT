@@ -1,12 +1,12 @@
 ---
 change_id: bump-softure-skills-0-53-0
 title: "The project runs on @softure-ai/skills 0.53.0"
-status: implementing
+status: archived
 roadmap_item: null
 branch: claude/nice-hypatia-95vvi6
 created: 2026-12-28
 updated: 2026-12-28
-archived_at: null
+archived_at: 2026-12-28
 ---
 
 ## Intent
@@ -23,3 +23,7 @@ Performance block to the managed rules, with matching requirements in the plan, 
 
 ## Notes
 - Frame skipped: the outcome is fixed by the cockpit issue.
+
+## Done
+`@softure-ai/skills` 0.53.0 installed, installer re-run (Performance block in `AGENTS.md`), CI and roadmap-sync pins
+moved. The regenerated `context/state.json` is unchanged. The doctor passes. No owner step.
