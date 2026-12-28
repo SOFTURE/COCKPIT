@@ -1275,7 +1275,7 @@ export const en = {
       unknown: "Unknown",
     },
     checksTitle: "Owner steps and decisions",
-    checksHint: "What this roadmap asks of you, open ones first.",
+    checksHint: "What this roadmap asks of you, open ones first. Open: {open}, done: {done}.",
     checkSections: {
       "Before the next release": "Before the next release",
       "Owner decisions and checks": "Decisions and checks",

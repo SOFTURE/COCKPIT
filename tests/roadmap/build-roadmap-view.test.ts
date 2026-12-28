@@ -128,6 +128,51 @@ describe("buildRoadmapView", () => {
   });
 });
 
+describe("buildRoadmapView on a roadmap with an empty table (#414)", () => {
+  const EMPTY = `---
+roadmap: later
+status: waiting
+version: 4
+updated: 2026-12-27
+---
+
+# Roadmap later: put off by the owner
+
+## At a glance
+
+| ID | Change | Outcome | Depends on | Mode | Status |
+| --- | --- | --- | --- | --- | --- |
+
+## Owner decisions and checks
+- [x] **LT-1**: approve the quotes
+- [x] **LT-2**: paste the links
+- [x] **LT-3**: choose the domain
+- [x] **LT-4**: confirm the plan
+`;
+  // The state still names LT-1: the file, read later, is what the view shows.
+  const target = findRoadmapTarget(STATE, "later");
+  if (target === null) {
+    throw new Error("fixture: the later roadmap is missing");
+  }
+
+  it("shows a valid roadmap without items, not the state's ones, with every done owner step", () => {
+    const view = buildRoadmapView({ target, file: { ok: true, value: EMPTY } });
+
+    expect(view).toMatchObject({ fallback: null, items: [], status: "waiting", version: "4", updated: "2026-12-27" });
+    expect(view.checks.map((check) => [check.text, check.isDone])).toEqual([
+      ["**LT-1**: approve the quotes", true],
+      ["**LT-2**: paste the links", true],
+      ["**LT-3**: choose the domain", true],
+      ["**LT-4**: confirm the plan", true],
+    ]);
+  });
+
+  it("still warns about a table whose rows it cannot read", () => {
+    const unread = EMPTY.replace("| --- | --- | --- | --- | --- | --- |\n", "$&| LT-1 | a | b | — | autonomous | done |\n");
+    expect(buildRoadmapView({ target, file: { ok: true, value: unread } })).toMatchObject({ fallback: "no_items", items: [{ id: "LT-1" }] });
+  });
+});
+
 describe("splitLabelledParts", () => {
   it("cuts a text at inline bold labels into a lead and labelled parts", () => {
     expect(splitLabelledParts("does a thing. **Owner step:** add the key. **PRD refs:** FR-3")).toEqual({

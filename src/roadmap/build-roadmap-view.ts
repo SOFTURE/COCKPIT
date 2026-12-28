@@ -1,7 +1,7 @@
 // One roadmap of a watched project, as the roadmap view shows it: the roadmap file parsed (items in roadmap order with
 // their status, outcome, prerequisites, size and the rest of their fields; the run-wide orders; the owner's open
-// steps), merged with what the project's state says about it. When the file cannot be read or holds no item, the
-// view falls back to the items of the state and says why.
+// steps), merged with what the project's state says about it. When the file cannot be read or holds neither
+// an item nor an empty at-a-glance table, the view falls back to the items of the state and says why.
 import { stripCodeSpan } from "../../modules/strip-code-span.ts";
 import type { ForgeRead, ForgeReadFailure } from "../forge/client.ts";
 import type { ProjectState } from "../state/state-schema.ts";
@@ -279,7 +279,7 @@ export function buildRoadmapView({ target, file }: BuildRoadmapViewInput): Roadm
   };
   const parsed = file !== null && file.ok ? parseRoadmap(file.value) : null;
   const ids = parsed === null ? [] : [...new Set([...parsed.rows.map((row) => row.id), ...parsed.items.map((item) => item.id)])];
-  if (parsed === null || ids.length === 0) {
+  if (parsed === null || (ids.length === 0 && !parsed.hasEmptyTable)) {
     const fallback: RoadmapFallbackReason = file === null ? "not_configured" : file.ok ? "no_items" : file.kind;
     return {
       ...base,

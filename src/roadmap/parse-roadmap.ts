@@ -54,6 +54,8 @@ export interface ParsedRoadmap {
   readonly goal: string | null;
   readonly orders: readonly RoadmapOrder[];
   readonly rows: readonly RoadmapRow[];
+  /** The file holds the at-a-glance table with no row under it: a valid roadmap without items. */
+  readonly hasEmptyTable: boolean;
   readonly items: readonly RoadmapItemBlock[];
   readonly checks: readonly RoadmapCheck[];
 }
@@ -148,6 +150,28 @@ function parseRows(lines: readonly string[]): RoadmapRow[] {
     });
   }
   return rows;
+}
+
+function isTableHeader(line: string): boolean {
+  if (!line.startsWith("|")) {
+    return false;
+  }
+  const cells = splitCells(line);
+  return cells[0] === "ID" && cells.at(-1) === "Status";
+}
+
+function isTableSeparator(line: string): boolean {
+  return line.startsWith("|") && splitCells(line).every((cell) => /^:?-+:?$/.test(cell));
+}
+
+/** True when the at-a-glance header and its separator have no table line after them; a row that cannot be read counts as one. */
+function hasTableWithoutRows(lines: readonly string[]): boolean {
+  const header = lines.findIndex(isTableHeader);
+  if (header === -1 || !isTableSeparator(lines[header + 1] ?? "")) {
+    return false;
+  }
+  const next = lines.slice(header + 2).find((line) => line.trim() !== "");
+  return next === undefined || !next.trimStart().startsWith("|");
 }
 
 interface FieldDraft {
@@ -341,6 +365,7 @@ export function parseRoadmap(markdown: string): ParsedRoadmap {
     goal: parseGoal(lines),
     orders,
     rows: parseRows(lines),
+    hasEmptyTable: hasTableWithoutRows(lines),
     items: parseItemBlocks(lines),
     checks: parseChecks(lines),
   };
