@@ -1,11 +1,12 @@
 ---
 change_id: bump-softure-packages-2026-12-28-2
 title: "Pages load only the theme components they use"
-status: implemented
+status: archived
 roadmap_item: null
 branch: claude/project-thread-9z3rfh
 created: 2026-12-28
 updated: 2026-12-28
+archived_at: 2026-12-28
 ---
 
 ## Intent
@@ -30,3 +31,6 @@ One SOFTURE package moves, published after the first bump of the day:
 - The branch is the session's own, not `claude/bump-softure-2026-12-28`, which the first bump of the day used.
 - No new test: the project's code does not change.
 - Held majors, as before: TypeScript 7 (typescript-eslint 8 supports below 6.1) and @types/node 26 (the runtime is Node 22).
+
+## Done
+theme-notion 0.68.2. Page scripts shrink by 14 to 67 KB gzipped (the overview from 150 KB to 103 KB). No owner step.
