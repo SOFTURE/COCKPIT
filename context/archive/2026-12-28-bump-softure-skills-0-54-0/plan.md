@@ -19,7 +19,7 @@ Install 0.54.0, re-run the installer and move both workflow pins. `context/state
 ### Phase 1: Bump
 
 #### Automated
-- [ ] 1.1 Lockfile resolves skills 0.54.0; both workflow pins moved
-- [ ] 1.2 Installer re-run; `AGENTS.md` carries the 0.54.0 rules block
-- [ ] 1.3 `context/state.json` unchanged on the branch; the doctor exits 0, also with `--base origin/master`
-- [ ] 1.4 Gates green: typecheck, lint, test
+- [x] 1.1 Lockfile resolves skills 0.54.0; both workflow pins moved — 252895bb
+- [x] 1.2 Installer re-run; `AGENTS.md` carries the 0.54.0 rules block — 252895bb
+- [x] 1.3 `context/state.json` unchanged on the branch; the doctor exits 0, also with `--base origin/master` — 252895bb
+- [x] 1.4 Gates green: typecheck, lint, test — 252895bb

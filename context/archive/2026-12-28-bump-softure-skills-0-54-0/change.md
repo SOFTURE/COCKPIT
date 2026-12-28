@@ -1,11 +1,12 @@
 ---
 change_id: bump-softure-skills-0-54-0
 title: "The project runs on @softure-ai/skills 0.54.0"
-status: implementing
+status: archived
 roadmap_item: null
 branch: claude/nice-hypatia-6ji4c9
 created: 2026-12-28
 updated: 2026-12-28
+archived_at: 2026-12-28
 ---
 
 ## Intent
@@ -23,3 +24,7 @@ request that carries the file, and `context_state.py write --staged` writes noth
 
 ## Notes
 - Frame skipped: the outcome is fixed by the cockpit issue.
+
+## Done
+`@softure-ai/skills` 0.54.0 installed, installer re-run, CI and roadmap-sync pins moved. The branch does not change
+`context/state.json`. The doctor passes, also with `--base origin/master`. No owner step.
