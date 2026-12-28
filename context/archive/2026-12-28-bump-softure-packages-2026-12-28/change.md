@@ -1,11 +1,12 @@
 ---
 change_id: bump-softure-packages-2026-12-28
 title: "The app runs on the newest SOFTURE packages, and idle containers are checked less often"
-status: impl_reviewed
+status: archived
 roadmap_item: null
 branch: claude/bump-softure-2026-12-28
 created: 2026-12-28
 updated: 2026-12-28
+archived_at: 2026-12-28
 ---
 
 ## Intent
