@@ -1,12 +1,12 @@
 ---
 change_id: empty-roadmap-is-no-read-error
 title: "A roadmap with an empty table is shown as empty, not as a read error"
-status: impl_reviewed
+status: archived
 roadmap_item: null
 branch: claude/nice-hypatia-dboe87
 created: 2026-12-28
 updated: 2026-12-28
-archived_at: null
+archived_at: 2026-12-28
 ---
 
 ## Intent
@@ -23,7 +23,12 @@ be read" and "Owner steps and decisions 0" over four done steps.
 
 ## Notes
 - Frame skipped: the owner named the symptom and the scope, and the cause is confirmed in the code.
+- Archived 2026-12-28: an empty table opens as an empty roadmap and every owner step is counted.
 
 ## Decisions (auto)
 - The number beside "Owner steps and decisions" counts every step listed, as the one beside "Items" does; the line under
   it says how many are open and how many are done.
+
+## Done
+A roadmap file with an empty table opens without a warning, says it lists no items, and counts its owner steps, done ones
+included. It reaches production with the next release, on the owner's word. No owner step.
