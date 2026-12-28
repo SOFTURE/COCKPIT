@@ -1,11 +1,12 @@
 ---
 change_id: bump-softure-skills-0-55-0
 title: "The project runs on @softure-ai/skills 0.55.0"
-status: implementing
+status: archived
 roadmap_item: null
 branch: claude/nice-hypatia-bciy9p
 created: 2026-12-28
 updated: 2026-12-28
+archived_at: 2026-12-28
 ---
 
 ## Intent
@@ -23,3 +24,7 @@ fails when it cannot read that parent. The new `ci-doctor-checkout-depth` fails 
 
 ## Notes
 - Frame skipped: the outcome is fixed by the cockpit issue.
+
+## Done
+`@softure-ai/skills` 0.55.0 installed, installer re-run, CI and roadmap-sync pins moved, and the `context-doctor`
+checkout has `fetch-depth: 2`. The branch does not change `context/state.json`. The doctor passes. No owner step.

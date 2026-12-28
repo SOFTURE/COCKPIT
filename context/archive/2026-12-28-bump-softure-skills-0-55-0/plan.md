@@ -20,8 +20,8 @@ Install 0.55.0, re-run the installer, move both workflow pins and give the `cont
 ### Phase 1: Bump
 
 #### Automated
-- [ ] 1.1 Lockfile resolves skills 0.55.0; both workflow pins moved
-- [ ] 1.2 Installer re-run; `AGENTS.md` carries the 0.55.0 rules block
-- [ ] 1.3 `context-doctor` checks out with `fetch-depth: 2`; the doctor failed without it and exits 0 with it
-- [ ] 1.4 `context/state.json` unchanged on the branch
-- [ ] 1.5 Gates green: typecheck, lint, test
+- [x] 1.1 Lockfile resolves skills 0.55.0; both workflow pins moved — bc3186a8
+- [x] 1.2 Installer re-run; `AGENTS.md` carries the 0.55.0 rules block — bc3186a8
+- [x] 1.3 `context-doctor` checks out with `fetch-depth: 2`; the doctor failed without it and exits 0 with it — bc3186a8
+- [x] 1.4 `context/state.json` unchanged on the branch — bc3186a8
+- [x] 1.5 Gates green: typecheck, lint, test — bc3186a8
