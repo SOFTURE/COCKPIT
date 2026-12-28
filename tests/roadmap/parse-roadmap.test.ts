@@ -111,7 +111,7 @@ describe("parseRoadmap", () => {
   });
 
   it("returns empty parts for an empty file", () => {
-    expect(parseRoadmap("")).toEqual({ frontmatter: {}, title: null, goal: null, orders: [], rows: [], items: [], checks: [] });
+    expect(parseRoadmap("")).toEqual({ frontmatter: {}, title: null, goal: null, orders: [], rows: [], hasEmptyTable: false, items: [], checks: [] });
   });
 
   it("reads item blocks of a roadmap without a table", () => {
@@ -221,5 +221,26 @@ describe("the owner checks of a roadmap", () => {
   it("joins a check's wrapped lines and leaves its fields out", () => {
     const text = "## Owner decisions and checks\n- [ ] **AL-1**: set the secret in the production\n  environment\n  - title: Set it\n    here\n- [x] done\n\ntext\n";
     expect(parseRoadmap(text).checks.map((check) => check.text)).toEqual(["**AL-1**: set the secret in the production environment", "done"]);
+  });
+});
+
+describe("parseRoadmap on a table without rows", () => {
+  const HEADER = "| ID | Change | Outcome | Depends on | Mode | Status |\n| --- | :--- | --- | --- | --- | ---: |\n";
+
+  it("tells an empty at-a-glance table from a missing one", () => {
+    expect(parseRoadmap(`## At a glance\n\n${HEADER}`).hasEmptyTable).toBe(true);
+    expect(parseRoadmap(`## At a glance\r\n\r\n${HEADER.replaceAll("\n", "\r\n")}\r\n## Items\r\n`).hasEmptyTable).toBe(true);
+    expect(parseRoadmap("## At a glance\n\nNothing yet.\n").hasEmptyTable).toBe(false);
+  });
+
+  it("does not take a table with rows, read or not, for an empty one", () => {
+    expect(parseRoadmap(`${HEADER}| **LT-1** | \`a\` | b | — | autonomous | done |\n`).hasEmptyTable).toBe(false);
+    expect(parseRoadmap(`${HEADER}| LT-1 | \`a\` | b | — | autonomous | done |\n`)).toMatchObject({ rows: [], hasEmptyTable: false });
+    expect(parseRoadmap(`${HEADER}\n| LT-1 | \`a\` | b | — | autonomous | done |\n`).hasEmptyTable).toBe(false);
+  });
+
+  it("does not take another empty table, or a header without its separator, for the at-a-glance one", () => {
+    expect(parseRoadmap("| Slice | Items | Size |\n| --- | --- | --- |\n").hasEmptyTable).toBe(false);
+    expect(parseRoadmap("| ID | Change | Status |\n").hasEmptyTable).toBe(false);
   });
 });

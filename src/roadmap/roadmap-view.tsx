@@ -234,7 +234,7 @@ export function ChecksSection({ view, copy }: { readonly view: RoadmapView; read
   }
   const open = view.checks.filter((check) => !check.isDone).length;
   return (
-    <SectionCard id="roadmap-checks" title={copy.checksTitle} count={open} description={copy.checksHint}>
+    <SectionCard id="roadmap-checks" title={copy.checksTitle} count={view.checks.length} description={fillMessage(copy.checksHint, { open, done: view.checks.length - open })}>
       <div className="grid gap-4">
         {CHECK_SECTIONS.map((section) => {
           const checks = view.checks.filter((check) => check.section === section);

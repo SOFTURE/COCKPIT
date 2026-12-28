@@ -5,6 +5,8 @@ notes. This file lists what each version of the app brings.
 
 ## Unreleased
 
+- **An empty roadmap is no read error (#414):** a roadmap whose table has no rows opens as one without items, and the
+  number beside its owner steps counts the done ones too.
 - **Lighter pages (SOFTURE/AI#2123):** a page loads only the theme components it uses, not all of them.
 - **One Back after the phone menu (SOFTURE/AI#2075):** pressing the page already shown closes the menu, and one Back then
   leaves the page instead of two.

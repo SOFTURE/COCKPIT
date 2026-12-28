@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { en } from "../../messages/en.ts";
 import type { RoadmapView, RoadmapViewItem } from "../../src/roadmap/build-roadmap-view.ts";
-import { ItemsSection } from "../../src/roadmap/roadmap-view.tsx";
+import { ChecksSection, FallbackNotice, ItemsSection } from "../../src/roadmap/roadmap-view.tsx";
 
 function buildItem(overrides: Partial<RoadmapViewItem>): RoadmapViewItem {
   return {
@@ -94,5 +94,24 @@ describe("a roadmap item row", () => {
     expect(row).not.toContain("fold-row-action-list");
     expect(row).not.toContain("data-owner-step-badge");
     expect(row).toMatch(/<div data-slot="fold-row-content"[^>]*>.*aria-label="Details of EX-2"/);
+  });
+});
+
+describe("a roadmap without items (#414)", () => {
+  const SECTION = "Owner decisions and checks";
+  const view = { ...buildView([]), checks: ["one", "two", "three", "four"].map((text) => ({ section: SECTION, text, isDone: true })) };
+
+  it("says there are no items and shows no read warning", () => {
+    expect(renderToStaticMarkup(<FallbackNotice view={view} copy={en.roadmapView} />)).toBe("");
+    expect(renderToStaticMarkup(<ItemsSection view={view} copy={en.roadmapView} />)).toContain(en.roadmapView.noItems);
+  });
+
+  it("counts every owner step and says how many are open and done", () => {
+    const allDone = renderToStaticMarkup(<ChecksSection view={view} copy={en.roadmapView} />);
+    expect(allDone).toMatch(/data-count="true"[^>]*>4</);
+    expect(allDone).toContain("Open: 0, done: 4.");
+    const mixed = renderToStaticMarkup(<ChecksSection view={{ ...view, checks: [{ section: SECTION, text: "five", isDone: false }, ...view.checks] }} copy={en.roadmapView} />);
+    expect(mixed).toMatch(/data-count="true"[^>]*>5</);
+    expect(mixed).toContain("Open: 1, done: 4.");
   });
 });

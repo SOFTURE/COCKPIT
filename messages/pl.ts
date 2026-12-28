@@ -1275,7 +1275,7 @@ export const pl: AppMessages = {
       unknown: "Nieznany",
     },
     checksTitle: "Kroki i decyzje właściciela",
-    checksHint: "Czego ta roadmapa od Ciebie oczekuje, najpierw otwarte.",
+    checksHint: "Czego ta roadmapa od Ciebie oczekuje, najpierw otwarte. Otwarte: {open}, zrobione: {done}.",
     checkSections: {
       "Before the next release": "Przed następnym wydaniem",
       "Owner decisions and checks": "Decyzje i sprawdzenia",
