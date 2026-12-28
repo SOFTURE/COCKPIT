@@ -45,12 +45,21 @@ test("a link pressed in the phone menu closes it, shows the page, and one Back r
   await expect(menu).toHaveCount(0);
 });
 
-test("the current page pressed in the phone menu closes it and stays shown", async ({ page }) => {
+test("the current page pressed in the phone menu closes it, and one Back leaves the page", async ({ page }) => {
   await openInbox(page);
+  await page.goto("/settings");
+  await expect(pageHeading(page, "Settings")).toBeVisible();
+  await page.goto("/inbox");
+  await expect(pageHeading(page, "Inbox")).toBeVisible();
   const menu = await openPhoneMenu(page);
   await menu.getByRole("link", { name: "Inbox", exact: true }).click();
 
   await expect(menu).toHaveCount(0);
   await expect(page).toHaveURL(/\/inbox$/);
   await expect(pageHeading(page, "Inbox")).toBeVisible();
+
+  // The closed sheet leaves no history entry of its own behind (SOFTURE/AI#2075).
+  await page.goBack();
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(pageHeading(page, "Settings")).toBeVisible();
 });

@@ -28,6 +28,7 @@ const DEPLOY_TAG_COMMITS: Readonly<Record<string, string>> = {
   "0.7.25": "ceec3b9274474c1c1daac072e5f232ad5f9fe82c",
   "0.7.27": "baa3bc322e8b2939b4ea2ce091e8cec218173692",
   "0.7.28": "3e6d9c3dacb8aee53ac7794e458ac306a566ac9b",
+  "0.7.30": "006cba6b09292c61543dbc9d796055507f62e94d",
 };
 
 /** Names the repository variables give (`app-vars: toJSON(vars)`); `softure-host app add` sets APP_HOST. */
@@ -258,5 +259,18 @@ describe("the production stack", () => {
     const routes = (DEPLOY_CONFIG as { verify?: { routes?: { path: string }[] } }).verify?.routes ?? [];
     expect(routes).toContainEqual({ path: "/icon", headers: { "content-type": "image/png" } });
     expect(routes.map((route) => route.path).filter((path) => !PUBLIC_PATHS.includes(path))).toEqual([]);
+  });
+
+  it("checks health every 2 s while a container starts and every 30 s afterwards, so idle checks stay cheap", () => {
+    for (const [service, startPeriod] of [["worker", "30s"], ["postgres", "60s"]] as const) {
+      const block = getServiceBlock(COMPOSE, service);
+      expect(block).toContain("\n      interval: 30s\n");
+      expect(block).toContain("\n      retries: 3\n");
+      expect(block).toContain(`\n      start_period: ${startPeriod}\n`);
+      expect(block).toContain("\n      start_interval: 2s\n");
+    }
+    expect(readFileSync("Dockerfile", "utf8")).toContain(
+      "\nHEALTHCHECK --interval=30s --timeout=5s --start-period=30s --start-interval=2s --retries=3 \\\n",
+    );
   });
 });

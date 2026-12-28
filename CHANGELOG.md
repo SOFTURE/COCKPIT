@@ -5,6 +5,10 @@ notes. This file lists what each version of the app brings.
 
 ## Unreleased
 
+- **One Back after the phone menu (SOFTURE/AI#2075):** pressing the page already shown closes the menu, and one Back then
+  leaves the page instead of two.
+- **Cheaper health checks:** the containers are checked every 2 s while they start and every 30 s afterwards. It needs
+  Docker Engine 25; an older engine only makes a deploy wait longer.
 - **An orange app icon (#403):** the tab icon is a white gauge on orange and the home screen icon an orange gauge on a dark
   ground, so it keeps its colour when iOS shows dark icons. A phone keeps the old icon until the app is removed from the
   home screen and added again.
