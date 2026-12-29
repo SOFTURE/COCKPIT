@@ -1,11 +1,12 @@
 ---
 change_id: bump-softure-packages-2026-12-29
 title: "The app runs on the newest SOFTURE packages"
-status: planned
+status: archived
 roadmap_item: null
 branch: claude/project-thread-i22o1n
 created: 2026-12-29
 updated: 2026-12-29
+archived_at: 2026-12-29
 ---
 
 ## Intent
@@ -29,3 +30,6 @@ Two SOFTURE packages move:
 
 ## Decisions (auto)
 - Held majors, as before: TypeScript 7 and @types/node 26 (the runtime is Node 22); neither is a security bump.
+
+## Done
+Packages at the versions above. No owner step.
