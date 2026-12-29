@@ -1,11 +1,12 @@
 ---
 change_id: bump-softure-skills-0-57-0
 title: "The project runs on @softure-ai/skills 0.57.0"
-status: implemented
+status: archived
 roadmap_item: null
 branch: claude/nice-hypatia-izztem
 created: 2026-12-29
 updated: 2026-12-29
+archived_at: 2026-12-29
 ---
 
 ## Intent
@@ -23,3 +24,7 @@ left in a queued roadmap (`queued-roadmap-settled-entry`).
 
 ## Notes
 - Frame skipped: the outcome is fixed by the cockpit issue.
+
+## Done
+`@softure-ai/skills` 0.57.0 installed, installer re-run, CI and roadmap-sync pins moved. `doctor --fix --write` changed
+nothing: the project has no queued roadmap. The branch does not change `context/state.json`. No owner step.
