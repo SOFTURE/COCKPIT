@@ -17,7 +17,7 @@ tooltip, CSP and worker tests cover the behaviour the packages touch.
 ### Phase 1: Bump
 
 #### Automated
-- [ ] 1.1 The lockfile resolves every `@softure-ai/*` package to the newest published version
-- [ ] 1.2 Gates green: typecheck, lint, test, build
-- [ ] 1.3 Full e2e green with four workers
-- [ ] 1.4 `npx softure-skills doctor` exit 0; no high or critical advisory
+- [x] 1.1 The lockfile resolves every `@softure-ai/*` package to the newest published version — 47ac4845
+- [x] 1.2 Gates green: typecheck, lint, test (256 files, 2198 tests), build — 47ac4845
+- [x] 1.3 Full e2e green with four workers: 239 passed, 1 skipped (the evidence capture) — 47ac4845
+- [x] 1.4 `npx softure-skills doctor` exit 0; no high or critical advisory — 47ac4845

@@ -1,12 +1,12 @@
 ---
 change_id: bump-softure-packages-2026-12-30
 title: "The app runs on the newest SOFTURE packages"
-status: implementing
+status: archived
 roadmap_item: null
 branch: claude/project-thread-j4rayy
 created: 2026-12-30
 updated: 2026-12-30
-archived_at: null
+archived_at: 2026-12-30
 ---
 
 ## Intent
@@ -36,3 +36,6 @@ Five SOFTURE packages move; every changelog says "Migrate: nothing" for what the
 ## Decisions (auto)
 - Held majors, as before: TypeScript 7 and @types/node 26 (the runtime is Node 22); neither is a security bump.
 - The new optional APIs are not adopted: nothing in the app needs them, and the routine only bumps.
+
+## Done
+Packages at the versions above. No owner step.
