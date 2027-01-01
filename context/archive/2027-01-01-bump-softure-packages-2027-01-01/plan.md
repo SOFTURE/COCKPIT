@@ -20,7 +20,7 @@ image in `docker/server/deploy.sh`, and the version named in the generated files
 ### Phase 1: Bump
 
 #### Automated
-- [ ] 1.1 The lockfile resolves every `@softure-ai/*` package to the newest published version
-- [ ] 1.2 The pin guard fails with the old pins and passes with the new ones
-- [ ] 1.3 Gates green: typecheck, lint, test
-- [ ] 1.4 `npx softure-skills doctor` exit 0; no high or critical advisory
+- [x] 1.1 The lockfile resolves every `@softure-ai/*` package to the newest published version — 12804f57
+- [x] 1.2 The pin guard fails with the old pins and passes with the new ones — 12804f57
+- [x] 1.3 Gates green: typecheck, lint, test (256 files, 2198 tests) — 12804f57
+- [x] 1.4 `npx softure-skills doctor` exit 0; no high or critical advisory — 12804f57
