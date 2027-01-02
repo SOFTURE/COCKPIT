@@ -126,7 +126,7 @@ jobs:
         with:
           # The doctor compares a pull request's merge commit with its first parent, the tip of master.
           fetch-depth: 2
-      - run: npx --yes --ignore-scripts --package @softure-ai/skills@0.58.0 softure-skills doctor
+      - run: npx --yes --ignore-scripts --package @softure-ai/skills@0.59.0 softure-skills doctor
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: github.event_name != 'workflow_dispatch'
         continue-on-error: true

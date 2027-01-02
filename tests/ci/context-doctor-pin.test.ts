@@ -1,8 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 
 const CI_WORKFLOW = readFileSync(".github/workflows/ci.yml", "utf8");
 const ROADMAP_SYNC_WORKFLOW_PATH = ".github/workflows/roadmap-sync.yml";
+const CI_USAGE_WORKFLOW = readFileSync(".github/workflows/ci-usage.yml", "utf8");
 const WORKFLOW_CONFIG = JSON.parse(readFileSync("context/workflow.json", "utf8")) as {
   worktree?: { syncPush?: string };
 };
@@ -46,5 +48,28 @@ describe("roadmap-sync workflow", () => {
     expect(workflow).not.toMatch(/^\s+actions: write/m);
     expect(workflow).not.toMatch(/^\s+contents: write/m);
     expect(CI_WORKFLOW).toMatch(/^\s+push:\n\s+branches: \[master\]/m);
+  });
+});
+
+describe("ci-usage workflow", () => {
+  const workflow = parse(CI_USAGE_WORKFLOW) as {
+    on: Record<string, unknown>;
+    permissions: Record<string, string>;
+    jobs: Record<string, { "runs-on": string }>;
+  };
+
+  it("runs the usage report with the @softure-ai/skills version the lockfile resolves", () => {
+    expect(CI_USAGE_WORKFLOW).toContain("softure-skills ci-usage --issue");
+    expect(getPinnedSkillsVersions(CI_USAGE_WORKFLOW)).toEqual([getLockedSkillsVersion(LOCKFILE)]);
+  });
+
+  it("runs once a week and on demand, never on a push or a pull request", () => {
+    expect(Object.keys(workflow.on).sort()).toEqual(["schedule", "workflow_dispatch"]);
+    expect(workflow.on.schedule).toEqual([{ cron: "17 6 * * 1" }]);
+  });
+
+  it("is one job on the smallest runner that can write issues only", () => {
+    expect(Object.values(workflow.jobs).map((job) => job["runs-on"])).toEqual(["ubuntu-slim"]);
+    expect(workflow.permissions).toEqual({ contents: "read", actions: "read", issues: "write" });
   });
 });
