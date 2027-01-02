@@ -1,0 +1,115 @@
+---
+project: "COCKPIT"
+roadmap: ci-usage
+version: 1
+status: waiting
+prd_version: 8
+updated: 2027-01-02
+backlog: context/backlog/roadmap-ci-usage/
+trigger: "the owner's word to start the CI savings in this project"
+---
+
+# Roadmap ci-usage: the same safety with fewer CI minutes
+
+> Run-wide orders, read by orchestrators (not parsed):
+> - Start: only on the owner's word (cockpit issue SOFTURE/COCKPIT#427: record it, do not carry it out)
+> - Push main branch: no
+> - Archive roadmap: at the end
+> - Release: no
+> - Parallelism: 1 for CU-1 and CU-2 (one workflow file); CU-3 may run beside them
+> - Owner at the keyboard: CU-3 (repository settings)
+
+## At a glance
+
+| ID | Change | Outcome | Depends on | Mode | Status |
+| --- | --- | --- | --- | --- | --- |
+| **CU-1** | `master-reuses-green-pr-result` | a merge whose tree its pull request already tested green skips gates, e2e, deploy-dry-run and cli-package on master; any other push to master runs them all | — | autonomous | ready |
+| **CU-2** | `skills-bump-skips-browser-tests` | a pull request that changes only the installed skills, their version and `context/` passes without e2e and the deploy dry run | CU-1 | autonomous | ready |
+| **CU-3** | `code-analysed-once` | CodeQL runs once per change, for security, over the code this repository owns: TypeScript and the workflows | — | owner | ready |
+
+## Order
+
+**Feedback point:** F-1 (owner, 2027-01-02, #427): find what uses the most CI minutes and why, and plan the savings, each
+with its minutes a week and what must not be lost: tests before a merge, the deploy and security.
+
+**Optimising for:** minutes saved per risk taken.
+**First proof:** CU-1, more than half of the saving.
+**Main risk:** a green check that tested nothing; every item names what keeps running.
+**Money:** none today. The repository is public and runs on GitHub's standard runners, which are free. The savings buy
+shorter queues and less waiting, so a project that pays for its runners comes first.
+
+**Expected result:** from 621 job minutes a week (2026-12-26 to 2027-01-02) to about 250.
+
+CU-1 goes first because it saves the most; CU-2 edits the same file, so it follows. CU-3 is independent.
+
+**Sizes:** relative to each other, never hours or dates. S: one rule or setting. M: a new decision step with its tests.
+
+### Starting point
+- CI: five required jobs on every pull request and again on every push to master, superseded runs cancelled
+  (`.github/workflows/ci.yml`).
+- Analysis: CodeQL for security and for code quality, both from the repository settings.
+- Measurement: the weekly `ci-usage` workflow. The full report and what was left alone:
+  `context/archive/2027-01-02-ci-usage-measured-weekly/research.md`.
+
+### Lanes
+| Lane | Chain | Owns | Note |
+| --- | --- | --- | --- |
+| A | CU-1 → CU-2 | `.github/workflows/ci.yml` | serial |
+| B | CU-3 | repository settings | the owner |
+
+### Slices
+| Slice | Items | Size |
+| --- | --- | --- |
+| **1. Nothing tested twice** | CU-1 | 1 M |
+| 2. Nothing tested for no reason | CU-2, CU-3 | 2 S |
+
+## Items
+
+### CU-1: Master reuses the green result of its pull request
+- **Change ID:** `master-reuses-green-pr-result`
+- **Status:** ready
+- **Outcome:** a merge whose tree its pull request already tested green skips gates, e2e, deploy-dry-run and cli-package on master; any other push to master runs them all
+- **Prerequisites:** —
+- **Touches (estimate):** `.github/workflows/ci.yml`, `tests/ci/`
+- **Size:** M
+- **Input:** context/backlog/roadmap-ci-usage/master-reuses-green-pr-result/change.md
+- **Unknowns:** how a push finds its pull request's result by tree and not by name (owner: research; blocks: no); what the readers of master's CI (the doctor, `wt-main-ci.py`, COCKPIT's own scan) make of skipped jobs (owner: research; blocks: no)
+- **Risk:** an untested commit reaching master as green. Must not be lost: every check before a merge, and a full run whenever the tree differs, the result is missing or the push has no pull request; `context-doctor` keeps running on every push. What is lost: a second run that could show a flaky test
+- **Baseline:** 223 job minutes a week on `push`, without `context-doctor`. Estimated saving: **about 220 minutes a week**; measured with the `ci-usage` workflow before and after
+- **PRD refs:** F-1
+
+### CU-2: A skills bump skips the browser tests
+- **Change ID:** `skills-bump-skips-browser-tests`
+- **Status:** ready
+- **Outcome:** a pull request that changes only the installed skills, their version and `context/` passes without e2e and the deploy dry run
+- **Prerequisites:** CU-1 (the same workflow file)
+- **Touches (estimate):** `.github/workflows/ci.yml`, `tests/ci/`
+- **Size:** S
+- **Input:** context/backlog/roadmap-ci-usage/skills-bump-skips-browser-tests/change.md
+- **Unknowns:** how to prove from the lockfile that no other package moved (owner: research; blocks: no)
+- **Risk:** a runtime package slipping through as a skills bump. Must not be lost: gates and `context-doctor` on every pull request, and the full set for any other file or package; when in doubt everything runs. The required checks must still report
+- **Baseline:** 6 such pull requests in the week, 67 minutes of e2e and deploy dry run. Estimated saving: **about 65 minutes a week**; measured with the `ci-usage` workflow before and after
+- **PRD refs:** F-1
+
+### CU-3: The code is analysed once
+- **Change ID:** `code-analysed-once`
+- **Status:** ready
+- **Outcome:** CodeQL runs once per change, for security, over the code this repository owns: TypeScript and the workflows
+- **Prerequisites:** —
+- **Touches (estimate):** repository settings only (code quality, code scanning default setup); no file
+- **Size:** S
+- **Input:** context/backlog/roadmap-ci-usage/code-analysed-once/change.md
+- **Unknowns:** whether the owner uses the code quality findings (owner: owner; blocks: no, the step asks for it)
+- **Risk:** losing a security check. Must not be lost: the CodeQL security analysis of TypeScript and of the workflows, on every pull request, on master and weekly. Python is only in the installed skills, which their own repository owns
+- **Baseline:** 57 minutes a week of code quality analysis and 26 of Python. Estimated saving: **about 83 minutes a week**; measured with the `ci-usage` workflow before and after
+- **PRD refs:** F-1
+
+## Before the next release
+
+## Owner decisions and checks
+
+## Done
+
+## Decisions (auto)
+- Items for caches, schedules or a split e2e → none: the measurement shows little or nothing to save there.
+- CU-3's steps → not an owner entry yet: the roadmap waits, so they are written when it starts.

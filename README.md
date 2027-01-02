@@ -342,6 +342,10 @@ environment) and reads no npm token; a version already on npm stops the run.
 The same gates run in the git hooks (`lefthook`) and in CI (`.github/workflows/ci.yml`), together with the
 `context-doctor` job that checks the workflow artifacts under `context/`.
 
+The `ci-usage` workflow measures the repository's CI once a week (and on *Run workflow*, for the days you pick): job
+minutes per workflow, job, event and runner, in the job summary. Above its weekly budget, or when a job ran on a runner
+that is not GitHub's standard one, it opens an issue, or comments on the one still open.
+
 ## License
 
 [MIT](LICENSE)
