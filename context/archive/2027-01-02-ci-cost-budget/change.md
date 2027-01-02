@@ -41,4 +41,4 @@ The owner's cockpit issue SOFTURE/COCKPIT#437: a month of paid runners cost far 
 
 ## Done
 Projects, the inbox notice and `get_overview` show this month's CI minutes and cost of all watched projects against the
-budget. The Ubicloud key waits for the owner in the roadmap's owner list; without it the cost is an estimate.
+budget. The Ubicloud key waits for the owner in the open change `ubicloud-invoice-checked`; without it the cost is an estimate.

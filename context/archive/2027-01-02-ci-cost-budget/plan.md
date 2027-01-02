@@ -30,7 +30,7 @@ Discipline: TDD for the cost; test-after for markup.
 - `src/ci-usage/build-ci-usage.ts`: totals, remainder, forecast, projects, workflows.
 - The section on the overview, the notice on the inbox and the overview, `ciUsage` in `get_overview`.
 - Settings in the compose file, the deploy workflow, `.env.example`, README; PRD FR-18; changelog.
-- The owner entry for the Ubicloud key, in the roadmap's owner list.
+- The owner entry for the Ubicloud key, in an open change of its own (the roadmap closed meanwhile).
 - Done when (automated): cost tests with exact amounts; the e2e shows the section and confirms the notice, at desktop
   and phone width; screenshots looked at in light and dark; all gates, the e2e, the deploy dry run and CI green.
 
