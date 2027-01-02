@@ -13,6 +13,8 @@ export type FindTestedMergeOptions = {
   repository: string;
   branch: string;
   sha: string;
+  /** Jobs the pull request may have skipped: those its change has nothing to show in (is-skills-only-change.ts). */
+  optionalJobs?: readonly string[];
   getJson: (path: string) => Promise<unknown>;
 };
 
@@ -42,7 +44,7 @@ function no(reason: string): TestedMerge {
   return { isTested: false, reason };
 }
 
-export async function findTestedMerge({ repository, branch, sha, getJson }: FindTestedMergeOptions): Promise<TestedMerge> {
+export async function findTestedMerge({ repository, branch, sha, optionalJobs = [], getJson }: FindTestedMergeOptions): Promise<TestedMerge> {
   const pulls = toList(await getJson(`/commits/${sha}/pulls?per_page=${PAGE_SIZE}`));
   const pull = pulls.find(
     (candidate) =>
@@ -71,7 +73,9 @@ export async function findTestedMerge({ repository, branch, sha, getJson }: Find
   if (run.run_attempt !== 1) return no(`the CI run of ${name} was green only on a rerun`);
 
   const jobs = toList(toFields(await getJson(`/actions/runs/${String(run.id)}/jobs?per_page=${PAGE_SIZE}`)).jobs);
-  const missing = SKIPPABLE_JOBS.filter((job) => !jobs.some((candidate) => candidate.name === job && candidate.conclusion === "success"));
+  const isPassed = (job: string) =>
+    jobs.some(({ name: ran, conclusion }) => ran === job && (conclusion === "success" || (conclusion === "skipped" && optionalJobs.includes(job))));
+  const missing = SKIPPABLE_JOBS.filter((job) => !isPassed(job));
   if (missing.length > 0) return no(`${name} did not run ${missing.join(", ")}`);
 
   return { isTested: true, reason: `${name} tested this tree green: ${String(run.html_url)}` };

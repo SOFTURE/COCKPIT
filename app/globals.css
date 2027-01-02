@@ -10,5 +10,11 @@
 @import "@softure-ai/theme-notion/base.css";
 @import "@softure-ai/theme-notion/page.css";
 @import "./row-layout.css";
+
+/* Tailwind reads every tracked text file for class names. These hold no markup of the app, so their words must not reach
+   the stylesheet: CI skips the browser tests when only they change (scripts/ci-scope/is-skills-only-change.ts). */
+@source not "../.claude";
+@source not "../AGENTS.md";
+@source not "../context";
 @source "../app";
 @source "../src";

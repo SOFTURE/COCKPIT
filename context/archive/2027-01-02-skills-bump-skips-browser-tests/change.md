@@ -1,11 +1,12 @@
 ---
 change_id: skills-bump-skips-browser-tests
 title: "A skills bump skips the browser tests"
-status: new
+status: archived
 roadmap_item: CU-2
-branch: null
+branch: claude/nice-hypatia-cyo2ey
 created: 2027-01-02
 updated: 2027-01-02
+archived_at: 2027-01-02
 ---
 
 ## Intent
@@ -38,3 +39,14 @@ Measurement: `context/archive/2027-01-02-ci-usage-measured-weekly/research.md`.
 
 ## Notes
 - Started by the owner's cockpit issue SOFTURE/COCKPIT#429 (2027-01-02), which promoted the roadmap.
+- Frame skipped: the roadmap item fixed the outcome from a measurement.
+- The rule was drafted while researching, before the plan was written down.
+- Archived 2027-01-02.
+
+## Decisions (auto)
+- A pull request that changes only `context/` → skips the two jobs too: it is a part of the item's own list.
+- The stylesheet fix → in this change: without it the skip would rest on a false claim.
+
+## Roadmap handoff
+- **Status:** done
+- **Done:** a pull request that changes only the installed skills, their version and `context/` runs no e2e and no deploy dry run; the app's stylesheet no longer takes words from those files
