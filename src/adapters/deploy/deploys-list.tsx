@@ -123,7 +123,7 @@ function Secrets({ waiting, copy }: { readonly waiting: Waiting; readonly copy: 
         text={fillMessage(copy.deploys.secretsHint, { tag: since })}
       >
         <Badge variant="tag" color="red" className="gap-1">
-          <TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />
+          <TriangleAlert aria-hidden="true" />
           {copy.deploys.secretsWarning}
         </Badge>
       </LabelWithHelp>

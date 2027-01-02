@@ -79,6 +79,8 @@ test("the Board shows each project's items in their columns, under their roadmap
   await openSection(later);
   await expectCardIds(later, ["LT-1"]);
   await expect(later.locator("[data-card-chip=blocked]")).toHaveText("Blocked");
+  // The theme's badge sets its icon's size: 12 px, like every other chip.
+  await expect(later.locator("[data-card-chip=blocked] svg")).toHaveCSS("width", "12px");
 
   // Next: empty until the owner picks (PL-2).
   await expect(boardColumn(page, "Next").locator("[data-column-empty]")).toHaveText("Items you pick to build next land here, in your order.");
