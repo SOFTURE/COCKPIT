@@ -23,7 +23,7 @@ updated: 2027-01-02
 
 | ID | Change | Outcome | Depends on | Mode | Status |
 | --- | --- | --- | --- | --- | --- |
-| **CU-1** | `master-reuses-green-pr-result` | a merge whose tree its pull request already tested green skips gates, e2e, deploy-dry-run and cli-package on master; any other push to master runs them all | — | autonomous | ready |
+| **CU-1** | `master-reuses-green-pr-result` | a merge whose tree its pull request already tested green skips gates, e2e, deploy-dry-run and cli-package on master; any other push to master runs them all | — | autonomous | done |
 | **CU-2** | `skills-bump-skips-browser-tests` | a pull request that changes only the installed skills, their version and `context/` passes without e2e and the deploy dry run | CU-1 | autonomous | ready |
 | **CU-3** | `code-analysed-once` | CodeQL runs once per change, for security, over the code this repository owns: TypeScript and the workflows | — | owner | ready |
 
@@ -67,7 +67,7 @@ CU-1 goes first because it saves the most; CU-2 edits the same file, so it follo
 
 ### CU-1: Master reuses the green result of its pull request
 - **Change ID:** `master-reuses-green-pr-result`
-- **Status:** ready
+- **Status:** done
 - **Outcome:** a merge whose tree its pull request already tested green skips gates, e2e, deploy-dry-run and cli-package on master; any other push to master runs them all
 - **Prerequisites:** —
 - **Touches (estimate):** `.github/workflows/ci.yml`, `tests/ci/`
@@ -118,6 +118,7 @@ CU-1 goes first because it saves the most; CU-2 edits the same file, so it follo
   - refs: `context/changes/code-analysed-once/change.md` (zakres); `context/archive/2027-01-02-ci-usage-measured-weekly/research.md` (pomiar)
 
 ## Done
+- **CU-1** `master-reuses-green-pr-result`: a merge whose exact tree its pull request tested green on the first attempt runs only `context-doctor` on master; every other push and every doubt runs everything; archived in `archive/2027-01-02-master-reuses-green-pr-result/`
 
 ## Decisions (auto)
 - Items for caches, schedules or a split e2e → none: the measurement shows little or nothing to save there.

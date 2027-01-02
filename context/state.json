@@ -4,27 +4,16 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2027-01-02T07:50:28Z",
+  "updated_at": "2027-01-02T08:01:53Z",
   "active_roadmap": {
     "slug": "ci-usage",
     "title": "Roadmap ci-usage: the same safety with fewer CI minutes",
     "status": "ready",
     "version": "2",
     "path": "context/foundation/roadmap.md",
-    "done": 0,
+    "done": 1,
     "total": 3,
     "items": [
-      {
-        "id": "CU-1",
-        "change_id": "master-reuses-green-pr-result",
-        "outcome": "a merge whose tree its pull request already tested green skips gates, e2e, deploy-dry-run and cli-package on master; any other push to master runs them all",
-        "status": "ready",
-        "stage": null,
-        "since": null,
-        "detail": null,
-        "prerequisites": [],
-        "mode": "autonomous"
-      },
       {
         "id": "CU-2",
         "change_id": "skills-bump-skips-browser-tests",
@@ -58,14 +47,6 @@
       "title": "The code is analysed once",
       "status": "new",
       "roadmap_item": "CU-3",
-      "updated": "2027-01-02",
-      "stage": "ready"
-    },
-    {
-      "change_id": "master-reuses-green-pr-result",
-      "title": "Master reuses the green result of its pull request",
-      "status": "new",
-      "roadmap_item": "CU-1",
       "updated": "2027-01-02",
       "stage": "ready"
     },
