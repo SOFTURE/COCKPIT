@@ -1,11 +1,12 @@
 ---
 change_id: master-reuses-green-pr-result
 title: "Master reuses the green result of its pull request"
-status: new
+status: archived
 roadmap_item: CU-1
-branch: null
+branch: claude/nice-hypatia-cyo2ey
 created: 2027-01-02
 updated: 2027-01-02
+archived_at: 2027-01-02
 ---
 
 ## Intent
@@ -38,3 +39,14 @@ Measurement: `context/archive/2027-01-02-ci-usage-measured-weekly/research.md`.
 
 ## Notes
 - Started by the owner's cockpit issue SOFTURE/COCKPIT#429 (2027-01-02), which promoted the roadmap.
+- Frame skipped: the roadmap item fixed the outcome from a measurement.
+- The decision was drafted while researching, before the plan was written down.
+- Archived 2027-01-02: the first merge that reuses its result is read on master right after this one.
+
+## Decisions (auto)
+- Where the decision runs → a step of `context-doctor`: no new job, no new required check.
+- A result green only on a rerun → not reused.
+
+## Roadmap handoff
+- **Status:** done
+- **Done:** a merge whose exact tree its pull request tested green on the first attempt runs only `context-doctor` on master; every other push and every doubt runs everything
