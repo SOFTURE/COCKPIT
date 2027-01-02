@@ -28,7 +28,7 @@
     "syncPush": "deploy-key"
   },
   "ciUsage": {
-    "monthMinutes": 6000,
+    "monthMinutes": 3700,
     "monthCost": 1
   },
   "release": {
@@ -47,7 +47,7 @@
     "Gates run the same in the git hooks (lefthook) and in CI (.github/workflows/ci.yml).",
     "The e2e (integration.local) builds the app and runs Playwright against `next start` on a migrated PGlite directory.",
     "worktree.cloudState is \"action\": item pull requests never touch context/foundation/roadmap.md or context/state.json; the roadmap-sync workflow (.github/workflows/roadmap-sync.yml) marks merged items done on master after every merge.",
-    "ciUsage: the repository is public and its standard runners are free, so monthMinutes marks a jump above the usual pace (about 4200 on 2027-01-02) and monthCost a job on a paid runner.",
+    "ciUsage: the repository is public and its standard runners are free, so monthMinutes marks a jump above the usual pace (an estimated 2600 after CU-1 and CU-2 of the ci-usage roadmap, 4200 before) and monthCost a job on a paid runner.",
     "No evidence store yet: screenshots are inspected in the session and not committed (WORKFLOW §11)."
   ]
 }
