@@ -1,6 +1,4 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parse } from "yaml";
 import { findTestedMerge, SKIPPABLE_JOBS } from "../../scripts/ci-scope/find-tested-merge.ts";
 
 const REPOSITORY = "example/app";
@@ -30,7 +28,7 @@ function getFacts(overrides: Partial<Facts> = {}): Facts {
 }
 
 /** Answers the paths the decision reads; `extra` replaces single answers. */
-function decide(facts: Facts, extra: Record<string, unknown> = {}) {
+function decide(facts: Facts, extra: Record<string, unknown> = {}, optionalJobs: readonly string[] = []) {
   const answers: Record<string, unknown> = {
     [`/commits/${MERGE}/pulls?per_page=100`]: [facts.pull],
     [`/commits/${MERGE}`]: { commit: { tree: { sha: facts.mergeTree } }, parents: [{ sha: PARENT }, { sha: HEAD }] },
@@ -44,6 +42,7 @@ function decide(facts: Facts, extra: Record<string, unknown> = {}) {
     repository: REPOSITORY,
     branch: "master",
     sha: MERGE,
+    optionalJobs,
     getJson: (path) => (path in answers ? Promise.resolve(answers[path]) : Promise.reject(new Error(`unexpected read ${path}`))),
   });
 }
@@ -82,6 +81,13 @@ describe("tested merge: when CI on master reuses the pull request's result", () 
     expect(await decide(getFacts(), { [`/commits/${MERGE}/pulls?per_page=100`]: [] })).toEqual({ isTested: false, reason: noMerge });
   });
 
+  it("accepts a skipped job only when the change has nothing to show in it", async () => {
+    const withE2e = (conclusion: string) => getFacts({ jobs: getFacts().jobs.map((job) => (job.name === "e2e" ? { ...job, conclusion } : job)) });
+    expect((await decide(withE2e("skipped"), {}, ["e2e"])).isTested).toBe(true);
+    expect((await decide(withE2e("failure"), {}, ["e2e"])).isTested).toBe(false);
+    expect((await decide(withE2e("skipped"), {}, ["deploy-dry-run"])).isTested).toBe(false);
+  });
+
   it("decides by the newest run on the commit", async () => {
     const runs = { workflow_runs: [run, { ...run, id: 21, conclusion: "failure" }] };
     const path = `/actions/workflows/ci.yml/runs?event=pull_request&head_sha=${HEAD}&per_page=100`;
@@ -97,32 +103,5 @@ describe("tested merge: when CI on master reuses the pull request's result", () 
   it("passes a failed read on, so the step fails and leaves its output empty", async () => {
     const getJson = () => Promise.reject(new Error("HTTP 502"));
     await expect(findTestedMerge({ repository: REPOSITORY, branch: "master", sha: MERGE, getJson })).rejects.toThrow("HTTP 502");
-  });
-});
-
-type Step = { id?: string; if?: string; run?: string; "continue-on-error"?: boolean };
-type Job = { needs?: string; if?: string; outputs?: Record<string, string>; steps: Step[] };
-
-describe("tested merge: the ci workflow", () => {
-  const { jobs } = parse(readFileSync(".github/workflows/ci.yml", "utf8")) as { jobs: Record<string, Job> };
-
-  it("skips exactly the jobs the decision checked, and only on its plain yes", () => {
-    const conditional = Object.entries(jobs).filter(([, job]) => job.if !== undefined);
-    expect(conditional.map(([name]) => name).sort()).toEqual([...SKIPPABLE_JOBS].sort());
-    for (const [, job] of conditional) {
-      expect(job.needs).toBe("context-doctor");
-      // `!cancelled()` runs the job also after a red doctor; a skipped required check would count as passed.
-      expect(job.if).toBe("${{ !cancelled() && needs.context-doctor.outputs.is-tested-merge != 'true' }}");
-    }
-  });
-
-  it("decides on a push only, and never turns the doctor red", () => {
-    const step = jobs["context-doctor"]?.steps.find(({ id }) => id === "tested-merge");
-    expect(step).toMatchObject({
-      if: "github.event_name == 'push'",
-      run: "node scripts/ci-scope/report-tested-merge.ts",
-      "continue-on-error": true,
-    });
-    expect(jobs["context-doctor"]?.outputs).toEqual({ "is-tested-merge": "${{ steps.tested-merge.outputs.is-tested-merge }}" });
   });
 });

@@ -340,8 +340,9 @@ environment) and reads no npm token; a version already on npm stops the run.
 | Deploy dry run (Docker: image, production stack, health) | `scripts/deploy-dry-run.sh` |
 
 The same gates run in the git hooks (`lefthook`) and in CI (`.github/workflows/ci.yml`), together with the
-`context-doctor` job that checks the workflow artifacts under `context/`. Every pull request runs them all. A merge to
-master whose exact tree its pull request already tested green runs only `context-doctor`; any other push runs them all.
+`context-doctor` job that checks the workflow artifacts under `context/`. A pull request runs them all, or,
+when it changes only the installed skills, their version and `context/`, all but the e2e and the deploy dry run. A merge
+to master whose exact tree its pull request already tested green runs only `context-doctor`; any other push runs them all.
 
 The `ci-usage` workflow measures the repository's CI once a week (and on *Run workflow*): job minutes per workflow and
 job, the runners, the estimated cost and the top consumers, in the run's summary. Above the monthly limits in

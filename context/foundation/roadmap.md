@@ -24,7 +24,7 @@ updated: 2027-01-02
 | ID | Change | Outcome | Depends on | Mode | Status |
 | --- | --- | --- | --- | --- | --- |
 | **CU-1** | `master-reuses-green-pr-result` | a merge whose tree its pull request already tested green skips gates, e2e, deploy-dry-run and cli-package on master; any other push to master runs them all | — | autonomous | done |
-| **CU-2** | `skills-bump-skips-browser-tests` | a pull request that changes only the installed skills, their version and `context/` passes without e2e and the deploy dry run | CU-1 | autonomous | ready |
+| **CU-2** | `skills-bump-skips-browser-tests` | a pull request that changes only the installed skills, their version and `context/` passes without e2e and the deploy dry run | CU-1 | autonomous | done |
 | **CU-3** | `code-analysed-once` | CodeQL runs once per change, for security, over the code this repository owns: TypeScript and the workflows | — | owner | ready |
 
 ## Order
@@ -80,7 +80,7 @@ CU-1 goes first because it saves the most; CU-2 edits the same file, so it follo
 
 ### CU-2: A skills bump skips the browser tests
 - **Change ID:** `skills-bump-skips-browser-tests`
-- **Status:** ready
+- **Status:** done
 - **Outcome:** a pull request that changes only the installed skills, their version and `context/` passes without e2e and the deploy dry run
 - **Prerequisites:** CU-1 (the same workflow file)
 - **Touches (estimate):** `.github/workflows/ci.yml`, `tests/ci/`
@@ -119,6 +119,7 @@ CU-1 goes first because it saves the most; CU-2 edits the same file, so it follo
 
 ## Done
 - **CU-1** `master-reuses-green-pr-result`: a merge whose exact tree its pull request tested green on the first attempt runs only `context-doctor` on master; every other push and every doubt runs everything; archived in `archive/2027-01-02-master-reuses-green-pr-result/`
+- **CU-2** `skills-bump-skips-browser-tests`: a pull request that changes only the installed skills, their version and `context/` runs no e2e and no deploy dry run; the app's stylesheet no longer takes words from those files; archived in `archive/2027-01-02-skills-bump-skips-browser-tests/`
 
 ## Decisions (auto)
 - Items for caches, schedules or a split e2e → none: the measurement shows little or nothing to save there.
