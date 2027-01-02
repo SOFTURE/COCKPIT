@@ -1,11 +1,12 @@
 ---
 change_id: ci-savings-measured-after
 title: "The savings are measured and the limit follows"
-status: new
+status: archived
 roadmap_item: CU-4
 branch: null
 created: 2027-01-02
 updated: 2027-01-02
+archived_at: 2027-01-02
 ---
 
 ## Intent
@@ -52,3 +53,10 @@ not wait for it and its saving is not expected.
 ## Constraints
 - Measure a week that starts after 2027-01-02, and lower `ciUsage.monthMinutes` from it.
 - No release, no deploy (#429).
+
+## Notes
+- Closed without being done, by the owner's word in SOFTURE/COCKPIT#436 (2027-01-02): measured at the next check. The
+  weekly `ci-usage` report keeps running and shows the effect.
+- The limit was lowered from the estimate instead, in `context/archive/2027-01-02-usage-limit-from-estimate/`.
+- No research, plan or review: nothing was built here.
+- Archived 2027-01-02: dropped, nothing delivered.

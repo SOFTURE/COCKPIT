@@ -4,51 +4,10 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2027-01-02T08:50:09Z",
-  "active_roadmap": {
-    "slug": "ci-usage",
-    "title": "Roadmap ci-usage: the same safety with fewer CI minutes",
-    "status": "ready",
-    "version": "4",
-    "path": "context/foundation/roadmap.md",
-    "done": 2,
-    "total": 4,
-    "items": [
-      {
-        "id": "CU-3",
-        "change_id": "code-analysed-once",
-        "outcome": "CodeQL runs once per change, for security, over the code this repository owns: TypeScript and the workflows",
-        "status": "dropped",
-        "stage": null,
-        "since": null,
-        "detail": "declined by the owner, #438",
-        "prerequisites": [],
-        "mode": "owner"
-      },
-      {
-        "id": "CU-4",
-        "change_id": "ci-savings-measured-after",
-        "outcome": "a full week after the changes is measured with the `ci-usage` workflow and set beside the week before; the usage limit is lowered to the new level and the roadmap is archived",
-        "status": "ready",
-        "stage": null,
-        "since": null,
-        "detail": null,
-        "prerequisites": [],
-        "mode": "autonomous"
-      }
-    ]
-  },
+  "updated_at": "2027-01-02T09:04:09Z",
+  "active_roadmap": null,
   "queued": [],
-  "open_changes": [
-    {
-      "change_id": "ci-savings-measured-after",
-      "title": "The savings are measured and the limit follows",
-      "status": "new",
-      "roadmap_item": "CU-4",
-      "updated": "2027-01-02",
-      "stage": "ready"
-    }
-  ],
+  "open_changes": [],
   "owner_queue": [],
   "owner_queue_pending": [],
   "release_pending": null,
