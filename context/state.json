@@ -4,71 +4,52 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2027-01-02T08:18:26Z",
+  "updated_at": "2027-01-02T08:50:09Z",
   "active_roadmap": {
     "slug": "ci-usage",
     "title": "Roadmap ci-usage: the same safety with fewer CI minutes",
     "status": "ready",
-    "version": "2",
+    "version": "4",
     "path": "context/foundation/roadmap.md",
     "done": 2,
-    "total": 3,
+    "total": 4,
     "items": [
       {
         "id": "CU-3",
         "change_id": "code-analysed-once",
         "outcome": "CodeQL runs once per change, for security, over the code this repository owns: TypeScript and the workflows",
+        "status": "dropped",
+        "stage": null,
+        "since": null,
+        "detail": "declined by the owner, #438",
+        "prerequisites": [],
+        "mode": "owner"
+      },
+      {
+        "id": "CU-4",
+        "change_id": "ci-savings-measured-after",
+        "outcome": "a full week after the changes is measured with the `ci-usage` workflow and set beside the week before; the usage limit is lowered to the new level and the roadmap is archived",
         "status": "ready",
         "stage": null,
         "since": null,
         "detail": null,
         "prerequisites": [],
-        "mode": "owner"
+        "mode": "autonomous"
       }
     ]
   },
   "queued": [],
   "open_changes": [
     {
-      "change_id": "code-analysed-once",
-      "title": "The code is analysed once",
+      "change_id": "ci-savings-measured-after",
+      "title": "The savings are measured and the limit follows",
       "status": "new",
-      "roadmap_item": "CU-3",
+      "roadmap_item": "CU-4",
       "updated": "2027-01-02",
       "stage": "ready"
     }
   ],
-  "owner_queue": [
-    {
-      "id": "oq-624ba0463c",
-      "kind": "decision",
-      "source": "context/foundation/roadmap.md#Owner decisions and checks",
-      "item": "CU-3",
-      "since": "2027-01-02",
-      "text": "**CU-3** Wyłącz podwójną analizę kodu w ustawieniach repozytorium",
-      "title": "Wyłącz podwójną analizę kodu w ustawieniach repozytorium",
-      "why": "CodeQL analizuje każdą zmianę dwa razy (bezpieczeństwo i jakość kodu) i czyta Pythona, który jest tylko w zainstalowanych skillach. To około 83 z 621 minut CI tygodniowo. Rekomendacja: tak; analiza bezpieczeństwa TypeScriptu i workflow zostaje bez zmian.",
-      "steps": [
-        "W ustawieniach repozytorium na GitHubie wyłącz Code quality.",
-        "W ustawieniach Code scanning otwórz domyślną konfigurację CodeQL i odznacz język Python. Zostaw JavaScript/TypeScript i GitHub Actions."
-      ],
-      "answers": {
-        "done": "projekt sprawdza, że analiza bezpieczeństwa nadal działa na TypeScripcie i workflow, mierzy minuty i zamyka CU-3.",
-        "no": "ustawienia zostają, CU-3 odpada z roadmapy.",
-        "later": "CU-3 przechodzi do roadmapy na później."
-      },
-      "refs": [
-        {
-          "label": "zakres",
-          "path": "context/changes/code-analysed-once/change.md"
-        },
-        {
-          "label": "pomiar",
-          "path": "context/archive/2027-01-02-ci-usage-measured-weekly/research.md"
-        }
-      ]
-    }
-  ],
+  "owner_queue": [],
   "owner_queue_pending": [],
   "release_pending": null,
   "last_release": {

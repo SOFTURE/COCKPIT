@@ -19,15 +19,15 @@ right after its last item.
 
 ## Constraints
 - No release, no deploy (#436).
-- CU-3 changes a security setting and waits for the owner's answer in the inbox; #436 does not give it.
 
 ## Notes
 - Frame skipped: the outcome is fixed by #436.
-- The measurement (CU-4, `ci-savings-measured-after`) exists only in SOFTURE/COCKPIT#435, which is not merged.
+- While this change was open, #435 put the measurement on the roadmap as CU-4 and the owner declined CU-3 (#438). So
+  every item is settled, and this change also closes the roadmap.
 
 ## Decisions (auto)
-- The limit → 3700 minutes a month, for the changes that are on master. CU-3 brings it to 2800 when it closes.
+- The limit → 3700 minutes a month, for CU-1 and CU-2. CU-3 saves nothing, because the owner declined it.
 - Headroom → about 1.4 times the usual pace, as before (6000 against 4200).
 
 ## Done
-`ciUsage.monthMinutes` is 3700, and the roadmap archives right after CU-3 with no new measurement. No owner step of its own.
+`ciUsage.monthMinutes` is 3700, CU-4 is closed without a measurement and the `ci-usage` roadmap is archived. No owner step.
