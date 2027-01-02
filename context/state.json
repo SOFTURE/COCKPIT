@@ -4,9 +4,39 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2026-12-22T20:07:27Z",
+  "updated_at": "2027-01-02T06:56:27Z",
   "active_roadmap": null,
-  "queued": [],
+  "queued": [
+    {
+      "slug": "ci-usage",
+      "title": "Roadmap ci-usage: the same safety with fewer CI minutes",
+      "status": "waiting",
+      "path": "context/foundation/roadmaps/roadmap-ci-usage.md",
+      "start_condition": "the owner's word to start the CI savings in this project",
+      "done": 0,
+      "total": 3,
+      "items": [
+        {
+          "id": "CU-1",
+          "change_id": "master-reuses-green-pr-result",
+          "outcome": "a merge whose tree its pull request already tested green skips gates, e2e, deploy-dry-run and cli-package on master; any other push to master runs them all",
+          "status": "ready"
+        },
+        {
+          "id": "CU-2",
+          "change_id": "skills-bump-skips-browser-tests",
+          "outcome": "a pull request that changes only the installed skills, their version and `context/` passes without e2e and the deploy dry run",
+          "status": "ready"
+        },
+        {
+          "id": "CU-3",
+          "change_id": "code-analysed-once",
+          "outcome": "CodeQL runs once per change, for security, over the code this repository owns: TypeScript and the workflows",
+          "status": "ready"
+        }
+      ]
+    }
+  ],
   "open_changes": [],
   "owner_queue": [],
   "owner_queue_pending": [],
