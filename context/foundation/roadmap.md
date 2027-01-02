@@ -1,7 +1,7 @@
 ---
 project: "COCKPIT"
 roadmap: ci-usage
-version: 2
+version: 3
 status: ready
 prd_version: 8
 updated: 2027-01-02
@@ -26,6 +26,7 @@ updated: 2027-01-02
 | **CU-1** | `master-reuses-green-pr-result` | a merge whose tree its pull request already tested green skips gates, e2e, deploy-dry-run and cli-package on master; any other push to master runs them all | — | autonomous | done |
 | **CU-2** | `skills-bump-skips-browser-tests` | a pull request that changes only the installed skills, their version and `context/` passes without e2e and the deploy dry run | CU-1 | autonomous | done |
 | **CU-3** | `code-analysed-once` | CodeQL runs once per change, for security, over the code this repository owns: TypeScript and the workflows | — | owner | ready |
+| **CU-4** | `ci-savings-measured-after` | a full week after the changes is measured with the `ci-usage` workflow and set beside the week before; the usage limit is lowered to the new level and the roadmap is archived | CU-3 | autonomous | ready |
 
 ## Order
 
@@ -55,13 +56,14 @@ CU-1 goes first because it saves the most; CU-2 edits the same file, so it follo
 | Lane | Chain | Owns | Note |
 | --- | --- | --- | --- |
 | A | CU-1 → CU-2 | `.github/workflows/ci.yml` | serial |
-| B | CU-3 | repository settings | the owner |
+| B | CU-3 → CU-4 | repository settings, then the usage limit | the owner, then a full week to measure |
 
 ### Slices
 | Slice | Items | Size |
 | --- | --- | --- |
 | **1. Nothing tested twice** | CU-1 | 1 M |
 | 2. Nothing tested for no reason | CU-2, CU-3 | 2 S |
+| 3. Proven and closed | CU-4 | 1 S |
 
 ## Items
 
@@ -104,6 +106,19 @@ CU-1 goes first because it saves the most; CU-2 edits the same file, so it follo
 - **Baseline:** 57 minutes a week of code quality analysis and 26 of Python. Estimated saving: **about 83 minutes a week**; measured with the `ci-usage` workflow before and after
 - **PRD refs:** F-1
 
+### CU-4: The savings are measured and the limit follows
+- **Change ID:** `ci-savings-measured-after`
+- **Status:** ready
+- **Outcome:** a full week after the changes is measured with the `ci-usage` workflow and set beside the week before; the usage limit is lowered to the new level and the roadmap is archived
+- **Prerequisites:** CU-3
+- **Touches (estimate):** the usage limit, `context/`
+- **Size:** S
+- **Input:** context/changes/ci-savings-measured-after/change.md
+- **Unknowns:** —
+- **Risk:** a limit set from a week that still holds runs from before the changes, which would be too high, or one so low that a roadmap's own week trips it. The first full week after CU-1 and CU-2 ends on 2027-01-09
+- **Baseline:** 621 job minutes a week (2026-12-26 to 2027-01-02). The same week under CU-1 and CU-2: 340; with CU-3: 258
+- **PRD refs:** F-1
+
 ## Before the next release
 
 ## Owner decisions and checks
@@ -124,3 +139,4 @@ CU-1 goes first because it saves the most; CU-2 edits the same file, so it follo
 ## Decisions (auto)
 - Items for caches, schedules or a split e2e → none: the measurement shows little or nothing to save there.
 - CU-3 → an owner entry from the start: it turns off one analysis and narrows the security one, and only the owner decides that.
+- CU-4 → added for the last point of the owner's order (#429), which had no item. It waits for CU-3 and for a full week.
