@@ -4,7 +4,7 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2027-01-02T09:25:14Z",
+  "updated_at": "2027-01-02T09:41:36Z",
   "active_roadmap": null,
   "queued": [],
   "open_changes": [
@@ -53,8 +53,8 @@
   "owner_queue_pending": [],
   "release_pending": null,
   "last_release": {
-    "version": "v2026.12.22-3",
-    "date": "2026-12-22",
-    "source": "context/foundation/archive/2026-12-22-roadmap.md"
+    "version": "v2027.01.02",
+    "date": "2027-01-02",
+    "source": "context/foundation/archive/2027-01-02-roadmap.md"
   }
 }
