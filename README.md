@@ -344,9 +344,10 @@ The same gates run in the git hooks (`lefthook`) and in CI (`.github/workflows/c
 when it changes only the installed skills, their version and `context/`, all but the e2e and the deploy dry run. A merge
 to master whose exact tree its pull request already tested green runs only `context-doctor`; any other push runs them all.
 
-The `ci-usage` workflow measures the repository's CI once a week (and on *Run workflow*, for the days you pick): job
-minutes per workflow, job, event and runner, in the job summary. Above its weekly budget, or when a job ran on a runner
-that is not GitHub's standard one, it opens an issue, or comments on the one still open.
+The `ci-usage` workflow measures the repository's CI once a week (and on *Run workflow*): job minutes per workflow and
+job, the runners, the estimated cost and the top consumers, in the run's summary. Above the monthly limits in
+`context/workflow.json` (`ciUsage`), also at the pace of the last 7 days, the run is red and one issue is open until a
+later report is back under them.
 
 ## License
 

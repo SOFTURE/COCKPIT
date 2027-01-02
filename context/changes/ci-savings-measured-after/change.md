@@ -42,9 +42,12 @@ The week of 2026-12-26 to 2027-01-02 counted again under the new rules, job by j
 Measured live on 2027-01-02: the run on master after a merge took 17 minutes before (8cfe287, a `roadmap-sync` commit that
 still runs in full) and 0.1 after (a5f5e97, the merge of CU-1).
 
-SOFTURE/COCKPIT#434 moves the measurement to `@softure-ai/skills`, where the limit is `ciUsage.monthMinutes` in
-`context/workflow.json`, per month.
+The `ci-usage` workflow on 2027-01-02 at 08:19Z read 803 minutes for the last 7 days: the work on this roadmap added to a
+week that was almost all before the changes. It is no "after".
+
+SOFTURE/COCKPIT#434 moved the measurement to `@softure-ai/skills` the same day. The limit is now `ciUsage.monthMinutes` in
+`context/workflow.json`, 6000 a month, set from the pace before the changes (about 4200 a month).
 
 ## Constraints
-- Measure a week that starts after 2027-01-02, and read the limit from where it then lives.
+- Measure a week that starts after 2027-01-02, and lower `ciUsage.monthMinutes` from it.
 - No release, no deploy (#429).

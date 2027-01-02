@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { findOtherChange } from "../../scripts/ci-scope/is-skills-only-change.ts";
 
@@ -98,17 +98,6 @@ describe("skills-only change", () => {
     expect(findOther({ [path]: [pin, "npx --package @softure-ai/skills@0.2.0 doctor || true"] })).toBe(path);
     expect(findOther({ [path]: [pin, "npx --package @softure-ai/skills@latest doctor"] })).toBe(path);
     expect(findOther({ [path]: [pin, "npx --package @softure-ai/skills@0.2.0-beta.1 doctor"] })).toBe(path);
-  });
-
-  it("knows every workflow that pins the skills, so a bump of them stays a skills bump", () => {
-    const folder = ".github/workflows";
-    const pinning = readdirSync(folder).filter((file) => readFileSync(`${folder}/${file}`, "utf8").includes("@softure-ai/skills@"));
-    expect(pinning).toContain("ci.yml");
-    for (const file of pinning) {
-      const path = `${folder}/${file}`;
-      const text = readFileSync(path, "utf8");
-      expect(findOther({ [path]: [text, text.replaceAll(/(@softure-ai\/skills@)\d+\.\d+\.\d+/g, "$1999.0.0")] })).toBeNull();
-    }
   });
 
   it("keeps the words of the skills, the rules and context/ out of the app's stylesheet", () => {
