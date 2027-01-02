@@ -1,11 +1,12 @@
 ---
 change_id: bump-skills-0-58-0
 title: "The project runs on @softure-ai/skills 0.58.0"
-status: implementing
+status: archived
 roadmap_item: null
 branch: claude/nice-hypatia-296p0v
 created: 2027-01-02
 updated: 2027-01-02
+archived_at: 2027-01-02
 ---
 
 ## Intent
@@ -29,3 +30,6 @@ updated: 2027-01-02
   `context/state.json` stays as it is (the `roadmap-sync` workflow owns it, `cloudState: "action"`).
 - Step 3 of the order changes nothing: there is no active roadmap, no archived handoff carries a bare `done_code`, and
   every row of the last roadmap went out with its release (v2026.12.22-3).
+
+## Done
+`@softure-ai/skills` 0.58.0 with both pins and the refreshed rules. No owner step.

@@ -19,7 +19,7 @@ not change, so no new test is needed.
 ### Phase 1: Bump
 
 #### Automated
-- [ ] 1.1 The lockfile resolves `@softure-ai/skills` to 0.58.0 and nothing else moves
-- [ ] 1.2 The pin guard fails with the old pins and passes with the new ones
-- [ ] 1.3 Gates green: typecheck, lint, test
-- [ ] 1.4 `npx --no softure-skills doctor --fix --write` leaves no failure; the doctor exits 0
+- [x] 1.1 The lockfile resolves `@softure-ai/skills` to 0.58.0 and nothing else moves — 055c7741
+- [x] 1.2 The pin guard fails with the old pins and passes with the new ones — 055c7741
+- [x] 1.3 Gates green: typecheck, lint, test (256 files, 2198 tests) — 055c7741
+- [x] 1.4 `npx --no softure-skills doctor --fix --write` leaves no failure; the doctor exits 0 — 055c7741
