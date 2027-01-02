@@ -4,15 +4,15 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2027-01-02T08:18:26Z",
+  "updated_at": "2027-01-02T08:41:02Z",
   "active_roadmap": {
     "slug": "ci-usage",
     "title": "Roadmap ci-usage: the same safety with fewer CI minutes",
     "status": "ready",
-    "version": "2",
+    "version": "3",
     "path": "context/foundation/roadmap.md",
     "done": 2,
-    "total": 3,
+    "total": 4,
     "items": [
       {
         "id": "CU-3",
@@ -24,11 +24,32 @@
         "detail": null,
         "prerequisites": [],
         "mode": "owner"
+      },
+      {
+        "id": "CU-4",
+        "change_id": "ci-savings-measured-after",
+        "outcome": "a full week after the changes is measured with the `ci-usage` workflow and set beside the week before; the usage limit is lowered to the new level and the roadmap is archived",
+        "status": "ready",
+        "stage": null,
+        "since": null,
+        "detail": null,
+        "prerequisites": [
+          "CU-3"
+        ],
+        "mode": "autonomous"
       }
     ]
   },
   "queued": [],
   "open_changes": [
+    {
+      "change_id": "ci-savings-measured-after",
+      "title": "The savings are measured and the limit follows",
+      "status": "new",
+      "roadmap_item": "CU-4",
+      "updated": "2027-01-02",
+      "stage": "ready"
+    },
     {
       "change_id": "code-analysed-once",
       "title": "The code is analysed once",
