@@ -1,5 +1,8 @@
 # The gates, the e2e, the deploy dry run, the CLI publish dry run and the context doctor on every pull request and on every push to master:
 # the same jobs with the same settings on both, and a pull request runs them on its merge with master.
+# A merge to master whose exact tree its pull request tested green runs only the context doctor; every other push, and any
+# doubt, runs everything (scripts/ci-scope/find-tested-merge.ts). `!cancelled()` keeps the jobs running after a red doctor:
+# a job skipped for it would count as a passed required check.
 name: ci
 
 on:
@@ -17,6 +20,8 @@ concurrency:
 
 jobs:
   gates:
+    needs: context-doctor
+    if: ${{ !cancelled() && needs.context-doctor.outputs.is-tested-merge != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -35,6 +40,8 @@ jobs:
   # on the runner's Ubuntu mirror (an `apt` fetch there once took 9 minutes and timed the job out). Keep the tag equal
   # to @playwright/test in package-lock.json; the browser step below warns when it falls behind.
   e2e:
+    needs: context-doctor
+    if: ${{ !cancelled() && needs.context-doctor.outputs.is-tested-merge != 'true' }}
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.66.1-noble
@@ -72,6 +79,8 @@ jobs:
   # Everything a release does short of the owner's server: the production image, .env.prod rendered from fictional
   # values, and the production compose file up and healthy (scripts/deploy-dry-run.sh).
   deploy-dry-run:
+    needs: context-doctor
+    if: ${{ !cancelled() && needs.context-doctor.outputs.is-tested-merge != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -86,6 +95,8 @@ jobs:
   # The CLI package short of the registry: packed, `npm publish --dry-run`, installed from its tarball and run
   # (scripts/cli-publish-dry-run.sh). Publishing is the manual `publish-cli` workflow, on the owner's word.
   cli-package:
+    needs: context-doctor
+    if: ${{ !cancelled() && needs.context-doctor.outputs.is-tested-merge != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -101,9 +112,27 @@ jobs:
   context-doctor:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      is-tested-merge: ${{ steps.tested-merge.outputs.is-tested-merge }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The doctor compares a pull request's merge commit with its first parent, the tip of master.
           fetch-depth: 2
       - run: npx --yes --ignore-scripts --package @softure-ai/skills@0.58.0 softure-skills doctor
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: github.event_name == 'push'
+        continue-on-error: true
+        with:
+          node-version-file: .nvmrc
+      # A failure here leaves the output empty, so the other jobs run.
+      - id: tested-merge
+        if: github.event_name == 'push'
+        continue-on-error: true
+        run: node scripts/ci-scope/report-tested-merge.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
