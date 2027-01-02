@@ -44,6 +44,7 @@ describe("skills-only change", () => {
         ".claude/skills/softure-plan/SKILL.md": ["", ""],
         ".claude/softure-skills.json": ["", ""],
         ".github/workflows/ci.yml": [pin("0.1.0"), pin("0.2.0")],
+        ".github/workflows/ci-usage.yml": [pin("0.1.0"), pin("0.2.0")],
         ".github/workflows/roadmap-sync.yml": [pin("0.1.0"), pin("0.2.0")],
         "AGENTS.md": ["", ""],
         "context/archive/2026-03-02-bump/change.md": ["", ""],

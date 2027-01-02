@@ -37,6 +37,8 @@ cockpit issue #432 orders.
 - `ci-estimate` → run for nothing: no roadmap is queued. `ci-usage` is active already, and its file is written on master only.
 - The `ci-usage` roadmap's baselines are unrounded minutes (621 a week). Its closing measurement compares with the
   rounded 951 of this report instead, and lowers `ciUsage.monthMinutes`.
+- #433 landed meanwhile and skips the browser tests for a skills bump. `ci-usage.yml` carries the version now too, so that
+  rule accepts its pin; otherwise every later bump would run them again.
 
 ## Done
 `@softure-ai/skills` 0.59.0 with its three pins, the refreshed rules and the package's CI usage report. No owner step.

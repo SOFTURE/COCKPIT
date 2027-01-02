@@ -10,7 +10,11 @@ const SKILLS_PACKAGE = "@softure-ai/skills";
 const FREE_FOLDERS = [".claude/skills/", "context/"];
 const FREE_FILES = new Set([".claude/softure-skills.json", "AGENTS.md"]);
 /** Files that carry the skills' version among other things: only that version may differ. */
-const WORKFLOWS = new Set([".github/workflows/ci.yml", ".github/workflows/roadmap-sync.yml"]);
+const WORKFLOWS = new Set([
+  ".github/workflows/ci.yml",
+  ".github/workflows/ci-usage.yml",
+  ".github/workflows/roadmap-sync.yml",
+]);
 
 const PINNED_SKILLS = /@softure-ai\/skills@\d+\.\d+\.\d+(?![\w.+-])/g;
 const VERSION = /^\d+\.\d+\.\d+$/;
