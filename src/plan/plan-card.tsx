@@ -57,7 +57,7 @@ function CardChips({ card, copy }: { readonly card: PlanCardData; readonly copy:
       )}
       {card.isBlocked ? (
         <Badge variant="tag" color="orange" className={`${WRAPPING_CHIP} gap-1`} data-card-chip="blocked">
-          <TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />
+          <TriangleAlert aria-hidden="true" />
           {copy.plan.blocked}
         </Badge>
       ) : null}
