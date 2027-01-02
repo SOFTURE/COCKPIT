@@ -1,11 +1,12 @@
 ---
 change_id: code-analysed-once
 title: "The code is analysed once"
-status: new
+status: archived
 roadmap_item: CU-3
 branch: null
 created: 2027-01-02
 updated: 2027-01-02
+archived_at: 2027-01-02
 ---
 
 ## Intent
@@ -39,3 +40,6 @@ Measurement: `context/archive/2027-01-02-ci-usage-measured-weekly/research.md`.
 
 ## Notes
 - Started by the owner's cockpit issue SOFTURE/COCKPIT#429 (2027-01-02), which promoted the roadmap.
+- Dropped by the owner in SOFTURE/COCKPIT#438 (2027-01-02): the code analysis settings stay as they are. No setting and no
+  file was changed, so there is no research, plan or review.
+- Archived 2027-01-02: dropped, nothing delivered.
