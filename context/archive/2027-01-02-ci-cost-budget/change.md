@@ -1,12 +1,12 @@
 ---
 change_id: ci-cost-budget
 title: "The month's CI usage and cost of every project, against a budget"
-status: planned
+status: archived
 roadmap_item: null
 branch: claude/nice-hypatia-dip9ln
 created: 2027-01-02
 updated: 2027-01-02
-archived_at: null
+archived_at: 2027-01-02
 ---
 
 ## Intent
@@ -38,3 +38,7 @@ The owner's cockpit issue SOFTURE/COCKPIT#437: a month of paid runners cost far 
 - GitHub's allowance → an amount, not minutes: GitHub includes 12 USD a month per account on its free plans
   (`CI_GITHUB_INCLUDED_USD` for another plan). Each repository owner has one allowance.
 - Its own job beside the scan, on the scan's period → a long first read never delays the scan.
+
+## Done
+Projects, the inbox notice and `get_overview` show this month's CI minutes and cost of all watched projects against the
+budget. The Ubicloud key waits for the owner in the roadmap's owner list; without it the cost is an estimate.

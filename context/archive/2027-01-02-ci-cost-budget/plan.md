@@ -40,10 +40,10 @@ The migration only adds a schema; its rollback is in the file. Reverting the cha
 ## Progress
 ### Phase 1: Reading and storing
 #### Automated
-- [ ] 1.1 Collector, invoice and pass tests green
+- [x] 1.1 Collector, invoice and pass tests green
 ### Phase 2: Showing
 #### Automated
-- [ ] 2.1 Cost, markup and MCP tests green
-- [ ] 2.2 e2e green; screenshots looked at
-- [ ] 2.3 typecheck, lint, unit tests, doctor and deploy dry run green
-- [ ] 2.4 A read of this repository's real month matches a count made by hand
+- [x] 2.1 Cost, markup and MCP tests green
+- [x] 2.2 e2e green (241 passed); screenshots looked at, 1280 and 390 px, light and dark: the cards now stand in one row and the notice title wraps
+- [x] 2.3 typecheck, lint, unit tests and doctor green; the deploy dry run needs Docker and runs as the pull request's required check
+- [x] 2.4 A read of this repository's real month matches a count made by hand: 576 minutes both ways, workflow by workflow; 114 requests the first time, 2 the next

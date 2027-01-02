@@ -131,6 +131,17 @@ CU-1 goes first because it saves the most; CU-2 edits the same file, so it follo
   - no: ustawienia zostają, CU-3 odpada z roadmapy.
   - later: CU-3 przechodzi do roadmapy na później.
   - refs: `context/archive/2027-01-02-code-analysed-once/change.md` (zakres); `context/archive/2027-01-02-ci-usage-measured-weekly/research.md` (pomiar)
+- [ ] Dodaj klucz API Ubicloud, żeby koszt CI pochodził z faktury
+  - kind: secret
+  - why: COCKPIT liczy koszt CI wobec budżetu 50 USD. Bez klucza koszt Ubicloud to szacunek z cennika (z narzutem 17%), z kluczem to kwota z bieżącej faktury. Rekomendacja: tak; bez klucza wszystko działa, tylko mniej dokładnie.
+  - steps:
+    1. W konsoli Ubicloud otwórz projekt, w którym działają runnery, i w Tokens utwórz token (Create Token). Ogranicz jego dostęp i w Access Control nadaj mu tylko `Project:billing`.
+    2. W repozytorium na GitHubie otwórz Settings, Environments, `production` i dodaj sekret `UBICLOUD_API_TOKEN` z tym tokenem.
+    3. W tym samym miejscu dodaj zmienną `UBICLOUD_PROJECT_ID` z identyfikatorem projektu Ubicloud (zaczyna się od `pj`).
+  - done: klucz zadziała od najbliższego wydania; po nim projekt sprawdza, że koszt pochodzi z faktury.
+  - no: koszt Ubicloud zostaje szacunkiem z cennika.
+  - later: krok przechodzi do roadmapy na później, a koszt pozostaje szacunkiem.
+  - refs: `README.md` (What CI costs); `context/archive/2027-01-02-ci-cost-budget/change.md` (zakres)
 
 ## Done
 - **CU-1** `master-reuses-green-pr-result`: a merge whose exact tree its pull request tested green on the first attempt runs only `context-doctor` on master; every other push and every doubt runs everything; archived in `archive/2027-01-02-master-reuses-green-pr-result/`
