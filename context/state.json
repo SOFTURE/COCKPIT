@@ -4,41 +4,111 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2027-01-02T06:56:27Z",
-  "active_roadmap": null,
-  "queued": [
+  "updated_at": "2027-01-02T07:50:28Z",
+  "active_roadmap": {
+    "slug": "ci-usage",
+    "title": "Roadmap ci-usage: the same safety with fewer CI minutes",
+    "status": "ready",
+    "version": "2",
+    "path": "context/foundation/roadmap.md",
+    "done": 0,
+    "total": 3,
+    "items": [
+      {
+        "id": "CU-1",
+        "change_id": "master-reuses-green-pr-result",
+        "outcome": "a merge whose tree its pull request already tested green skips gates, e2e, deploy-dry-run and cli-package on master; any other push to master runs them all",
+        "status": "ready",
+        "stage": null,
+        "since": null,
+        "detail": null,
+        "prerequisites": [],
+        "mode": "autonomous"
+      },
+      {
+        "id": "CU-2",
+        "change_id": "skills-bump-skips-browser-tests",
+        "outcome": "a pull request that changes only the installed skills, their version and `context/` passes without e2e and the deploy dry run",
+        "status": "ready",
+        "stage": null,
+        "since": null,
+        "detail": null,
+        "prerequisites": [
+          "CU-1"
+        ],
+        "mode": "autonomous"
+      },
+      {
+        "id": "CU-3",
+        "change_id": "code-analysed-once",
+        "outcome": "CodeQL runs once per change, for security, over the code this repository owns: TypeScript and the workflows",
+        "status": "ready",
+        "stage": null,
+        "since": null,
+        "detail": null,
+        "prerequisites": [],
+        "mode": "owner"
+      }
+    ]
+  },
+  "queued": [],
+  "open_changes": [
     {
-      "slug": "ci-usage",
-      "title": "Roadmap ci-usage: the same safety with fewer CI minutes",
-      "status": "waiting",
-      "path": "context/foundation/roadmaps/roadmap-ci-usage.md",
-      "start_condition": "the owner's word to start the CI savings in this project",
-      "done": 0,
-      "total": 3,
-      "items": [
+      "change_id": "code-analysed-once",
+      "title": "The code is analysed once",
+      "status": "new",
+      "roadmap_item": "CU-3",
+      "updated": "2027-01-02",
+      "stage": "ready"
+    },
+    {
+      "change_id": "master-reuses-green-pr-result",
+      "title": "Master reuses the green result of its pull request",
+      "status": "new",
+      "roadmap_item": "CU-1",
+      "updated": "2027-01-02",
+      "stage": "ready"
+    },
+    {
+      "change_id": "skills-bump-skips-browser-tests",
+      "title": "A skills bump skips the browser tests",
+      "status": "new",
+      "roadmap_item": "CU-2",
+      "updated": "2027-01-02",
+      "stage": "ready"
+    }
+  ],
+  "owner_queue": [
+    {
+      "id": "oq-624ba0463c",
+      "kind": "decision",
+      "source": "context/foundation/roadmap.md#Owner decisions and checks",
+      "item": "CU-3",
+      "since": "2027-01-02",
+      "text": "**CU-3** Wyłącz podwójną analizę kodu w ustawieniach repozytorium",
+      "title": "Wyłącz podwójną analizę kodu w ustawieniach repozytorium",
+      "why": "CodeQL analizuje każdą zmianę dwa razy (bezpieczeństwo i jakość kodu) i czyta Pythona, który jest tylko w zainstalowanych skillach. To około 83 z 621 minut CI tygodniowo. Rekomendacja: tak; analiza bezpieczeństwa TypeScriptu i workflow zostaje bez zmian.",
+      "steps": [
+        "W ustawieniach repozytorium na GitHubie wyłącz Code quality.",
+        "W ustawieniach Code scanning otwórz domyślną konfigurację CodeQL i odznacz język Python. Zostaw JavaScript/TypeScript i GitHub Actions."
+      ],
+      "answers": {
+        "done": "projekt sprawdza, że analiza bezpieczeństwa nadal działa na TypeScripcie i workflow, mierzy minuty i zamyka CU-3.",
+        "no": "ustawienia zostają, CU-3 odpada z roadmapy.",
+        "later": "CU-3 przechodzi do roadmapy na później."
+      },
+      "refs": [
         {
-          "id": "CU-1",
-          "change_id": "master-reuses-green-pr-result",
-          "outcome": "a merge whose tree its pull request already tested green skips gates, e2e, deploy-dry-run and cli-package on master; any other push to master runs them all",
-          "status": "ready"
+          "label": "zakres",
+          "path": "context/changes/code-analysed-once/change.md"
         },
         {
-          "id": "CU-2",
-          "change_id": "skills-bump-skips-browser-tests",
-          "outcome": "a pull request that changes only the installed skills, their version and `context/` passes without e2e and the deploy dry run",
-          "status": "ready"
-        },
-        {
-          "id": "CU-3",
-          "change_id": "code-analysed-once",
-          "outcome": "CodeQL runs once per change, for security, over the code this repository owns: TypeScript and the workflows",
-          "status": "ready"
+          "label": "pomiar",
+          "path": "context/archive/2027-01-02-ci-usage-measured-weekly/research.md"
         }
       ]
     }
   ],
-  "open_changes": [],
-  "owner_queue": [],
   "owner_queue_pending": [],
   "release_pending": null,
   "last_release": {
