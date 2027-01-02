@@ -5,14 +5,14 @@ import { toInboxAnswer, toOverviewAnswer, toProjectDetailAnswer } from "../../sr
 import { buildOverview } from "../../src/overview/build-overview.ts";
 import type { ReleaseFreshness } from "../../src/adapters/deploy/freshness-state.ts";
 import { buildFreshness, freshnessRead, UI_BUMP } from "../support/release-freshness.ts";
-import { buildFixtureInbox, buildFixtureOverview, FIXTURE_NOW, HOSTILE_TEXT } from "./cockpit-fixture.ts";
+import { buildFixtureInbox, buildFixtureOverview, FIXTURE_NOW, HOSTILE_TEXT, FIXTURE_CI_USAGE } from "./cockpit-fixture.ts";
 
 describe("the MCP answers", () => {
   const inbox = buildFixtureInbox();
   const overview = buildFixtureOverview(inbox);
 
   it("answers the overview with every project in the screen's groups and numbers", () => {
-    const answer = toOverviewAnswer(overview);
+    const answer = toOverviewAnswer(overview, FIXTURE_CI_USAGE);
     expect(answer.projectCount).toBe(2);
     expect(answer.groups.map((group) => group.status)).toEqual(overview.groups.map((group) => group.status));
     const alpha = answer.groups.flatMap((group) => group.projects).find((project) => project.project === "example-org/alpha-app");
@@ -38,7 +38,7 @@ describe("the MCP answers", () => {
   describe("what waits for a release (RF-3)", () => {
     const ALPHA = "example-org/alpha-app";
     const getAlpha = (freshness?: ReleaseFreshness) =>
-      toOverviewAnswer(buildFixtureOverview(inbox, freshness === undefined ? [] : [freshnessRead(ALPHA, freshness)]))
+      toOverviewAnswer(buildFixtureOverview(inbox, freshness === undefined ? [] : [freshnessRead(ALPHA, freshness)]), FIXTURE_CI_USAGE)
         .groups.flatMap((group) => group.projects)
         .find((project) => project.project === ALPHA);
     const before = getAlpha();
@@ -83,7 +83,7 @@ describe("the MCP answers", () => {
 
     it("keeps the release null for a project that has none", () => {
       const rows = buildFixtureOverview(inbox, [freshnessRead(ALPHA, { autoDeploy: false, lastDeploy: null, release: { kind: "none" } })]).groups;
-      const answer = toOverviewAnswer({ rows: [], statusByKey: new Map(), groups: rows.map((group) => ({ ...group, rows: group.rows.map((row) => ({ ...row, release: null })) })) });
+      const answer = toOverviewAnswer({ rows: [], statusByKey: new Map(), groups: rows.map((group) => ({ ...group, rows: group.rows.map((row) => ({ ...row, release: null })) })) }, FIXTURE_CI_USAGE);
       expect(answer.groups.flatMap((group) => group.projects).map((project) => project.release)).toEqual([null, null]);
     });
 
@@ -159,7 +159,7 @@ describe("the MCP answers", () => {
     const empty = buildInbox([], FIXTURE_NOW, "Europe/Warsaw");
     expect(toInboxAnswer(empty)).toEqual({ unansweredCount: 0, entries: [], history: [] });
     const nothing = buildOverview({ projects: [], reads: [], facts: [], unansweredByKey: new Map(), now: FIXTURE_NOW });
-    expect(toOverviewAnswer(nothing)).toEqual({ projectCount: 0, groups: [] });
+    expect(toOverviewAnswer(nothing, FIXTURE_CI_USAGE)).toMatchObject({ projectCount: 0, groups: [] });
   });
 
   it("answers one project's row and only its entries, whatever the letter case", () => {
@@ -175,5 +175,24 @@ describe("the MCP answers", () => {
   it("refuses a malformed name and a project nobody watches", () => {
     expect(toProjectDetailAnswer(overview, inbox, "alpha-app")).toEqual({ ok: false, error: "mcp.project_invalid" });
     expect(toProjectDetailAnswer(overview, inbox, "example-org/omega-app")).toEqual({ ok: false, error: "mcp.project_unknown" });
+  });
+});
+
+describe("the CI cost in the overview answer", () => {
+  it("carries the values of the Projects screen, with times as text", () => {
+    const { ciUsage } = toOverviewAnswer(buildFixtureOverview(buildFixtureInbox()), FIXTURE_CI_USAGE);
+
+    expect(ciUsage).toMatchObject({
+      month: "2026-11",
+      readAt: "2026-11-10T11:30:00.000Z",
+      budgetUsd: 50,
+      spentUsd: 12.13,
+      remainingUsd: 37.87,
+      minutes: 10_000,
+      projects: [{ project: "example-org/alpha-app", usd: 12.13 }, { project: "example-org/beta-app", usd: 0 }],
+      workflows: [{ project: "example-org/alpha-app", workflow: "ci", usd: 12.13 }],
+      incompleteProjects: ["example-org/beta-app"],
+    });
+    expect(ciUsage.thresholds.map(({ crossedAt }) => crossedAt)).toEqual(["2026-11-10T11:30:00.000Z", null, null, null, null]);
   });
 });

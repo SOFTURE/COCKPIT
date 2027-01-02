@@ -119,8 +119,8 @@ function registerReadTools(server: McpServer, options: { reader: CockpitReader; 
         MCP_TOOL_NAMES.overview,
         userId,
         async () => {
-          const inbox = await reader.readInbox();
-          return wrapAnswer(toOverviewAnswer(await reader.readOverview(inbox)));
+          const [overview, ciUsage] = await Promise.all([reader.readInbox().then(reader.readOverview), reader.readCiUsage()]);
+          return wrapAnswer(toOverviewAnswer(overview, ciUsage));
         },
         { label: MCP_TOOL_NAMES.overview },
       ),

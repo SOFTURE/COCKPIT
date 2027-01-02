@@ -35,6 +35,7 @@
     "@modelcontextprotocol/server": "^2.6.0",
     "@softure-ai/auth": "^0.2.26",
     "@softure-ai/charts": "0.6.0",
+    "@softure-ai/ci-usage": "^0.2.0",
     "@softure-ai/core": "^0.2.15",
     "@softure-ai/db": "^0.1.25",
     "@softure-ai/jobs": "^0.1.29",

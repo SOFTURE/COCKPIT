@@ -11,6 +11,8 @@ import { AppLink } from "../../../src/shell/app-link.tsx";
 import { fillMessage, getMessages } from "../../../messages/index.ts";
 import config from "../../../softure.config.ts";
 import { PageLayout } from "../../../src/shell/page-layout.tsx";
+import { CiBudgetNotice } from "../../../src/ci-usage/ci-budget-notice.tsx";
+import { loadThresholdNotice } from "../../../src/ci-usage/load-ci-usage.ts";
 import { InboxRow } from "../../../src/inbox/inbox-row.tsx";
 import { getInboxSection } from "../../../src/inbox/build-inbox.ts";
 import { ALL_TAB_KEY, buildInboxTabs } from "../../../src/inbox/inbox-tabs.ts";
@@ -22,6 +24,7 @@ import { SectionCard } from "../../../src/shell/section-card.tsx";
 import { EmptyState } from "../../../src/shell/empty-page.tsx";
 import { ActionLink } from "../../../src/shell/action-link.tsx";
 import { PageTabs } from "../../../src/shell/page-tabs.tsx";
+import { confirmCiBudgetAction } from "../ci-usage/actions.ts";
 import { retryIssueWakeAction } from "../routines/actions.ts";
 import { answerEntryAction } from "./answer/actions.ts";
 
@@ -35,7 +38,7 @@ export default async function InboxPage({ searchParams }: {
   }
   const messages = getMessages(config.locale);
   const copy = messages.inbox;
-  const [inbox, scan] = await Promise.all([loadInbox(), loadScanStatus()]);
+  const [inbox, scan, notice] = await Promise.all([loadInbox(), loadScanStatus(), loadThresholdNotice()]);
   const formatTime = createTimeFormatter(config.locale, config.timezone);
   const formatDay = createStampDateFormatter(config.locale, config.timezone);
   const wake = { copy: messages.wake, retryAction: retryIssueWakeAction, formatTime };
@@ -72,6 +75,7 @@ export default async function InboxPage({ searchParams }: {
         </ActionLink>
       }
     >
+      {notice === null ? null : <CiBudgetNotice notice={notice} copy={messages.ciUsage} locale={config.locale} action={confirmCiBudgetAction} />}
       {inbox.rows.length === 0 ? null : (
         <PageTabs
           label={copy.tabsLabel}

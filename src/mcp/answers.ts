@@ -1,4 +1,5 @@
 // What the read tools answer: the values the overview and inbox screens render, as plain JSON (FR-13).
+import type { CiUsage } from "../ci-usage/build-ci-usage.ts";
 import { parseRepositoryName } from "../forge/repository-name.ts";
 import type { LogErrorsView } from "../adapters/log-errors/log-errors-view.ts";
 import type { HistoryRow, Inbox, InboxRow } from "../inbox/build-inbox.ts";
@@ -89,9 +90,19 @@ function toHistoryAnswer(row: HistoryRow) {
   };
 }
 
-/** The overview: projects grouped by status, broken first, idle last. */
-export function toOverviewAnswer(overview: Overview) {
+/** The month's CI cost as the Projects screen shows it (FR-18), with times as ISO text. */
+function toCiUsageAnswer(usage: CiUsage) {
   return {
+    ...usage,
+    readAt: usage.readAt?.toISOString() ?? null,
+    thresholds: usage.thresholds.map(({ usd, crossedAt }) => ({ usd, crossedAt: crossedAt?.toISOString() ?? null })),
+  };
+}
+
+/** The overview: the month's CI cost, and the projects grouped by status, broken first, idle last. */
+export function toOverviewAnswer(overview: Overview, ciUsage: CiUsage) {
+  return {
+    ciUsage: toCiUsageAnswer(ciUsage),
     projectCount: overview.groups.reduce((count, group) => count + group.rows.length, 0),
     groups: overview.groups.map((group) => ({ status: group.status, projects: group.rows.map(toProjectAnswer) })),
   };

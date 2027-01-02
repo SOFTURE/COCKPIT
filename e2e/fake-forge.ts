@@ -188,6 +188,18 @@ function doctorRun(id: number, status: string, conclusion: string | null) {
 /** The overview's fictional projects: one per status (eta-app above waits for the owner too). */
 const OVERVIEW_REPOSITORIES: readonly FakeRepository[] = [
   {
+    // One job of 12,000 minutes on Ubicloud this month: 15.05 USD, past the first threshold of the CI budget (FR-18).
+    fullName: "example-org/ci-cost-app",
+    hasState: true,
+    refused: {},
+    runs: [{ id: 9700, name: "ci", path: ".github/workflows/ci.yml", status: "completed", conclusion: "success", html_url: "https://github.com/example-org/ci-cost-app/actions/runs/9700", created_at: new Date().toISOString(), updated_at: new Date().toISOString() }],
+    jobs: {
+      "9700": [
+        { id: 97001, run_id: 9700, name: "e2e", workflow_name: "ci", status: "completed", conclusion: "success", started_at: new Date().toISOString(), completed_at: new Date(Date.now() + 12_000 * 60_000).toISOString(), labels: ["ubicloud-standard-2"], runner_group_name: null, runner_name: "ubicloud-1", html_url: "https://github.com/example-org/ci-cost-app/actions/runs/9700" },
+      ],
+    },
+  },
+  {
     fullName: "example-org/kappa-app",
     hasState: true,
     refused: {},

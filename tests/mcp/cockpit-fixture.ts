@@ -5,6 +5,7 @@ import type { StoredFire } from "../../modules/projects/routines.ts";
 import { buildBroadcastView, type BroadcastView } from "../../src/broadcast/build-broadcast-view.ts";
 import type { StoredAdapterRead } from "../../modules/adapters/reads.ts";
 import type { StoredForgeFacts } from "../../modules/overview/facts.ts";
+import { buildCiUsage } from "../../src/ci-usage/build-ci-usage.ts";
 import { buildInbox, type Inbox } from "../../src/inbox/build-inbox.ts";
 import { buildOverview, countUnansweredByProject, type Overview } from "../../src/overview/build-overview.ts";
 import type { CockpitReader } from "../../src/mcp/cockpit-reader.ts";
@@ -137,6 +138,17 @@ export function buildFixtureInbox(): Inbox {
 function getFixtureGroupId(key: string): number | null {
   return key === "example-org/alpha-app" ? 1 : null;
 }
+
+/** Ten days of CI: alpha-app ran on Ubicloud, beta-app was not read yet. */
+export const FIXTURE_CI_USAGE = buildCiUsage({
+  projects: KEYS.map((key) => ({ key, fullName: key })),
+  minutes: [{ key: "example-org/alpha-app", workflowPath: ".github/workflows/ci.yml", workflowName: "ci", provider: "ubicloud", usdPerMinute: 0.00125, minutes: 10_000 }],
+  coverage: [{ key: "example-org/alpha-app", status: "ok", isPrivate: true, sweptAt: READ_AT, readAt: READ_AT }],
+  invoice: null,
+  crossed: [{ usd: 10, crossedAt: READ_AT }],
+  settings: { budgetUsd: 50, githubIncludedUsd: 12 },
+  now: FIXTURE_NOW,
+});
 
 /** `adapterReads` adds what the adapters stored, such as the release facts of the deploy adapter. */
 export function buildFixtureOverview(inbox: Inbox, adapterReads: readonly StoredAdapterRead[] = []): Overview {
@@ -303,6 +315,7 @@ export function buildFixturePlanBoard(filter: PlanGroupFilter) {
 export const FIXTURE_READER: CockpitReader = {
   readInbox: () => Promise.resolve(buildFixtureInbox()),
   readOverview: (inbox) => Promise.resolve(buildFixtureOverview(inbox)),
+  readCiUsage: () => Promise.resolve(FIXTURE_CI_USAGE),
   readBroadcasts: () => Promise.resolve(buildFixtureBroadcasts()),
   readBroadcast: (id) => Promise.resolve(buildFixtureBroadcasts().find((view) => view.id === id) ?? null),
   readProjectStates: () => Promise.resolve(new Map(KEYS.map((key) => [key, FIXTURE_STATES[key]]))),

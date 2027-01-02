@@ -67,6 +67,9 @@ const TELEMETRY_VARIABLE_NAMES = ["OTEL_EXPORTER_OTLP_ENDPOINT"];
 /** Waking projects (CT-10): optional, the app and the worker seal and open routine tokens with it. */
 const ROUTINE_SECRET_NAMES = ["ROUTINE_TOKEN_SECRET"];
 
+/** Ubicloud's billing (FR-18): optional, only the worker asks for the invoice. */
+const CI_COST_SECRET_NAMES = ["UBICLOUD_API_TOKEN", "UBICLOUD_PROJECT_ID"];
+
 /** The locale: a variable, also passed as an optional secret so a locale stored as a secret still reaches the app. */
 const LOCALE_SECRET_NAMES = ["APP_LOCALE"];
 /** The further forge owners' tokens (F-6): optional, without them only FORGE_TOKEN reads. */
@@ -110,7 +113,8 @@ describe("the production stack", () => {
           !TELEMETRY_SECRET_NAMES.includes(name) &&
           !LOCALE_SECRET_NAMES.includes(name) &&
           !FORGE_EXTRA_SECRET_NAMES.includes(name) &&
-          !ROUTINE_SECRET_NAMES.includes(name),
+          !ROUTINE_SECRET_NAMES.includes(name) &&
+          !CI_COST_SECRET_NAMES.includes(name),
       ), ...VARIABLE_NAMES].sort(),
     );
   });
@@ -128,6 +132,7 @@ describe("the production stack", () => {
         ...LOCALE_SECRET_NAMES,
         ...FORGE_EXTRA_SECRET_NAMES,
         ...ROUTINE_SECRET_NAMES,
+        ...CI_COST_SECRET_NAMES,
       ].sort(),
     );
     for (const name of getSecretNames(DEPLOY_WORKFLOW)) {
@@ -153,6 +158,17 @@ describe("the production stack", () => {
     expect(getServiceBlock(COMPOSE, "app")).toContain("\n      RELEASE_DUE_DAYS: ${RELEASE_DUE_DAYS:-7}\n");
     expect(getServiceBlock(COMPOSE, "worker")).not.toContain("RELEASE_DUE_DAYS");
     expect(getSecretNames(DEPLOY_WORKFLOW)).not.toContain("RELEASE_DUE_DAYS");
+  });
+
+  it("hands the CI budget to the app and the worker, and Ubicloud's billing access to the worker only", () => {
+    const [app, worker] = [getServiceBlock(COMPOSE, "app"), getServiceBlock(COMPOSE, "worker")];
+    for (const block of [app, worker]) {
+      expect(block).toContain("\n      CI_BUDGET_USD: ${CI_BUDGET_USD:-50}\n      CI_GITHUB_INCLUDED_USD: ${CI_GITHUB_INCLUDED_USD:-12}\n");
+    }
+    for (const name of CI_COST_SECRET_NAMES) {
+      expect(worker).toContain(`\n      ${name}: \${${name}:-}\n`);
+      expect(app).not.toContain(name);
+    }
   });
 
   it("hands the MCP switches to the app, each optional and empty by default", () => {

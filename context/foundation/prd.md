@@ -1,14 +1,14 @@
 ---
 project: "COCKPIT"
-version: 8
+version: 9
 status: accepted
 context_type: greenfield
 created: 2026-11-20
-updated: 2026-12-22
+updated: 2027-01-02
 source: shape-notes.md (session 1)
 ---
 
-# PRD v8: one place to see every SOFTURE project and answer what waits for the owner
+# PRD v9: one place to see every SOFTURE project and answer what waits for the owner
 
 ## Summary
 - Problem: the owner of several autonomous SOFTURE projects (seven today) reviews every repository by hand,
@@ -113,6 +113,7 @@ work that changed within the threshold), **idle** (nothing open, nothing waiting
 | FR-15 | From a terminal, the owner prints the overview, the inbox and a project's detail | could | G-5 | — |
 | FR-16 | Teammates whose accounts the operator creates see and answer the same projects; every answer shows who gave it | could | G-2 | @softure-ai/auth |
 | FR-17 | When a project reports health from observability or deploy state, the overview and project page show it | could | G-3 | @softure-ai/observability |
+| FR-18 | On the overview and over MCP the owner sees what CI used and cost this month in every watched project together, against a monthly budget, and is told once as each fifth of it is passed | should | G-3, G-5 | @softure-ai/ci-usage |
 
 ### FR-1: Owner sign-in
 Acceptance:
@@ -280,6 +281,16 @@ Acceptance:
 - Given a project without either source, then nothing extra shows and its status is computed as before.
 - Given a source fails to answer, then that value shows as unknown with the reason and the scan continues.
 
+### FR-18: CI cost against a budget
+Acceptance:
+- Given finished CI runs in several watched projects, then the overview shows the month's minutes and dollars, what is left
+  of the budget, the month at this pace, and the projects and workflows by cost; the assistant reads the same values.
+- Given a run whose failed jobs were rerun, then each job that ran counts once.
+- Given the cost passes a fifth of the budget, then one notice shows until a member confirms it, once a month per step; past
+  the budget the count goes on and nothing is stopped.
+- Given a project that could not be read whole, then it is named and the cost reads as a lower bound.
+Challenge: the forge's own billing report would need account administration rights → the cost is priced from the jobs.
+
 ## Non-functional requirements
 - NFR-1: The inbox and the overview open in under 1 second at the 95th percentile for 30 projects and 200
   entries, on a desktop on a normal connection.
@@ -346,6 +357,7 @@ Acceptance:
 - v6 2026-12-02: COCKPIT sends no mail (owner in the project chat): FR-12 (digest mail) removed, FR-16 modified
   (the operator creates a teammate's account instead of a mailed invitation), G-5 without the digest. Change
   `remove-mail-sending`.
+- v9 2027-01-02: FR-18 added (owner's cockpit issue #437). Change `ci-cost-budget`.
 - v8 2026-12-22: FR-4 modified (owner's cockpit issue #370): waiting for a release is project status, same steps are one
   entry, steps for after a release wait for it; the waiting count (FR-7) follows the inbox. Change `inbox-release-status`.
 - v7 2026-12-06: FR-12 leaves the document with every note of it; its ID stays unused (owner's cockpit issue #296).
