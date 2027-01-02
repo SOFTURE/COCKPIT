@@ -1,0 +1,44 @@
+# The weekly CI usage report: job minutes of the last days per workflow, job, event and runner, in the job summary. Over
+# the budget, or with minutes on a runner that is not GitHub's standard one, it opens one issue (or comments on the
+# one still open). "Run workflow" measures on demand, over `days` days. It changes nothing else and installs nothing:
+# one short job on the smallest runner.
+name: ci-usage
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Days to measure, 1 to 31
+        type: number
+        required: false
+        default: 7
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+concurrency:
+  group: ci-usage
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/ci-usage/report-usage.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DAYS: ${{ inputs.days || 7 }}
+          # Job minutes a week. The first measurement (2027-01-02) was 621.
+          WEEKLY_BUDGET_MINUTES: 1000
+          REPORT_FINDINGS: true
