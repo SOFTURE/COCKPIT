@@ -1,7 +1,7 @@
 ---
 project: "COCKPIT"
 roadmap: ci-usage
-version: 2
+version: 3
 status: ready
 prd_version: 8
 updated: 2027-01-02
@@ -14,7 +14,9 @@ updated: 2027-01-02
 >   what needs the owner goes to the inbox with a recommendation and the rest goes on
 > - Never lost (#429): tests before a merge, the gate before a deploy, the security scans
 > - Push main branch: no
-> - Archive roadmap: at the end, after a measurement with the `ci-usage` workflow and its budget lowered to the new level
+> - Archive roadmap: at the end, right after CU-3, with no new measurement (the owner, SOFTURE/COCKPIT#436); the next
+>   weekly `ci-usage` reports show the effect
+> - Merge: every pull request at once when its CI is green (#436)
 > - Release: no, and no deploy (#429)
 > - Parallelism: 1 for CU-1 and CU-2 (one workflow file); CU-3 may run beside them
 > - Owner at the keyboard: CU-3 (repository settings)
@@ -101,7 +103,7 @@ CU-1 goes first because it saves the most; CU-2 edits the same file, so it follo
 - **Input:** context/changes/code-analysed-once/change.md
 - **Unknowns:** whether the owner uses the code quality findings (owner: owner; blocks: no, the step asks for it)
 - **Risk:** losing a security check. Must not be lost: the CodeQL security analysis of TypeScript and of the workflows, on every pull request, on master and weekly. Python is only in the installed skills, which their own repository owns
-- **Baseline:** 57 minutes a week of code quality analysis and 26 of Python. Estimated saving: **about 83 minutes a week**; measured with the `ci-usage` workflow before and after
+- **Baseline:** 57 minutes a week of code quality analysis and 26 of Python. Estimated saving: **about 83 minutes a week**; not measured again (#436), the limit follows the estimate
 - **PRD refs:** F-1
 
 ## Before the next release
@@ -112,7 +114,7 @@ CU-1 goes first because it saves the most; CU-2 edits the same file, so it follo
   - steps:
     1. W ustawieniach repozytorium na GitHubie wyłącz Code quality.
     2. W ustawieniach Code scanning otwórz domyślną konfigurację CodeQL i odznacz język Python. Zostaw JavaScript/TypeScript i GitHub Actions.
-  - done: projekt sprawdza, że analiza bezpieczeństwa nadal działa na TypeScripcie i workflow, mierzy minuty i zamyka CU-3.
+  - done: projekt sprawdza, że analiza bezpieczeństwa nadal działa na TypeScripcie i workflow, obniża próg minut według szacunku, zamyka CU-3 i archiwizuje roadmapę.
   - no: ustawienia zostają, CU-3 odpada z roadmapy.
   - later: CU-3 przechodzi do roadmapy na później.
   - refs: `context/changes/code-analysed-once/change.md` (zakres); `context/archive/2027-01-02-ci-usage-measured-weekly/research.md` (pomiar)
@@ -124,3 +126,6 @@ CU-1 goes first because it saves the most; CU-2 edits the same file, so it follo
 ## Decisions (auto)
 - Items for caches, schedules or a split e2e → none: the measurement shows little or nothing to save there.
 - CU-3 → an owner entry from the start: it turns off one analysis and narrows the security one, and only the owner decides that.
+- The measurement a week after the last change → closed without being done, by the owner's word (#436): measured at the next
+  check. `ciUsage.monthMinutes` went from 6000 to 3700 at once, from the estimate.
+- CU-3 stays open and holds the archive: #436 drops the wait for a measurement, not the owner's answer on a security setting.
