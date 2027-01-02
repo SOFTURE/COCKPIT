@@ -61,6 +61,8 @@ test("the Deploys page shows the changes merged since each release and warns of 
   await expect(blocked).toHaveAttribute("data-deploy-blocked", "true");
   const secrets = blocked.locator('[data-deploy-secrets="added"]');
   await expect(secrets).toContainText("Will stop at the secret check");
+  // The theme's badge sets its icon's size: 12 px, like every other chip.
+  await expect(secrets.locator('[data-slot="badge"] svg')).toHaveCSS("width", "12px");
   const secretList = secrets.getByRole("list", { name: "New required secrets" });
   await expect(secretList.getByRole("listitem")).toHaveText(["MAIL_KEY_SECRET"]);
   // The hint is a "?" beside the badge, and the list of names keeps it as its description.
