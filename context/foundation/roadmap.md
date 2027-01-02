@@ -1,7 +1,7 @@
 ---
 project: "COCKPIT"
 roadmap: ci-usage
-version: 3
+version: 4
 status: ready
 prd_version: 8
 updated: 2027-01-02
@@ -16,8 +16,8 @@ updated: 2027-01-02
 > - Push main branch: no
 > - Archive roadmap: at the end, after a measurement with the `ci-usage` workflow and its budget lowered to the new level
 > - Release: no, and no deploy (#429)
-> - Parallelism: 1 for CU-1 and CU-2 (one workflow file); CU-3 may run beside them
-> - Owner at the keyboard: CU-3 (repository settings)
+> - Parallelism: 1 for CU-1 and CU-2 (one workflow file); CU-3 was dropped (#438)
+> - Owner at the keyboard: none (CU-3 was dropped, #438)
 
 ## At a glance
 
@@ -25,8 +25,8 @@ updated: 2027-01-02
 | --- | --- | --- | --- | --- | --- |
 | **CU-1** | `master-reuses-green-pr-result` | a merge whose tree its pull request already tested green skips gates, e2e, deploy-dry-run and cli-package on master; any other push to master runs them all | — | autonomous | done |
 | **CU-2** | `skills-bump-skips-browser-tests` | a pull request that changes only the installed skills, their version and `context/` passes without e2e and the deploy dry run | CU-1 | autonomous | done |
-| **CU-3** | `code-analysed-once` | CodeQL runs once per change, for security, over the code this repository owns: TypeScript and the workflows | — | owner | ready |
-| **CU-4** | `ci-savings-measured-after` | a full week after the changes is measured with the `ci-usage` workflow and set beside the week before; the usage limit is lowered to the new level and the roadmap is archived | CU-3 | autonomous | ready |
+| **CU-3** | `code-analysed-once` | CodeQL runs once per change, for security, over the code this repository owns: TypeScript and the workflows | — | owner | dropped (declined by the owner, #438) |
+| **CU-4** | `ci-savings-measured-after` | a full week after the changes is measured with the `ci-usage` workflow and set beside the week before; the usage limit is lowered to the new level and the roadmap is archived | — | autonomous | ready |
 
 ## Order
 
@@ -39,9 +39,9 @@ with its minutes a week and what must not be lost: tests before a merge, the dep
 **Money:** none today. The repository is public and runs on GitHub's standard runners, which are free. The savings buy
 shorter queues and less waiting, so a project that pays for its runners comes first.
 
-**Expected result:** from 621 job minutes a week (2026-12-26 to 2027-01-02) to about 250.
+**Expected result:** from 621 job minutes a week (2026-12-26 to 2027-01-02) to about 340 (about 250 was planned with CU-3, dropped in #438).
 
-CU-1 goes first because it saves the most; CU-2 edits the same file, so it follows. CU-3 is independent.
+CU-1 goes first because it saves the most; CU-2 edits the same file, so it follows. CU-3 was dropped (#438); CU-4 measures without it.
 
 **Sizes:** relative to each other, never hours or dates. S: one rule or setting. M: a new decision step with its tests.
 
@@ -56,7 +56,7 @@ CU-1 goes first because it saves the most; CU-2 edits the same file, so it follo
 | Lane | Chain | Owns | Note |
 | --- | --- | --- | --- |
 | A | CU-1 → CU-2 | `.github/workflows/ci.yml` | serial |
-| B | CU-3 → CU-4 | repository settings, then the usage limit | the owner, then a full week to measure |
+| B | CU-4 | the usage limit | a full week to measure; CU-3 was dropped (#438) |
 
 ### Slices
 | Slice | Items | Size |
@@ -95,12 +95,12 @@ CU-1 goes first because it saves the most; CU-2 edits the same file, so it follo
 
 ### CU-3: The code is analysed once
 - **Change ID:** `code-analysed-once`
-- **Status:** ready
+- **Status:** dropped (declined by the owner, #438)
 - **Outcome:** CodeQL runs once per change, for security, over the code this repository owns: TypeScript and the workflows
 - **Prerequisites:** —
 - **Touches (estimate):** repository settings only (code quality, code scanning default setup); no file
 - **Size:** S
-- **Input:** context/changes/code-analysed-once/change.md
+- **Input:** context/archive/2027-01-02-code-analysed-once/change.md
 - **Unknowns:** whether the owner uses the code quality findings (owner: owner; blocks: no, the step asks for it)
 - **Risk:** losing a security check. Must not be lost: the CodeQL security analysis of TypeScript and of the workflows, on every pull request, on master and weekly. Python is only in the installed skills, which their own repository owns
 - **Baseline:** 57 minutes a week of code quality analysis and 26 of Python. Estimated saving: **about 83 minutes a week**; measured with the `ci-usage` workflow before and after
@@ -110,19 +110,19 @@ CU-1 goes first because it saves the most; CU-2 edits the same file, so it follo
 - **Change ID:** `ci-savings-measured-after`
 - **Status:** ready
 - **Outcome:** a full week after the changes is measured with the `ci-usage` workflow and set beside the week before; the usage limit is lowered to the new level and the roadmap is archived
-- **Prerequisites:** CU-3
+- **Prerequisites:** — (CU-3 was dropped, #438)
 - **Touches (estimate):** the usage limit, `context/`
 - **Size:** S
 - **Input:** context/changes/ci-savings-measured-after/change.md
 - **Unknowns:** —
 - **Risk:** a limit set from a week that still holds runs from before the changes, which would be too high, or one so low that a roadmap's own week trips it. The first full week after CU-1 and CU-2 ends on 2027-01-09
-- **Baseline:** 621 job minutes a week (2026-12-26 to 2027-01-02). The same week under CU-1 and CU-2: 340; with CU-3: 258
+- **Baseline:** 621 job minutes a week (2026-12-26 to 2027-01-02). The same week under CU-1 and CU-2: 340. The settings of CU-3 stay, so 340 is the level to expect
 - **PRD refs:** F-1
 
 ## Before the next release
 
 ## Owner decisions and checks
-- [ ] **CU-3** Wyłącz podwójną analizę kodu w ustawieniach repozytorium
+- [x] **CU-3** Wyłącz podwójną analizę kodu w ustawieniach repozytorium — declined: #438
   - why: CodeQL analizuje każdą zmianę dwa razy (bezpieczeństwo i jakość kodu) i czyta Pythona, który jest tylko w zainstalowanych skillach. To około 83 z 621 minut CI tygodniowo. Rekomendacja: tak; analiza bezpieczeństwa TypeScriptu i workflow zostaje bez zmian.
   - steps:
     1. W ustawieniach repozytorium na GitHubie wyłącz Code quality.
@@ -130,7 +130,7 @@ CU-1 goes first because it saves the most; CU-2 edits the same file, so it follo
   - done: projekt sprawdza, że analiza bezpieczeństwa nadal działa na TypeScripcie i workflow, mierzy minuty i zamyka CU-3.
   - no: ustawienia zostają, CU-3 odpada z roadmapy.
   - later: CU-3 przechodzi do roadmapy na później.
-  - refs: `context/changes/code-analysed-once/change.md` (zakres); `context/archive/2027-01-02-ci-usage-measured-weekly/research.md` (pomiar)
+  - refs: `context/archive/2027-01-02-code-analysed-once/change.md` (zakres); `context/archive/2027-01-02-ci-usage-measured-weekly/research.md` (pomiar)
 
 ## Done
 - **CU-1** `master-reuses-green-pr-result`: a merge whose exact tree its pull request tested green on the first attempt runs only `context-doctor` on master; every other push and every doubt runs everything; archived in `archive/2027-01-02-master-reuses-green-pr-result/`
@@ -139,4 +139,6 @@ CU-1 goes first because it saves the most; CU-2 edits the same file, so it follo
 ## Decisions (auto)
 - Items for caches, schedules or a split e2e → none: the measurement shows little or nothing to save there.
 - CU-3 → an owner entry from the start: it turns off one analysis and narrows the security one, and only the owner decides that.
-- CU-4 → added for the last point of the owner's order (#429), which had no item. It waits for CU-3 and for a full week.
+- CU-3 → dropped by the owner (#438): the code analysis settings stay as they are. "Close ci-usage without it" is read as
+  finishing the roadmap without CU-3: CU-4 no longer waits for it, and the closing measurement ordered in #429 stays.
+- CU-4 → added for the last point of the owner's order (#429), which had no item. It waits for a full week.
