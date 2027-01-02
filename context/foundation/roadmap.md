@@ -1,21 +1,21 @@
 ---
 project: "COCKPIT"
 roadmap: ci-usage
-version: 1
-status: waiting
+version: 2
+status: ready
 prd_version: 8
 updated: 2027-01-02
-backlog: context/backlog/roadmap-ci-usage/
-trigger: "the owner's word to start the CI savings in this project"
 ---
 
 # Roadmap ci-usage: the same safety with fewer CI minutes
 
 > Run-wide orders, read by orchestrators (not parsed):
-> - Start: only on the owner's word (cockpit issue SOFTURE/COCKPIT#427: record it, do not carry it out)
+> - Start: ordered by the owner on 2027-01-02 (cockpit issue SOFTURE/COCKPIT#429): the whole roadmap, item by item;
+>   what needs the owner goes to the inbox with a recommendation and the rest goes on
+> - Never lost (#429): tests before a merge, the gate before a deploy, the security scans
 > - Push main branch: no
-> - Archive roadmap: at the end
-> - Release: no
+> - Archive roadmap: at the end, after a measurement with the `ci-usage` workflow and its budget lowered to the new level
+> - Release: no, and no deploy (#429)
 > - Parallelism: 1 for CU-1 and CU-2 (one workflow file); CU-3 may run beside them
 > - Owner at the keyboard: CU-3 (repository settings)
 
@@ -72,7 +72,7 @@ CU-1 goes first because it saves the most; CU-2 edits the same file, so it follo
 - **Prerequisites:** —
 - **Touches (estimate):** `.github/workflows/ci.yml`, `tests/ci/`
 - **Size:** M
-- **Input:** context/backlog/roadmap-ci-usage/master-reuses-green-pr-result/change.md
+- **Input:** context/changes/master-reuses-green-pr-result/change.md
 - **Unknowns:** how a push finds its pull request's result by tree and not by name (owner: research; blocks: no); what the readers of master's CI (the doctor, `wt-main-ci.py`, COCKPIT's own scan) make of skipped jobs (owner: research; blocks: no)
 - **Risk:** an untested commit reaching master as green. Must not be lost: every check before a merge, and a full run whenever the tree differs, the result is missing or the push has no pull request; `context-doctor` keeps running on every push. What is lost: a second run that could show a flaky test
 - **Baseline:** 223 job minutes a week on `push`, without `context-doctor`. Estimated saving: **about 220 minutes a week**; measured with the `ci-usage` workflow before and after
@@ -85,7 +85,7 @@ CU-1 goes first because it saves the most; CU-2 edits the same file, so it follo
 - **Prerequisites:** CU-1 (the same workflow file)
 - **Touches (estimate):** `.github/workflows/ci.yml`, `tests/ci/`
 - **Size:** S
-- **Input:** context/backlog/roadmap-ci-usage/skills-bump-skips-browser-tests/change.md
+- **Input:** context/changes/skills-bump-skips-browser-tests/change.md
 - **Unknowns:** how to prove from the lockfile that no other package moved (owner: research; blocks: no)
 - **Risk:** a runtime package slipping through as a skills bump. Must not be lost: gates and `context-doctor` on every pull request, and the full set for any other file or package; when in doubt everything runs. The required checks must still report
 - **Baseline:** 6 such pull requests in the week, 67 minutes of e2e and deploy dry run. Estimated saving: **about 65 minutes a week**; measured with the `ci-usage` workflow before and after
@@ -98,7 +98,7 @@ CU-1 goes first because it saves the most; CU-2 edits the same file, so it follo
 - **Prerequisites:** —
 - **Touches (estimate):** repository settings only (code quality, code scanning default setup); no file
 - **Size:** S
-- **Input:** context/backlog/roadmap-ci-usage/code-analysed-once/change.md
+- **Input:** context/changes/code-analysed-once/change.md
 - **Unknowns:** whether the owner uses the code quality findings (owner: owner; blocks: no, the step asks for it)
 - **Risk:** losing a security check. Must not be lost: the CodeQL security analysis of TypeScript and of the workflows, on every pull request, on master and weekly. Python is only in the installed skills, which their own repository owns
 - **Baseline:** 57 minutes a week of code quality analysis and 26 of Python. Estimated saving: **about 83 minutes a week**; measured with the `ci-usage` workflow before and after
@@ -107,9 +107,18 @@ CU-1 goes first because it saves the most; CU-2 edits the same file, so it follo
 ## Before the next release
 
 ## Owner decisions and checks
+- [ ] **CU-3** Wyłącz podwójną analizę kodu w ustawieniach repozytorium
+  - why: CodeQL analizuje każdą zmianę dwa razy (bezpieczeństwo i jakość kodu) i czyta Pythona, który jest tylko w zainstalowanych skillach. To około 83 z 621 minut CI tygodniowo. Rekomendacja: tak; analiza bezpieczeństwa TypeScriptu i workflow zostaje bez zmian.
+  - steps:
+    1. W ustawieniach repozytorium na GitHubie wyłącz Code quality.
+    2. W ustawieniach Code scanning otwórz domyślną konfigurację CodeQL i odznacz język Python. Zostaw JavaScript/TypeScript i GitHub Actions.
+  - done: projekt sprawdza, że analiza bezpieczeństwa nadal działa na TypeScripcie i workflow, mierzy minuty i zamyka CU-3.
+  - no: ustawienia zostają, CU-3 odpada z roadmapy.
+  - later: CU-3 przechodzi do roadmapy na później.
+  - refs: `context/changes/code-analysed-once/change.md` (zakres); `context/archive/2027-01-02-ci-usage-measured-weekly/research.md` (pomiar)
 
 ## Done
 
 ## Decisions (auto)
 - Items for caches, schedules or a split e2e → none: the measurement shows little or nothing to save there.
-- CU-3's steps → not an owner entry yet: the roadmap waits, so they are written when it starts.
+- CU-3 → an owner entry from the start: it turns off one analysis and narrows the security one, and only the owner decides that.

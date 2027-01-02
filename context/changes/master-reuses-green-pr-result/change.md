@@ -1,8 +1,9 @@
 ---
 change_id: master-reuses-green-pr-result
 title: "Master reuses the green result of its pull request"
-status: backlog
+status: new
 roadmap_item: CU-1
+branch: null
 created: 2027-01-02
 updated: 2027-01-02
 ---
@@ -11,7 +12,7 @@ updated: 2027-01-02
 A merge whose tree its pull request already tested green skips gates, e2e, deploy-dry-run and cli-package on master; any other push to master runs them all.
 
 ## Context
-From `context/foundation/roadmaps/roadmap-ci-usage.md`:
+From `context/foundation/roadmap.md`:
 
 > ### CU-1: Master reuses the green result of its pull request
 > - **Change ID:** `master-reuses-green-pr-result`
@@ -20,7 +21,7 @@ From `context/foundation/roadmaps/roadmap-ci-usage.md`:
 > - **Prerequisites:** —
 > - **Touches (estimate):** `.github/workflows/ci.yml`, `tests/ci/`
 > - **Size:** M
-> - **Input:** context/backlog/roadmap-ci-usage/master-reuses-green-pr-result/change.md
+> - **Input:** context/changes/master-reuses-green-pr-result/change.md
 > - **Unknowns:** how a push finds its pull request's result by tree and not by name (owner: research; blocks: no); what the readers of master's CI (the doctor, `wt-main-ci.py`, COCKPIT's own scan) make of skipped jobs (owner: research; blocks: no)
 > - **Risk:** an untested commit reaching master as green. Must not be lost: every check before a merge, and a full run whenever the tree differs, the result is missing or the push has no pull request; `context-doctor` keeps running on every push. What is lost: a second run that could show a flaky test
 > - **Baseline:** 223 job minutes a week on `push`, without `context-doctor`. Estimated saving: **about 220 minutes a week**; measured with the `ci-usage` workflow before and after
@@ -33,4 +34,7 @@ Measurement: `context/archive/2027-01-02-ci-usage-measured-weekly/research.md`.
 
 ## Constraints
 - Owns `.github/workflows/ci.yml` while it runs.
-- Starts only when the owner promotes the roadmap.
+- No release, no deploy; tests before a merge, the gate before a deploy and the security scans stay (the owner, SOFTURE/COCKPIT#429).
+
+## Notes
+- Started by the owner's cockpit issue SOFTURE/COCKPIT#429 (2027-01-02), which promoted the roadmap.
