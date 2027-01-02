@@ -70,6 +70,8 @@ APP_HOST="cockpit.example.test" \
   GRAFANA_TOKEN="dry-run-grafana-token" \
   GRAFANA_LOGS_DATASOURCE_UID="dry-run-logs" \
   ROUTINE_TOKEN_SECRET="$(random_secret)" \
+  UBICLOUD_API_TOKEN="dry-run-ubicloud-token" \
+  UBICLOUD_PROJECT_ID="dry-run-project" \
   OTEL_EXPORTER_OTLP_ENDPOINT="http://127.0.0.1:4318" \
   OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic%20ZHJ5LXJ1bg==" \
   EDGE_NETWORK="$EDGE_NETWORK" \
@@ -115,6 +117,13 @@ if ((process.env.ROUTINE_TOKEN_SECRET ?? "").length < 32) throw new Error("ROUTI
 console.log("ROUTINE_TOKEN_SECRET set");
 '
 done
+
+echo "dry-run: the access to Ubicloud's billing reaches the worker only"
+compose exec -T worker node -e '
+if ((process.env.UBICLOUD_API_TOKEN ?? "") === "" || process.env.UBICLOUD_PROJECT_ID !== "dry-run-project") throw new Error("the Ubicloud settings are missing");
+console.log("UBICLOUD_API_TOKEN and UBICLOUD_PROJECT_ID set");
+'
+compose exec -T app node -e 'if (process.env.UBICLOUD_API_TOKEN !== undefined) throw new Error("the app holds the Ubicloud token");'
 
 echo "dry-run: the telemetry export settings reach the app and the worker"
 for service in app worker; do

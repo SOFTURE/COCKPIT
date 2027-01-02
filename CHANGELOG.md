@@ -5,6 +5,10 @@ notes. This file lists what each version of the app brings.
 
 ## Unreleased
 
+- **What CI costs (#437):** Projects shows this month's GitHub Actions minutes and cost of all watched projects against a
+  budget (50 USD by default), the month at this pace, and the most expensive projects and workflows. A notice tells once as the
+  cost passes each fifth of the budget; nothing is ever stopped. `get_overview` answers the same. With an Ubicloud API token the
+  cost comes from its invoice, otherwise it is an estimate.
 - **An empty roadmap is no read error (#414):** a roadmap whose table has no rows opens as one without items, and the
   number beside its owner steps counts the done ones too.
 - **Lighter pages (SOFTURE/AI#2123):** a page loads only the theme components it uses, not all of them.

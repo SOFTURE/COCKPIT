@@ -1,4 +1,4 @@
-// Every job the worker runs: the scan (with the optional adapters), the queued routine fires, the scheduled tasks, and the prune jobs of the auth,
+// Every job the worker runs: the scan (with the optional adapters), the CI usage pass, the queued routine fires, the scheduled tasks, and the prune jobs of the auth,
 // security and mcp-access modules.
 import { authJobHandlers } from "@softure-ai/auth/jobs";
 import type { JobHandlers } from "@softure-ai/jobs";
@@ -7,6 +7,10 @@ import { securityJobHandlers } from "@softure-ai/security/jobs";
 import { createDeployAdapter } from "../adapters/deploy/deploy-adapter.ts";
 import { createPackagesAdapter } from "../adapters/packages/packages-adapter.ts";
 import { createGrafanaAdapters } from "../adapters/log-errors/logs-adapter.ts";
+import { CI_USAGE_QUEUE } from "../ci-usage/ci-usage-queue.ts";
+import { createCiUsageHandler } from "../ci-usage/ci-usage-handler.ts";
+import { getCiUsageSettings } from "../ci-usage/ci-usage-settings.ts";
+import { getUbicloudAccess } from "../ci-usage/read-ubicloud-invoice.ts";
 import { getForgeClient } from "../projects/forge-access.ts";
 import { createFireHandler } from "../routines/fire-handler.ts";
 import { FIRE_QUEUE } from "../routines/fire-queue.ts";
@@ -26,6 +30,7 @@ export const handlers: JobHandlers = {
     // Health, then the log errors of the folder the health read resolved (GH-4): the order is load-bearing.
     () => [...createGrafanaAdapters(process.env), createDeployAdapter(), createPackagesAdapter(process.env)],
   ),
+  [CI_USAGE_QUEUE]: createCiUsageHandler({ getClient: () => getForgeClient(), settings: getCiUsageSettings(process.env), getUbicloudAccess: () => getUbicloudAccess(process.env) }),
   [FIRE_QUEUE]: createFireHandler(() => getWakeDependencies()),
   [SCHEDULED_TASK_QUEUE]: createScheduledTaskHandler(() => getScheduledRunDependencies()),
 };

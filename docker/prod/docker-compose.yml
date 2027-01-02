@@ -67,6 +67,9 @@ services:
       SCAN_INTERVAL_MINUTES: ${SCAN_INTERVAL_MINUTES:-30}
       # After how many days a release with unreleased changes is due: 1 to 365.
       RELEASE_DUE_DAYS: ${RELEASE_DUE_DAYS:-7}
+      # The monthly CI budget of all watched projects together, and the usage GitHub's plan includes per account, in USD (FR-18).
+      CI_BUDGET_USD: ${CI_BUDGET_USD:-50}
+      CI_GITHUB_INCLUDED_USD: ${CI_GITHUB_INCLUDED_USD:-12}
       # Waking projects (CT-10): seals the routine tokens stored in the database (at least 32 characters, never
       # changed). Optional: without it no routine can be stored or fired. The app stores and tests routines and fires
       # after an answer or a broadcast; the worker drains the queued fires.
@@ -141,6 +144,13 @@ services:
       APP_LOCALE: ${APP_LOCALE:-en}
       # How often every watched project is read, in minutes: 15 to 60.
       SCAN_INTERVAL_MINUTES: ${SCAN_INTERVAL_MINUTES:-30}
+      # The monthly CI budget of all watched projects together, and the usage GitHub's plan includes per account, in USD (FR-18).
+      CI_BUDGET_USD: ${CI_BUDGET_USD:-50}
+      CI_GITHUB_INCLUDED_USD: ${CI_GITHUB_INCLUDED_USD:-12}
+      # The CI cost from Ubicloud's own invoice: an API token that may only read billing, and the Ubicloud project's id. Both
+      # optional: without either, the cost is estimated from the price list. Only the worker asks for it.
+      UBICLOUD_API_TOKEN: ${UBICLOUD_API_TOKEN:-}
+      UBICLOUD_PROJECT_ID: ${UBICLOUD_PROJECT_ID:-}
       # Waking projects (CT-10): seals the routine tokens stored in the database (at least 32 characters, never
       # changed). Optional: without it no routine can be stored or fired. The app stores and tests routines and fires
       # after an answer or a broadcast; the worker drains the queued fires.

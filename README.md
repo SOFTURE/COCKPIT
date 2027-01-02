@@ -92,6 +92,22 @@ runs every `SCAN_INTERVAL_MINUTES` (15 to 60, default 30; `off`: Scan now only) 
 days (1 to 365, default 7) have passed since its last one. A project that deploys itself on merge, one without a release
 and one whose changes could not be read are never due. Projects lists the due ones under **To release**.
 
+**What CI costs.** Projects shows what GitHub Actions used this month (from the 1st, UTC) in all watched projects together:
+minutes, dollars, what is left of the budget, the month at this pace, and the projects and workflows that cost most; an
+assistant reads the same in `get_overview`. `CI_BUDGET_USD` is the budget (default 50). As the cost passes each fifth of it, a
+notice shows on the inbox and on Projects, once a month per step, until a member confirms it. Nothing is ever stopped. Every
+job counts once, whatever reruns its run had. What a minute costs:
+
+- **Ubicloud:** its current invoice, with `UBICLOUD_API_TOKEN` (a token that may only read billing, `Project:billing`) and
+  `UBICLOUD_PROJECT_ID` set; only the GitHub runner lines count, without tax. Without them an estimate: the list price per
+  started minute, 17% for the machine's life beyond the job, less the free 2.50 USD a month.
+- **GitHub-hosted runners:** free in public repositories; in private ones the list price above what the account's plan
+  includes, `CI_GITHUB_INCLUDED_USD` a month for each repository owner (default 12, GitHub's free plans; 18 on Pro and Team).
+- **Own runners:** minutes only.
+
+The usage is read beside the scan, on the same period, with `Actions: read`. Until a busy month is read for the first time the
+screen names the projects still missing.
+
 **Language.** `APP_LOCALE` sets the language of every screen, the sign-in and token pages and the MCP tools: `en` (the default) or `pl`; any other value reads English. Dates follow it
 too. Text read from the watched repositories (roadmap titles, entries, file names) is shown as written.
 
@@ -181,6 +197,9 @@ pull request, so a release fails only on what needs the server.
 | `ROUTINE_TOKEN_SECRET` | secret, needed to wake projects: `openssl rand -base64 32` (see Waking projects) | the operator |
 | `EDGE_NETWORK` | optional variable: the external Docker network of the server's shared Traefik (default `softure-edge`) | the operator |
 | `CLIENT_IP_SOURCE`, `SCAN_INTERVAL_MINUTES`, `RELEASE_DUE_DAYS`, `APP_TIMEZONE`, `FORGE_API_URL` | optional variables | the operator |
+| `CI_BUDGET_USD`, `CI_GITHUB_INCLUDED_USD` | optional variables: the monthly CI budget (default 50) and what GitHub's plan includes (default 12), in USD | the operator |
+| `UBICLOUD_API_TOKEN` | optional secret: an Ubicloud API token that may only read billing | the operator |
+| `UBICLOUD_PROJECT_ID` | optional variable (or secret): the Ubicloud project whose invoice is read | the operator |
 | `APP_LOCALE` | optional variable: `en` (default) or `pl`; stored as a secret it still reaches the app | the operator |
 | `MCP_ALLOW_WRITES`, `MCP_DIAGNOSTICS` | optional variables for MCP: `0` turns answering off, `1` turns request logs on | the operator |
 | `GRAFANA_URL` | optional variable: the Grafana the scan reads health from | the operator |

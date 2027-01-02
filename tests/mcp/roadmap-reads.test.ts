@@ -4,7 +4,7 @@ import { toRoadmapAnswer, toRoadmapListAnswer } from "../../src/mcp/roadmap-read
 import { buildRoadmapView, findRoadmapTarget } from "../../src/roadmap/build-roadmap-view.ts";
 import type { LoadedRoadmapView } from "../../src/roadmap/load-roadmap-view.ts";
 import { createStateFixture } from "../support/state-fixture.ts";
-import { ALPHA_ROADMAP, buildFixtureInbox, buildFixtureOverview, FIXTURE_READER, FIXTURE_STATES, HOSTILE_OUTCOME, HOSTILE_ROADMAP_TITLE } from "./cockpit-fixture.ts";
+import { ALPHA_ROADMAP, buildFixtureInbox, buildFixtureOverview, FIXTURE_READER, FIXTURE_STATES, HOSTILE_OUTCOME, HOSTILE_ROADMAP_TITLE, FIXTURE_CI_USAGE } from "./cockpit-fixture.ts";
 
 const ORIGIN = "https://cockpit.example.test";
 const ALPHA = "example-org/alpha-app";
@@ -80,7 +80,7 @@ describe("the list_roadmaps answer", () => {
   it("gives the active roadmap the same done/total as the overview row", async () => {
     const overview = buildFixtureOverview(buildFixtureInbox());
     const list = toRoadmapListAnswer({ overview, states: await FIXTURE_READER.readProjectStates(), appOrigin: ORIGIN, includeDone: false });
-    const rows = toOverviewAnswer(overview).groups.flatMap((group) => group.projects);
+    const rows = toOverviewAnswer(overview, FIXTURE_CI_USAGE).groups.flatMap((group) => group.projects);
     for (const project of list.ok ? list.value.projects : []) {
       const active = project.roadmaps.find((card) => card.kind === "active");
       const numbers = rows.find((row) => row.project === project.project)?.numbers?.activeRoadmap;

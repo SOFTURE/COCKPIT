@@ -6,7 +6,7 @@ import { buildInbox } from "../../src/inbox/build-inbox.ts";
 import { toOverviewAnswer, toProjectDetailAnswer } from "../../src/mcp/answers.ts";
 import { buildOverview } from "../../src/overview/build-overview.ts";
 import { createStateFixture } from "../support/state-fixture.ts";
-import { FIXTURE_NOW } from "./cockpit-fixture.ts";
+import { FIXTURE_NOW, FIXTURE_CI_USAGE } from "./cockpit-fixture.ts";
 
 const READ_AT = new Date("2026-11-10T11:30:00Z");
 const EXPLORE_URL = "https://grafana.example.test/explore?schemaVersion=1&orgId=1&panes=%7B%7D";
@@ -44,7 +44,7 @@ describe("log errors in the MCP answers (GH-4)", () => {
   const inbox = buildInbox([], FIXTURE_NOW, "Europe/Warsaw");
 
   it("answers each project's log errors in the overview, for every kind", () => {
-    const projects = toOverviewAnswer(overview).groups.flatMap((group) => group.projects);
+    const projects = toOverviewAnswer(overview, FIXTURE_CI_USAGE).groups.flatMap((group) => group.projects);
     expect(Object.fromEntries(projects.map((project) => [project.project, project.logErrors]))).toEqual({
       "example-org/none": null,
       "example-org/counted": { kind: "counted", count: 12, window: "24h", link: EXPLORE_URL },

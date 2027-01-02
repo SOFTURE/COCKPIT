@@ -6,6 +6,7 @@ import { readBuildInfo } from "@softure-ai/ops/server";
 import { getMessages } from "../../messages/index.ts";
 import config from "../../softure.config.ts";
 import { loadBroadcast, loadBroadcasts } from "../broadcast/load-broadcasts.ts";
+import { loadCiUsage } from "../ci-usage/load-ci-usage.ts";
 import { getDatabase } from "../database.ts";
 import { findReads } from "../../modules/projects/reads.ts";
 import { loadInbox } from "../inbox/load-inbox.ts";
@@ -41,7 +42,7 @@ async function readRoadmap(projectKey: string, slug: string) {
 }
 
 export const createServer = createCockpitServerFactory({
-  reader: { readInbox: loadInbox, readOverview: loadOverview, readProjectStates, readRoadmap, readBroadcasts: loadBroadcasts, readBroadcast: loadBroadcast, readPlanBoard: loadPlanBoard, readProjectGroups: loadProjectGroups },
+  reader: { readInbox: loadInbox, readOverview: loadOverview, readCiUsage: loadCiUsage, readProjectStates, readRoadmap, readBroadcasts: loadBroadcasts, readBroadcast: loadBroadcast, readPlanBoard: loadPlanBoard, readProjectGroups: loadProjectGroups },
   answer: async (request) => {
     const { db } = await getDatabase();
     return answerAsAccount({ db, client: getForgeClient(), clock: systemClock, request, wake: await getWakeDependencies() });

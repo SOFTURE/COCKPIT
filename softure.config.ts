@@ -11,8 +11,11 @@ import { ops } from "@softure-ai/ops";
 import { security } from "@softure-ai/security";
 import { securityJobSchedules } from "@softure-ai/security/jobs";
 import { adapters } from "./modules/adapters/index.ts";
+import { ciUsage } from "./modules/ci-usage/index.ts";
 import { overview } from "./modules/overview/index.ts";
 import { projects } from "./modules/projects/index.ts";
+import { CI_USAGE_QUEUE } from "./src/ci-usage/ci-usage-queue.ts";
+import { getCiUsageSettings } from "./src/ci-usage/ci-usage-settings.ts";
 import { isMcpWritingAllowed } from "./src/mcp/mcp-writes.ts";
 import { MCP_SERVER_NAME, MCP_TOOL_CATALOG } from "./src/mcp/tool-catalog.ts";
 import { getReleaseDueDays } from "./src/overview/release-due-days.ts";
@@ -49,6 +52,9 @@ const APP_TIMEZONE = process.env.APP_TIMEZONE ?? "Europe/Warsaw";
 /** After how many days without a release a project with unreleased changes is due for one (RF-2). */
 export const RELEASE_DUE_DAYS = getReleaseDueDays(process.env.RELEASE_DUE_DAYS);
 
+/** The monthly CI budget and what GitHub's plan includes (FR-18). */
+export const CI_USAGE_SETTINGS = getCiUsageSettings(process.env);
+
 const config = defineSoftureConfig({
   database: { url: process.env.DATABASE_URL ?? LOCAL_DATABASE_URL },
   locale: APP_LOCALE,
@@ -76,6 +82,8 @@ const config = defineSoftureConfig({
     overview(),
     // What the optional adapters read beside the scan: health from observability (FR-17).
     adapters(),
+    // What CI used and cost this month in every watched project, against a budget (FR-18).
+    ciUsage(),
     // Assistants read the overview, the inbox and a project over MCP with a token or OAuth (FR-13); a write token
     // or grant also answers an entry through the inbox's rule (FR-14). MCP_ALLOW_WRITES=0 makes every token read only.
     mcpAccess({
@@ -91,6 +99,8 @@ const config = defineSoftureConfig({
     jobs({
       queues: {
         [SCAN_QUEUE]: { maxAttempts: 3, concurrency: 1, leaseSeconds: 600 },
+        // The CI usage pass (FR-18), beside the scan so a busy month's first read never holds it up.
+        [CI_USAGE_QUEUE]: { maxAttempts: 3, concurrency: 1, leaseSeconds: 600 },
         // Queued routine fires (CT-10): a limit or a 429 waits here; one run a minute fires what is due.
         [FIRE_QUEUE]: { maxAttempts: 3, concurrency: 1, leaseSeconds: 300 },
         // Scheduled tasks (CT-36): one run a minute sends the tasks whose time has come; the claim keeps each to one send.
@@ -101,6 +111,7 @@ const config = defineSoftureConfig({
         ...securityJobSchedules,
         ...mcpAccessJobSchedules,
         [SCAN_QUEUE]: getScanSchedule(process.env.SCAN_INTERVAL_MINUTES),
+        [CI_USAGE_QUEUE]: getScanSchedule(process.env.SCAN_INTERVAL_MINUTES),
         [FIRE_QUEUE]: { every: "1m" },
         [SCHEDULED_TASK_QUEUE]: { every: "1m" },
       },

@@ -17,7 +17,7 @@ import { toInboxAnswer, toOverviewAnswer } from "../../src/mcp/answers.ts";
 import { createCockpitServerFactory } from "../../src/mcp/cockpit-server.ts";
 import { MCP_TOOL_CATALOG } from "../../src/mcp/tool-catalog.ts";
 import { createTimeFormatter } from "../../src/projects/format-time.ts";
-import { FIXTURE_READER } from "../mcp/cockpit-fixture.ts";
+import { FIXTURE_READER, FIXTURE_CI_USAGE } from "../mcp/cockpit-fixture.ts";
 import { createTestContext } from "../support/test-context.ts";
 
 const polishConfig = defineSoftureConfig({ ...config, locale: "pl" });
@@ -101,7 +101,7 @@ describe("the CLI in Polish", () => {
     const inbox = await FIXTURE_READER.readInbox();
     const context = { messages: pl, locale: "pl", formatTime: (date: Date) => date.toISOString() };
     // The CLI reads the answers as they come over the wire, through its own schemas.
-    const overviewAnswer = overviewAnswerSchema.parse(JSON.parse(JSON.stringify(toOverviewAnswer(await FIXTURE_READER.readOverview(inbox)))));
+    const overviewAnswer = overviewAnswerSchema.parse(JSON.parse(JSON.stringify(toOverviewAnswer(await FIXTURE_READER.readOverview(inbox), FIXTURE_CI_USAGE))));
     const overview = renderOverview(overviewAnswer, context);
     expect(overview.split("\n")[0]).toBe(fillMessage(pl.cli.groupHeading, { status: pl.overview.statuses.waiting, count: 1 }));
     expect(overview).toContain(pl.cli.columns.qualityReview);
