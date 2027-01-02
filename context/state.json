@@ -4,11 +4,52 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2027-01-02T09:04:09Z",
+  "updated_at": "2027-01-02T09:25:14Z",
   "active_roadmap": null,
   "queued": [],
-  "open_changes": [],
-  "owner_queue": [],
+  "open_changes": [
+    {
+      "change_id": "ubicloud-invoice-checked",
+      "title": "The CI cost comes from Ubicloud's invoice, checked on the live account",
+      "status": "new",
+      "roadmap_item": null,
+      "updated": "2027-01-02",
+      "stage": null
+    }
+  ],
+  "owner_queue": [
+    {
+      "id": "oq-f389b28af6",
+      "kind": "secret",
+      "source": "context/changes/ubicloud-invoice-checked/change.md#Roadmap handoff",
+      "item": null,
+      "since": "2027-01-02",
+      "text": "owner step: Dodaj klucz API Ubicloud, żeby koszt CI pochodził z faktury",
+      "title": "Dodaj klucz API Ubicloud, żeby koszt CI pochodził z faktury",
+      "why": "COCKPIT liczy koszt CI wobec budżetu 50 USD. Bez klucza koszt Ubicloud to szacunek z cennika (z narzutem 17%), z kluczem to kwota z bieżącej faktury. Rekomendacja: tak; bez klucza wszystko działa, tylko mniej dokładnie.",
+      "what": "Dodaj klucz API Ubicloud, żeby koszt CI pochodził z faktury",
+      "steps": [
+        "W konsoli Ubicloud otwórz projekt, w którym działają runnery, i w Tokens utwórz token (Create Token). Ogranicz jego dostęp i w Access Control nadaj mu tylko `Project:billing`.",
+        "W repozytorium na GitHubie otwórz Settings, Environments, `production` i dodaj sekret `UBICLOUD_API_TOKEN` z tym tokenem.",
+        "W tym samym miejscu dodaj zmienną `UBICLOUD_PROJECT_ID` z identyfikatorem projektu Ubicloud (zaczyna się od `pj`)."
+      ],
+      "answers": {
+        "done": "klucz zadziała od najbliższego wydania; po nim projekt porównuje koszt z konsolą Ubicloud i zamyka tę zmianę.",
+        "no": "koszt Ubicloud zostaje szacunkiem z cennika, a zmiana odpada.",
+        "later": "krok przechodzi do roadmapy na później, a koszt pozostaje szacunkiem."
+      },
+      "refs": [
+        {
+          "label": "What CI costs",
+          "path": "README.md"
+        },
+        {
+          "label": "zakres",
+          "path": "context/archive/2027-01-02-ci-cost-budget/change.md"
+        }
+      ]
+    }
+  ],
   "owner_queue_pending": [],
   "release_pending": null,
   "last_release": {
