@@ -4,29 +4,16 @@
   "mode": "autonomous",
   "main_branch": "master",
   "chat_language": "pl",
-  "updated_at": "2027-01-02T08:01:53Z",
+  "updated_at": "2027-01-02T08:18:26Z",
   "active_roadmap": {
     "slug": "ci-usage",
     "title": "Roadmap ci-usage: the same safety with fewer CI minutes",
     "status": "ready",
     "version": "2",
     "path": "context/foundation/roadmap.md",
-    "done": 1,
+    "done": 2,
     "total": 3,
     "items": [
-      {
-        "id": "CU-2",
-        "change_id": "skills-bump-skips-browser-tests",
-        "outcome": "a pull request that changes only the installed skills, their version and `context/` passes without e2e and the deploy dry run",
-        "status": "ready",
-        "stage": null,
-        "since": null,
-        "detail": null,
-        "prerequisites": [
-          "CU-1"
-        ],
-        "mode": "autonomous"
-      },
       {
         "id": "CU-3",
         "change_id": "code-analysed-once",
@@ -47,14 +34,6 @@
       "title": "The code is analysed once",
       "status": "new",
       "roadmap_item": "CU-3",
-      "updated": "2027-01-02",
-      "stage": "ready"
-    },
-    {
-      "change_id": "skills-bump-skips-browser-tests",
-      "title": "A skills bump skips the browser tests",
-      "status": "new",
-      "roadmap_item": "CU-2",
       "updated": "2027-01-02",
       "stage": "ready"
     }
