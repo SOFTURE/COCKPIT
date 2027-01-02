@@ -1,12 +1,12 @@
 ---
 change_id: bump-softure-packages-2027-01-02
 title: "The app runs on the newest SOFTURE packages"
-status: implementing
+status: archived
 roadmap_item: null
 branch: claude/project-thread-2rohl6
 created: 2027-01-02
 updated: 2027-01-02
-archived_at: null
+archived_at: 2027-01-02
 ---
 
 ## Intent
@@ -39,3 +39,6 @@ check) carried a `size-3.5` that never applied; their icon grew from 12 to 14 px
 - Held majors, as before: TypeScript 7 and @types/node 26 (the runtime is Node 22); neither is a security bump.
 - The two icons drop their own size, so the badge sets it as before and every chip's icon stays 12 px. The package is not
   held: the app had a utility that never applied, and removing it works around nothing.
+
+## Done
+Packages at the versions above; the look of every captured screen is unchanged. Filed SOFTURE/AI#2183. No owner step.
